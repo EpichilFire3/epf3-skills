@@ -1,6 +1,6 @@
 ---
 name: setup-skills
-description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (context7 and claude-mem everywhere, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed), and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
+description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (context7 and claude-mem everywhere, a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
 disable-model-invocation: true
 ---
 
@@ -35,7 +35,7 @@ What the script detects, so nobody configures it:
 
 | Detected | How | Then |
 | --- | --- | --- |
-| Which repos | the current repo; else sibling repos whose `origin` owner matches `epf3-skills`' | installs into each |
+| Which repos | the current repo; else sibling repos whose `origin` owner matches `epf3-skills`' | installs into each. A checkout with no GitHub origin matches nothing, and the run stops and asks for paths. A path that is not the top of a git checkout with a GitHub origin is skipped, with exit 1 |
 | Symlink support | a probe link in a temp directory | links; copies when the machine cannot link, and the session brief says when copies fall behind the checkout |
 | Python | `python3`, then `python`, version 3.8 or later | the hook commands name it |
 | prek | on the PATH | installs it with `uv`, `pipx` or `pip --user` when missing; runs `prek install` in a repo that has a commit gate config |
@@ -43,7 +43,10 @@ What the script detects, so nobody configures it:
 | Folder trust | `~/.claude.json`, the repo's exact path | a `YOURS` line when untrusted: Claude Code skips the agents' guard hooks until the trust prompt is accepted |
 | Dependency directories | `node_modules`, `.venv`, and under `frontend/` or `backend/` | `worktree.symlinkDirectories`, unless the repo already sets it |
 | Whether the repo ships a UI | tracked paths only: a `package.json` naming a frontend framework, then `.tsx .jsx .vue .svelte .astro`, then `.html` beside a stylesheet | adds the three design plugins; `EPF3_FRONTEND=1` or `0` overrides the detection |
+| The languages the code is in | tracked paths outside `node_modules/`, `vendor/` and `third_party/`, at least 3 files of the language | one language server plugin each (Language servers, below), and a `YOURS` line for a server binary not on the PATH |
+| Node.js | `node` 20 or later and `npm` on the PATH | builds trail-code (trail-code, below); a `YOURS` line when missing, and the repos get no trail wiring |
 | Plugins already enabled | `enabledPlugins` in the repo's `.claude/settings.local.json`, the repo's `.claude/settings.json`, and `~/.claude/settings.json` | installs only what is missing, so a second run costs nothing |
+| trail wiring already there | the repo's local-scope `mcpServers` in `~/.claude.json`, the `post-commit` hook, the map folder | adds what is missing, replaces what is ours and out of date, reports a `trail` server or `post-commit` hook that is not ours as a clash and leaves it |
 | Clashes | a skill or agent of the same name the repo already has | leaves the repo's own in place and reports it |
 | Stale installs | the install record against the current skills | removes what a pull deleted |
 | Repo rules that contradict the pipeline | tracked `.claude/` files, `CLAUDE.md`, `AGENTS.md` | reported as Onboard items, never edited |
@@ -53,14 +56,28 @@ What it writes, all untracked:
 
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
 - Two hook events in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py`
-  beside this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash` and
-  `hooks/guard-dispatch.py` on `Agent`. The agents' own guards stay in their frontmatter and run
-  their scripts from the linked skills; they need nothing here.
+  beside this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash`,
+  `hooks/guard-dispatch.py` on `Agent`, `clean-room/hooks/guard-quarantine.py` on the file, shell
+  and web tools. The agents' own guards stay in their frontmatter and
+  run their scripts from the linked skills; they need nothing here.
+- Only with `--harness`, which switchboard passes for its own worktree slots and nobody passes
+  for a working checkout: the `harness-mode` skill, and `harness-mode/hooks/guard-harness.py` on
+  `Bash` and the file tools. Without the flag neither is installed, so the repos where apps are
+  built, and the sessions you run in them, never carry the harness.
 - `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
   `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the
   tracked `.claude/settings.json`, and `user` scope would reach every repo on the machine.
-- A marked block in `.git/info/exclude` hiding all of it plus the agent working directories.
-- `.git/epf3-install.json`, the record `--remove` and the brief read.
+- A `trail` MCP server at local scope, through `claude mcp add-json -s local`. Claude Code keeps
+  local-scope servers in `~/.claude.json` under the repo's path: neither tracked nor machine-wide.
+- `.git/hooks/post-commit` (or the one under `core.hooksPath`), which rebuilds the trail map in the
+  background after each commit, and the first map, in `.trail/cache/` or `graft/`.
+- A marked block in `.git/info/exclude` hiding all of it plus the agent working directories,
+  the trail map and `.trail/` learnings.
+- `.git/epf3-install.json`, the record `--remove` and the brief read, and that the `trail` skill
+  reads `trail_cli` from.
+
+Once per machine, outside every repo: the trail-code build, in `~/.cache/epf3/trail-code`
+(`$XDG_CACHE_HOME` when set; `%LOCALAPPDATA%\epf3\trail-code` on Windows).
 
 It verifies before it reports: no tracked file changed and `git status` shows no new line. A
 failure there is a `PROBLEM` line and a non-zero exit.
@@ -97,11 +114,78 @@ A second run installs nothing: the script reads `enabledPlugins` first and acts 
 missing. `--remove` uninstalls exactly what it installed and takes the marketplace declaration
 back out. It does not put `superpowers` back; nobody asked for that undo.
 
+### Language servers
+
+Claude Code's `LSP` tool stays inactive until a code intelligence plugin for the language is
+installed. With one, Claude gets definitions, references, implementations, call hierarchies and
+workspace symbol search from the compiler's view of the code, plus the type errors its own edits
+introduce, without running a build. It is live, so it is never stale.
+
+| Language (tracked files) | Plugin | Server binary |
+| --- | --- | --- |
+| Python (`.py .pyi`) | `pyright-lsp` | `pyright-langserver` |
+| TypeScript and JavaScript (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`) | `typescript-lsp` | `typescript-language-server` |
+| Go | `gopls-lsp` | `gopls` |
+| Rust | `rust-analyzer-lsp` | `rust-analyzer` |
+| Java | `jdtls-lsp` | `jdtls` |
+| Kotlin | `kotlin-lsp` | `kotlin-lsp` |
+| C and C++ | `clangd-lsp` | `clangd` |
+| C# | `csharp-lsp` | `csharp-ls` |
+| PHP | `php-lsp` | `intelephense` |
+| Ruby | `ruby-lsp` | `ruby-lsp` |
+| Swift | `swift-lsp` | `sourcekit-lsp` |
+| Lua | `lua-lsp` | `lua-language-server` |
+
+All from `claude-plugins-official`, at local scope like the rest. The plugin only names the
+server; the binary is the machine's, and the script installs no system packages, so a missing
+one is a `YOURS` line with the install command. A language needs 3 tracked files, so a lone
+`eslint.config.js` does not make a Python repo a JavaScript one. Language servers do not start
+in cloud sessions.
+
+### trail-code
+
+A prebuilt call graph of the repo, served over MCP: callers and callees to any depth in one call,
+a file's API without its bodies, the repo's hubs. The `trail` skill says when to reach for it
+instead of `LSP` or `Grep`. Setup wires two things and nothing else of what `trail init` would:
+
+- **The MCP server** (`node <build>/dist/bin/trail.js mcp`), with `GRAFT_NO_REFRESH=1`: a query
+  never rebuilds the map, so the map describes the last commit.
+- **The `post-commit` hook**, which runs `trail build` in the background so the commit never
+  waits. Structural only, never `--deep`. Install builds the first map so a session has one
+  before the first commit.
+
+Not wired, on purpose: `trail init`'s hooks on every prompt and tool call, the statusline, the
+learned-skills offers, the teammate branch checks, the `--deep` and `blast --name` LLM passes, and
+the Trail cloud workspace. A learning is written by hand with `trail note` and stays local.
+
+Nothing leaves the machine, by construction rather than by setting:
+
+- **Built from source, never from npm.** The PostHog key that lets trail-code send usage events is
+  stamped in only when its maintainers publish to npm, and the published package's postinstall
+  step sends an install event at once. The source holds an empty key, so this build has none to
+  send with. `trail_ready` refuses a build whose key is not empty.
+- **No install scripts.** `npm ci --ignore-scripts`, then `npm run build`. A grammar without a
+  prebuilt binary falls back to its WASM parser, so no compiler is needed either.
+- **`DO_NOT_TRACK=1` and an empty `GRAFT_POSTHOG_KEY`** on every process setup starts, which also
+  turns off the daily npm registry version check.
+- **`GRAFT_NO_GITIGNORE=1` and `GRAFT_NO_IGNORE=1`**, so trail-code never writes the tracked
+  `.gitignore` or an untracked `.ignore`; the exclude block hides the map instead.
+
+`TRAIL_COMMIT` pins the commit whose network paths were read: telemetry, the Trail cloud
+(`team.trailhq.com`, only after `init --connect`), the LLM providers (only `--deep` and
+`blast --name`), GitHub (only `init`'s review mining and the PR app). Moving it to a newer commit
+means the same read first.
+
+`--remove` takes the MCP server and the hook back out and deletes the map. Learnings in
+`.trail/learnings/` stay, and the line says so: they are yours, and without the exclude block git
+status shows them.
+
 ### After it runs
 
 The `YOURS` lines are what only you can do, each with its reason: accepting the trust prompt
-in a repo, installing or logging in to `gh`, putting prek on the PATH. Say each one plainly and
-do nothing else about them. Everything else in the output is done or is an Onboard item.
+in a repo, installing or logging in to `gh`, putting prek on the PATH, installing a language
+server binary or Node.js. Say each one plainly and do nothing else about them. Everything else in
+the output is done or is an Onboard item.
 
 ## Onboard
 
@@ -196,6 +280,8 @@ Report the ticket, the branch, the commits and `/ship`'s result.
   `mattpocock-skills` from user scope, which the output names every time it happens.
 - **The design plugins follow detection, not a question.** A wrong call is corrected with
   `EPF3_FRONTEND=0` or `1`, and the run prints the reason it decided either way.
+- **trail-code comes from `TRAIL_COMMIT`, built from source.** Never `npm i -g`, never
+  `trail upgrade`, never `trail init`, and nothing setup starts passes `--deep`.
 - **Plain ASCII.** No emoji, no em dashes, no curly quotes.
 
 ## Tested
@@ -263,3 +349,28 @@ id is still enabled afterwards.
 
 Not yet seen for the plugins: a repo where the official marketplace is unreachable, and whether
 `claude-mem`'s worker behaves when five repos on one machine enable it at once.
+
+Language servers and trail-code, 2026-10-24, WSL2 Ubuntu, Python 3.12, Node 22.23, Claude Code
+2.1.251, no `make` or C compiler on the machine, on a scratch copy of this repo beside a demo repo
+of 9 tracked Python files, with `CLAUDE_CONFIG_DIR` and `XDG_CACHE_HOME` pointed into scratch:
+
+- `--check` named `pyright-lsp`, the missing `pyright-langserver` as a `YOURS` line, and trail-code
+  as would-build; it wrote nothing, and the cache folder stayed empty;
+- install built `TRAIL_COMMIT` in 1m30s with no compiler (Kotlin's grammar fell back to WASM),
+  checked the empty telemetry key, added the local-scope MCP entry with its five variables, wrote
+  an executable `post-commit`, built the first map in 1s into `.trail/cache/`, and left `git status`
+  empty;
+- a second run took 3s and touched no trail wiring;
+- a function added but not committed was unknown to `trail callers`; four seconds after the
+  commit the background rebuild had it, with its caller;
+- with a Node preload logging every socket connect, DNS lookup, `fetch` and child process: the
+  post-commit build, a CLI query, an MCP session answering `trail_trace_calls`, and `trail note`
+  made no network call, only local `git` reads. The same MCP boot without `DO_NOT_TRACK` logged
+  the npm registry version check, which is how the probe was shown to catch one. Nothing was
+  written to `~/.graft`;
+- `--remove`: the MCP entry, the hook and the map gone; `.trail/learnings/` kept and named.
+
+The `pyright-lsp` and `context7` installs failed in that scratch config, whose copy of the official
+marketplace was empty; the machine's own copy lists every plugin in the table. Not yet seen: the
+LSP tool answering in a live session, the trail tools reaching the three agents that list
+`mcp__trail__*`, a worktree session (local scope is keyed by the session's path), and Windows.

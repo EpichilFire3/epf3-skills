@@ -11,6 +11,10 @@ documents for different readers, and this skill turns the first into the second.
 It asks no questions. Every decision it needs was made in `brainstorm`, and a question here means
 either the ledger failed or this skill is about to invent something. Both are worth catching.
 
+When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. The go-ahead to
+`/to-tickets` is a gate there, sent per `../harness-mode/gates.md`, `to-spec` rows; so is the
+regenerate choice under Staleness.
+
 ## Goals
 
 1. **Say what the software does, in order.** Behaviour first, then the chronological path a piece
@@ -255,7 +259,8 @@ directly and the ledger is not updated to match, because two documents kept in s
 document more than anybody maintains.
 
 Rerunning this skill on a ledger whose spec is not yet frozen regenerates the document and loses
-every edit made since. Say that first and let the user choose.
+every edit made since. Say that first and let the user choose. In harness mode that choice is a
+gate: `--kind gate`, options `a: regenerate`, `b: keep the edited spec`.
 
 **Once `to-tickets` publishes, the spec is frozen.** It adds a `Tickets:` line to the header, and
 from then on nothing above the last addendum changes, because every ticket cites it. Change
@@ -276,7 +281,8 @@ ledger. Never rerun this skill on it and never edit it: its addenda come from
 
 When implementation contradicts a frozen spec, the worker reports it on the ticket
 (`manage-tickets` divergence). Nobody edits the spec to match the code; a person chooses between an
-addendum and a supersede.
+addendum and a supersede. In harness mode that choice is a gate, the `any` row of
+`../harness-mode/gates.md`.
 
 ## Report
 
@@ -295,8 +301,12 @@ SPEC WRITTEN
 
   <one line naming what the findings were, or "reviewer found nothing">
 
-Not committed. Next: to-tickets.
+Not committed. Committing it is your call.
+Next: /to-tickets .spec/<slug>.md
 ```
+
+In harness mode the commit is a gate, so the report ends `Gate: gate <qid>` and `Next: none`.
+`/to-tickets .spec/<slug>.md` follows only after the owner's `a`.
 
 ## Formatting rules
 

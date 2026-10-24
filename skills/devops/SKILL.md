@@ -14,6 +14,10 @@ Every `gh` command, branch rule, trailer and label is in `../manage-tickets/gith
 ticket write goes through `../manage-tickets/SKILL.md`. Author and Release modes read both once
 per session before the first commit or ticket write. Nothing here overrides them.
 
+When `SB_RUN_ID` is set, `../harness-mode/SKILL.md` applies: every gate follows
+`../harness-mode/gates.md`, a prod command always as a gate with `--urgency high`, and the report
+ends with its final lines. Read both before the first command.
+
 ## Goals
 
 1. **Nothing on a shared system changes without a rollback written down first.** The running
@@ -114,6 +118,9 @@ Anything else cancels.
   green state stays the rollback point.
 - **Auto-rollback is part of the yes.** Rolling back to the state the user already had is not a
   new decision. Waiting for a second yes while production is down is worse.
+- **Under `SB_RUN_ID` the block goes out per `../harness-mode/gates.md`,** `--kind gate
+  --urgency high`, one question per prod command, the exact command in it. The run ends there.
+  The owner's yes in a later run covers that block only, and Re-read Now still applies.
 
 ## Modes
 
@@ -240,6 +247,9 @@ DEVOPS <mode>  <one line: what>
 
 Use `done with concerns` when the goal holds but something deserves a second look, and name the
 concern. Never report `done` without evidence for every claim.
+
+Under `SB_RUN_ID` the report ends with the final lines in `../harness-mode/SKILL.md`: at a prod
+gate `Gate: gate <qids>` and `Next: none`, after Author `Next: /ship <n>`, otherwise `Next: none`.
 
 ## Formatting rules
 

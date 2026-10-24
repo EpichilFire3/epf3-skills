@@ -18,6 +18,10 @@ Every `gh` command, label, marker, title, trailer and branch rule is in
 `../manage-tickets/github.md`. Every ticket write goes through `../manage-tickets/SKILL.md`. Read
 both once per session before the first write. Nothing here overrides them.
 
+When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. A divergence,
+inline or from a worker, is a gate: file it through `manage-tickets`, then send it per
+`../harness-mode/gates.md`, `any` row.
+
 ## Goals
 
 1. **Every acceptance criterion is true at the last commit**, with the command that shows it.
@@ -212,11 +216,15 @@ IMPLEMENTED #<n>  <KEY> · <title>
   Discovered #<m> <title> ...
   Ledger     .implement/<n>.md
 
-Next: /ship <n> reviews and opens the PR into <integration>; after review, /ship <n> merge merges it and marks it done.
+Next: /implement-tests <n>
 ```
 
 `done with concerns` when every criterion holds but something in the diff or the ticket deserves
 a second look, named. Never `done` with an unticked criterion and no reason.
+
+The report ends with the one line that applies: `Next: /implement-tests <n>` for `done` and
+`done with concerns`, every such ticket listed; `Next: none` for `blocked` and `divergence`. In
+harness mode a `divergence` puts `Gate: gate <qid>` before it.
 
 ## Dispatch
 

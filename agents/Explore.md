@@ -9,7 +9,7 @@ description: |
   locations and naming conventions.
 model: sonnet
 disallowedTools: [Agent, Artifact, ExitPlanMode, Edit, Write, NotebookEdit]
-skills: [recon]
+skills: [recon, trail]
 color: cyan
 ---
 

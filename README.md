@@ -16,6 +16,8 @@ python3 skills/setup-skills/setup.py
 
 Clone it next to the epf3 repos you work in. Run from here, setup installs into every
 sibling repo with the same GitHub owner; run from inside one repo, into that repo; or pass paths.
+This checkout has no GitHub origin at the moment, so run from here it has no owner to match and
+stops: run it from inside a repo, or pass the paths.
 It detects the rest and asks nothing. Nothing tracked in a repo changes: skills and agents are
 linked into the repo's `.claude/` and hidden through `.git/info/exclude`, and two hook events go
 in `.claude/settings.local.json`.
@@ -25,6 +27,14 @@ It also sets the repo's plugins, all at local scope so each repo carries its own
 and Playwright MCP plugins. It detects a UI repo from tracked files, which
 `EPF3_FRONTEND=0` or `1` overrides. `superpowers` and `mattpocock-skills` are uninstalled
 wherever they are found: each is a second pipeline competing with this one.
+
+Each language the repo's code is in gets its language server plugin, which turns on Claude
+Code's `LSP` tool: definitions, references and call hierarchies from the compiler, never stale.
+And every repo gets [trail-code](https://github.com/trailhq/Trail-Code)'s call graph as an MCP
+server, rebuilt by a `post-commit` hook and never before a query. Setup builds trail-code once
+per machine from a pinned, audited source commit, never from npm, so it has no telemetry key, and
+wires nothing else of it: no prompt hooks, no LLM pass, no cloud. Node.js 20 is needed for that
+build.
 
 Then do what it lists under `YOURS`, typically: open Claude Code once in each repo and accept the
 trust prompt (Claude Code skips the agents' guard hooks until then), and `gh auth login` if it
@@ -524,7 +534,7 @@ flowchart LR
 
   subgraph SUB["SUBAGENTS: each in its own context"]
     direction TB
-    explore{{"Explore<br/>sonnet, read-only<br/>preloads recon"}}
+    explore{{"Explore<br/>sonnet, read-only<br/>preloads recon, trail"}}
     experimenter{{"experimenter<br/>opus, writes only in a throwaway subrepo"}}
     specrev{{"spec-reviewer<br/>opus, read-only"}}
     implementer{{"implementer<br/>sonnet, own worktree, preloads implement<br/>hook: cannot edit tests"}}
@@ -584,19 +594,39 @@ Not steps in a lane. The lanes call on them.
 | --- | --- | --- |
 | `manage-tickets` | skill | every ticket write: claim, done, bugs, retro tickets, spec divergences. Used by `to-tickets`, `implement`, `implement-tests`, `run-tests`, `ship`, `diagnose`, `minidiff` and `devops` |
 | `recon` | skill | the codebase map. `Explore` preloads it, `to-tickets` and `implement` read it, `ship` refreshes it before review |
+| `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore` preloads it; `implementer`, `debugger` and `ship-reviewer` hold both tools |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
 | `/feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
-| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight |
+| `harness-mode` | skill, `--harness` installs only | the contract for a switchboard run (`SB_RUN_ID` set): gates through `sb ask`, the budget, the fixed `Next:` line. Every gate-holding skill reads it in such a run |
+| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight. In a switchboard run: only the gaps that break the run and the ticket's ledgers, the same bytes for the same repo state |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
 | `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes and pushes to the default branch |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
+| `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
+| `guard-harness.py` | hook, `PreToolUse` on `Bash` and the file tools, `--harness` installs only | in a switchboard run, denies `gh pr merge`, a push to `development` and a production command until the owner's approval file exists, and any write to `~/.switchboard/` or read of its secrets. Returns at once outside a run |
+
+## Harness mode
+
+[switchboard](../switchboard/README.md), a sibling checkout, runs these skills unattended: one
+ticket per headless `claude -p` run, with `SB_RUN_ID` set. The lanes do not change. A gate goes
+to the owner's phone through `sb ask` and the run ends; the answer arrives in the next run's
+prompt; every report ends in one fixed `Next:` line. The contract is
+[skills/harness-mode/SKILL.md](skills/harness-mode/SKILL.md), and the gate steps per skill are in
+its `gates.md`. switchboard writes each approval as a file,
+`~/.switchboard/approvals/<SB_RUN_ID>/<action>`, and `guard-harness.py` checks for it.
+
+**None of it is in a default install.** These skills build apps too, and an app repo, or a
+session you run in one, never carries the harness. `setup.py --harness <slot>` adds
+`harness-mode` and `guard-harness.py`, and only switchboard passes it, for its own worktree slots.
+Everywhere else the harness paragraphs in the skills stay inert, since `SB_RUN_ID` is never set.
+Harness-only skills, such as `/triage`, live in the switchboard repo.
 
 ## Where things are
 
 | Path | Holds |
 | --- | --- |
-| `skills/` | 21 skills, each with its references, profiles, prompts and skill-owned hook scripts |
+| `skills/` | 23 skills, each with its references, profiles, prompts and skill-owned hook scripts |
 | `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |

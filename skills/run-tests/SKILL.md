@@ -19,6 +19,10 @@ Every `gh` command, label, marker and branch rule is in `../manage-tickets/githu
 ticket write goes through `../manage-tickets/SKILL.md`. Read both once per session before the
 first write.
 
+When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. A `SPEC` verdict
+is a gate, sent per `../harness-mode/gates.md`, `any` row, after the divergence comment. A
+clean-room spec is the exception: its next step is `gap`, not the owner.
+
 ## Goals
 
 1. **Every failure is routed to the side the spec says is wrong**, with the spec line quoted,
@@ -203,8 +207,13 @@ TESTS RUN #<n>  <KEY> · <title>
   Pre-existing  <n> failures outside the ticket, #<m> filed | none
   Ledger     .run-tests/<n>.md
 
-Next: /ship <n> reviews <branch> and opens its PR. | Next: resolve the divergence on #<n>.
+Next: /ship <n>
 ```
+
+The report ends with the one line that applies: `Next: /ship <n>` when `green`, so `ship` reviews
+the branch and opens its PR; `Next: /clean-room <slug> gap #<n>` for a `SPEC` verdict on a
+clean-room spec; `Next: none` otherwise. A `SPEC` verdict leaves the divergence on #<n> to
+resolve, and in harness mode puts `Gate: gate <qid>` before `Next: none`.
 
 `green` needs both runs at zero failures in the last round and every `TEST` fix on disk
 re-derived from a quoted spec line. `parked` is the breaker with everything written down.

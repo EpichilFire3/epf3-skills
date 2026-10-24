@@ -11,6 +11,10 @@ folder and says so only in its debug log; checked 2026-09-17).
 `skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in either
 case.
 
+In a switchboard run (`SB_RUN_ID` set), `skills/harness-mode/hooks/guard-harness.py` holds every
+agent too. It is a settings-level hook, and those fire inside subagents, so a dispatched
+`implementer` can no more merge or push to `development` than the main thread.
+
 | File | Overrides a built-in? | Activate when |
 |---|---|---|
 | `Explore.md` | yes, replaces `Explore` | the `recon` skill is discoverable, or its `skills: [recon]` frontmatter dangles |
@@ -80,7 +84,9 @@ in the harness around it:
 1. **Loads `CLAUDE.md`** (unavoidable side effect, and the reason to do this at all) — it is how
    the agent learns the recon map exists. Keep `CLAUDE.md` small and put a *pointer* there, not
    the map.
-2. **`skills: [recon]`** — preloaded, since the built-in cannot discover skills.
+2. **`skills: [recon, trail]`** — preloaded, since the built-in cannot discover skills. `trail`
+   routes the structural questions (callers, what a change reaches) to `LSP` and the trail MCP
+   server, which the inherited tool set already includes.
 3. **`model: sonnet`** instead of inherited-Opus. The map does the narrowing, so a cheaper model
    suffices. Haiku becomes viable as the map matures.
 4. **Map-first search order**, plus an instruction to report map/code disagreements — which is
@@ -236,7 +242,7 @@ per batch of small same-shape tickets, each with `isolation: worktree`. Several 
 
 ```yaml
 model: sonnet
-tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch]
+tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 skills: [implement]
 ```
 
@@ -252,7 +258,8 @@ carries the skill directory as an absolute path, because the profiles and the un
 read from there and a preloaded skill does not tell the agent where it lives.
 
 **`tools`, an allowlist.** `Bash`, `Write` and `Edit` to build, `WebFetch` for the docs-first
-rule. No `Agent`. Context7's MCP tools are used when the session exposes them.
+rule. `LSP` and `mcp__trail__*` for the callers and references a change has to keep
+working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the session exposes them.
 
 ### Known wiring caveats
 
@@ -382,8 +389,12 @@ agents through exactly that. And the two axis contracts live in one file.
 
 ```yaml
 model: opus
-tools: [Read, Grep, Glob]
+tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 ```
+
+**`LSP` and `mcp__trail__*`.** Both read only. The Fix axis asks for everything that depended on
+what changed, and the Standards axis for the helper a new function duplicates: callers and
+references are what those two answer, where `Grep` only finds the name.
 
 **`model: opus`.** Reinvention and silent decisions are judgement against the whole repo and the
 spec, the call happens twice per branch, and a missed finding merges into a branch that deploys.
@@ -426,7 +437,7 @@ same agent with `SendMessage` to apply the fix. Research: `.research/diagnose.md
 
 ```yaml
 model: opus
-tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch]
+tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 hooks:
   Stop: check-debug-tags.py
 ```
@@ -437,7 +448,8 @@ bounded at one bug per dispatch.
 
 **`tools`.** `Bash` for loops, tests, `git bisect` and `gh` reads. `Edit` and `Write` for
 instrumentation, the regression test and, after the gate, the fix. `WebFetch` for the docs of a
-library that behaves unexpectedly. No `Agent`.
+library that behaves unexpectedly. `LSP` and `mcp__trail__*` for the sweep: every caller of
+what broke, to the depth the cause reaches. No `Agent`.
 
 **No `skills:` preload.** Its procedure is `investigate.md` and `fixing.md`, which the payload's
 skill directory points at. Preloading `SKILL.md` would hand it the orchestrator's steps.

@@ -10,7 +10,7 @@ description: |
   `diagnose`, once, on the Fix axis. Also runs the scoped re-review after a fix wave. Reads only;
   never fixes, never runs code, never dispatches.
 model: opus
-tools: [Read, Grep, Glob]
+tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 color: red
 ---
 

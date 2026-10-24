@@ -26,6 +26,11 @@ This is not legal advice and it does not make a legal claim. A clean room is evi
 independent creation, never proof, and no court has ruled on one run by language models. The
 report says so every time.
 
+When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. The documenter's
+`needs input` and the clean-mode sign-off are gates, sent per `../harness-mode/gates.md`: the
+first with the kind that fits, the sign-off as `--kind gate`, options `a: yes`, `b: stop`, the
+sign-off block as the `--detail-file`. Only an `a` is a `yes`.
+
 ## Goals
 
 1. **The mode is decided, not assumed.** Clean is never inferred from the request. Port never
@@ -300,7 +305,7 @@ session first, as in Intake step 2.
    `cat "$Q/handoff/addendum-<n>.md" >> <repo>/.spec/<slug>.md`, then `cp -rn` the new
    fixtures. Log `: cleanroom-log <slug> release-addendum <n> <sha256 of the addendum>`.
 5. Report. Next, in a clean session: `manage-tickets` amend with the spec path, so the tickets
-   pick it up.
+   pick it up: `Next: manage-tickets amend .spec/<slug>.md`.
 
 ## Verify
 
@@ -356,8 +361,13 @@ CLEAN ROOM <slug>  <clean | port>
 
   <disclosure, clean mode>
 
-Next, in a NEW session in <repo>: /to-tickets .spec/<slug>.md
+In a NEW session in <repo>:
+Next: /to-tickets .spec/<slug>.md
 ```
+
+The report ends with the one line that applies: release as above; gap
+`Next: manage-tickets amend .spec/<slug>.md`; Intake step 1's stop `Next: /clean-room <the same
+arguments>`; verify and every other stop `Next: none`.
 
 The disclosure, verbatim, in every clean-mode report and in the sign-off block:
 

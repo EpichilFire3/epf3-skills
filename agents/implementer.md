@@ -8,7 +8,7 @@ description: |
   trailers and pushes the ticket branch. Writes no tests, asks no questions, never claims a
   ticket, never opens a PR, never touches the default branch.
 model: sonnet
-tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch]
+tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 skills: [implement]
 color: blue
 hooks:

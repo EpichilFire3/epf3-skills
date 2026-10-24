@@ -7,10 +7,14 @@
     python3 setup.py <repo> ...      install into these repos
     python3 setup.py --check [...]   report what would happen; change nothing
     python3 setup.py --remove [...]  undo the install
+    python3 setup.py --harness <slot> also install harness-mode and its guard: only for
+                                     switchboard's worktree slots, never a working checkout
 
 Everything else is detected: whether this machine can make symlinks (copies
 otherwise), which python the hooks run with, prek, gh and its login, whether
-Claude Code trusts the repo folder, the repo's dependency directories, clashes
+Claude Code trusts the repo folder, the repo's dependency directories, the
+languages its code is in (one language server plugin each), Node.js (trail-code
+is built from an audited source commit, never from npm's registry), clashes
 with the repo's own skills or agents, and repo rules that contradict the
 pipeline. Nothing tracked in a repo changes: the installed files are hidden
 through .git/info/exclude and the hooks go in .claude/settings.local.json. It
@@ -33,6 +37,9 @@ SKILLS_ROOT = Path(__file__).resolve().parents[2]
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
+HARNESS_GUARD_REL = ".claude/skills/harness-mode/hooks/guard-harness.py"
+HARNESS_ONLY = {"harness-mode"}  # installed only with --harness
+HARNESS = False
 AGENT_DIRS = ["brainstorm", "research", "experiment", "recon", "spec", "implement",
               "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees"]
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
@@ -44,7 +51,7 @@ CONTRADICTIONS = [
     (re.compile(r"\b\d{2,3}\s*% coverage|coverage minimum|minimum coverage", re.I),
      "implement-tests never targets a coverage percentage"),
     (re.compile(r"run /review\b", re.I), "/ship reviews before merging"),
-    (re.compile(r"code-review-graph", re.I), "recon is the codebase map"),
+    (re.compile(r"code-review-graph", re.I), "recon is the codebase map and trail the call graph"),
 ]
 MARKETPLACES = {"thedotmack": "thedotmack/claude-mem"}
 CORE_PLUGINS = ["context7@claude-plugins-official", "claude-mem@thedotmack"]
@@ -58,16 +65,44 @@ FRONTEND_DEP = re.compile(
     r'|tailwindcss|vite)"\s*:')
 FRONTEND_EXT = (".tsx", ".jsx", ".vue", ".svelte", ".astro")
 STYLE_EXT = (".css", ".scss", ".sass", ".less")
+LSP_PLUGINS = [  # extensions, official plugin, the server binary it starts, how to get that binary
+    ((".py", ".pyi"), "pyright-lsp", "pyright-langserver", "npm install -g pyright"),
+    ((".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"), "typescript-lsp",
+     "typescript-language-server", "npm install -g typescript-language-server typescript"),
+    ((".go",), "gopls-lsp", "gopls", "go install golang.org/x/tools/gopls@latest"),
+    ((".rs",), "rust-analyzer-lsp", "rust-analyzer", "rustup component add rust-analyzer"),
+    ((".java",), "jdtls-lsp", "jdtls", "see the plugin's README"),
+    ((".kt", ".kts"), "kotlin-lsp", "kotlin-lsp", "see the plugin's README"),
+    ((".c", ".cc", ".cpp", ".cxx", ".h", ".hpp"), "clangd-lsp", "clangd", "the OS package manager"),
+    ((".cs",), "csharp-lsp", "csharp-ls", "dotnet tool install -g csharp-ls"),
+    ((".php",), "php-lsp", "intelephense", "npm install -g intelephense"),
+    ((".rb",), "ruby-lsp", "ruby-lsp", "gem install ruby-lsp"),
+    ((".swift",), "swift-lsp", "sourcekit-lsp", "the Swift toolchain"),
+    ((".lua",), "lua-lsp", "lua-language-server", "the OS package manager"),
+]
+LSP_MIN_FILES = 3  # a stray config script does not make a repo a JavaScript repo
+VENDORED = ("node_modules/", "vendor/", "third_party/")
+TRAIL_REPO = "https://github.com/trailhq/Trail-Code.git"
+# The commit whose network paths were read: PostHog telemetry (inert without the key only npm's
+# tarball carries), the Trail cloud, LLM providers, GitHub. Bump it only after the same read.
+TRAIL_COMMIT = "4e7d0f59a31eaedfb815f3f3cd45a20173911188"
+# Every trail-code process setup starts gets these: no usage events, and no write to the
+# repo's tracked .gitignore or an untracked .ignore. The exclude block hides the map instead.
+TRAIL_ENV = {"DO_NOT_TRACK": "1", "GRAFT_POSTHOG_KEY": "", "GRAFT_NO_GITIGNORE": "1",
+             "GRAFT_NO_IGNORE": "1"}
+TRAIL_HOOK_MARK = "# epf3 (setup-skills): trail-code rebuild"
+TRAIL_MAP_DIRS = ["graft", ".trail/cache"]  # graft/ until the repo has learnings, then .trail/cache/
 
 
 # ---------------------------------------------------------------- helpers
 
-def run(cmd, cwd=None, timeout=60):
+def run(cmd, cwd=None, timeout=60, env=None):
     if os.name == "nt" and cmd and not os.path.dirname(cmd[0]):
         # CreateProcess finds prek.exe but not a .cmd shim (npm installs claude as one)
         cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+                           env={**os.environ, **env} if env else None)
         return r.returncode, (r.stdout + r.stderr).strip()
     except (OSError, subprocess.TimeoutExpired) as e:
         return 127, str(e)
@@ -143,6 +178,21 @@ def frontend_signal(repo):
     return None
 
 
+def lsp_languages(repo):
+    """The language server plugins the repo's code calls for: LSP_MIN_FILES tracked files of
+    the language outside vendored trees. The plugin gives Claude the LSP tool; the server binary
+    it starts is the machine's, and only reported when missing."""
+    tracked = [p for p in git(repo, "ls-files").splitlines()
+               if not any(seg in p for seg in VENDORED)]
+    found = []
+    for exts, plugin, binary, hint in LSP_PLUGINS:
+        files = sum(1 for p in tracked if p.endswith(exts))
+        if files >= LSP_MIN_FILES:
+            found.append({"plugin": f"{plugin}@claude-plugins-official", "binary": binary,
+                          "hint": hint, "files": files})
+    return found
+
+
 def enabled_plugins(path):
     """The enabledPlugins map of a settings file. None when the file is there but not JSON."""
     try:
@@ -192,10 +242,12 @@ def plugin_plan(repo):
     """What the plugin state should become. Pure: reads settings files and runs nothing, so
     --check and the run that follows it agree."""
     signal = frontend_signal(repo)
-    wanted = CORE_PLUGINS + (FRONTEND_PLUGINS if signal else [])
+    lsp = lsp_languages(repo)
+    wanted = CORE_PLUGINS + (FRONTEND_PLUGINS if signal else []) + [l["plugin"] for l in lsp]
     local_path = repo / ".claude" / "settings.local.json"
     local = enabled_plugins(local_path)
-    plan = {"signal": signal, "bad_json": local is None, "add": [], "marketplaces": [], "drop": {}}
+    plan = {"signal": signal, "lsp": lsp, "bad_json": local is None, "add": [], "marketplaces": [],
+            "drop": {}}
     if local is not None:
         declared = (read_json(local_path) or {}).get("extraKnownMarketplaces", {})
         plan["add"] = [p for p in wanted if p not in local]
@@ -324,6 +376,181 @@ def trusted(repo):
     return any(projects.get(p, {}).get("hasTrustDialogAccepted") for p in {str(repo), os.path.realpath(repo)})
 
 
+# ---------------------------------------------------------------- trail-code
+
+def trail_home():
+    base = os.environ.get("LOCALAPPDATA") if os.name == "nt" else os.environ.get("XDG_CACHE_HOME")
+    return Path(base or Path.home() / ".cache") / "epf3" / "trail-code"
+
+
+def trail_cli():
+    return trail_home() / "dist" / "bin" / "trail.js"
+
+
+def trail_ready():
+    """TRAIL_COMMIT, built, with the empty telemetry key the source holds. That key is the one
+    thing that lets trail-code send usage events, and only npm's published tarball has one."""
+    key = trail_home() / "dist" / "telemetry" / "key.js"
+    if not trail_cli().exists() or not key.exists():
+        return False
+    if git(trail_home(), "rev-parse", "HEAD") != TRAIL_COMMIT:
+        return False
+    return "const BAKED_KEY = '';" in key.read_text(encoding="utf-8", errors="replace")
+
+
+def ensure_trail(check_only):
+    """Build trail-code from TRAIL_COMMIT, never from npm's registry: the published package
+    carries the telemetry key and a postinstall step that sends an install event at once. No
+    dependency's install script runs either. A grammar with no prebuilt binary (Kotlin, and on
+    some platforms Python) falls back to its WASM parser, which needs no compiler."""
+    if trail_ready():
+        return "present", None
+    node = shutil.which("node")
+    major = None
+    if node:
+        _, out = run([node, "--version"], timeout=10)
+        m = re.match(r"v(\d+)", out)
+        major = int(m.group(1)) if m else None
+    if not shutil.which("npm") or not major or major < 20:
+        return "missing", ("install Node.js 20 or later with npm: trail-code is built from source "
+                           "with it, and this run skipped it")
+    if check_only:
+        return f"missing, would build {TRAIL_COMMIT[:12]}", None
+    home = trail_home()
+    home.mkdir(parents=True, exist_ok=True)
+    env = {"CI": "1", **TRAIL_ENV}
+    steps = [] if (home / ".git").exists() else [(["git", "init", "-q", str(home)], None)]
+    steps += [
+        (["git", "-C", str(home), "fetch", "-q", "--depth", "1", TRAIL_REPO, TRAIL_COMMIT], None),
+        (["git", "-C", str(home), "checkout", "-q", "--detach", "FETCH_HEAD"], None),
+        (["git", "-C", str(home), "clean", "-qfdx"], None),
+        (["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], home),
+        (["npm", "run", "build"], home),
+    ]
+    for cmd, cwd in steps:
+        code, out = run(cmd, cwd=cwd, timeout=900, env=env)
+        if code != 0:
+            return "missing", f"trail-code `{' '.join(cmd[:3])}` failed in {home}: {out[-200:]}"
+    if not trail_ready():
+        return "missing", (f"trail-code built in {home} but its telemetry key is not empty; "
+                           "not wired anywhere. Delete the folder and re-run")
+    return f"built {TRAIL_COMMIT[:12]}", None
+
+
+def trail_server():
+    """The MCP server entry. Queries never rebuild the map (GRAFT_NO_REFRESH): the post-commit
+    hook does, so an answer describes the last commit. No directory argument, so the server
+    serves whichever checkout the session started in."""
+    return {"type": "stdio", "command": "node", "args": [trail_cli().as_posix(), "mcp"],
+            "env": {**TRAIL_ENV, "GRAFT_NO_REFRESH": "1"}}
+
+
+def trail_hook():
+    """The post-commit hook. Background, so a commit never waits on the build; structural only,
+    so nothing calls a model. The node on the PATH first: a GUI git client may lack the shell's."""
+    env = " ".join(f"{k}={v}" for k, v in TRAIL_ENV.items())
+    node = Path(shutil.which("node") or "node").as_posix()
+    return "\n".join([
+        "#!/bin/sh",
+        f"{TRAIL_HOOK_MARK}. setup.py writes this file and --remove deletes it.",
+        "# Rebuilds the trail map after each commit, in the background. Never --deep.",
+        f"cli='{trail_cli().as_posix()}'",
+        f"node=$(command -v node || echo '{node}')",
+        '[ -f "$cli" ] && [ -x "$node" ] || exit 0',
+        "top=$(git rev-parse --show-toplevel) || exit 0",
+        f'{env} nohup "$node" "$cli" build "$top" >/dev/null 2>&1 &',
+        "exit 0",
+        "",
+    ])
+
+
+def hooks_dir(repo, common):
+    custom = git(repo, "config", "core.hooksPath")
+    if custom:
+        path = Path(custom).expanduser()
+        return path if path.is_absolute() else repo / path
+    return common / "hooks"
+
+
+def trail_plan(repo, common, manifest):
+    """What the trail wiring should become. Pure, like plugin_plan. Each piece is `ok`, `add`,
+    `replace` (ours, out of date) or `clash` (the repo's or the user's own, left alone)."""
+    if not trail_ready():
+        return {"ready": False}
+    config = read_json(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json") or {}
+    projects = config.get("projects", {})
+    entry = next((projects[p].get("mcpServers", {}).get("trail")
+                  for p in (str(repo), os.path.realpath(repo)) if p in projects), None)
+    want = trail_server()
+    if entry is None:
+        mcp = "add"
+    elif all(entry.get(k) == want[k] for k in ("command", "args", "env")):
+        mcp = "ok"
+    else:
+        mcp = "replace" if manifest.get("trail_mcp") else "clash"
+    hook = hooks_dir(repo, common) / "post-commit"
+    text = hook.read_text(encoding="utf-8", errors="replace") if hook.exists() else None
+    if text is None:
+        hook_state = "add"
+    elif text == trail_hook():
+        hook_state = "ok"
+    else:
+        hook_state = "replace" if TRAIL_HOOK_MARK in text else "clash"
+    return {"ready": True, "mcp": mcp, "hook": hook, "hook_state": hook_state,
+            "map": any((repo / d).is_dir() for d in TRAIL_MAP_DIRS)}
+
+
+def trail_apply(repo, report, carry):
+    """Wire trail-code: the MCP server at local scope, the post-commit hook, and the first map,
+    so a session has one before the first commit. Nothing else trail-code's own init writes:
+    no prompt hooks, no statusline, no skill offers, no workspace."""
+    plan = report["trail_plan"]
+    if not plan["ready"]:
+        return
+    claude = report["claude"]
+    if claude and plan["mcp"] in ("add", "replace"):
+        if plan["mcp"] == "replace":
+            run([claude, "mcp", "remove", "trail", "-s", "local"], cwd=repo, timeout=60)
+        code, out = run([claude, "mcp", "add-json", "trail", json.dumps(trail_server()),
+                         "-s", "local"], cwd=repo, timeout=60)
+        if code == 0:
+            carry["trail_mcp"] = True
+        else:
+            report["problems"].append(f"trail MCP server: {out[-200:]}")
+    if plan["hook_state"] in ("add", "replace"):
+        hook = plan["hook"]
+        hook.parent.mkdir(parents=True, exist_ok=True)
+        with open(hook, "w", encoding="utf-8", newline="\n") as f:
+            f.write(trail_hook())
+        os.chmod(hook, 0o755)
+        carry["trail_hook"] = str(hook)
+    if not plan["map"]:
+        started = time.time()
+        code, out = run([shutil.which("node") or "node", str(trail_cli()), "build", str(repo)],
+                        cwd=repo, timeout=600, env=TRAIL_ENV)
+        if code == 0:
+            report["trail_built"] = f"built in {time.time() - started:.0f}s"
+        else:
+            report["problems"].append(f"trail map build: {out[-200:]}")
+
+
+def trail_strip(repo, report, manifest):
+    """Undo trail_apply. The map is a cache and goes; learnings are yours and stay."""
+    if manifest.get("trail_mcp") and report["claude"]:
+        run([report["claude"], "mcp", "remove", "trail", "-s", "local"], cwd=repo, timeout=60)
+    hook = Path(manifest["trail_hook"]) if manifest.get("trail_hook") else None
+    if hook and hook.exists() and TRAIL_HOOK_MARK in hook.read_text(encoding="utf-8", errors="replace"):
+        hook.unlink()
+    for d in TRAIL_MAP_DIRS:
+        if (repo / d).is_dir() and not git(repo, "ls-files", d):
+            shutil.rmtree(repo / d)
+    trail = repo / ".trail"
+    if (trail / "learnings").is_dir():
+        report["kept"] = ".trail/learnings/ kept: your learnings, which git status now shows"
+    elif trail.is_dir() and not git(repo, "ls-files", ".trail"):
+        shutil.rmtree(trail)
+
+
 # ---------------------------------------------------------------- repo discovery
 
 def find_repos(paths):
@@ -353,7 +580,7 @@ def find_repos(paths):
 def sources():
     items = {}
     for d in sorted((SKILLS_ROOT / "skills").iterdir()):
-        if (d / "SKILL.md").exists():
+        if (d / "SKILL.md").exists() and (HARNESS or d.name not in HARNESS_ONLY):
             items[f".claude/skills/{d.name}"] = d
     for f in sorted((SKILLS_ROOT / "agents").glob("*.md")):
         if f.name != "README.md":
@@ -401,6 +628,7 @@ def write_exclude(common, installed):
     lines = [EXCLUDE_START, "/.claude/settings.local.json"]
     lines += ["/" + rel for rel in sorted(installed)]
     lines += [f"/.{d}/" for d in AGENT_DIRS]
+    lines += ["/graft/", "/.trail/"]  # the trail map and local learnings
     lines.append(EXCLUDE_END)
     path.parent.mkdir(parents=True, exist_ok=True)
     body = body.strip("\n")
@@ -419,13 +647,13 @@ def strip_exclude(common):
 
 def is_our_hook(h):
     cmd = h.get("command", "")
-    return HOOKS_REL in cmd or GIT_GUARD_REL in cmd or QUARANTINE_GUARD_REL in cmd
+    return any(rel in cmd for rel in (HOOKS_REL, GIT_GUARD_REL, QUARANTINE_GUARD_REL, HARNESS_GUARD_REL))
 
 
 def hook_settings(py):
     def cmd(rel):
         return f'"{py}" "$CLAUDE_PROJECT_DIR/{rel}"'
-    return {
+    settings = {
         "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
             {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")}]}],
         "PreToolUse": [
@@ -437,6 +665,14 @@ def hook_settings(py):
                 {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
         ],
     }
+    if HARNESS:
+        settings["PreToolUse"] += [
+            {"matcher": "Bash", "hooks": [
+                {"type": "command", "timeout": 10, "command": cmd(HARNESS_GUARD_REL)}]},
+            {"matcher": "Read|Grep|Edit|Write|NotebookEdit", "hooks": [
+                {"type": "command", "timeout": 5, "command": cmd(HARNESS_GUARD_REL)}]},
+        ]
+    return settings
 
 
 def strip_our_hooks(settings):
@@ -549,15 +785,20 @@ def install(repo, mode, py, check_only, report):
     if plan["bad_json"]:
         report["problems"].append(".claude/settings.local.json is not valid JSON; "
                                   "plugins left untouched")
+    report["trail_plan"] = trail_plan(repo, report["common"], manifest)
     if check_only:
         return
     write_exclude(report["common"], installed)
     carry = {k: manifest[k] for k in
-             ("created_settings", "added_worktree", "plugins", "marketplaces") if k in manifest}
+             ("created_settings", "added_worktree", "plugins", "marketplaces", "trail_mcp",
+              "trail_hook") if k in manifest}
     problem = write_settings(repo, report["common"], py, carry)
     if problem:
         report["problems"].append(problem)
     plugin_apply(repo, report, carry)
+    trail_apply(repo, report, carry)
+    if report["trail_plan"]["ready"]:
+        carry["trail_cli"] = str(trail_cli())  # the trail skill reads it for `trail note`
     manifest_path.write_text(json.dumps({
         "skills_root": str(SKILLS_ROOT), "mode": mode, "installed": installed,
         "commit": git(SKILLS_ROOT, "rev-parse", "HEAD"), "python": py,
@@ -577,14 +818,16 @@ def install(repo, mode, py, check_only, report):
     for script in ("session-brief.py", "guard-dispatch.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
-    if not (repo / QUARANTINE_GUARD_REL).exists():
-        report["problems"].append(f"{QUARANTINE_GUARD_REL} missing after install")
+    for rel in (QUARANTINE_GUARD_REL,) + ((HARNESS_GUARD_REL,) if HARNESS else ()):
+        if not (repo / rel).exists():
+            report["problems"].append(f"{rel} missing after install")
 
 
 def remove(repo, report):
     manifest_path = report["common"] / "epf3-install.json"
     manifest = read_json(manifest_path) or {}
     plugin_strip(repo, report, manifest)
+    trail_strip(repo, report, manifest)
     items = sources()
     removed = 0
     for rel in set(manifest.get("installed", [])) | set(items):
@@ -629,7 +872,11 @@ def main():
     ap.add_argument("repos", nargs="*")
     ap.add_argument("--check", action="store_true", help="report only; change nothing")
     ap.add_argument("--remove", action="store_true", help="undo the install")
+    ap.add_argument("--harness", action="store_true",
+                    help="also install harness-mode and its guard (switchboard worktree slots only)")
     args = ap.parse_args()
+    global HARNESS
+    HARNESS = args.harness
 
     repos = find_repos(args.repos)
     mode = "link" if can_symlink() else "copy"
@@ -638,6 +885,9 @@ def main():
     prek_state, prek_note = ("n/a", None) if args.remove else ensure_prek(args.check)
     if prek_note:
         handoff.append(prek_note)
+    trail_state, trail_note = ("n/a", None) if args.remove else ensure_trail(args.check)
+    if trail_note:
+        handoff.append(trail_note)
 
     failed = False
     print(f"epf3-skills  {SKILLS_ROOT}")
@@ -646,6 +896,7 @@ def main():
                                                if mode == "copy" else ""))
         print(f"hooks run with     {py}")
         print(f"prek               {prek_state}")
+        print(f"trail-code         {trail_state}  ({trail_home()})")
     for repo in repos:
         repo = repo.resolve()
         print(f"\n{repo}")
@@ -666,7 +917,9 @@ def main():
         if args.remove:
             remove(repo, report)
             print(f"  removed            {report['removed']} installed skills and agents, the exclude "
-                  "block and the hook entries")
+                  "block, the hook entries and the trail wiring")
+            if report.get("kept"):
+                print(f"  kept               {report['kept']}")
             continue
 
         install(repo, mode, py, args.check, report)
@@ -692,6 +945,30 @@ def main():
         for pid in plan["drop"].get("project-tracked", []):
             print(f"  onboard            {pid} is enabled in .claude/settings.json, which is "
                   "tracked: drop it in the onboard commit")
+        langs = ", ".join("{} ({} files)".format(l["plugin"].split("-lsp@")[0], l["files"])
+                          for l in plan["lsp"])
+        print(f"  language servers   {langs or f'none: no language has {LSP_MIN_FILES} tracked files'}")
+        for l in plan["lsp"]:
+            if not shutil.which(l["binary"]):
+                item = (f"install {l['binary']} ({l['hint']}): the {l['plugin'].split('@')[0]} plugin "
+                        "starts it, and without it Claude Code has no language server to start")
+                if item not in handoff:
+                    handoff.append(item)
+        tp = report["trail_plan"]
+        if not tp["ready"]:
+            print("  trail              not wired: trail-code is not built on this machine"
+                  + (" yet" if args.check else ""))
+        else:
+            for what, key, needs_cli in (("trail MCP server", "mcp", True),
+                                         ("post-commit hook", "hook_state", False)):
+                if tp[key] == "clash":
+                    print(f"  CLASH              {what}: one that is not ours is in place; left alone")
+                elif tp[key] != "ok":
+                    did = not args.check and (report["claude"] or not needs_cli)
+                    print(f"  {'installed' if did else 'would install':18} {what}")
+            built = report.get("trail_built") or ("present" if tp["map"] else
+                                                  "would build" if args.check else "not built")
+            print(f"  trail map          {built}")
         t = trusted(repo)
         if t is False:
             print("  YOURS              start `claude` in this repo once and accept the trust prompt: "

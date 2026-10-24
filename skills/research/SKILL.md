@@ -241,6 +241,8 @@ NO IMPLEMENTATION FOUND
   Closest: <the nearest miss and why it misses>
   Read: <the write-ups that describe the approach even though nobody packaged it>
   Confidence: <what would change this. A name we did not think of, usually.>
+
+Next: none
 ```
 
 Write that and stop. Do not keep searching for something that is not there, and do not pad the
@@ -263,6 +265,8 @@ PRIOR ART (shallow)
 
   Recommend: <which, and the one reason.>
   Not checked: <ecosystems or angles skipped, so the caller knows what this is worth.>
+
+Next: none
 ```
 
 Append one line to `.research/index.md`: the date, the question, the verdict. That is the whole
@@ -288,7 +292,36 @@ durable trace of a shallow run.
   search. Never fill a gap with a plausible guess.
 
 Then report to the caller: the technique, the verdict, the candidates one line each, and the path.
-Not the document. The caller reads it if it needs the detail.
+Not the document. The caller reads it if it needs the detail. Last line `Next: none`: a
+`/clean-room` command in the verdict is the caller's to choose, not the next step.
+
+### Scheduled job
+
+switchboard runs this skill on a schedule, with `SB_RUN_ID` set and a line
+`SCHEDULED JOB: <name>` in the prompt. With no other question in the prompt,
+`suggested-features` asks: what do comparable projects do that this one does not? The run is
+deep, because a program is the caller, and writes the document as usual.
+
+It ends with an item list instead of the report. switchboard shows each item with accept and
+reject; an accepted one becomes a `/brainstorm` idea. At most eight, best first.
+
+```json
+{
+  "job": "<the name from the SCHEDULED JOB line>",
+  "doc": "<the deep document's path, or null>",
+  "items": [
+    {"title": "<short, imperative>", "why": "<one line: what it gives this repo>", "size": "S"}
+  ]
+}
+```
+
+- **`size`** is `S` or `M`, as `sb split` uses them. Bigger than `M`: name its first slice of
+  size `M` or less.
+- **`area`**, the path or module an item touches, is added by `recon`'s job and left out here.
+- **Where it goes.** The path the prompt gives. With none, print it as a fenced block whose info
+  string is `sb-items`. Then `Next: none`.
+
+`recon`'s `codebase-cleanup` job uses the same shape.
 
 ### The index
 

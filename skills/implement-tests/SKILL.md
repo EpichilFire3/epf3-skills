@@ -18,6 +18,11 @@ Every `gh` command, label, marker and branch rule is in `../manage-tickets/githu
 ticket write goes through `../manage-tickets/SKILL.md`. Read both once per session before the
 first write.
 
+When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. A divergence is a
+gate, sent per `../harness-mode/gates.md`, `any` row. Each `ambiguous` row is one
+`sb ask --nonblocking`, kind `behaviour` unless the gap is internal: the tests are committed
+either way.
+
 ## Goals
 
 1. **Every acceptance criterion and every `Covers` item has a test that would fail if it were
@@ -198,12 +203,18 @@ TESTS WRITTEN #<n>  <KEY> · <title>
   Rulings    <n>, in the ledger
   Ledger     .implement-tests/<n>.md
 
-Not run. Next: run-tests #<n>.
+Not run.
+Next: /run-tests <n>
 ```
 
 `done with concerns` when a `partial` or `ambiguous` row exists or a seam was judged coarse.
 The `ambiguous` rows are the user's to read: each is a question the spec does not answer, and
 the tests assert nothing about it until it is answered.
+
+The report ends with the one line that applies: `Next: /run-tests <n>` for `done` and
+`done with concerns`, every such ticket listed; `Next: none` for `blocked` and `divergence`. In
+harness mode a `divergence` puts `Gate: gate <qid>` before it. Nonblocking `ambiguous` questions
+add no `Gate:` line.
 
 ## Formatting rules
 
