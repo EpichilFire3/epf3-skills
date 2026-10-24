@@ -1,0 +1,265 @@
+---
+name: setup-skills
+description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (context7 and claude-mem everywhere, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed), and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
+disable-model-invocation: true
+---
+
+# Setup skills
+
+The skills, agents and hooks live only in `epf3-skills`. Clone it once and install; a
+`git pull` there updates every repo installed into. Nothing is copied into a product repo's
+history.
+
+| Command | Does |
+| --- | --- |
+| `/setup-skills` | Install into the repo this session is in; from a session in `epf3-skills`, into every sibling repo with the same GitHub owner |
+| `/setup-skills <repo> ...` | Install into these repos |
+| `/setup-skills check [<repo> ...]` | Report what Install would do; change nothing |
+| `/setup-skills remove [<repo> ...]` | Undo Install exactly |
+| `/setup-skills onboard` | Onboard the repo this session is in |
+
+## Install
+
+Run the script beside this file, with the arguments given (`check` is `--check`, `remove` is
+`--remove`), and show its output:
+
+```bash
+python3 <this skill's directory>/setup.py [--check | --remove] [<repo> ...]
+```
+
+On Windows without `python3`, use `python`. Without Claude Code at all, run the same
+command from a terminal in the `epf3-skills` clone:
+`python3 skills/setup-skills/setup.py`.
+
+What the script detects, so nobody configures it:
+
+| Detected | How | Then |
+| --- | --- | --- |
+| Which repos | the current repo; else sibling repos whose `origin` owner matches `epf3-skills`' | installs into each |
+| Symlink support | a probe link in a temp directory | links; copies when the machine cannot link, and the session brief says when copies fall behind the checkout |
+| Python | `python3`, then `python`, version 3.8 or later | the hook commands name it |
+| prek | on the PATH | installs it with `uv`, `pipx` or `pip --user` when missing; runs `prek install` in a repo that has a commit gate config |
+| gh | on the PATH, 2.94 or later, `gh auth status` | a `YOURS` line when missing or logged out |
+| Folder trust | `~/.claude.json`, the repo's exact path | a `YOURS` line when untrusted: Claude Code skips the agents' guard hooks until the trust prompt is accepted |
+| Dependency directories | `node_modules`, `.venv`, and under `frontend/` or `backend/` | `worktree.symlinkDirectories`, unless the repo already sets it |
+| Whether the repo ships a UI | tracked paths only: a `package.json` naming a frontend framework, then `.tsx .jsx .vue .svelte .astro`, then `.html` beside a stylesheet | adds the three design plugins; `EPF3_FRONTEND=1` or `0` overrides the detection |
+| Plugins already enabled | `enabledPlugins` in the repo's `.claude/settings.local.json`, the repo's `.claude/settings.json`, and `~/.claude/settings.json` | installs only what is missing, so a second run costs nothing |
+| Clashes | a skill or agent of the same name the repo already has | leaves the repo's own in place and reports it |
+| Stale installs | the install record against the current skills | removes what a pull deleted |
+| Repo rules that contradict the pipeline | tracked `.claude/` files, `CLAUDE.md`, `AGENTS.md` | reported as Onboard items, never edited |
+| Onboard state | `origin/development`, the `CLAUDE.md` block, `.pre-commit-config.yaml`, `docs/ARCHITECTURE.md` | reported as Onboard items |
+
+What it writes, all untracked:
+
+- `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
+- Two hook events in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py`
+  beside this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash` and
+  `hooks/guard-dispatch.py` on `Agent`. The agents' own guards stay in their frontmatter and run
+  their scripts from the linked skills; they need nothing here.
+- `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
+  `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the
+  tracked `.claude/settings.json`, and `user` scope would reach every repo on the machine.
+- A marked block in `.git/info/exclude` hiding all of it plus the agent working directories.
+- `.git/epf3-install.json`, the record `--remove` and the brief read.
+
+It verifies before it reports: no tracked file changed and `git status` shows no new line. A
+failure there is a `PROBLEM` line and a non-zero exit.
+
+### Plugins
+
+Every repo gets the same two, and a repo that ships a UI gets three more. All of it is local
+scope, so a repo carries its own set and nothing is decided for the machine.
+
+| Plugin | Where | Why |
+| --- | --- | --- |
+| `context7@claude-plugins-official` | every repo | version-correct library docs in the session, so the agents stop writing against the API a model remembers |
+| `claude-mem@thedotmack` | every repo | carries what a session learned into the next one |
+| `frontend-design@claude-plugins-official` | repos that ship a UI | makes generated UI commit to a design rather than defaulting to the same gradient |
+| `chrome-devtools-mcp@claude-plugins-official` | repos that ship a UI | a real browser to inspect: the console, the network, a rendered page |
+| `playwright@claude-plugins-official` | repos that ship a UI | drives that browser, so `run-tests` and `diagnose` can see what a change did |
+
+`claude-mem` is not in the official marketplace, so its marketplace is declared first, also at
+local scope: `claude plugin marketplace add thedotmack/claude-mem --scope local`.
+
+Two are removed wherever they are found, because each is a second pipeline competing with this
+one. `superpowers` brings its own brainstorming, subagent dispatch and review loop, which is what
+the agents here already are; `mattpocock-skills` brings its own spec and ticket flow, which is
+what `manage-tickets` and `spec` already are. Running both means two sets of instructions
+disagreeing inside one session.
+
+- Local scope: removed.
+- User scope: removed too, and the line says so. It is your machine-wide setting, but it
+  loads in every repo, so leaving it there would defeat the removal in all of them.
+- The repo's tracked `.claude/settings.json`: reported as an Onboard item and left alone. It
+  is committed, and Install never edits a tracked file.
+
+A second run installs nothing: the script reads `enabledPlugins` first and acts only on what is
+missing. `--remove` uninstalls exactly what it installed and takes the marketplace declaration
+back out. It does not put `superpowers` back; nobody asked for that undo.
+
+### After it runs
+
+The `YOURS` lines are what only you can do, each with its reason: accepting the trust prompt
+in a repo, installing or logging in to `gh`, putting prek on the PATH. Say each one plainly and
+do nothing else about them. Everything else in the output is done or is an Onboard item.
+
+## Onboard
+
+Once per repo. It commits, so it goes the way every change goes:
+`manage-tickets` file a standalone ticket, a `chore/<n>-onboard-skills` branch from
+`development`, one commit per step below per `../ship/commits.md`, then `/ship`. Install must be
+done in this checkout first, and `python3 <this skill's directory>/setup.py --check .` lists what
+is missing. Skip every step it does not list. Detect, never ask, except where a step says so.
+
+1. **`development` on the remote.** Missing: find the default branch with
+   `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. Creating a long-lived branch
+   is a push to the remote, so ask once, then `git push origin origin/<default>:refs/heads/development`.
+   Every integration branch is `development` (`../manage-tickets/github.md`).
+2. **`CLAUDE.md`.** Create it or append this block, and nothing else:
+
+   ```markdown
+   ## Agent workflow
+
+   This repo uses the epf3 skills. Install them once per clone: clone epf3-skills
+   next to this repo and run `python3 skills/setup-skills/setup.py` there. The session brief
+   lists the lanes; start work through them.
+
+   - Codebase map: docs/ARCHITECTURE.md (committed) and .recon/index.md (derived). Ask Explore where
+     things live; it reads the map first.
+   - Recurring bug classes and what prevents them: docs/MISTAKES.md. Read the entries whose Where matches the files you are changing.
+   - Integration branch: development. Nothing is committed on it directly.
+   ```
+
+3. **`.gitignore` block**, for clones and CI that never ran Install:
+
+   ```gitignore
+   # epf3 working files
+   .brainstorm/
+   .research/
+   .experiment/
+   .recon/
+   .spec/
+   .implement/
+   .implement-tests/
+   .run-tests/
+   .wizard/
+   .devops/
+   .ship/
+   .diagnose/
+   .worktrees/
+   ```
+
+4. **The canonical documents under `docs/`.** `../ship/hooks.md`, Document paths, fixes where
+   each one lives: `docs/ARCHITECTURE.md`, `docs/CONTEXT.md`, `docs/MISTAKES.md`. When the repo
+   already carries one of the three at its root, `git mv` it into `docs/` now, before the gate
+   below starts rejecting it, and grep the repo for references to the old path. There is one path
+   per file and never two, so no skill has to look in both places. Every other root document the
+   repo had stays where it is; the next step allows it.
+
+5. **The commit gate config.** Copy `../ship/hooks/pre-commit-config.yaml` to
+   `.pre-commit-config.yaml` and adapt it from what the repo shows, per `../ship/hooks.md`, Adapt:
+
+   | Setting | Detect with | Rule |
+   | --- | --- | --- |
+   | Subject style | `git log origin/development --no-merges -50 --format=%s` | Conventional when most subjects match `^(feat\|fix\|docs\|style\|refactor\|perf\|test\|build\|ci\|chore\|revert)(\(.+\))?!?: `; otherwise swap in the sentence entry |
+   | Long-lived branches | `git ls-remote --heads origin` | add every branch named `main`, `master` or `development` to `no-commit-to-branch` |
+   | Root documents | `git ls-files '*.md' ':!:*/*'` | add each to the `agent-litter` allowlist, so editing them is not blocked. Never `ARCHITECTURE.md`, `CONTEXT.md` or `MISTAKES.md`: step 4 moved those under `docs/`, and the gate blocking them at the root is what keeps them there |
+
+   No lint or format hooks: they come after the repo's cleanup commits (below).
+   `prek run --all-files` passes before the commit, and `prek install` follows it.
+6. **Contradicting repo rules**, the `onboard` lines of `--check` that quote a file. Remove each
+   rule from the file that carries it; move any rule that is true about the code (no Axios, one
+   API client) into `CLAUDE.md` as one short line. The commit body gives the reason per rule.
+7. **The first map.** A `recon` refresh; `docs/ARCHITECTURE.md` in its own `docs` commit.
+
+Report the ticket, the branch, the commits and `/ship`'s result.
+
+### Not yet
+
+- **The lint layer.** `ruff.toml`, `eslint.config.js`, `.prettierrc`, the lint target, the CI
+  stage and the stack hooks in the commit gate. Each repo first gets its cleanup commits to a
+  clean `--all-files` baseline (`../ship/hooks.md`, Stack hooks); Onboard adds the lint layer
+  only after those have merged.
+- **Mutation testing and the remaining sensors** (`jscpd`, dependency-cruiser, import-linter,
+  `knip`, `vulture`, `deptry`, `lizard`, `mutmut`, Stryker).
+- **`implement`'s write-scope hooks and `.claude/rules/` templates**
+  (`.research/implement-backend-profile.md`, D3 and D42 to D45).
+
+## Rules
+
+- **Install never changes a tracked file and adds nothing `git status` shows.** The script checks
+  both and fails the run otherwise.
+- **Never overwrite a repo's own skill, agent or setting.** A clash is reported, not resolved.
+- **Never set folder trust.** Accepting the prompt is your decision about the folder.
+- **Plugins go in at local scope, through the `claude` CLI.** Never `-s project`: that is the
+  repo's tracked settings file. The one exception is removing `superpowers` and
+  `mattpocock-skills` from user scope, which the output names every time it happens.
+- **The design plugins follow detection, not a question.** A wrong call is corrected with
+  `EPF3_FRONTEND=0` or `1`, and the run prints the reason it decided either way.
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes.
+
+## Tested
+
+2026-09-17, Python 3.12, on scratch clones of three repos (a NestJS backend, a Vite frontend and a
+FastAPI backend) next to a copy of this repo, with a stub prek:
+
+- discovery picked the three repos with this checkout's owner and skipped another owner's;
+- `--check` changed nothing and reported the repo's own `ship` skill as a clash and all four
+  contradicting rules in the frontend's hooks;
+- install twice: tracked files unchanged, no new status line, hook entries not duplicated, the
+  repo's permissions kept, `frontend/node_modules` detected, prek installed only where a config
+  existed;
+- copy mode (`EPF3_FORCE_COPY=1`): real copies, and the brief flagged them once the checkout
+  moved ahead; a skill deleted from the checkout was removed on the next run; a checkout moved on
+  disk was re-linked; an invalid `settings.local.json` was left untouched with exit 1;
+- install then `--remove` on fresh clones: `git status` and the file tree identical to before;
+- live, headless `claude -p` in an installed clone: the brief reached the session, the agents
+  were dispatchable, and `git commit --no-verify` was blocked by the guard.
+
+Not yet seen: the agents' frontmatter guards firing in a trusted folder (the test folders were
+untrusted, which is how the trust rule was found).
+
+2026-10-02, Windows 11 (26200), Python 3.13.12, Git for Windows 2.x (Git Bash), Node 24.14,
+Claude Code on npm, gh 2.88, Developer Mode off, on fresh clones of a Next.js frontend and a
+FastAPI backend next to this repo:
+
+- `--check` then install found both siblings, chose copy mode (no symlinks without Developer Mode),
+  picked `python` for the hooks (the `python3` on PATH is the Microsoft Store alias and fails its
+  version probe), installed prek with uv, installed the plugins at local scope through
+  `claude.CMD`;
+- the installed `SessionStart` hook printed the lanes and the gaps, and `guard-git.py` denied
+  `git commit --no-verify`, both run through Git Bash with `CLAUDE_PROJECT_DIR` set to a Windows path;
+- the frontend tracks `.claude/settings.local.json`, so install there reports a tracked-file
+  PROBLEM on every OS. That file is the repo's to untrack, at onboarding;
+- `--remove` on both: the skills, hooks and exclude block gone, the frontend's tracked settings
+  file restored (`git status` clean), no plugin left in Claude Code's registry, the user
+  `settings.json` byte-identical to before. Left behind for you to delete: the plugin download
+  cache under `~/.claude/plugins/cache`.
+
+The plugins, 2026-09-17, Claude Code 2.1.251, on three scratch repos with a stub prek: an express
+and pg `package.json` (detected as no UI), a react `package.json` plus a `.tsx` (detected by the
+dependency), and an `index.html` beside a `.css` (detected by the pair):
+
+- `--check` named the right plugin set per repo and changed nothing: no file added, `git status`
+  empty, the tracked `.claude/settings.json` untouched;
+- install put the two core plugins in all three and the three design plugins in the two UI repos,
+  declared the `thedotmack` marketplace at local scope, and left `git status` empty in all three;
+- `superpowers` and `mattpocock-skills`, seeded at local scope in two of the repos, were gone from
+  both after the run; seeded in a tracked `.claude/settings.json`, the plugin was reported as an
+  Onboard item and the file was not written;
+- a second run took 1.1s and installed nothing, because `enabledPlugins` already held the set;
+- `--remove` across all three took the plugins and the marketplace back out, deleted the settings
+  file it had created and left the two it had not as `{}`, and did not reinstall `superpowers`;
+- `EPF3_FRONTEND=0` suppressed the design plugins in the react repo and `=1` added them to
+  the backend repo;
+- with `claude` off the PATH the run did not fail: it printed the plugin set as `would install`
+  and the missing CLI as a `YOURS` line.
+
+Found while testing, and why `settings_prune` exists: Claude Code's plugin registry is one
+machine-wide file keyed by project path, so uninstalling an id in the first repo of a run can make
+the CLI report it as "not found" in the second and leave the entry stranded in that repo's
+settings. The script now reconciles the file after the CLI pass and only reports a problem if the
+id is still enabled afterwards.
+
+Not yet seen for the plugins: a repo where the official marketplace is unreachable, and whether
+`claude-mem`'s worker behaves when five repos on one machine enable it at once.

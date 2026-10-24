@@ -1,0 +1,136 @@
+# run-tests dispatches
+
+Three dispatches, three payloads. The contracts live in the agents' own system prompts
+(`agents/test-triager.md`, `agents/implementer.md`, `agents/test-author.md`); this file is
+only what the message carries. Every payload is paths, ids, messages and quoted lines. No
+test body, no code body, no runner log.
+
+## Triage
+
+At three or more independent domains. One per domain, all in one response so they run in
+parallel, blocking: nothing useful happens until the verdicts are in.
+
+```
+Agent(
+  subagent_type: test-triager,
+  description:   "Triage #<n> <domain>",
+  prompt:        <payload>
+)
+```
+
+```
+Triage these failures.
+
+Ticket:     #<n>  <KEY> · <title>
+Repo:       <owner/repo>, checked out at <absolute path>
+Ledger:     <absolute path to .implement-tests/<n>.md>   (ticket, spec items, bundle, rounds)
+Domain:     <name>
+Test files: <absolute paths of the failing test files>
+
+Failures:
+  <test id>
+    message  <the runner's message for this test, one line>
+    output   <the assertion diff or traceback tail for this test, at most eight lines>
+```
+
+Do not name a model; the agent pins `opus`. Do not add the other domains' failures. Do not
+tell the triager what you suspect.
+
+## CODE fix
+
+One per domain with `CODE` or `FLAKY` verdicts, or one for several domains that touch the
+same source files. Background. The test files are hashed before this goes out.
+
+```
+Agent(
+  subagent_type:     implementer,
+  description:       "Fix #<n> <domain> round <k>",
+  prompt:            <payload>,
+  run_in_background: true
+)
+```
+
+Round 1 and 2: no model named; the agent pins `sonnet`. Round 3 and 4, or any round after a
+hash check failed: `model: opus`.
+
+```
+Fix these failures. The ticket is implemented; this is round <k> of 4.
+
+Ticket:       #<n>  <KEY> · <title>
+Repo:         <owner/repo>, checked out at <absolute path>
+Branch:       <branch>, already checked out. Commit here with Refs: #<n>.
+Integration:  <integration branch>
+Spec:         <absolute path to .spec/<slug>.md>
+Skill dir:    <absolute path to skills/implement>
+Ledger:       <absolute path to .implement/<n>.md>
+Rounds:       <absolute path to .run-tests/<n>.md>   read the round history first
+
+Findings:
+  <test id>  CODE
+    message    <one line>
+    authority  L<level>: "<the spec, ticket or bundle line, quoted>"
+    change     <one line from the triage: what must change on the code side>
+
+Run the named tests with: <focused command>
+Then the full suite with: <full command>
+You do not edit test files; a hook denies it and the orchestrator re-hashes them. A finding
+you believe is the test's fault is a divergence report quoting the spec line.
+```
+
+Round 3 and 4 add, after `Rounds:`:
+
+```
+History:      rounds 1-2 by a prior implementer did not clear these; its commits and rulings
+              are in the ledgers. Read them before reading the code. You own this now.
+```
+
+## TEST and HARNESS fix
+
+One per domain with `TEST` or test-side `HARNESS` verdicts. Background. Before dispatching,
+append the findings block to `.implement-tests/<n>.md` under `## Round <k>`, because that
+ledger is the one file the author may read outside the test directory.
+
+```
+Agent(
+  subagent_type:     test-author,
+  description:       "Repair tests #<n> <domain> round <k>",
+  prompt:            <payload>,
+  run_in_background: true
+)
+```
+
+```
+Repair the tests named in the findings.
+
+Ticket:       #<n>  <KEY> · <title>
+Repo:         <owner/repo>, checked out at <absolute path>
+Branch:       <branch>, already checked out. Do not switch branches.
+Profile:      <core only | python-pytest | typescript-jest>
+Skill dir:    <absolute path to skills/implement-tests>
+Ledger:       <absolute path to .implement-tests/<n>.md>   findings under "Round <k>"
+Test dir:     <absolute path of the top-level test directory>
+
+Findings:
+  <test id>  TEST | HARNESS
+    message    <one line>
+    authority  L<level>: "<the spec, ticket or bundle line, quoted>"
+    change     <one line from the triage: what must change on the test side>
+
+Repair only what is named. Re-derive every expected value from the quoted line. Record each
+change as a Repair: line in the ledger. A finding whose quoted line supports no assertion is
+an ambiguous row, and the case is removed, not weakened.
+```
+
+The author cannot commit. On `done`, the orchestrator stages the repaired files by path and
+commits `test(<scope>): repair <what> per <spec item>` with `Refs: #<n>`.
+
+## What comes back
+
+The implementer's and the author's short reports, per their own prompts. The orchestrator
+reads a status and a commit SHA or none, writes the `dispatch` line in the round, and runs
+the suite itself. It does not read a worker's evidence line as proof of anything.
+
+## If a subagent is not installed
+
+Stop before the round, naming the missing agent or hook. Never `general-purpose`: it edits
+tests, reads what it likes, and grades itself.

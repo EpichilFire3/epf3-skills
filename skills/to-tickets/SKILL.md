@@ -1,0 +1,231 @@
+---
+name: to-tickets
+description: "Turn a final, reviewed spec into a GitHub epic and its tickets. Cuts vertical slices, wires native sub-issue and blocking links, publishes everything and freezes the spec. Asks nothing. Input is a spec path; output is issues, never code."
+disable-model-invocation: true
+---
+
+# To tickets
+
+A reviewed spec becomes one epic and a set of tickets on the repo's GitHub issues. The tickets are
+the audit trail: every commit after this names one, and the issue timelines become the record of
+what was built, when, and in which commit.
+
+It asks nothing. Slicing, keys, hierarchy, wording and labels are decided here and published. The
+user reads the result on GitHub and in the report.
+
+Every `gh` command, label, marker, title format and branch rule lives in
+`../manage-tickets/github.md`. Read it before the first write. Nothing here overrides it.
+
+## Goals
+
+1. **Every piece of specified behaviour has exactly one place to be built.** Each Behaviour and
+   Failure item is covered by a ticket, or named in the epic as waiting on an open question.
+2. **Each ticket can be picked up cold.** One fresh context window, a complete path through every
+   layer, and acceptance criteria that are false today.
+3. **The frontier is one query.** Blocking links are native, so the ready set is computed, never
+   maintained.
+4. **Running it twice writes nothing the second time.** Every ticket is keyed by a marker.
+
+## Non-goals
+
+- **Not an interview.** No questions, no approval gate, no confirmation prompts.
+- **Not the spec.** The epic is a short summary. `.spec/<slug>.md` stays the authority.
+- **Not the manager.** Claims, done, closes, bugs and discovered work belong to `manage-tickets`.
+- **Not a codebase document.** No file paths, function names or line numbers in any ticket.
+- **Not a scheduler.** No priorities, milestones, owners or dates.
+
+## Input gate
+
+The input is a spec path, `.spec/<slug>.md`, and nothing else. Never the conversation.
+
+Stop and say why, writing nothing, when:
+
+- The file is missing or has no `## Behaviour` section.
+- The header has no `Review:` line. An unreviewed spec is a draft.
+- The header has a `Tickets:` line. The spec is frozen and published already. Additions go through
+  `manage-tickets` amend; a replacement is a new spec that supersedes this one.
+- The header has `Clean room: clean` and this session ran `clean-room`. This session has read
+  the original, and tickets written here can carry it. Say so and name the next step: a new
+  session, then this command again.
+
+Two cases that proceed:
+
+- **An epic marker for this slug exists on GitHub but the spec has no `Tickets:` line.** An
+  interrupted run. Resume it (see Re-runs).
+- **The header has `Supersedes: .spec/<old>.md`.** Publish as normal, then run `manage-tickets`
+  supersede from the old slug to this one.
+
+## Process
+
+1. **Read the spec in full.** Then `docs/CONTEXT.md` for vocabulary and `docs/ARCHITECTURE.md` for the layers
+   a slice has to cross, when they exist. Use `recon` rather than a cold sweep.
+2. **Read the repo** per `github.md`: repo name, default branch, integration branch, labels, and
+   the key prefixes existing issue titles already use.
+3. **Slice**, per the rules below.
+4. **Run the sweep** in `## Before it publishes`. Fix and re-run until it passes. A failing sweep is
+   fixed, never published around.
+5. **Publish**, in this order:
+   1. Any of the five labels the repo lacks.
+   2. The epic. Its body carries the whole plan: every key and title.
+   3. The tickets in key order, each with `--parent <epic>`. Key order is dependency order, so
+      blockers exist before anything that waits on them.
+   4. A second pass adding every blocking link.
+   5. A read-back of every ticket, repairing any missing parent or link. A link that still fails
+      is reported, never fatal.
+6. **Freeze the spec.** Add `Tickets: <owner/repo>#<epic> (<YYYY-MM-DD>)` to its header. This is the
+   only edit this skill makes to the spec. From here on nothing above the last addendum changes.
+7. **Report.**
+
+## Slicing
+
+From mattpocock `to-tickets`, with four additions marked.
+
+**Two levels: the epic and its tickets.** Never nest deeper. Order is expressed by blocking links,
+not by depth.
+
+**Vertical slices.** Each ticket cuts a narrow but complete path through every layer the behaviour
+touches: storage, service, interface, tests. A finished ticket is demoable on its own. A ticket that
+is one layer of a feature is a horizontal slice and is wrong.
+
+**Sized to one fresh context window.** An implementer holding the ticket, the spec and the repo map
+finishes it without compacting. Bigger splits, smaller merges. A chain of more than three trivial
+tickets is sliced too thin. Past 15 tickets, look for horizontal slices before accepting the count.
+
+**Prefactor first.** When a restructure makes the change easy, the restructure is its own ticket
+and blocks the ones it helps.
+
+**Wide refactors are the one exception to vertical slicing.** A mechanical change whose blast radius
+fans across the codebase goes expand, migrate, contract. One ticket adds the new form beside the
+old. Migrate tickets move call sites in batches sized by blast radius, each blocked by the expand.
+One contract ticket removes the old form, blocked by every batch.
+
+**A blocking link only where one ticket really gates another.** Shared vocabulary is not a
+dependency, and neither is "it would be tidier first".
+
+**Addition: no forward dependencies.** Keys are numbered in dependency order. No ticket is blocked
+by a higher key.
+
+**Addition: coverage.** Every numbered item under `## Behaviour` and under `### Failure and edge
+behaviour` is named on at least one ticket's `Covers` line. An item held back by an entry in
+`## Open questions` gets no ticket; the epic lists it under `Waiting on`.
+
+**Addition: false today.** Every acceptance criterion names an observation that fails at the commit
+the implementer starts from. One that already holds is dropped or rewritten. Check with the map and
+the code, not from memory.
+
+**Addition: interface conflicts.** For every pair of tickets where one produces a shape, contract
+or state the other consumes, the producer blocks the consumer. From superpowers' pre-flight scan.
+
+## The epic
+
+Brief. It summarises and points; it never restates the spec.
+
+````markdown
+<!-- epf3:epic spec=<slug> -->
+> *AI agent: to-tickets | spec <slug>*
+
+<Two or three sentences: the problem, and what is true once this ships.>
+
+**Spec:** `.spec/<slug>.md`, reviewed <YYYY-MM-DD>. The spec is the authority; this is a summary.
+
+**Tickets**
+- <KEY-01> · <title>
+- <KEY-02> · <title>. After <KEY-01>.
+
+**Waiting on**
+- <Open question, as a question?> Holds back Behaviour <n>.
+
+**Out of scope**
+- <One line each, from the spec.>
+````
+
+The ticket list is written once and is the plan of record: a resumed run reads it. It never changes
+as work moves; progress is GitHub's sub-issue counter. `manage-tickets` appends to it only when an
+addendum adds tickets. Omit `Waiting on` when nothing waits.
+
+## The ticket
+
+````markdown
+<!-- epf3:ticket spec=<slug> key=<KEY> -->
+> *AI agent: to-tickets | spec <slug>*
+
+## What to build
+
+<The end-to-end behaviour this ticket makes work, seen from outside. Two to five sentences.
+Glossary terms exactly. Types, shapes and contracts by name where prose would be vaguer; never
+paths.>
+
+## Acceptance criteria
+
+- [ ] Given <state>, when <event>, then <observation>.
+
+## Covers
+
+Behaviour <n>, Failure <n>. Spec `.spec/<slug>.md`.
+
+## Demo
+
+<One line: how someone watches this working once it lands.>
+
+## Out of scope
+
+- <What a reader might assume this includes, and does not. The key that does, if any.>
+````
+
+Acceptance criteria come from the spec's Given/When/Then, narrowed to this slice, never invented.
+Blocking lives in GitHub's native relationship, not in the body.
+
+## Before it publishes
+
+Run against the finished plan. Partial is a fail.
+
+| Ground | Passes when |
+| --- | --- |
+| Coverage | Every Behaviour and Failure item is covered, or listed as waiting on an open question |
+| Vertical | No ticket is one layer of a feature, except expand, migrate and contract tickets |
+| Size | Each ticket fits one fresh context window; no chain of trivial tickets |
+| Order | No ticket is blocked by a higher key; no cycles |
+| False today | Every acceptance criterion fails at the current commit |
+| Interfaces | Every produced shape has its consumer blocked on it |
+| Silence | No file paths, function names or line numbers in any body |
+| Vocabulary | Glossary terms exactly, no synonyms |
+| Count | 100 tickets or fewer, GitHub's sub-issue limit per parent |
+
+## Re-runs
+
+At the start of every run, list open and closed issues carrying this spec's markers.
+
+- **Everything present and linked:** write nothing, report `already published`.
+- **Epic present, tickets missing:** an interrupted run. Take keys and titles from the epic's
+  ticket list, not from a fresh slice, create only the missing keys, then run the link pass and the
+  read-back over all of them. Then freeze the spec.
+- **A ticket closed or labelled `done`:** never touched. Nothing moves backwards.
+
+## Report
+
+```
+TICKETS PUBLISHED
+
+  Spec      .spec/<slug>.md   frozen
+  Repo      <owner/repo>
+  Epic      #<n>  Epic: <title>
+  Tickets   <n> created, <n> already present
+  Links     <n> blocking
+  Frontier  <KEY-01>, <KEY-04>
+  Coverage  <n>/<n> Behaviour, <n>/<n> Failure, <n> waiting on open questions
+
+  Link failures  none | <KEY>: <what failed>
+
+Not committed. Next: implement against the frontier.
+```
+
+## Formatting rules
+
+- **Paths no**, in tickets and in the epic, with one exception: the spec path, which is the
+  provenance.
+- **Line numbers never.**
+- **No code bodies.** A shape or contract written as a type is fine when prose is less precise. A
+  working implementation is not. A shape from an experiment's chosen arm may be inlined, trimmed
+  to the decision, and marked as coming from `.experiment/<slug>.md`.
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in titles is the one
+  exception, per `github.md`.

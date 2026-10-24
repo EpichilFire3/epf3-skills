@@ -1,0 +1,602 @@
+# epf3-skills
+
+The skills, agents and hooks epf3's side projects are built with: from a loose idea
+through spec, tickets, code, blind tests, review and merge, plus the side lanes for bugs, deploys,
+measurement, prior art and steps only you can do. One developer, one GitHub account
+([EpichilFire3](https://github.com/EpichilFire3)). They live here and only here. Nothing is copied
+into a project repo.
+
+## Install
+
+```bash
+git clone https://github.com/EpichilFire3/epf3-skills.git
+cd epf3-skills
+python3 skills/setup-skills/setup.py
+```
+
+Clone it next to the epf3 repos you work in. Run from here, setup installs into every
+sibling repo with the same GitHub owner; run from inside one repo, into that repo; or pass paths.
+It detects the rest and asks nothing. Nothing tracked in a repo changes: skills and agents are
+linked into the repo's `.claude/` and hidden through `.git/info/exclude`, and two hook events go
+in `.claude/settings.local.json`.
+
+It also sets the repo's plugins, all at local scope so each repo carries its own: `context7` and
+`claude-mem` everywhere, and in a repo that ships a UI `frontend-design` plus the Chrome DevTools
+and Playwright MCP plugins. It detects a UI repo from tracked files, which
+`EPF3_FRONTEND=0` or `1` overrides. `superpowers` and `mattpocock-skills` are uninstalled
+wherever they are found: each is a second pipeline competing with this one.
+
+Then do what it lists under `YOURS`, typically: open Claude Code once in each repo and accept the
+trust prompt (Claude Code skips the agents' guard hooks until then), and `gh auth login` if it
+says so.
+
+`/sync-skills` pulls this checkout and does what the pull calls for: re-runs setup when a skill,
+agent, hook or plugin changed, and names any repo whose committed onboarding fell behind. A plain
+`git pull` here also updates every installed repo's skill text, but links nothing new. `--check` reports without changing anything, `--remove` undoes the install. Inside Claude
+Code the same is `/setup-skills`. Needs git, Python 3.8 or later and Claude Code; setup
+installs prek itself and tells you if gh is missing.
+
+Once per repo: `/setup-skills onboard` from a Claude session in that repo commits the `CLAUDE.md`
+block, the `.gitignore` block and the commit gate config through a ticket and `/ship`.
+
+## Workflow map
+
+Two kinds of thing do the work, and every diagram below keeps them apart.
+
+- **Skills** run in the **main thread**, your Claude Code session. They talk to you, hold the
+  gates, write to GitHub and dispatch agents.
+- **Agents** are subagents. Each runs in **its own context** with a fixed tool list, and only a
+  skill dispatches one. An agent never asks you anything, never dispatches another agent, and
+  hands back one report.
+
+| In the diagrams | Means |
+| --- | --- |
+| solid blue box, `/name` | a skill **you type**. Claude cannot start it; it names the command and stops |
+| outlined blue box | a skill **Claude starts** from what you say |
+| purple hexagon | an **agent** |
+| thick arrow | a **handoff** to the next step |
+| dotted arrow | a **dispatch**: a skill starts an agent |
+| thin arrow | a skill **uses** another, or a lane leaves the pipeline |
+
+### 1. Where to start
+
+Pick the lane by what you have in hand. The `SessionStart` hook prints the same routing at the top
+of every session.
+
+```mermaid
+flowchart LR
+  you(["What are you starting with?"])
+
+  you -->|"a new feature or a loose idea"| brainstorm(["/brainstorm"])
+  you -->|"a small change to a flow that exists"| minidiff(["minidiff"])
+  you -->|"a bug, log, stack trace or bug ticket"| diagnose(["/diagnose"])
+  you -->|"two options, settle it by measuring"| experiment(["experiment"])
+  you -->|"does this already exist somewhere?"| research(["research"])
+  you -->|"port code, or rebuild code we cannot license"| cleanroom(["/clean-room"])
+  you -->|"Docker, Jenkins, k8s, deploy, release"| devops(["devops"])
+  you -->|"a step only you can do"| wizard(["/wizard"])
+  you -->|"where does X live in this repo?"| explore{{"Explore"}}
+  you -->|"new machine, new repo, or a pull added a skill"| setup(["/setup-skills"])
+  you -->|"pull the latest skills"| sync(["/sync-skills"])
+  you -->|"a skill got it wrong"| feedback(["/feedback"])
+
+  classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
+  classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
+  classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
+  classDef q fill:#f6f8fa,stroke:#8c959f,color:#24292f
+  class brainstorm,diagnose,wizard,setup,sync,feedback,cleanroom typed
+  class minidiff,experiment,research,devops auto
+  class explore agent
+  class you q
+```
+
+### 2. The build lane
+
+New work, from idea to merged. Each thick arrow is the next command you type; the report of each
+step ends with it. No skill merges on its own: `/ship` opens the PR, you review it and say merge
+(`/ship <n> merge`). `devops` Release takes `development` to `main` the same way, then runs the production
+deploy, each on your explicit yes to its gate block.
+
+```mermaid
+flowchart TB
+  subgraph DESIGN["DESIGN: talks to you, writes no code"]
+    direction LR
+    brainstorm(["/brainstorm"]) ==>|"the ledger"| tospec(["to-spec"])
+    research(["research"])
+    experiment(["experiment"])
+    brainstorm -->|"outside facts"| research
+    brainstorm -->|"decide by measuring"| experiment
+  end
+
+  subgraph PLAN["PLAN: asks nothing"]
+    totickets(["/to-tickets"])
+  end
+
+  subgraph BUILD["BUILD: one branch per ticket"]
+    direction LR
+    implement(["/implement"]) ==>|"code pushed"| implementtests(["/implement-tests"])
+    implementtests ==>|"blind tests committed"| runtests(["/run-tests"])
+  end
+
+  subgraph LAND["LAND"]
+    direction LR
+    ship(["/ship"]) ==>|"PR open"| review(("you review,<br/>say merge"))
+    review ==>|"/ship n merge"| after(["merge into development,<br/>then after-merge steps"])
+    after ==> release(["devops: Release"])
+    release -->|"promotion PR and deploy, on your yes"| prod[("main, production")]
+  end
+
+  person(("you resolve<br/>the spec divergence"))
+
+  tospec ==>|"reviewed spec"| totickets
+  totickets ==>|"epic and tickets on GitHub"| implement
+  runtests ==>|"green"| ship
+  ship -->|"suite red"| runtests
+  runtests -->|"SPEC verdict"| person
+  ship -->|"SPEC finding"| person
+
+  classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
+  classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
+  classDef other fill:#f6f8fa,stroke:#8c959f,color:#24292f
+  class brainstorm,totickets,implement,implementtests,runtests,ship typed
+  class tospec,research,experiment,release auto
+  class after typed
+  class person,review,prod other
+```
+
+### 3. The other lanes, and where they join
+
+Every lane that changes code ends at `/ship`. A lane that turns out to be the wrong one hands over
+instead of pushing on.
+
+```mermaid
+flowchart TB
+  subgraph SMALL["SMALL-CHANGE LANE"]
+    minidiff(["minidiff"])
+  end
+
+  subgraph BUG["BUG LANE"]
+    diagnose(["/diagnose"])
+  end
+
+  subgraph OPS["OPS LANE"]
+    direction TB
+    operate(["devops: Operate, Observe"])
+    author(["devops: Author"])
+  end
+
+  subgraph JOINS["WHERE THEY JOIN THE BUILD LANE"]
+    direction LR
+    brainstorm(["/brainstorm"])
+    runtests(["/run-tests"])
+    ship(["/ship"])
+  end
+
+  subgraph ELSE["OUTSIDE THE LANES"]
+    direction LR
+    envs[("running environments")]
+    wizard(["/wizard"])
+  end
+
+  minidiff ==>|"not small after all"| brainstorm
+  minidiff -->|"optional: review and land"| ship
+  diagnose ==>|"the design is wrong"| brainstorm
+  diagnose ==>|"fails only on an unmerged branch"| runtests
+  diagnose ==>|"fix branch pushed"| ship
+  diagnose -->|"cannot reproduce here"| wizard
+  author ==>|"devops file on a ticket branch"| ship
+  operate -->|"deploy, restart, roll back, health"| envs
+  operate -->|"human-steps checklist"| wizard
+
+  classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
+  classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
+  classDef other fill:#f6f8fa,stroke:#8c959f,color:#24292f
+  class brainstorm,runtests,ship,diagnose,wizard typed
+  class minidiff,author,operate auto
+  class envs other
+```
+
+### 4. Your part in each loop
+
+Sections 2 and 3 show which step follows which. This section shows the back and forth: where a
+skill stops and waits for you, what it wants from you, and what repeats until when.
+
+The diagrams here are sequence diagrams. Time runs down the page, and each column is one side of a
+boundary:
+
+| Column | Who |
+| --- | --- |
+| yellow, **YOU** | you. A yellow note is a **gate**: nothing moves past it without your answer |
+| blue, **CLAUDE, main thread** | the skill, in your session |
+| purple, **AGENTS** | subagents. They never reach you; everything they find comes back through the skill |
+
+A solid arrow is a message or a command. A dashed arrow is a reply. A `loop` box repeats, an `alt`
+box is one branch of several, an `opt` box happens only sometimes, and a `break` box ends the run.
+
+At a glance:
+
+| Skill | What it needs from you | The loop | It ends when |
+| --- | --- | --- | --- |
+| `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
+| `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
+| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your review and word to merge | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` stops at the open PR; `/ship <n> merge` merges and cleans up |
+| `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed and pushed, or the diagnosis is on the ticket |
+| `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, or bounce to `/brainstorm` |
+| `devops` | a `yes` for every production command, promotion merges included | health gate and automatic rollback, without you | report |
+| `/wizard` | the steps it cannot do, one chunk at a time | one step per pass | the done-when is seen, or you stop |
+| `research`, `recon`, `manage-tickets` | nothing past the request | none | answer or report |
+| `/setup-skills` | onboarding asks once before pushing a new `development` branch | none | report |
+
+#### Design: `/brainstorm`, with `experiment` inside it
+
+The only place in the pipeline where decisions are made, and every one of them is yours. Claude
+decides minor choices itself and lists them at the top of each round so you can overturn them.
+`experiment` works the same way when you start it directly: gate 1 is its card and gate 2 is
+the verdict.
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread
+    participant B as brainstorm
+  end
+  box rgb(236,226,255) AGENTS, background
+    participant F as Explore / research
+    participant X as experimenter
+  end
+
+  U->>B: /brainstorm <idea>
+  B->>B: read the docs, check claims against the code
+  loop one round per pass, no cap, until the frontier is empty
+    B-)F: fetch a repo or outside fact
+    B->>U: ROUND: minor decisions it made, then every open question<br/>with options, a recommendation and trade-offs
+    Note over U: GATE: pick an option per question,<br/>overturn any minor decision
+    U->>B: answers
+    F--)B: finding, folded into a later round
+    B->>B: write the ledger, push back where the code disagrees
+    opt a question measurement can settle
+      B->>U: experiment card
+      Note over U: GATE 1: approve or edit the card
+      U->>B: approved
+      B-)X: run the card
+      X--)B: verdict
+      B->>U: verdict: (a) recommendation (b) other survivor<br/>(c) keep control (d) follow-up card
+      Note over U: GATE 2: decide
+      U->>B: decision, recorded in the ledger
+    end
+  end
+  B->>U: coverage sweep clean: summary, ask for the greenlight
+  Note over U: GATE: greenlight. You can also call it<br/>early, and open questions take the recommendation
+  U->>B: greenlight
+  B->>B: hand the ledger path to to-spec
+```
+
+#### Build: from spec to merge
+
+Nothing in this stretch asks you a question. Each step runs to a report that ends in `Next:`, and
+you type that command. You come in only where a step parks something for you.
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread: every step asks nothing
+    participant S as to-spec
+    participant T as to-tickets
+    participant I as implement
+    participant A as implement-tests
+    participant R as run-tests
+    participant H as ship
+  end
+
+  Note over U,S: after the brainstorm greenlight
+  S->>U: spec written and reviewed. Not committed. Next: /to-tickets
+  Note over U: commit the spec, your call
+  U->>T: /to-tickets <spec>
+  T->>U: epic and tickets published, spec frozen
+  U->>I: /implement <n>
+  I->>U: branch pushed, report
+  opt the ticket or spec says something the code cannot do
+    I->>U: divergence on the ticket, this ticket stops
+  end
+  U->>A: /implement-tests <n>
+  A->>U: tests committed, evidence matrix
+  opt ambiguous rows
+    A->>U: questions the spec does not answer. The tests assert nothing there
+  end
+  U->>R: /run-tests <n>
+  loop rounds, up to 4, never asks you
+    R->>R: run, triage, route fixes, verify
+  end
+  alt green
+    R->>U: Next: /ship <n>
+  else breaker: 4 rounds, or 2 without progress
+    R->>U: failures parked as bug tickets, for /diagnose once this ships
+  else SPEC verdict
+    R->>U: divergence on the ticket
+  end
+  U->>H: /ship <n>
+  H->>H: checks, review, one fix wave, re-review
+  alt checked and reviewed
+    H->>U: PR open, awaiting review. Merging deploys: <what>
+    Note over U: GATE: you review the PR.<br/>No skill merges on its own.
+    U->>H: /ship <n> merge
+    H->>H: merge (--merge), then build, done ticket, branch cleanup
+    H->>U: done. Next: devops promotes to main
+  else suite red
+    H->>U: Next: /run-tests <n>
+  else held: a blocking finding or SPEC divergence survived
+    H->>U: held, what is parked and why
+    Note over U: resolve it, then /ship <n> again, fresh review
+  else a deploy step only you can do
+    H->>U: PR open, the step named, to do before merging
+  end
+  Note over U,S: a divergence is yours in every case: choose an addendum<br/>or a superseding spec, then rerun to-spec
+```
+
+#### Bug: `/diagnose`
+
+One question, at one gate, after the investigation. The flags answer it in advance.
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread
+    participant G as diagnose
+  end
+  box rgb(236,226,255) AGENTS, blocking
+    participant D as debugger
+    participant R as ship-reviewer
+  end
+
+  U->>G: /diagnose #35;n, a log path, or pasted text
+  G->>G: preserve and redact the evidence, worktree on development
+  loop until it reproduces
+    G->>D: investigate
+    D-->>G: DIAGNOSIS: red loop, causal chain, variants, origin
+    alt cannot reproduce here
+      G->>U: the artefact it needs, or a step to run with /wizard
+      U->>G: artefact, or done
+    end
+  end
+  alt not a bug, in flight, or spec undecided
+    G->>U: stop, with the spec line or Next: /run-tests
+  else reproduced
+    G->>U: the full DIAGNOSIS and one question
+    Note over U: GATE: Fix now | Diagnosis only | Design<br/>--fix or --diagnose-only answers it in advance
+    alt Fix now
+      U->>G: fix now, as planned or with your change
+      G->>D: resume: apply the plan
+      D-->>G: fix on disk
+      G->>G: verify: red without the fix, green with it, full suite
+      G->>R: review, Fix axis
+      R-->>G: approved, or findings
+      opt a DESIGN finding, or only a workaround fits
+        G->>U: back to the gate, Design recommended
+      end
+      G->>G: commit with RCA and trailers, docs/MISTAKES.md, push
+      G->>U: report. Next: /ship <n>
+    else Diagnosis only, or Design
+      U->>G: diagnosis only | design
+      G->>G: diagnosis written on the ticket
+      G->>U: report. Next: you take it, or /brainstorm with the diagnosis
+    end
+  end
+```
+
+#### Small change: `minidiff`
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread
+    participant M as minidiff
+  end
+
+  U->>M: a small change to a flow that exists
+  M->>M: read the files and the pattern, run the scope test
+  break scope test fails, or it is unsure
+    M->>U: not small. Next: /brainstorm
+  end
+  opt one question that blocks and cannot be looked up
+    M->>U: one question, with options and a recommendation
+    Note over U: at most one round, usually none
+    U->>M: answer
+  end
+  M->>M: file a ticket, make the change, verify
+  alt grew: crosses a module, a second question, two real designs
+    M->>M: revert, close the ticket as not planned
+    M->>U: bigger than it looked. Next: /brainstorm
+  else stayed small
+    M->>U: report and the Closes trailer. It does not commit
+    Note over U: commit it yourself, or /ship to review and land it
+  end
+```
+
+#### Ops: `devops`
+
+Only a production command needs your answer, and each `yes` covers one command. A rollback after a
+failed health gate is part of that `yes`, so it runs without asking.
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread
+    participant O as devops
+  end
+
+  U->>O: deploy, restart, roll back, check health, promote, tag
+  O->>O: sort each command into a tier
+  alt read or local
+    O->>O: run freely
+  else shared: the development stack
+    O->>O: rollback line to the ledger, then run
+  else prod: main, tags, releases
+    O->>U: GATE block: target, now, command, checks, rollback, effect
+    Note over U: GATE: yes runs it. Wait, hold,<br/>not yet, or anything else cancels
+    U->>O: yes
+    O->>O: re-read Now, run the command
+    O->>O: health gate
+    opt health gate fails
+      O->>O: roll back without asking again, health gate on the restored state
+    end
+  else never: force push, delete volumes, print a secret
+    O->>U: refused, with the rule. You can still run it yourself
+  end
+  O->>U: report, with a numbered checklist of steps only you can do
+  opt you want to be walked through it
+    U->>O: /wizard on the checklist
+  end
+```
+
+#### A step only you can do: `/wizard`
+
+Claude does every step it can. A step reaches you only with a concrete reason it could not do it
+itself, and you get one chunk at a time.
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread
+    participant W as wizard
+  end
+
+  U->>W: /wizard <task>
+  W->>W: parse task, targets, branch, done-when
+  W->>W: gather versions from the docs and probes
+  W->>U: the card, and Chunk 0: read-only probes it could not run
+  U->>W: probe output
+  opt routes that genuinely differ
+    W->>U: question with options and a recommendation
+    U->>W: route
+  end
+  W->>U: roadmap, every step marked me or you
+  loop step by step, until the done-when is seen or you stop
+    alt a step it can do
+      opt hard to undo, shared or outward-facing
+        W->>U: DESTRUCTIVE step, backup and dry run first
+        U->>W: yes
+      end
+      W->>W: run it, check the state it left
+    else a step it tried and cannot do
+      W->>U: one chunk with Yours because: the concrete reason
+      Note over U: run it: sudo password, a login,<br/>a browser, a device
+      U->>W: pasted output, or done
+      W->>W: check the result itself where it can
+    end
+    W->>W: update the card and the ledger
+  end
+  W->>U: summary: card before and after, what you did and why, rollback
+```
+
+### 5. Which skill dispatches which agent
+
+The left box runs in your session; the right box runs in separate contexts and reports back. Every
+arrow that crosses the boundary is a dispatch. When an agent is not installed the skill stops; it
+never falls back to `general-purpose` or to doing the work in the main thread.
+
+```mermaid
+flowchart LR
+  subgraph MAIN["MAIN THREAD: skills, in your session"]
+    direction TB
+    brainstorm(["/brainstorm"])
+    minidiff(["minidiff"])
+    experiment(["experiment"])
+    tospec(["to-spec"])
+    implement(["/implement"])
+    implementtests(["/implement-tests"])
+    runtests(["/run-tests"])
+    ship(["/ship"])
+    diagnose(["/diagnose"])
+    cleanroom(["/clean-room"])
+  end
+
+  subgraph SUB["SUBAGENTS: each in its own context"]
+    direction TB
+    explore{{"Explore<br/>sonnet, read-only<br/>preloads recon"}}
+    experimenter{{"experimenter<br/>opus, writes only in a throwaway subrepo"}}
+    specrev{{"spec-reviewer<br/>opus, read-only"}}
+    implementer{{"implementer<br/>sonnet, own worktree, preloads implement<br/>hook: cannot edit tests"}}
+    testauthor{{"test-author<br/>opus, blind: reads only test paths<br/>preloads implement-tests<br/>hooks: path guard, test hygiene"}}
+    triager{{"test-triager<br/>opus, read-only"}}
+    shiprev{{"ship-reviewer<br/>opus, read-only<br/>axes: Standards, Spec, Fix"}}
+    debugger{{"debugger<br/>opus, own worktree<br/>hook: no debug tags left behind"}}
+    documenter{{"clean-room-documenter<br/>opus, reads the original<br/>writes only in the quarantine"}}
+    screen{{"clean-room-reviewer<br/>opus, read-only"}}
+  end
+
+  brainstorm -.->|"repo facts"| explore
+  minidiff -.->|"locate code"| explore
+  experiment -.->|"one per card"| experimenter
+  tospec -.->|"one per spec"| specrev
+  implement -.->|"3+ tickets: one per ticket"| implementer
+  implementtests -.->|"one per ticket"| testauthor
+  runtests -.->|"CODE fix"| implementer
+  runtests -.->|"TEST fix"| testauthor
+  runtests -.->|"3+ failure domains"| triager
+  ship -.->|"CODE fix"| implementer
+  ship -.->|"TEST fix"| testauthor
+  ship -.->|"Standards + Spec"| shiprev
+  diagnose -.->|"Fix axis"| shiprev
+  diagnose -.->|"one per bug"| debugger
+  cleanroom -.->|"spec, gaps, held-out run"| documenter
+  cleanroom -.->|"screen, memorisation check"| screen
+
+  classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
+  classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
+  classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
+  class brainstorm,implement,implementtests,runtests,ship,diagnose,cleanroom typed
+  class experiment,minidiff,tospec auto
+  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,debugger,documenter,screen agent
+  style MAIN fill:none,stroke:#1f6feb,stroke-width:3px
+  style SUB fill:none,stroke:#8250df,stroke-width:3px,stroke-dasharray:6 4
+```
+
+| Agent | Dispatched by | How |
+| --- | --- | --- |
+| `Explore` | `brainstorm`, `minidiff`, `experiment`, `implement`, `implement-tests`, `wizard`, or any session | replaces the built-in `Explore`; reads the recon map first |
+| `spec-reviewer` | `to-spec` | once per spec, blocking |
+| `experimenter` | `experiment` | one per approved card, background, several at once |
+| `implementer` | `implement` at 3+ tickets; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
+| `test-author` | `implement-tests`; `run-tests` and `ship` for `TEST` fixes | one per ticket; blocking below 3 tickets, background at 3+ |
+| `test-triager` | `run-tests` at 3+ failure domains | one per domain, in parallel, blocking |
+| `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then one scoped re-review |
+| `debugger` | `diagnose` | one per bug, blocking; resumed after your gate to apply the fix |
+| `clean-room-documenter` | `clean-room` | one per slug, blocking; resumed for review findings, gaps and the held-out run |
+| `clean-room-reviewer` | `clean-room` | fresh every screening round, blocking; once more for the memorisation check |
+
+### 6. Shared by every lane
+
+Not steps in a lane. The lanes call on them.
+
+| Piece | Kind | What it does, and who uses it |
+| --- | --- | --- |
+| `manage-tickets` | skill | every ticket write: claim, done, bugs, retro tickets, spec divergences. Used by `to-tickets`, `implement`, `implement-tests`, `run-tests`, `ship`, `diagnose`, `minidiff` and `devops` |
+| `recon` | skill | the codebase map. `Explore` preloads it, `to-tickets` and `implement` read it, `ship` refreshes it before review |
+| `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
+| `/wait-what` | skill, you type | restates the last message in plain words |
+| `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
+| `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
+| `/feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
+| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight |
+| `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
+| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes and pushes to the default branch |
+| `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
+
+## Where things are
+
+| Path | Holds |
+| --- | --- |
+| `skills/` | 21 skills, each with its references, profiles, prompts and skill-owned hook scripts |
+| `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |

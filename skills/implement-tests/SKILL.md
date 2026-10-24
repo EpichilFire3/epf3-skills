@@ -1,0 +1,214 @@
+---
+name: implement-tests
+description: "Write the black-box test suite for implemented GitHub tickets. Builds a surface bundle of signatures, docstrings and contracts with no bodies, dispatches a test-author that can read only the test directory, gates the result on collection and hygiene, commits the tests on the ticket branch and reports an evidence matrix. Runs no test. Tests are derived from the ticket and spec, never from what was built."
+disable-model-invocation: true
+---
+
+# Implement tests
+
+A ticket that `implement` has pushed comes in. A committed test suite that could only pass if
+the software does what the ticket says goes out. The ticket and the spec are the requirement,
+the surface bundle is the only thing the author knows about the code, the profile is how the
+tests get written, and the author's own blindness is the proof that nothing was mirrored.
+
+It asks nothing. It runs no test. The tests are designed first, as a matrix in the ledger, and
+written second. What runs them is `run-tests`.
+
+Every `gh` command, label, marker and branch rule is in `../manage-tickets/github.md`. Every
+ticket write goes through `../manage-tickets/SKILL.md`. Read both once per session before the
+first write.
+
+## Goals
+
+1. **Every acceptance criterion and every `Covers` item has a test that would fail if it were
+   false**, and the matrix says which test and why.
+2. **No test can pass by agreeing with the implementation**, because the author never saw it.
+3. **Edge and failure behaviour is tested by construction**: every applicable row of the
+   checklist is in the matrix with a status, and `missing` blocks `done`.
+4. **The suite is honest on disk before anyone runs it**: no skip, focus, sleep, snapshot,
+   suppression, mock of an application module, or test without an assertion.
+5. **A fresh session can pick the ticket up** from the ledger and `git log`.
+
+## Non-goals
+
+- **Not a test runner.** `run-tests` runs, triages and loops. This skill's one execution is a
+  collect-only gate, run by the orchestrator, never by the author.
+- **Not an implementer.** Nothing outside test paths changes. A fixture that needs a seam the
+  code lacks is `blocked`, routed by `run-tests` or filed.
+- **Not a reviewer of the code.** The author cannot see it, and the orchestrator does not
+  judge it. A criterion the code visibly fails is `run-tests`'s to discover.
+- **Not a coverage tool.** No percentage is computed or gated. The matrix is the instrument.
+- **Not a spec editor.** A criterion that contradicts the spec is a divergence.
+
+## Input
+
+`/implement-tests <n>`, `/implement-tests <n> <m> ...`, or `/implement-tests epic <e>` for
+every ticket of the epic that `implement` has pushed and this skill has not yet committed
+tests for. Ticket numbers on the checkout's repo, and nothing else. Never the conversation.
+
+## Input gate, per ticket
+
+`gh issue view <n> --json number,title,body,state,labels,parent,blockedBy`, then the timeline.
+Skip the ticket and say why when any of these holds:
+
+- No `epf3:ticket` marker.
+- Closed, or labelled `done`. Tests for merged work are a `bug` or `discovered` ticket.
+- Not labelled `in-progress`, or its claim comment names no branch. `implement` has not
+  pushed; there is no surface to bundle.
+- The branch named in the claim comment does not exist on `origin`.
+- `Covers` names a spec that is missing or has no `Tickets:` header line.
+- The branch already carries a commit with `test(` in its subject and `Refs: #<n>`, and no
+  `--again` was given. Say the suite exists and stop; `run-tests` repairs it.
+
+## Install check
+
+Before the first dispatch: `test-author` must be in `.claude/agents/` or `~/.claude/agents/`,
+this skill linked at `.claude/skills/implement-tests/` (its `hooks/` holds the two scripts the
+agent's frontmatter runs), and the repo folder trusted by Claude Code (otherwise it skips the agent's frontmatter hooks). `python3` or `python` must be on the path. If any
+is missing, say which and stop: `setup-skills` installs the first two. Do not dispatch `general-purpose`, and do not write the tests in
+the main thread: the main thread has the codebase in context and the blindness is the whole
+product. See `test-author-prompt.md`.
+
+## Ledger
+
+`.implement-tests/<n>.md`, gitignored, one per ticket. It is also the surface bundle's home,
+because it is the one path outside the test directory the author may read. Header: ticket,
+branch, base SHA, spec path, profile, skill directory. Then the ticket text, the narrowed spec
+items, the surface bundle, the author's plan and matrix, the gate output, and the report.
+
+If `.implement-tests/` is not ignored, say so in the report. Do not edit `.gitignore`; commit
+by path so the ledger never lands.
+
+**Resume.** A ledger on disk means a previous run. Read it, then `git log` on the branch, and
+continue from the last progress line. A resumed author dispatch is a fresh dispatch carrying
+the same ledger; the ledger is the memory.
+
+## Process
+
+1. **Check out the branch.** If `git worktree list` shows the ticket branch checked out at a
+   worktree, use that path. Otherwise `git worktree add .worktrees/<branch> <branch>` after
+   `git fetch origin`. Record the head SHA as the base.
+
+2. **Read**, into the ledger:
+   - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
+   - **The spec, narrowed** exactly as `implement` narrows it: the Behaviour and Failure items
+     named in `Covers`, the Data flow paths that touch them, `Technical constraints` in full,
+     `Rejected options` in full, `Open questions`. Not the rest.
+   - **`docs/CONTEXT.md`** for vocabulary, when it exists.
+   Nothing from the ticket's `implement` ledger, nothing from the implementer's commits, and
+   nothing from the diff. The tests are cut from the requirement.
+
+3. **Build the surface bundle** per `surface-bundle.md`, next to this file, into the ledger.
+   Narrow with the map and `Explore` to the files behind each criterion's seam; emit the
+   surface with the stack's commands; add the test runner config, the conftest and fixture
+   inventory, the app entry point and settings signatures. Then run the bundle check in that
+   file: no line of the bundle is a statement. A bundle that fails the check is rebuilt, never
+   handed over.
+
+   **A spec with a `Fixtures:` header line** comes from `clean-room`: its cases were captured by
+   running the original. Copy the cases whose `covers` names an item in the ticket's `Covers`
+   into the branch's test tree, under a `fixtures/<slug>/` directory in the stack's test
+   directory, and list them in the bundle's Harness section. They are expected values, not
+   statements about the code, so they pass the bundle check. The author asserts every one that
+   its criteria reach, and they are committed with the suite.
+
+4. **Load the profile.** `profiles/core.md`, always. Then one stack profile by the detection
+   table `implement` uses:
+
+   | Found | Profile |
+   | --- | --- |
+   | `@nestjs/core` in `package.json` dependencies | `profiles/typescript-jest.md` |
+   | `fastapi` in `requirements.txt` or `pyproject.toml` | `profiles/python-pytest.md` |
+   | `next` in `package.json` dependencies | `profiles/typescript-react.md`, not written: say so, run on core alone |
+   | none of these | core alone, and say so in the report |
+
+   Record the profile in the ledger header; the dispatch names it.
+
+5. **Dispatch the author**, per `test-author-prompt.md`. One dispatch per ticket, background
+   at three or more tickets, blocking otherwise. The payload is paths and the profile name.
+   Never a summary, never a hint about the implementation, never the diff.
+
+   The author does, in order (its own prompt holds the detail): reads the ledger and the test
+   directory; writes the **plan** (the seam per criterion, the fixtures it will use, the files
+   it will create); writes the **matrix** (one row per criterion, per `Covers` item, per
+   applicable checklist boundary, each with the production change that would fail it and a
+   status); then writes the tests, one test per `covered` row.
+
+6. **Handle the status.**
+   - `done`, `done with concerns`: continue to step 7.
+   - `needs surface`: extend the bundle with the named symbol per `surface-bundle.md`, re-run
+     the bundle check, resume the same agent. Three `needs surface` rounds on one ticket is a
+     `blocked` report: the ticket's seam is not reachable from a black box, say why.
+   - `blocked`: comment on the ticket through `manage-tickets` blocked. Stop on this ticket.
+   - `divergence`: `manage-tickets` divergence with both quotes. Stop on this ticket.
+
+7. **Gate.** Two mechanical checks, by the orchestrator, in the checkout:
+   - **Hygiene**: `python3 <skill dir>/hooks/check-test-hygiene.py <new and changed test
+     files>`. The author's Stop hook already ran this; run it again because hooks can be
+     absent. Findings go back to the author as a `needs surface`-style resume with the lines.
+   - **Collect**: the stack profile's collect command (`pytest --collect-only -q <files>`, or
+     `npx tsc --noEmit -p <test tsconfig>` plus the runner's `--listTests`). This imports the
+     modules under test and executes no test. An import error, a missing fixture or a type
+     error is a surface fact: paste the error lines, and only those, into the ledger under
+     `Gate`, and resume the author with them. Never paste runner output that includes a test
+     result. Two failed gates is the third `needs surface` round.
+
+8. **Matrix check.** Every acceptance criterion and every `Covers` item appears as a row; no
+   row is `missing` or `unsourced`; every `covered` row names a test that exists on disk
+   (grep the test id). A failed check resumes the author with the rows named.
+
+9. **Commit and push.** `git add` each test path by name, never `-A`. Subject
+   `test(<scope>): <what the suite covers>`; body one line per seam; `Refs: #<n>`; the
+   project's co-author line. `git push origin <branch>`. Never the default branch, never force.
+
+10. **Report.** Below. Then stop. The ticket stays `in-progress`; `run-tests` is next.
+
+## Dispatch at three or more tickets
+
+Same as `implement`: each ticket in its own checkout, one background dispatch each, the
+orchestrator reads reports as they arrive and waits in bounded stretches. Tickets whose
+`Covers` lines share a Behaviour item still run in parallel here, because tests do not
+conflict the way code does; two authors writing the same conftest fixture is the one collision,
+and the orchestrator resolves it at commit time by keeping the first and resuming the second
+author with the merged file as surface.
+
+## Discovered work, divergence, blocked
+
+- **A behaviour the spec states that no ticket covers**: `manage-tickets` file, `discovered`.
+  Do not write a test for it here.
+- **A criterion that contradicts a spec item**: divergence. Never choose.
+- **No way to boot the app or reach a database from the bundle**: blocked, naming what a
+  harness would need. That is usually a `setup-skills` gap and is said so.
+
+## Report
+
+```
+TESTS WRITTEN #<n>  <KEY> · <title>
+
+  Status     done | done with concerns | blocked | divergence
+  Branch     <branch>, pushed. <sha> test(<scope>): <subject>
+  Base       <sha>
+  Files      <path> (<k> tests); ...
+  Seams      <route or contract per criterion>
+  Matrix     covered <n>  partial <n>  missing 0  ambiguous <n>  unsourced 0
+    partial    <row>: <why>
+    ambiguous  <row>: <the spec gap, as a question>
+  Bundle     <n> symbols, <n> routes, <n> fixtures; rebuilt <n> times
+  Gate       collect ok | <what failed and was fixed>
+  Rulings    <n>, in the ledger
+  Ledger     .implement-tests/<n>.md
+
+Not run. Next: run-tests #<n>.
+```
+
+`done with concerns` when a `partial` or `ambiguous` row exists or a seam was judged coarse.
+The `ambiguous` rows are the user's to read: each is a question the spec does not answer, and
+the tests assert nothing about it until it is answered.
+
+## Formatting rules
+
+- **Paths yes** in the ledger and the report. **Paths never** in ticket comments.
+- **No code bodies** anywhere outside the test files. The bundle carries signatures; the
+  ledger carries the matrix; the report carries counts.
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in ticket titles is
+  the one exception.

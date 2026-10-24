@@ -1,0 +1,221 @@
+---
+name: run-tests
+description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the hygiene sensors and the suite itself, groups failures into independent domains, triages each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away."
+disable-model-invocation: true
+---
+
+# Run tests
+
+A ticket branch with an implementation and a black-box suite comes in. A green branch, or a
+branch with every remaining failure adjudicated and written down, goes out. The spec decides
+every disagreement between a test and the code; this skill's discretion is only in reading the
+spec correctly, and every ruling it makes says which spec line it rests on.
+
+It asks nothing. It fixes nothing in its own context. It runs the suite itself, every round,
+and pastes the runner's summary line into the ledger, because a worker's "all green" is a
+claim and the runner's output is evidence.
+
+Every `gh` command, label, marker and branch rule is in `../manage-tickets/github.md`. Every
+ticket write goes through `../manage-tickets/SKILL.md`. Read both once per session before the
+first write.
+
+## Goals
+
+1. **Every failure is routed to the side the spec says is wrong**, with the spec line quoted,
+   and the fix lands on that side only.
+2. **No test is weakened to pass.** Test files are hashed before every code fix; a changed
+   hash fails the round whatever the suite's colour.
+3. **The loop terminates.** Four rounds per ticket, escalation at three, an early stop when
+   two rounds leave the same failing set, and a breaker that writes each open failure down
+   with a ruling instead of dispatching again.
+4. **Independent failures are fixed in parallel; related ones together.** One triage per
+   domain, one fix dispatch per side per domain, and never two workers on the same file.
+5. **A fresh session can pick the ticket up** from the ledger and `git log`.
+
+## Non-goals
+
+- **Not a test author.** `TEST` and `HARNESS` fixes are a `test-author` dispatch with a
+  findings block. The orchestrator never opens a test file to edit it.
+- **Not an implementer.** `CODE` fixes are an `implementer` dispatch with a findings block.
+- **Not a merger.** It ends at a pushed branch and a report. `ship` reviews and opens the PR, and
+  merges it on the user's word, then writes the done comment.
+- **Not a spec editor.** A `SPEC` verdict is a divergence on the ticket, and the user
+  resolves it with an addendum or a superseding spec.
+- **Not a flake hunter.** A test that flips is bucketed by which side is non-deterministic
+  and routed. It is never re-run until green.
+
+## Input
+
+`/run-tests <n>`, `/run-tests <n> <m> ...`, or `/run-tests epic <e>` for every ticket of the
+epic whose branch carries both an implementation and a `test(` commit with `Refs: #<n>`.
+Ticket numbers on the checkout's repo, and nothing else. Never the conversation.
+
+## Input gate, per ticket
+
+`gh issue view <n>` and the timeline, then `git log origin/<integration>..origin/<branch>`.
+Skip the ticket and say why when any of these holds:
+
+- No `epf3:ticket` marker; closed; labelled `done`.
+- Not `in-progress`, or the claim comment names no branch, or the branch is not on `origin`.
+- The branch has no `test(` commit with `Refs: #<n>` and no `--without-suite` was given. The
+  suite does not exist; `implement-tests` is next, not this.
+- `.implement-tests/<n>.md` is absent and cannot be rebuilt from the branch. The triage needs
+  the narrowed spec and the bundle; say so and run `implement-tests` first.
+
+`--without-suite` runs the repo's existing tests on the branch with the same loop; the
+`TEST` bucket then routes to the author with the existing test as the finding.
+
+## Install check
+
+Before the first dispatch: `implementer` and `test-author` in `.claude/agents/`, the
+`implement-tests` skill linked at `.claude/skills/implement-tests/` (its `hooks/` holds the
+three scripts their frontmatter runs), the repo folder trusted by Claude Code (otherwise it skips the agent's frontmatter hooks), and `test-triager` in `.claude/agents/`
+when three or more domains will be dispatched. Missing pieces are named and the run stops before the first
+round. Never fall back to `general-purpose` for any of the three roles: the implementer's
+no-test-edit hook, the author's blindness and the triager's read-only tool list are the
+mechanisms this loop is built on.
+
+## Ledger
+
+`.run-tests/<n>.md`, gitignored, one per ticket. Header: ticket, branch, base SHA, spec path,
+the `implement-tests` ledger path, profile, skill directory. Then one block per round in the
+grammar below, and the report. The `implement-tests` ledger is appended to, never rewritten:
+every round's findings for the author go there under `## Round <k>`, because that ledger is
+the one file the author may read.
+
+```
+ROUND <k>/4  <model>  base <sha>
+  run        <command>  ->  <summary line verbatim>
+  hygiene    clean | <n> findings: <file:line label> ...
+  hashes     <n> test files recorded
+  domains    <name> (<k> tests) ...
+  triage     <test id>  <bucket>  L<level>  "<quoted line>"
+  dispatch   <role> <domain>  ->  <status>  <sha or none>
+  hash check ok | CHANGED <file>: round failed
+  result     <n> failing -> <m> failing; set unchanged: yes | no
+Ruling: <what> - <why> - <cost if wrong>
+```
+
+**Resume.** A ledger on disk means a previous run. Read it, `git log` the branch, continue
+from the last complete round. A round whose last line is a dispatch with no status is
+mid-round: check `git log` for the worker's commit and either read its ledger or re-dispatch.
+
+## Process
+
+1. **Check out the branch** as `implement-tests` does: an existing worktree if there is one,
+   else `git worktree add .worktrees/<branch> <branch>` after `git fetch origin`. `git pull
+   --ff-only` in an existing worktree. Record the head as the base.
+
+2. **Read** the `.implement-tests/<n>.md` ledger: the ticket, the narrowed spec, the bundle,
+   the matrix. Do not re-narrow the spec. Load `../implement-tests/profiles/core.md` and the
+   stack profile the ledger header names, for the commands.
+
+3. **Sensors.** `unslop-tests.md`, next to this file, over every test file on the branch that
+   differs from `origin/<integration>`. Findings are `TEST` verdicts with the sensor as the
+   authority; they are dispatched with the round's other `TEST` findings, and the round's run
+   still happens, because a suite with a `.only` in it tells you nothing about the rest.
+
+4. **Run**, in the checkout, with a timeout: the profile's focused command over the ticket's
+   test files, then the full-suite command once. Paste the summary line of each into the
+   ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
+   `HARNESS` finding for the whole suite.
+
+   Parse failures into a list of test ids with their message and the file. From the full
+   suite, keep only failures in files the branch changed or in files that exercise the
+   ticket's seams; a pre-existing failure elsewhere is listed under `pre-existing` in the
+   report, filed as a `bug` ticket if none exists, and never enters the loop.
+
+5. **Group into domains.** Same test file, or same seam, or same error message, is one
+   domain. Different files with unrelated messages are separate domains. When unsure, one
+   domain: fixing related failures apart wastes rounds; fixing unrelated ones together only
+   loses parallelism.
+
+6. **Triage** each domain. Two or fewer domains: inline, in this context, from the spec, the
+   test file and the code, per the bucket table and authority order in
+   `../../agents/test-triager.md`. Three or more: one `test-triager` dispatch per domain, in
+   parallel, per `triager-prompt.md`. Every verdict is written to the ledger with its
+   authority level and the quoted line. A verdict at level 5 is `SPEC`.
+
+   The orchestrator's own rule for the two buckets that get confused: **a `CODE` verdict
+   requires a spec or ticket line the code violates, quoted. A `TEST` verdict requires a spec
+   or ticket line the test exceeds or misreads, quoted, or a surface fact the test got wrong,
+   named.** With neither, the verdict is `SPEC`. The default when the spec supports the test
+   and the code disagrees is `CODE`, and the code changes.
+
+7. **Route.**
+   - `SPEC`: `manage-tickets` divergence on the ticket, quoting both readings. Park the
+     failure in the ledger. It does not count toward the round cap and it never dispatches.
+     When the spec has a `Clean room:` header, the report's next step for it is
+     `/clean-room <slug> gap #<n>`, in a session that will not build afterwards: only the
+     documenter may consult the original to settle it.
+   - `CODE` and `FLAKY`: record `git hash-object` of every test file on the branch into the
+     ledger. One `implementer` dispatch per domain, per `triager-prompt.md`, with the
+     findings block. Domains touching the same source file go to one dispatch.
+   - `TEST` and test-side `HARNESS`: one `test-author` dispatch per domain with the findings
+     block appended to the `implement-tests` ledger.
+   - Code-side `HARNESS` (a seam the fixture needs does not exist): `implementer`, with the
+     finding phrased as the missing surface.
+   All dispatches for a round go out together, in the background, and the orchestrator waits
+   in bounded stretches. Never two workers on one file; sequence those.
+
+8. **Verify the round.** For every `CODE` dispatch, re-hash the test files. A changed hash
+   is `hash check CHANGED`: revert that file to the recorded blob with `git checkout
+   <recorded sha> -- <file>` (the blob is in the object store), write the round as failed in
+   the ledger, and the domain's next round goes to `opus` with the violation named in the
+   payload. Then run again, step 4, and write `result`.
+
+9. **Next round, or stop.** The loop is per ticket, rounds are numbered across all domains.
+   - Failing set empty: green. Step 10.
+   - Round 4 done, or two consecutive rounds with an unchanged failing set: **the breaker.**
+     For each open failure the orchestrator adjudicates, in the ledger, one of: park with a
+     ruling (the test is right, the code is wrong, and the fix needs a decision or a change
+     the ticket does not license: `bug` ticket filed, sub-issue of the epic, which becomes
+     `diagnose`'s input once this ticket ships); park as `SPEC`
+     (divergence); or park as `HARNESS` with the missing piece named for `setup-skills`.
+     Nothing is edited, nothing is skipped, no marker is added. The ticket stays
+     `in-progress` with a `blocked` comment naming the parked failures.
+   - Otherwise round `k+1`. Round 3 and later dispatch the worker on `opus` with the ledger's
+     round history as part of the payload. Round 1 and 2 resume the same worker agent when
+     the harness allows it; the ledger is the memory either way.
+
+10. **Commit state.** Workers commit their own fixes on the branch with `Refs: #<n>`. The
+    orchestrator commits nothing except a reverted test file from step 8, and that as
+    `test(<scope>): restore <file> weakened in fix round <k>` with `Refs: #<n>`. Push the
+    branch.
+
+11. **Report.** Below. Then stop.
+
+## Report
+
+```
+TESTS RUN #<n>  <KEY> · <title>
+
+  Status     green | parked | blocked
+  Branch     <branch>, pushed. head <sha>
+  Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
+  Run        <full-suite command>  ->  <summary line verbatim>
+  Hygiene    clean | <n> fixed | <n> open
+  Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
+    <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>
+  Hash check ok every round | CHANGED in round <k>: <file>, reverted
+  Parked     <test id>: <ruling>  ...  or none
+  Filed      #<m> bug <title> ... or none
+  Pre-existing  <n> failures outside the ticket, #<m> filed | none
+  Ledger     .run-tests/<n>.md
+
+Next: /ship <n> reviews <branch> and opens its PR. | Next: resolve the divergence on #<n>.
+```
+
+`green` needs both runs at zero failures in the last round and every `TEST` fix on disk
+re-derived from a quoted spec line. `parked` is the breaker with everything written down.
+`blocked` is a harness that never ran.
+
+## Formatting rules
+
+- **Paths yes** in the ledger and the report. **Paths never** in ticket comments.
+- **No test bodies and no code bodies** in any payload or in the ledger. A finding is a test
+  id, a message, a bucket, a level and a quoted spec line.
+- **Runner output is summarised**, never pasted whole. The summary line and the failing
+  test's message are the evidence; the rest stays in the checkout.
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in ticket titles is
+  the one exception.

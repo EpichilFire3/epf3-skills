@@ -1,0 +1,716 @@
+#!/usr/bin/env python3
+"""Install the epf3 skills, agents and hooks into epf3 repos on this machine.
+
+    python3 setup.py                 install into the repo you are in, or, run from the
+                                     epf3-skills checkout, into every sibling repo
+                                     owned by the same GitHub owner
+    python3 setup.py <repo> ...      install into these repos
+    python3 setup.py --check [...]   report what would happen; change nothing
+    python3 setup.py --remove [...]  undo the install
+
+Everything else is detected: whether this machine can make symlinks (copies
+otherwise), which python the hooks run with, prek, gh and its login, whether
+Claude Code trusts the repo folder, the repo's dependency directories, clashes
+with the repo's own skills or agents, and repo rules that contradict the
+pipeline. Nothing tracked in a repo changes: the installed files are hidden
+through .git/info/exclude and the hooks go in .claude/settings.local.json. It
+asks nothing; what only you can do is listed at the end with the reason.
+
+Python 3.8 or later, standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+SKILLS_ROOT = Path(__file__).resolve().parents[2]
+HOOKS_REL = ".claude/skills/setup-skills/hooks"
+GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
+QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
+AGENT_DIRS = ["brainstorm", "research", "experiment", "recon", "spec", "implement",
+              "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees"]
+DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
+EXCLUDE_START = "# >>> epf3 (setup-skills; generated, rewritten on every run)"
+EXCLUDE_END = "# <<< epf3"
+CONTRADICTIONS = [
+    (re.compile(r"commit after every (prompt|change|message)", re.I),
+     "commits come from implement, diagnose and ship, one ticket at a time"),
+    (re.compile(r"\b\d{2,3}\s*% coverage|coverage minimum|minimum coverage", re.I),
+     "implement-tests never targets a coverage percentage"),
+    (re.compile(r"run /review\b", re.I), "/ship reviews before merging"),
+    (re.compile(r"code-review-graph", re.I), "recon is the codebase map"),
+]
+MARKETPLACES = {"thedotmack": "thedotmack/claude-mem"}
+CORE_PLUGINS = ["context7@claude-plugins-official", "claude-mem@thedotmack"]
+FRONTEND_PLUGINS = ["frontend-design@claude-plugins-official",
+                    "chrome-devtools-mcp@claude-plugins-official",
+                    "playwright@claude-plugins-official"]
+UNWANTED_PLUGINS = ["superpowers", "mattpocock-skills"]
+FRONTEND_DEP = re.compile(
+    r'"(react|react-dom|react-native|vue|svelte|@sveltejs/kit|next|nuxt|astro|@angular/core'
+    r'|solid-js|preact|@remix-run/react|lit|ember-source|@builder\.io/qwik|alpinejs|htmx\.org'
+    r'|tailwindcss|vite)"\s*:')
+FRONTEND_EXT = (".tsx", ".jsx", ".vue", ".svelte", ".astro")
+STYLE_EXT = (".css", ".scss", ".sass", ".less")
+
+
+# ---------------------------------------------------------------- helpers
+
+def run(cmd, cwd=None, timeout=60):
+    if os.name == "nt" and cmd and not os.path.dirname(cmd[0]):
+        # CreateProcess finds prek.exe but not a .cmd shim (npm installs claude as one)
+        cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 127, str(e)
+
+
+def git(repo, *args, timeout=15):
+    code, out = run(["git", "-C", str(repo), *args], timeout=timeout)
+    return out if code == 0 else ""
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+
+
+def owner(url):
+    m = re.search(r"github\.com[:/]([^/]+)/", url or "")
+    return m.group(1).lower() if m else ""
+
+
+def can_symlink():
+    if os.environ.get("EPF3_FORCE_COPY"):
+        return False
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            os.symlink(d, os.path.join(d, "probe"), target_is_directory=True)
+            return True
+        except (OSError, NotImplementedError):
+            return False
+
+
+def python_command():
+    """The interpreter name the hooks call. A bare name survives a python upgrade;
+    an absolute path is the last resort."""
+    for name in ("python3", "python"):
+        path = shutil.which(name)
+        if path:
+            code, out = run([path, "-c", "import sys; print(sys.version_info >= (3, 8))"], timeout=10)
+            if code == 0 and out.endswith("True"):
+                return name
+    return Path(sys.executable).as_posix()
+
+
+# ---------------------------------------------------------------- plugins
+
+def frontend_signal(repo):
+    """Why this repo ships a browser UI, or None. Tracked paths only, so a vendored bundle
+    or a node_modules tree never decides it. EPF3_FRONTEND=1 or 0 overrides."""
+    forced = os.environ.get("EPF3_FRONTEND")
+    if forced == "1":
+        return "EPF3_FRONTEND=1 in the environment"
+    if forced == "0":
+        return None
+    tracked = [p for p in git(repo, "ls-files").splitlines() if "node_modules/" not in p]
+    for rel in tracked:
+        if rel.rsplit("/", 1)[-1] == "package.json":
+            try:
+                found = FRONTEND_DEP.search((repo / rel).read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+            if found:
+                return f"{rel} depends on {found.group(1)}"
+    for rel in tracked:
+        if rel.endswith(FRONTEND_EXT):
+            return f"{rel} is a component file"
+    pages = [r for r in tracked if r.endswith(".html")]
+    styles = [r for r in tracked if r.endswith(STYLE_EXT)]
+    if pages and styles:
+        return f"tracked .html ({len(pages)}) and stylesheets ({len(styles)})"
+    return None
+
+
+def enabled_plugins(path):
+    """The enabledPlugins map of a settings file. None when the file is there but not JSON."""
+    try:
+        return (read_json(path) or {}).get("enabledPlugins", {})
+    except ValueError:
+        return None
+
+
+def user_settings():
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude" / "settings.json"
+
+
+def scope_path(repo, scope):
+    if scope == "user":
+        return user_settings()
+    return repo / ".claude" / ("settings.json" if scope == "project" else "settings.local.json")
+
+
+def settings_prune(path, pids=(), marketplaces=()):
+    """Drop entries the CLI was told to remove but left behind. Claude Code keeps one
+    machine-wide plugin registry keyed by project path, so an uninstall in the first repo of a
+    run can strand the same id in the next repo's settings. That file is one this script already
+    writes and hides, so it repairs it instead of reporting a state nobody can act on."""
+    try:
+        data = read_json(path)
+    except ValueError:
+        return
+    if not data:
+        return
+    dropped = False
+    for key, names in (("enabledPlugins", set(pids)), ("extraKnownMarketplaces", set(marketplaces))):
+        section = data.get(key)
+        if not isinstance(section, dict):
+            continue
+        gone = [n for n in section if n in names]
+        for name in gone:
+            del section[name]
+        if gone:
+            dropped = True
+            if not section:
+                del data[key]
+    if dropped:  # nothing to drop means nothing to write: this file may be your own
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def plugin_plan(repo):
+    """What the plugin state should become. Pure: reads settings files and runs nothing, so
+    --check and the run that follows it agree."""
+    signal = frontend_signal(repo)
+    wanted = CORE_PLUGINS + (FRONTEND_PLUGINS if signal else [])
+    local_path = repo / ".claude" / "settings.local.json"
+    local = enabled_plugins(local_path)
+    plan = {"signal": signal, "bad_json": local is None, "add": [], "marketplaces": [], "drop": {}}
+    if local is not None:
+        declared = (read_json(local_path) or {}).get("extraKnownMarketplaces", {})
+        plan["add"] = [p for p in wanted if p not in local]
+        plan["marketplaces"] = sorted({p.split("@")[1] for p in plan["add"]
+                                       if p.split("@")[1] in MARKETPLACES} - set(declared))
+    project = repo / ".claude" / "settings.json"
+    scopes = [("local", local_path), ("user", user_settings()),
+              ("project-tracked" if git(repo, "ls-files", ".claude/settings.json") else "project",
+               project)]
+    for scope, path in scopes:
+        found = sorted(pid for pid in (enabled_plugins(path) or {})
+                       if pid.split("@")[0] in UNWANTED_PLUGINS)
+        if found:
+            plan["drop"][scope] = found
+    return plan
+
+
+def plugin_apply(repo, report, carry):
+    """Install what the plan wants and uninstall what it does not, through the Claude Code CLI.
+    Everything but the machine-wide drops is local scope: repo-specific, and the file it writes
+    is .claude/settings.local.json, already hidden by the exclude block."""
+    claude = report["claude"]
+    plan = report["plugin_plan"]
+    if not claude or plan["bad_json"]:
+        return
+    for name in plan["marketplaces"]:
+        code, out = run([claude, "plugin", "marketplace", "add", MARKETPLACES[name],
+                         "--scope", "local"], cwd=repo, timeout=180)
+        if code != 0:
+            report["problems"].append(f"marketplace {MARKETPLACES[name]}: {out[-200:]}")
+    installed = []
+    for pid in plan["add"]:
+        code, out = run([claude, "plugin", "install", pid, "-s", "local", "-y"],
+                        cwd=repo, timeout=180)
+        if code == 0:
+            installed.append(pid)
+        else:
+            report["problems"].append(f"plugin {pid}: {out[-200:]}")
+    if installed:
+        carry["plugins"] = sorted(set(carry.get("plugins", [])) | set(installed))
+    if plan["marketplaces"]:
+        carry["marketplaces"] = sorted(set(carry.get("marketplaces", [])) | set(plan["marketplaces"]))
+    for scope in ("local", "user", "project"):
+        pids = plan["drop"].get(scope, [])
+        if not pids:
+            continue
+        for pid in pids:
+            run([claude, "plugin", "uninstall", pid, "-s", scope, "-y"], cwd=repo, timeout=120)
+        path = scope_path(repo, scope)
+        settings_prune(path, pids)
+        left = [pid for pid in pids if pid in (enabled_plugins(path) or {})]
+        if left:
+            report["problems"].append(f"still enabled in {scope} scope: " + ", ".join(left))
+
+
+def plugin_strip(repo, report, manifest):
+    """Undo exactly what plugin_apply added. What it uninstalled stays uninstalled: putting
+    superpowers back is not an undo anyone asked for."""
+    claude = report["claude"]
+    if not claude:
+        return
+    pids = manifest.get("plugins", [])
+    markets = manifest.get("marketplaces", [])
+    for pid in pids:
+        run([claude, "plugin", "uninstall", pid, "-s", "local", "-y"], cwd=repo, timeout=120)
+    for name in markets:
+        run([claude, "plugin", "marketplace", "remove", name, "--scope", "local"],
+            cwd=repo, timeout=60)
+    settings_prune(scope_path(repo, "local"), pids, markets)
+
+
+# ---------------------------------------------------------------- machine checks
+
+def machine_report():
+    handoff, notes = [], []
+    if not shutil.which("claude"):
+        handoff.append("install Claude Code (https://claude.com/claude-code) or put `claude` on the "
+                       "PATH: the plugins are installed through its CLI, and this run skipped them")
+    gh = shutil.which("gh")
+    if not gh:
+        handoff.append("install the GitHub CLI (https://cli.github.com): the ticket skills drive GitHub "
+                       "through it, and this script does not install system packages")
+    else:
+        _, out = run([gh, "--version"])
+        m = re.search(r"(\d+)\.(\d+)", out)
+        if m and (int(m.group(1)), int(m.group(2))) < (2, 94):
+            handoff.append(f"upgrade gh to 2.94 or later (found {m.group(0)}): --parent and "
+                           "--blocked-by need it")
+        code, _ = run([gh, "auth", "status"], timeout=20)
+        if code != 0:
+            handoff.append("run `gh auth login`: it needs your GitHub credentials")
+    return handoff, notes
+
+
+def ensure_prek(check_only):
+    if shutil.which("prek"):
+        return "present", None
+    if check_only:
+        return "missing, would install", None
+    attempts = []
+    if shutil.which("uv"):
+        attempts.append(["uv", "tool", "install", "prek"])
+    if shutil.which("pipx"):
+        attempts.append(["pipx", "install", "prek"])
+    attempts.append([sys.executable, "-m", "pip", "install", "--user", "prek"])
+    for cmd in attempts:
+        code, out = run(cmd, timeout=300)
+        if code == 0:
+            found = shutil.which("prek")
+            if not found:
+                code2, base = run([sys.executable, "-m", "site", "--user-base"])
+                for sub in ("bin", "Scripts"):
+                    cand = Path(base) / sub / ("prek.exe" if os.name == "nt" else "prek")
+                    if code2 == 0 and cand.exists():
+                        return "installed", f"prek installed at {cand}; add {cand.parent} to PATH"
+            return "installed with " + cmd[0], None
+    return "missing", ("install prek (https://github.com/j178/prek): uv, pipx and pip all failed "
+                       "on this machine")
+
+
+def trusted(repo):
+    config = read_json(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json")
+    if config is None:
+        return None
+    projects = config.get("projects", {})
+    return any(projects.get(p, {}).get("hasTrustDialogAccepted") for p in {str(repo), os.path.realpath(repo)})
+
+
+# ---------------------------------------------------------------- repo discovery
+
+def find_repos(paths):
+    if paths:
+        return [Path(p).expanduser() for p in paths]
+    here = git(Path.cwd(), "rev-parse", "--show-toplevel")
+    if here and Path(here).resolve() != SKILLS_ROOT:
+        return [Path(here)]
+    skills_owner = owner(git(SKILLS_ROOT, "remote", "get-url", "origin"))
+    if not skills_owner:
+        sys.exit("epf3-skills has no GitHub origin to match repos against. "
+                 "Pass the repo paths: python3 setup.py <repo> ...")
+    found = []
+    for d in sorted(SKILLS_ROOT.parent.iterdir()):
+        if d.resolve() == SKILLS_ROOT or not (d / ".git").exists():
+            continue
+        if owner(git(d, "remote", "get-url", "origin")) == skills_owner:
+            found.append(d)
+    if not found:
+        sys.exit(f"No repos owned by {skills_owner} next to {SKILLS_ROOT}. "
+                 "Pass the repo paths: python3 setup.py <repo> ...")
+    return found
+
+
+# ---------------------------------------------------------------- install pieces
+
+def sources():
+    items = {}
+    for d in sorted((SKILLS_ROOT / "skills").iterdir()):
+        if (d / "SKILL.md").exists():
+            items[f".claude/skills/{d.name}"] = d
+    for f in sorted((SKILLS_ROOT / "agents").glob("*.md")):
+        if f.name != "README.md":
+            items[f".claude/agents/{f.name}"] = f
+    return items
+
+
+def ours(target, source, manifest_paths, rel):
+    """True when the path at target was put there by this script. The manifest decides first,
+    so links left dangling by a moved epf3-skills checkout are still recognised."""
+    if rel in manifest_paths:
+        return True
+    if target.is_symlink():
+        try:
+            return target.resolve() == source.resolve() or SKILLS_ROOT in target.resolve().parents
+        except OSError:
+            return False
+    return rel in manifest_paths
+
+
+def remove_path(p):
+    if p.is_symlink() or p.is_file():
+        p.unlink()
+    elif p.is_dir():
+        shutil.rmtree(p)
+
+
+def place(source, target, mode):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink() or target.exists():
+        remove_path(target)
+    if mode == "link":
+        os.symlink(source, target, target_is_directory=source.is_dir())
+    elif source.is_dir():
+        shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__"))
+    else:
+        shutil.copy2(source, target)
+
+
+def write_exclude(common, installed):
+    path = common / "info" / "exclude"
+    body = path.read_text(encoding="utf-8") if path.exists() else ""
+    if EXCLUDE_START in body and EXCLUDE_END in body:
+        body = body[:body.index(EXCLUDE_START)] + body[body.index(EXCLUDE_END) + len(EXCLUDE_END):]
+    lines = [EXCLUDE_START, "/.claude/settings.local.json"]
+    lines += ["/" + rel for rel in sorted(installed)]
+    lines += [f"/.{d}/" for d in AGENT_DIRS]
+    lines.append(EXCLUDE_END)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = body.strip("\n")
+    path.write_text((body + "\n\n" if body else "") + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+def strip_exclude(common):
+    path = common / "info" / "exclude"
+    if not path.exists():
+        return
+    body = path.read_text(encoding="utf-8")
+    if EXCLUDE_START in body and EXCLUDE_END in body:
+        body = body[:body.index(EXCLUDE_START)] + body[body.index(EXCLUDE_END) + len(EXCLUDE_END):]
+        path.write_text(body.strip("\n") + "\n" if body.strip() else "", encoding="utf-8")
+
+
+def is_our_hook(h):
+    cmd = h.get("command", "")
+    return HOOKS_REL in cmd or GIT_GUARD_REL in cmd or QUARANTINE_GUARD_REL in cmd
+
+
+def hook_settings(py):
+    def cmd(rel):
+        return f'"{py}" "$CLAUDE_PROJECT_DIR/{rel}"'
+    return {
+        "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
+            {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")}]}],
+        "PreToolUse": [
+            {"matcher": "Bash", "hooks": [
+                {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)}]},
+            {"matcher": "Agent|Task", "hooks": [
+                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-dispatch.py")}]},
+            {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch", "hooks": [
+                {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
+        ],
+    }
+
+
+def strip_our_hooks(settings):
+    hooks = settings.get("hooks", {})
+    for event in list(hooks):
+        groups = []
+        for g in hooks[event]:
+            kept = [h for h in g.get("hooks", []) if not is_our_hook(h)]
+            if kept:
+                groups.append({**g, "hooks": kept})
+        if groups:
+            hooks[event] = groups
+        else:
+            del hooks[event]
+    if "hooks" in settings and not settings["hooks"]:
+        del settings["hooks"]
+
+
+def write_settings(repo, common, py, manifest):
+    """Wire the hooks. Records in the manifest what it created, so --remove undoes exactly that."""
+    path = repo / ".claude" / "settings.local.json"
+    try:
+        settings = read_json(path)
+    except ValueError:
+        return ".claude/settings.local.json is not valid JSON; left untouched, hooks not wired"
+    if settings is None:
+        settings = {}
+        manifest.setdefault("created_settings", True)
+    before = json.dumps(settings, sort_keys=True)
+    strip_our_hooks(settings)
+    hooks = settings.setdefault("hooks", {})
+    for event, groups in hook_settings(py).items():
+        hooks.setdefault(event, []).extend(groups)
+    deps = [d for d in DEP_DIRS if (repo / d).is_dir()]
+    if deps and "symlinkDirectories" not in settings.get("worktree", {}):
+        settings.setdefault("worktree", {})["symlinkDirectories"] = deps
+        manifest["added_worktree"] = True
+    if json.dumps(settings, sort_keys=True) != before:
+        if path.exists():
+            shutil.copy2(path, common / "epf3-settings.local.json.bak")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    return None
+
+
+def contradictions(repo):
+    found = []
+    tracked = git(repo, "ls-files", ".claude", "CLAUDE.md", "AGENTS.md").splitlines()
+    for rel in tracked:
+        p = repo / rel
+        if not p.is_file():
+            continue
+        text = p.read_text(encoding="utf-8", errors="replace")
+        for pattern, why in CONTRADICTIONS:
+            m = pattern.search(text)
+            if m:
+                found.append(f"{rel} says '{m.group(0)}', but {why}")
+    return found
+
+
+def onboard_items(repo):
+    items = []
+    if not git(repo, "branch", "-r", "--list", "origin/development"):
+        items.append("no development branch on origin (every integration branch is development)")
+    claude_md = repo / "CLAUDE.md"
+    if not (claude_md.exists() and "## Agent workflow" in claude_md.read_text(encoding="utf-8", errors="replace")):
+        items.append("no Agent workflow block in CLAUDE.md")
+    if not (repo / ".pre-commit-config.yaml").exists():
+        items.append("no .pre-commit-config.yaml (the commit gate)")
+    if not (repo / "docs" / "ARCHITECTURE.md").exists():
+        items.append("no docs/ARCHITECTURE.md (the first recon map)")
+    return items + contradictions(repo)
+
+
+# ---------------------------------------------------------------- per repo
+
+def status_lines(repo):
+    out = git(repo, "status", "--porcelain", "--untracked-files=all")
+    return set(out.splitlines())
+
+
+def install(repo, mode, py, check_only, report):
+    manifest_path = report["common"] / "epf3-install.json"
+    manifest = read_json(manifest_path) or {}
+    manifest_paths = set(manifest.get("installed", []))
+    items = sources()
+    before_status = status_lines(repo)
+    before_tracked = git(repo, "diff", "HEAD", "--stat")
+
+    installed, clashes, stale = [], [], []
+    for rel, source in items.items():
+        target = repo / rel
+        if (target.exists() or target.is_symlink()) and not ours(target, source, manifest_paths, rel):
+            clashes.append(rel)
+            continue
+        installed.append(rel)
+        if not check_only:
+            place(source, target, mode)
+    for rel in manifest_paths - set(items):
+        target = repo / rel
+        if target.exists() or target.is_symlink():
+            stale.append(rel)
+            if not check_only:
+                remove_path(target)
+
+    report["linked"] = len(installed)
+    report["clashes"] = clashes
+    report["stale_removed"] = stale
+    report["plugin_plan"] = plan = plugin_plan(repo)
+    if plan["bad_json"]:
+        report["problems"].append(".claude/settings.local.json is not valid JSON; "
+                                  "plugins left untouched")
+    if check_only:
+        return
+    write_exclude(report["common"], installed)
+    carry = {k: manifest[k] for k in
+             ("created_settings", "added_worktree", "plugins", "marketplaces") if k in manifest}
+    problem = write_settings(repo, report["common"], py, carry)
+    if problem:
+        report["problems"].append(problem)
+    plugin_apply(repo, report, carry)
+    manifest_path.write_text(json.dumps({
+        "skills_root": str(SKILLS_ROOT), "mode": mode, "installed": installed,
+        "commit": git(SKILLS_ROOT, "rev-parse", "HEAD"), "python": py,
+        "date": time.strftime("%Y-%m-%d"), **carry,
+    }, indent=2) + "\n", encoding="utf-8")
+
+    if (repo / ".pre-commit-config.yaml").exists() and shutil.which("prek"):
+        code, out = run(["prek", "install", "--hook-type", "pre-commit", "--hook-type", "commit-msg",
+                         "--hook-type", "pre-push"], cwd=repo, timeout=120)
+        report["prek"] = "hooks installed" if code == 0 else f"prek install failed: {out[-200:]}"
+
+    new_lines = status_lines(repo) - before_status
+    if new_lines:
+        report["problems"].append("install added lines to git status: " + ", ".join(sorted(new_lines)[:5]))
+    if git(repo, "diff", "HEAD", "--stat") != before_tracked:
+        report["problems"].append("tracked files changed during install")
+    for script in ("session-brief.py", "guard-dispatch.py"):
+        if not (repo / HOOKS_REL / script).exists():
+            report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
+    if not (repo / QUARANTINE_GUARD_REL).exists():
+        report["problems"].append(f"{QUARANTINE_GUARD_REL} missing after install")
+
+
+def remove(repo, report):
+    manifest_path = report["common"] / "epf3-install.json"
+    manifest = read_json(manifest_path) or {}
+    plugin_strip(repo, report, manifest)
+    items = sources()
+    removed = 0
+    for rel in set(manifest.get("installed", [])) | set(items):
+        target = repo / rel
+        if (target.exists() or target.is_symlink()) and ours(target, items.get(rel, SKILLS_ROOT),
+                                                              set(manifest.get("installed", [])), rel):
+            remove_path(target)
+            removed += 1
+    strip_exclude(report["common"])
+    path = repo / ".claude" / "settings.local.json"
+    try:
+        settings = read_json(path)
+    except ValueError:
+        settings = None
+    if settings is not None:
+        strip_our_hooks(settings)
+        if manifest.get("added_worktree"):
+            settings.get("worktree", {}).pop("symlinkDirectories", None)
+            if settings.get("worktree") == {}:
+                del settings["worktree"]
+        for key in ("enabledPlugins", "extraKnownMarketplaces"):
+            if settings.get(key) == {}:
+                del settings[key]
+        if manifest.get("created_settings") and not settings:
+            path.unlink()
+        else:
+            path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+    for kind in ("skills", "agents"):
+        d = repo / ".claude" / kind
+        if d.is_dir() and not any(d.iterdir()) and not git(repo, "ls-files", f".claude/{kind}"):
+            d.rmdir()
+    claude = repo / ".claude"
+    if claude.is_dir() and not any(claude.iterdir()):
+        claude.rmdir()
+    if manifest_path.exists():
+        manifest_path.unlink()
+    report["removed"] = removed
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("repos", nargs="*")
+    ap.add_argument("--check", action="store_true", help="report only; change nothing")
+    ap.add_argument("--remove", action="store_true", help="undo the install")
+    args = ap.parse_args()
+
+    repos = find_repos(args.repos)
+    mode = "link" if can_symlink() else "copy"
+    py = python_command()
+    handoff, notes = ([], []) if args.remove else machine_report()
+    prek_state, prek_note = ("n/a", None) if args.remove else ensure_prek(args.check)
+    if prek_note:
+        handoff.append(prek_note)
+
+    failed = False
+    print(f"epf3-skills  {SKILLS_ROOT}")
+    if not args.remove:
+        print(f"mode               {mode}" + ("  (this machine cannot symlink: re-run after every pull)"
+                                               if mode == "copy" else ""))
+        print(f"hooks run with     {py}")
+        print(f"prek               {prek_state}")
+    for repo in repos:
+        repo = repo.resolve()
+        print(f"\n{repo}")
+        top = git(repo, "rev-parse", "--show-toplevel")
+        if not top or Path(top).resolve() != repo:
+            print("  skipped: not the top of a git repo")
+            failed = True
+            continue
+        if "github.com" not in git(repo, "remote", "get-url", "origin"):
+            print("  skipped: origin is not a GitHub repo")
+            failed = True
+            continue
+        common = Path(git(repo, "rev-parse", "--git-common-dir"))
+        common = common if common.is_absolute() else repo / common
+        report = {"common": common, "problems": [], "prek": None,
+                  "claude": shutil.which("claude")}
+
+        if args.remove:
+            remove(repo, report)
+            print(f"  removed            {report['removed']} installed skills and agents, the exclude "
+                  "block and the hook entries")
+            continue
+
+        install(repo, mode, py, args.check, report)
+        verb = "would install" if args.check else "installed"
+        print(f"  {verb:18} {report['linked']} skills and agents ({mode})")
+        for rel in report["clashes"]:
+            print(f"  CLASH              {rel} is the repo's own; left in place, ours not installed")
+        for rel in report["stale_removed"]:
+            print(f"  removed stale      {rel}")
+        if report["prek"]:
+            print(f"  commit gate        {report['prek']}")
+        plan = report["plugin_plan"]
+        # without the CLI nothing was done, so the line says would, not did
+        done = report["claude"] and not args.check
+        print(f"  frontend repo      {plan['signal'] or 'no: the design plugins are not installed'}")
+        for pid in plan["add"]:
+            print(f"  {'installed' if done else 'would install':18} plugin {pid}")
+        for scope in ("local", "user", "project"):
+            for pid in plan["drop"].get(scope, []):
+                word = "uninstalled" if done else "would uninstall"
+                why = "" if scope == "local" else f"  ({scope} scope: it loads outside this repo too)"
+                print(f"  {word:18} plugin {pid}{why}")
+        for pid in plan["drop"].get("project-tracked", []):
+            print(f"  onboard            {pid} is enabled in .claude/settings.json, which is "
+                  "tracked: drop it in the onboard commit")
+        t = trusted(repo)
+        if t is False:
+            print("  YOURS              start `claude` in this repo once and accept the trust prompt: "
+                  "until then Claude Code skips the agents' guard hooks, and only you can accept it")
+        for item in onboard_items(repo):
+            print(f"  onboard            {item}")
+        for p in report["problems"]:
+            print(f"  PROBLEM            {p}")
+            failed = True
+
+    if handoff:
+        print("\nYOURS (this script cannot do these):")
+        for h in handoff:
+            print(f"  - {h}")
+    if not args.remove and not args.check:
+        print("\nOnboard items are once per repo: /setup-skills onboard, "
+              "from a Claude session in that repo.")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

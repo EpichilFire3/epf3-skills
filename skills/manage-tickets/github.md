@@ -1,0 +1,242 @@
+# GitHub conventions for epf3 repos
+
+Shared by `to-tickets` and `manage-tickets`. Every tracker write either skill makes is one of the
+`gh` commands in this file. There is no wrapper script and no MCP server: `gh` 2.94 or later is the
+whole interface (this machine has 2.98.0). The GitHub MCP server is not used because it cannot
+write issue dependencies, and the frontier depends on them.
+
+## What these repos are
+
+- Every repo lives under the personal account `EpichilFire3` (https://github.com/EpichilFire3) on
+  GitHub Free, with no organisation.
+- **No issue types.** Types are organisation-only. Never pass `--type`.
+- **No branch protection, no rulesets, no required checks** on a private repo. The API answers 403
+  for all three under Free. Nothing on GitHub stops a push to the default branch or a merge past a
+  red check. Every rule in this file is kept by the agent and by local hooks, never by GitHub.
+- All three merge methods stay enabled. Repos merge with merge commits; the rule against squash and
+  rebase is the agent's.
+
+## Repo and branches
+
+Resolve the repo from the checkout, never from memory:
+
+```bash
+gh repo view --json nameWithOwner,defaultBranchRef --jq '.nameWithOwner + " " + .defaultBranchRef.name'
+```
+
+**Default branch.** Where a ticket closes. `main`, or whatever `defaultBranchRef` names
+(`master` in an older repo).
+
+**Integration branch.** Where a ticket is done. `development`, in every epf3 repo. It
+promotes to the default branch. There is no staging branch: `development`, `main` and ticket
+branches are the only branches. A repo without `development` on its remote is not onboarded:
+say so and stop, and the fix is `setup-skills` Onboard, never a ticket branch aimed at the
+default branch.
+
+```bash
+git ls-remote --exit-code --heads origin development >/dev/null || echo "no development branch: not onboarded"
+```
+
+## Description and topics
+
+Every active repo carries a one-line description (what it is, its stack, the repo it pairs
+with) and topics from four families: product (`<product>`, one per project), layer (`backend`,
+`frontend`, `tooling`), domain (`<domain>`), and one per framework or language. Topic names are
+visible outside the repo, so never a client's name. Find a repo's counterpart by topic, never by
+guessing its name:
+
+```bash
+gh repo list EpichilFire3 --topic <product> --json name,description
+```
+
+When a repo's stack or pairing changes, update both when that change merges:
+`gh repo edit --description "<line>" --add-topic <t>`, and `--remove-topic` for one that no
+longer holds.
+
+## Branch flow
+
+1. Branch from `development`, the integration branch. Name it
+   `<type>/<issue>-<slug>`, type one of `feat`, `fix`, `perf`, `docs`, `chore`, `refactor`,
+   `test`. Example: `feat/412-report-preview`.
+2. Commit on it. Every commit carries trailers (see Commits).
+3. Before merging, bring the target in: `git fetch origin && git merge origin/<target>`. Resolve
+   conflicts on the ticket branch, never on the target.
+4. Push the ticket branch and open a PR into the target. The user reviews it; when they say
+   merge, it is merged with `gh pr merge <pr> --merge`.
+5. Promotion from `development` to `main` works the same way: merge
+   the higher branch into the lower first, resolve there, then a PR the user says merge on.
+
+**Only the user decides a merge.** The user reviews every PR; that review is the gate, and where
+a pipeline deploys a branch, the merge itself is a deploy. No skill merges on its own initiative:
+a skill takes a PR as far as open, checked and mergeable, then stops and says so. When the user
+says merge, in the session or as `/ship <n> merge`, Claude merges with `--merge` and runs the
+after-merge steps. This is a working rule, not a hook.
+
+**Never push to the default branch.** Everything reaches it through a PR.
+
+**`main` and production go through `devops` Release.** Promoting `development` to `main`, tagging it and
+running the production deploy happen only on the user's explicit yes to a gate block, in that
+turn (`../devops/release.md`). No other skill opens a PR into `main`, merges into it or triggers a
+production build.
+
+**Never squash or rebase merge.** Both put different commits on the default branch than the ones
+the issue timelines already point at, and a squash can drop the trailers that close the tickets.
+
+## Ticket states
+
+| State | Means | Recorded as |
+| --- | --- | --- |
+| ready | open, every blocker closed, no state label | derived, never written |
+| in-progress | work has been dispatched on it | label `in-progress`, claim comment |
+| done | its commits are pushed to the integration branch | label `done` replaces `in-progress`, done comment |
+| closed | its commits are on the default branch | GitHub closes it from the `Closes:` trailer |
+
+Blocked is derived from open `blockedBy` links and is never a label.
+
+## Labels
+
+Five labels belong to these skills. Where a repo already uses a name, the name is reused.
+
+| Label | Goes on | Precedent |
+| --- | --- | --- |
+| `Epic` | the epic issue | the usual name for an "Epic: ..." issue |
+| `in-progress` | a claimed ticket | common |
+| `done` | a ticket on the integration branch | common |
+| `discovered` | a ticket filed for untracked work found mid-task | new |
+| `retro` | a ticket filed after the commits it covers | new |
+
+Create one only when the repo lacks it, and never with `--force`, which overwrites a colour and
+description someone chose:
+
+```bash
+gh label list --limit 200 --json name --jq '.[].name'
+gh label create Epic        --color 3E4B9E --description "Spec summary; its tickets are sub-issues"
+gh label create in-progress --color FBCA04 --description "Claimed; work under way"
+gh label create done        --color 0E8A16 --description "On the integration branch, not yet on the default branch"
+gh label create discovered  --color C5DEF5 --description "Untracked work found mid-task"
+gh label create retro       --color D4C5F9 --description "Filed after the commits it covers"
+```
+
+Also apply, when the repo has them:
+
+- `bug` on bug tickets.
+- One area label from the family the repo already uses: `epic:<area>`, or plain `frontend`,
+  `backend`, `api`, `database` and the like. Choose from `gh label list`. Never create an area
+  label.
+
+Never apply `blocked`, `owner:*`, `reviewer:*`, priority labels (`P0` to `P2`, `priority:*`) or
+milestones. The user sets those.
+
+## Titles
+
+- **Epic:** `Epic: <spec title>`.
+- **Ticket:** `<KEY> · <title>` (`BE-7 · Read endpoints`). The separator is a middle dot, U+00B7, and it is the one non-ASCII
+  character these skills write. KEY is a 2 to 5 letter uppercase abbreviation of the spec slug, a
+  hyphen and a two-digit number: `CR-03`. Before choosing the abbreviation, check no existing issue
+  title in the repo starts with it.
+- **Standalone** (minidiff, bug, retro, discovered outside a spec): the title alone, no key.
+- Under 72 characters. Glossary terms from `docs/CONTEXT.md`, exactly.
+
+## Markers
+
+The first line of every body and comment these skills write is a hidden marker. It is the
+identity: re-runs find tickets by marker, never by title.
+
+```
+<!-- epf3:epic spec=<slug> -->
+<!-- epf3:ticket spec=<slug> key=<KEY> -->
+<!-- epf3:ticket origin=<discovered|minidiff|bug|retro> -->
+<!-- epf3:comment kind=<claim|done|blocked|divergence|superseded|closed|diagnosis|feedback> -->
+<!-- epf3:feedback piece=<skill|agent|hook> kind=<bug|friction|gap|rule> -->
+```
+
+The `feedback` marker is only on the epf3-skills repo, written by `../feedback/SKILL.md`.
+
+Find by marker with a local filter. `--search "in:body"` strips punctuation and misses.
+
+```bash
+gh issue list --state all --limit 1000 --json number,state,title,labels,body \
+  --jq '[.[] | select(.body | contains("epf3:ticket spec=<slug> "))]'
+```
+
+## Who wrote it
+
+Every write goes out as the `gh` login, `EpichilFire3`. Agents are told apart by the line
+directly under the marker, on every body and every comment:
+
+```
+> *AI agent: <skill> <role> | <KEY or #n> | <branch>*
+```
+
+Examples: `> *AI agent: to-tickets | spec custom-report*`,
+`> *AI agent: implement worker | CR-03 | feat/412-report-preview*`,
+`> *AI agent: minidiff | #431 | fix/431-empty-state-copy*`.
+
+## Commits
+
+Conventional Commits subject where the repo's history uses them; otherwise the repo's own majority
+style, such as imperative sentences (`implement` D28). What
+goes in each commit, and the rest of the message, is `../ship/commits.md`. Issue references are
+trailers in the last paragraph:
+
+```
+feat(reports): preview a custom report before export
+
+<body>
+
+Refs: #410
+Closes: #412
+Co-Authored-By: <as usual>
+```
+
+- Every commit carries at least one `Refs:` or `Closes:` trailer. No ticket, no commit: file one
+  first.
+- `Closes: #N` goes on the commit that finishes ticket N. Every other commit for it carries
+  `Refs: #N`. Bug fixes use `Closes:` too; one keyword keeps the check simple.
+- A bug fix from `diagnose` also carries `Fixes: <sha12> ("<subject>")` for the commit that
+  introduced the bug, and `Refs: #<orig>` for the ticket whose work did. `Fixes:` takes a SHA and
+  never an issue number: GitHub reads "Fixes" as a closing keyword, so `Fixes: #N` would close N.
+  With no proven commit it reads `Fixes: unknown (omission | pre-history | not bisectable)`. The
+  `fixes-trailer` hook in `../ship/hooks/` enforces it; the body is in `../diagnose/fixing.md`.
+- Every ticket gets at least one commit of its own. One commit may name several tickets.
+- An issue in another repo: `Refs: EpichilFire3/<repo>#N`. It links but never closes.
+- Merge commits made by `gh pr merge` need no trailer.
+- Check a message: `git interpret-trailers --parse <msgfile> | grep -E '^(Refs|Closes): '`.
+
+## Writes
+
+Rules for every write:
+
+- One `gh` command per write, run one after another, never in parallel. GitHub allows 80 content
+  writes a minute and `gh` does not retry.
+- Bodies and comments go through `--body-file`, never `--body`, written with a quoted heredoc
+  (`<<'EOF'`) so backticks and `$` survive.
+- Take a new issue's number from the URL `gh issue create` prints, and check the URL's repo is the
+  one you resolved. Stop on a mismatch rather than pass a wrong number on.
+- Confirm a write by reading it back, never by exit code.
+- On a rate-limit error (403 or 429 naming a rate limit), stop and report what was written. Every
+  write is keyed by marker or label, so running the same step again resumes it.
+
+| Action | Command |
+| --- | --- |
+| create epic | `gh issue create --title "Epic: <title>" --label Epic --body-file <f>` |
+| create ticket | `gh issue create --title "<KEY> · <title>" --label <a,b> --parent <epic> --body-file <f>` |
+| create standalone | `gh issue create --title "<title>" --label <a,b> --body-file <f>` |
+| blocking link | `gh issue edit <blocked> --add-blocked-by <blocker>` |
+| attach to epic | `gh issue edit <epic> --add-sub-issue <n>` |
+| set state | `gh issue edit <n> --add-label in-progress` / `--remove-label in-progress --add-label done` |
+| comment | `gh issue comment <n> --body-file <f>` |
+| edit body | `gh issue edit <n> --body-file <f>` |
+| close by hand | comment first, then `gh issue close <n> --reason completed` |
+| close unbuilt | comment first, then `gh issue close <n> --reason "not planned"` |
+| read back | `gh issue view <n> --json state,labels,parent,blockedBy,subIssuesSummary` |
+
+Frontier of an epic: open children with no open blocker and no state label.
+
+```bash
+gh issue list --state open --limit 1000 --json number,title,labels,parent,blockedBy \
+  --jq '[.[] | select(.parent.number == <epic>)
+          | select([.blockedBy.nodes[] | select(.state == "OPEN")] | length == 0)
+          | select([.labels[].name] | (index("in-progress") or index("done")) | not)
+          | {number, title}]'
+```

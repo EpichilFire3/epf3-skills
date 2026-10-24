@@ -1,0 +1,348 @@
+---
+name: research
+description: "Prior art. Works out what the available techniques for a problem are, then finds the libraries, repositories and implementations that already do it, in this language and in others, and ranks them on maintenance and fit. Two modes: shallow answers in the conversation, deep leaves a cited document. Use when starting on unfamiliar ground, before building something that probably exists, or when choosing between candidates."
+---
+
+# Research
+
+Find out how this problem is already solved before solving it again. That runs in two stages, and
+most requests need both: work out what the approaches even are, then find who has built them.
+
+The second stage without the first is the common failure. Searching for a library when you cannot
+yet name the technique returns whatever the search engine thinks you meant.
+
+This is not a general web researcher. It answers one shape of question. *What are the ways to do
+this, which one fits us, and has someone already built it?*
+
+It has two modes, shallow and deep. The caller may name one. If nobody names one, infer it.
+
+## Goals
+
+1. **Learn the field, not just the packages.** When the request lands on unfamiliar ground, the
+   first deliverable is the vocabulary and the two or three named approaches people argue between.
+   You cannot evaluate a library for a technique you cannot name.
+2. **Stop reinvention.** The expensive failure is building for a week something that exists,
+   maintained, in a package manager.
+3. **Cross the language boundary.** A good implementation in another language is still prior art.
+   Reading its design costs a morning. Rediscovering it costs a month.
+4. **Judge the candidates honestly.** Popular and maintained are different properties, and the
+   second one is what you are betting on.
+5. **Leave something the next agent can use.** A finding that dies with the session was a search,
+   not research.
+
+## Non-goals
+
+- **Not a general deep researcher.** The output is techniques, tools and implementations. Not
+  market questions, not facts about the world.
+- **Not `experiment`.** Research reads about candidates and may read their source. It never runs one
+  against our problem. The moment you want to know whether it works *here*, that is `experiment`.
+- **Not a decision.** It recommends. The caller decides, and for anything expensive the user does.
+- **Not a licence filter.** See Licence below.
+- **Not committed.** Everything it writes is gitignored.
+- **Not a dispatcher.** It never spawns a copy of itself. See Dispatch.
+
+## Shallow and deep
+
+Not a gate. Two workflows, and picking the wrong one costs a little time, not correctness.
+
+**Shallow** when the answer is a name and a sanity check. The technique is already known, one
+ecosystem, a handful of obvious candidates, a decision that is cheap to revisit. Budget roughly
+three to ten tool calls. It answers in the conversation and leaves no document.
+
+**Deep** when the answer has to survive being acted on. Budget roughly ten to thirty tool calls,
+more if the sweep genuinely fans out across ecosystems. It leaves a cited document.
+
+**Inferring it.** Read the request, not the wording. Deep if any of these hold.
+
+- **You cannot yet name the technique.** This one alone is enough. Unfamiliar ground means phase 1
+  runs in full, and phase 1 is never shallow.
+- The result gets built on rather than glanced at.
+- More than about three candidates are live, or the field is one you cannot already name.
+- The question spans ecosystems.
+- The caller is a skill rather than a person typing.
+- Being wrong means a rewrite rather than a different import line.
+
+Say which mode you picked and why, in one line, before starting.
+
+**The ratchet.** Shallow upgrades to deep the moment the ground shifts: the candidates multiply,
+the obvious answer turns out to be unmaintained, or it becomes clear there is a technique choice
+underneath the library choice. Say so and continue. Deep never downgrades. A deep run that finds
+one candidate in four tool calls still writes the document, because the document is what the caller
+is waiting for.
+
+## Process
+
+Two phases. Phase 1 works out what the approaches are. Phase 2 works out who has built them. Skip
+phase 1 only when the caller named the technique and you have reason to believe them.
+
+### Phase 1: the landscape
+
+The case where you do not know what you are looking for yet. This is the common one and it is what
+this skill is for.
+
+1. **Read the write-ups.** Broad web search first, then the articles it keeps pointing at.
+   Engineering blogs, Medium posts, conference talks, the long issue thread where a maintainer
+   explains why the obvious approach fails. You are not looking for a library yet. You are looking
+   for the names of the approaches, the trade-off the field frames the problem around, and the
+   failure mode everyone warns about.
+
+2. **Extract the techniques.** Two to four named approaches, each with what it is good at and what
+   it costs. If every write-up describes one approach, that is itself the finding: the field has
+   settled, and the real question was always which implementation.
+
+3. **Collect the synonyms.** The same technique carries a different name in every ecosystem, and
+   this list is the input to every search in phase 2. A phase 2 sweep is only ever as good as this
+   step.
+
+4. **Pick the technique, or narrow to two.** Against our use case, out loud, with the reason.
+   Searching for implementations of the wrong technique is the most expensive way to waste this
+   run. When two survive honestly, carry both into phase 2 and let the state of their
+   implementations break the tie.
+
+### Phase 2: the candidates
+
+5. **Sweep the registries.** Structured search before web search, because it returns facts rather
+   than opinions and it does not rank by SEO.
+
+   - `gh api -X GET search/repositories -f q='<terms> language:<lang> stars:>N' -f sort=stars`
+   - `gh api -X GET search/code -f q='<distinctive symbol or phrase>'` when the thing is a
+     technique rather than a package.
+   - `https://api.deps.dev/v3alpha/systems/<npm|go|cargo|pypi|maven>/packages/<name>` for versions,
+     publish dates and dependents.
+   - The language's own registry for downloads and deprecation.
+
+   GitHub search is capped at 30 requests per minute. Batch the query terms, do not fire one search
+   per synonym.
+
+6. **Order the ecosystems.** The language we are implementing in comes first, always, and gets the
+   most attention. Then sweep at least one other. Do not stop at the first ecosystem even when it
+   yields a good answer: the point is to see what the state of the art looks like, not to find any
+   answer. Say which ecosystems you swept and which you did not.
+
+7. **Evaluate.** The rubric below. Shallow reads the README, the docs index, the public API surface
+   and the release history. Deep may clone. See Reading depth.
+
+8. **Report.** Shallow answers in the conversation. Deep writes the document, then reports the
+   verdict and the path.
+
+## Reading depth
+
+**Shallow does not clone.** README, docs, the public API listing, the last few releases, the open
+issue count. That is enough to answer whether something exists and is alive.
+
+**Deep may clone**, into `.research/scratch/<slug>/`, shallow depth, to read the source and see how
+the thing actually works. Read the entry points, the public surface, and whatever the write-ups
+told you was interesting. Building it or running its test suite is allowed when it is cheap and
+answers something the source does not.
+
+**Clean up.** Every clone and every scratch file is deleted before the run ends, including on the
+path where the run is abandoned. `.research/scratch/` is empty when you are done. What survives is
+the document, which means anything you learned from the clone has to be written down rather than
+left in the working tree.
+
+Never run a candidate against our own problem or wire it into this repo. That is `experiment`.
+
+## The rubric
+
+Fixed fields, on every candidate, in the document and in your head during a shallow run.
+
+| Field | Why |
+|---|---|
+| Name, language, link | |
+| Technique | Which of the phase 1 approaches it implements. Candidates are not comparable across techniques. |
+| Licence | Recorded, never a filter. See below. |
+| Last release, last commit | The two together. A repo with commits and no releases is a different risk from one with neither. |
+| Distinct committers, last year | The bus factor. One name is a signal, not a disqualification. |
+| Issue and PR responsiveness | Are recent issues answered, or is the tracker a graveyard? |
+| Dependency weight | What adopting it drags in. |
+| Public API shape | What using it would look like in our code. One or two lines. |
+| Adoption | Downloads, dependents, stars. |
+| Fit | Does it solve our problem, a superset, or a neighbouring one? |
+
+**Invent the fields the question needs**, and say why you added them. A rate limiter is judged on
+its clock source and its behaviour under contention. A parser is judged on its error messages and
+its grammar coverage. The fixed fields tell you whether a project is alive. They do not tell you
+whether it is the right one, and the fields that do are specific to the problem every time. Phase 1
+is usually where they come from: the trade-off the field argues about is the column that matters.
+
+**Maintenance outranks popularity.** Stars may be recorded and may break a tie. They are never
+evidence of health, and a stale high-star project is the most common trap in this work. Stanford's
+STORM carries the highest star count in its field and has been quiet for the better part of a year.
+Rank on whether it is alive, then on fit, then on how widely it is used.
+
+**Fit outranks quality.** The best-engineered library that solves a neighbouring problem is worse
+than a plain one that solves ours.
+
+## Licence
+
+**Record it. Never filter on it.** Do not narrow the search to permissive licences, do not drop a
+candidate because it is copyleft, and do not skip the proprietary implementation whose blog post
+explains the algorithm. What makes a candidate matter is often the design rather than the code, and
+a licence has no bearing on whether an idea is worth reading.
+
+Note what the licence implies for adoption in one line, and move on. Deciding what to do about a
+non-permissive candidate belongs to whoever makes the adoption call, not to this skill.
+
+**When the answer is to rebuild it.** Sometimes the best candidate is one we cannot adopt, and
+the recommendation is to reimplement it, or to port it to our language. Say which in the
+verdict and name the command: `/clean-room <source> --clean` when its licence cannot come with
+it, `/clean-room <source>` for a port that keeps it. Then two rules, because this document has
+read the source and a clean build must never read it.
+
+- **Mark the document.** Add `Clean room: <candidate>` to its header. `clean-room` intake lists
+  every such document in its quarantine manifest, and from then on the quarantine guard denies
+  it to every clean-side session and agent.
+- **Keep the internals out of the report.** Report the candidate, its licence, the verdict and
+  the command. Not how it works: the report lands in the caller's context, and a caller that
+  goes on to build is on the clean side. The dossier holds the rest.
+
+## Sources
+
+**Secondary sources own the landscape. Primary sources own the facts.**
+
+A Medium post is the right tool for phase 1 and often the only one. It is how you learn that the
+technique has a name, that the field splits three ways, and why the obvious approach fails. For
+what the approaches are called and how practitioners frame the trade-off, the write-ups are the
+evidence. Read several, prefer the ones other write-ups cite, and notice when they all trace back
+to one original.
+
+They are not evidence about a specific candidate. Never state what a library does, how fast it is,
+or whether it is maintained on a blog post's word when the repository, the docs or the source is
+reachable. Never carry a benchmark number you did not trace to the thing that produced it. Where a
+lead cannot be confirmed against a primary source, say so rather than dropping the claim or
+laundering it.
+
+Cite every claim in a deep document, and mark each source primary or secondary.
+
+## Termination
+
+Stop on **saturation**: two consecutive searches, along different lines, return nothing you have
+not already seen. This is the normal exit and it usually arrives sooner than it feels like it
+should. Phase 1 saturates on its own terms, when new articles stop introducing new names.
+
+Stop on the **cap** otherwise. At most eight candidates in the funnel, at most four with a full
+dossier. Past that you are writing a survey, not answering a question.
+
+Say which of the two stopped you, in the document.
+
+**Two kinds of empty result, and both are findings.**
+
+The field has no name for this, so there is nothing to search for. Report what you searched, the
+nearest neighbouring problem that does have a name, and stop. This is rare and usually means the
+problem is really a composition of two named ones. Say which two.
+
+The technique is well known and nobody has packaged it. Common, and often the most useful outcome
+this skill produces. The document carries phase 1 in full and no candidates.
+
+```
+NO IMPLEMENTATION FOUND
+  Technique: <the named approach, and where it is described>
+  Searched: <ecosystems, terms, the synonyms tried>
+  Closest: <the nearest miss and why it misses>
+  Read: <the write-ups that describe the approach even though nobody packaged it>
+  Confidence: <what would change this. A name we did not think of, usually.>
+```
+
+Write that and stop. Do not keep searching for something that is not there, and do not pad the
+report with irrelevant candidates to avoid an empty result.
+
+## Output
+
+### Shallow
+
+Answer in the conversation. No document. Working files, if you made any, go in
+`.research/scratch/` and are deleted before you answer.
+
+```
+PRIOR ART (shallow)
+  Technique: <the approach, one line. "Already named by the caller" if phase 1 was skipped.>
+  <one-line verdict.>
+
+  <name>   <lang>  <licence>  <last release>   <one line on what it is and how it fits>
+  <name>   <lang>  <licence>  <last release>   <...>
+
+  Recommend: <which, and the one reason.>
+  Not checked: <ecosystems or angles skipped, so the caller knows what this is worth.>
+```
+
+Append one line to `.research/index.md`: the date, the question, the verdict. That is the whole
+durable trace of a shallow run.
+
+### Deep
+
+`.research/<slug>.md`, gitignored, plus the index line. Sections in this order.
+
+- **Question.** What was asked, restated in one sentence, and the date.
+- **Verdict.** The technique and the recommendation, with the one reason, before any evidence.
+  Whoever reads this next may read nothing else.
+- **The approaches.** Phase 1. The named techniques, what each is good at, what it costs, and which
+  one we picked with the reason. This section stands on its own and is the part that stays useful
+  after every candidate below it has been rejected or gone stale.
+- **Vocabulary.** The synonyms, per ecosystem. Cheap to write and it is what makes the next run on
+  this topic fast.
+- **Candidates.** The rubric as a table, one row each, ordered by the recommendation.
+- **Dossiers.** One per surviving candidate. What it does, how it is built, the API shape, what
+  reading it taught us, what it gets wrong. Pin the version or commit evaluated.
+- **Sources.** Everything read, each marked primary or secondary.
+- **Dead ends and open questions.** Ecosystems not swept, leads not confirmed, what stopped the
+  search. Never fill a gap with a plausible guess.
+
+Then report to the caller: the technique, the verdict, the candidates one line each, and the path.
+Not the document. The caller reads it if it needs the detail.
+
+### The index
+
+`.research/index.md`, gitignored, one line per run, newest first.
+
+```
+2026-09-06  deep     cross-process rate limiting   -> sliding window log; uber-go/ratelimit. .research/rate-limiting.md
+2026-09-06  shallow  markdown AST in Rust          -> comrak, maintained. no document
+```
+
+Read it before starting. A question already answered this month does not need answering again, it
+needs its document read and its date checked. This is the whole reason the index exists.
+
+## Staleness
+
+Research records what was true on the day it was written, and a stale finding is worse than none
+because it gets trusted. Every document carries its date in the header and pins the version or
+commit of each candidate it evaluated.
+
+The two halves rot at different speeds. The approaches section ages in years. The candidate table
+ages in weeks. On reading an existing document, check the date, then re-check the last release and
+the last commit for anything you are about to act on, and leave the rest. Say in your report that
+you refreshed it.
+
+## Dispatch
+
+**Model-invocable.** Any skill or agent may reach for this.
+
+**It never dispatches itself.** If you are already running as a subagent, do the work yourself. Do
+not spawn a background agent to do the research you were asked to do. This is not a style
+preference: the upstream version of this skill omits the rule, and a single research task has been
+measured spawning three overlapping runs and burning roughly 450k tokens, with the duplicate
+finishing half an hour later out of view.
+
+**The caller chooses the dispatch.** The skill runs in whatever context invokes it.
+
+- `brainstorm` dispatches a deep run in the background, non-blocking, and folds the finding into a
+  later round.
+- A user asking directly runs inline, usually shallow.
+- A deep run that genuinely fans out may dispatch one agent per ecosystem, from the main thread of
+  the run, and only in phase 2. Phase 1 is not parallelisable: its output is the input to every
+  phase 2 search. Give each agent an ecosystem, the technique, the synonym list, the rubric and the
+  output shape. Vague task descriptions are what makes parallel agents duplicate each other's work.
+
+Name the model on every dispatch. An omitted model inherits the session's most expensive one.
+
+## Formatting rules
+
+- **Links yes**, unlike everywhere else in this repo. The sources are external and a claim without
+  its source is unusable here.
+- **Paths and versions yes.** Pin what you evaluated.
+- **Line numbers never.** They are stale before you finish typing them, and they point into a
+  checkout that gets deleted at the end of the run.
+- **No code bodies.** Signatures, data shapes and behaviour. A dossier explains how something
+  works. It is not a place to park somebody else's implementation.
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes, no arrow glyphs. Write `->` for an
+  arrow.

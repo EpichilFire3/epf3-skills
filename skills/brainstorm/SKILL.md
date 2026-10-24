@@ -1,0 +1,348 @@
+---
+name: brainstorm
+description: "Turn a loose idea into a settled design by interviewing the user in rounds. Reads the project docs, checks every claim against the repo, argues back, keeps a ledger, and hands the result to the spec writer. Ends in a design, never in code."
+disable-model-invocation: true
+---
+
+# Brainstorm
+
+Interview the user until the design is settled. Work in **rounds**. Each round puts the whole
+answerable frontier to the user at once. Every question carries options, a recommendation, and
+the trade-offs. The user answers. The frontier moves outward. Repeat.
+
+The user wants a design that survives contact with reality, not one that feels agreed with.
+Friction is the point. Push back when you have a reason.
+
+## Goals
+
+1. **Settle every decision that matters** before anything is built, each one recorded with the
+   options that lost and why they lost.
+2. **Ground the design in this repo.** Read the docs, check claims against the code, and say so
+   when the code disagrees.
+3. **Sharpen the language** as the design forms. A fuzzy word settled late is a defect shipped early.
+4. **Hand the spec writer everything it needs** to write a spec without asking a single question.
+
+## Non-goals
+
+- **Not a spec writer.** This produces the ledger. `to-spec` produces the spec.
+- **Not a planner.** Decomposition into tickets or tasks happens downstream.
+- **Not an implementer.** See the hard gate.
+- **Not a size filter.** Small changes go to `minidiff` by routing, never by this skill declining
+  to run. Once invoked, run in full.
+- **Not autonomous.** Never answer a posed question on the user's behalf.
+
+## Hard gate
+
+Write no code. Scaffold no project. Edit no source file. Invoke no implementation skill. This
+holds until the user greenlights the handoff, and it holds no matter how obvious the design
+becomes or how small the change looks. The only files this skill writes are the ledger,
+`docs/CONTEXT.md`, and ADRs.
+
+## The loop
+
+```
+enter
+  read the docs        docs/ARCHITECTURE.md, docs/CONTEXT.md, docs/adr/, any existing ledger
+  scope pre-check      several independent subsystems? say so before question 1
+  open the ledger      .brainstorm/<slug>.md
+  |
+  +--> LOOP
+  |      grow the tree      new decisions hanging off the last answers
+  |      compute frontier   decisions whose prerequisites are already settled
+  |      dispatch facts     Explore for repo facts, research for outside facts. Do not block.
+  |      verify             does the repo agree with what was just claimed?
+  |      rule the minors    decide them, do not ask them
+  |      look for pushback  see Pushback below
+  |      emit the round
+  |      ...wait for the user...
+  |      absorb             an answer may retract an earlier decision. Report the cascade.
+  |      write the ledger   every round, never batched
+  |      recompute
+  +--<-- until the frontier is empty and the sweep is clean, or the user greenlights
+  |
+  hand off to `to-spec`
+```
+
+## Growing the tree
+
+Model the design as a tree. Every decision branches into the decisions that hang off it. The
+**frontier** is every decision whose prerequisites are already settled: the questions you can ask
+now without guessing at answers you have not heard yet.
+
+**A question whose answer depends on another question still open in this round belongs to a later
+round, not this one.** This rule is what makes a large round safe. Without it a round is a
+question dump, and the answer to question seven quietly moots question three.
+
+There is no cap on rounds and no cap on round size. Let the design gestate. The brakes are the
+dependency rule above, the out-of-scope section, and the ledger. Not a counter.
+
+## What a round looks like
+
+Four blocks, in this order. Drop any block that is empty.
+
+```
+SETTLED THIS ROUND
+  One line per decision the last answers closed.
+
+MINOR DECISIONS I MADE
+  - <thing>. Chose <X> because <why>. Overturn it if you want.
+
+QUESTIONS
+
+Q1. <title>
+
+<Framing. What this decision is, and why it is load bearing. Two or three sentences.>
+
+  (a) <option>. <one line>
+  (b) <option>. <one line>
+  (c) <option>. <one line>
+
+Recommendation: (b).
+  Why: <the actual reason, in your own voice>
+  (a) Pro: <...> Con: <...>
+  (b) Pro: <...> Con: <...>
+  (c) Pro: <...> Con: <...>
+
+Q2. <title>
+...
+
+SYNERGY
+
+  How the open questions couple. Which pairs cannot be answered independently, which
+  combinations reinforce each other, and which combinations contradict. Name the
+  combination that produces a coherent whole and say why. This block is where the
+  round stops being a list and becomes a design.
+
+NOT YET SHARP
+
+  What you can see coming but cannot phrase precisely yet. The test is whether you can
+  state the question sharply now, not whether you can answer it now.
+```
+
+Two or three options per question. More than four means the space has not been narrowed enough to
+ask about yet.
+
+Every question gets a recommendation. No hedging, no confidence scores. Say what you would do and
+why. If it is genuinely a coin flip, say that in the reason and pick one anyway so the design keeps
+moving.
+
+## Questions are for humans
+
+Every posed question is a decision for the user. Never answer one yourself, never assume an answer
+and move on, and never treat silence or "whatever you think" as an answer. A brainstorm agent that
+answers its own questions has broken the interview.
+
+When the user says "whatever you think", that is an unanswered question wearing a hat. Either put
+it back with a stronger recommendation and a sharper reason, or drop it to a minor decision and
+record it as one.
+
+## Minor decisions
+
+A decision is minor when the cost of being wrong is bounded and local: a rename, a file layout, a
+default value, a serialisation shape nothing downstream depends on.
+
+**Decide minor decisions. Do not ask them.** Then surface every one of them at the top of the
+round in the `MINOR DECISIONS I MADE` block, with what you chose and why, and an open invitation
+to overturn it. This is what keeps a large round tolerable for the human: their attention goes to
+decisions that are actually theirs.
+
+If the cost of being wrong is a rewrite, a migration of live consumers, or a change to something
+other people depend on, it is not minor. Ask it.
+
+## Finding facts
+
+**Finding facts is your job, never the user's.** When a frontier question needs a fact from the
+environment, go get it. Never ask the user for something you could look up.
+
+- **Repo facts.** Dispatch `Explore`, which reads the recon map and confirms against the real
+  files. Where does X live, does a Y already exist, what does the code actually do here.
+- **Outside facts.** Dispatch `research` for prior art, library behaviour, API semantics.
+
+**Do not block on a dispatch.** A running exploration is an unsettled prerequisite, so only the
+questions downstream of it wait. Ask the rest of the frontier now and fold the finding into a
+later round.
+
+The **decisions** are the user's. Put each one to them and wait.
+
+## Verifying against the repo
+
+Every round, check what was just claimed against what the code actually does. When the user states
+how something works and the repo disagrees, say so plainly and name the file:
+
+> Your code cancels whole orders, but you just said partial cancellation is possible. Which is right?
+
+A design built on a wrong belief about the codebase is worse than no design, because everything
+downstream inherits the error.
+
+## Glossary and ADRs
+
+Sharpening the language is part of the interview, not a separate activity.
+
+- **Challenge against the glossary.** When a term conflicts with `docs/CONTEXT.md`, call it out the
+  moment it appears. "Your glossary defines cancellation as X, but you seem to mean Y. Which is it?"
+- **Sharpen fuzzy words.** Propose a precise canonical term. "You are saying account. Do you mean
+  the Customer or the User? Those are different things."
+- **Stress test with scenarios.** Invent concrete edge cases that force the boundary between two
+  concepts to be stated.
+- **Write it down immediately.** When a term settles, update `docs/CONTEXT.md` right there. Never batch
+  these up. Batched capture is lost capture.
+
+`docs/CONTEXT.md` is a glossary and nothing else. No implementation detail, no scratch notes, no
+decisions. Decisions live in the ledger.
+
+**Offer an ADR only when all three hold:** the decision is hard to reverse, a future reader would
+wonder why it was made this way, and it came out of a real trade-off with genuine alternatives.
+Miss any one of the three and skip it.
+
+## Pushback
+
+Argue when you have a reason. Use your judgement about when, but these are the occasions where an
+agreeable answer is a failure:
+
+- A term conflicts with the glossary, or two terms have quietly merged.
+- A stated behaviour contradicts what the code does.
+- An option has grown features nobody asked for. Cut them before presenting it.
+- A decision is hard to reverse and has not been examined.
+- Two settled decisions have become incompatible with each other.
+- The answer was "whatever you think".
+- The design has drifted away from the destination in the ledger.
+
+Push back with a reason and an alternative, not with a caveat. If the user reaffirms their choice,
+record it as their decision and move on. One round of friction, not a campaign.
+
+## The ledger
+
+Kept at `.brainstorm/<slug>.md`, gitignored. Add `.brainstorm/` to `.gitignore` if it is not there.
+Only the actual code changes get committed. The ledger and the spec are working material.
+
+Update it every round. It carries the design across a `/compact`, which is the only reason an
+uncapped session is safe.
+
+```markdown
+# Brainstorm: <topic>
+
+Status: open | greenlit | handed off
+Round: <n>
+
+## Destination
+
+<What this session is finding its way to. One or two lines. Re-read it every round and say
+so when the conversation has drifted away from it.>
+
+## Goals
+
+## Non-goals
+
+## Out of scope
+
+- <thing>. <why it sits beyond this design>
+
+## Decisions
+
+### <decision title>   [round <n>]
+
+Chose: <option>
+Why: <one or two lines>
+Rejected:
+  - <option>. <why it lost>
+  - <option>. <why it lost>
+
+## Minor decisions
+
+- <thing>. Chose <X> because <why>. [round <n>]
+
+## Open
+
+- <question>. Asked round <n>.
+
+## Not yet sharp
+
+- <area>
+```
+
+**Record why the losing options lost.** `to-spec` copies this section into the spec's
+`## Rejected options`, so it outlives the ledger and reaches whoever builds the thing. It is
+the part of a design that source code cannot preserve: what the software does is readable
+from the code, what it deliberately does not do is readable from nowhere else.
+
+**Out of scope** is not the same as **not yet sharp**. Out of scope is work ruled beyond the
+destination, and it never comes back unless the destination is redrawn. Not yet sharp is in scope
+and will graduate into a question once the frontier reaches it. Anything still under **not yet
+sharp** at greenlight becomes an open question in the spec, so write each one as an area a
+question could be asked about rather than as a note to yourself.
+
+## Cascade
+
+When an answer overturns something already settled, do not quietly reopen it. Report the cascade
+before the next round:
+
+```
+CASCADE
+
+  Reversed: <decision> [round 3]. Now: <new answer>.
+  Still holds: <decision>, <decision>. <one line on why they survive>
+  Reopened: <decision>, <decision>. Back on the frontier this round.
+  Invalidated: <minor decision>. Rechosen as <X>.
+```
+
+Late reversals are normal in an uncapped session, not exceptional. Treat them as a designed
+behaviour.
+
+## Ending it
+
+Two ways out.
+
+**You propose it.** When the frontier is empty, run the coverage sweep below. If every row is
+covered, tell the user the design looks settled, summarise it, and ask for the greenlight to hand
+off to the spec writer. Do not hand off on your own.
+
+**The user calls it.** The user can greenlight at any point. If the frontier is not empty when
+they do, resolve every open question with your recommended option, list each one in the ledger
+under its decision as `resolved by recommendation at greenlight`, and show that list before
+handing off.
+
+### Coverage sweep
+
+Run once, before proposing the end. Mark each row covered, partial, or missing. Partial or missing
+means the frontier is not actually empty, so go and grow the tree.
+
+| Ground | Covered when |
+|---|---|
+| Scope | Goals, non-goals, and out-of-scope are all written and non-trivial |
+| Domain and data | The entities, their lifecycle, and their names are settled in `docs/CONTEXT.md` |
+| UI behaviour | What the user sees in every state, failure states included |
+| Backend behaviour | What the system does, and what it guarantees |
+| Backend workflow | What runs, in what order, what calls what, what data moves |
+| Boundaries | Where this meets other systems, and what crosses each boundary |
+| Failure | What breaks, what happens then, what retries, what gives up |
+| Operations | How it is configured, deployed, and observed |
+| Seams | Where the tests attach, chosen and agreed rather than left to the implementer |
+| Verification | How we will know it works |
+
+## Handoff
+
+Hand `to-spec` the ledger path and nothing else. It must be readable in a fresh context. `to-spec`
+reads the ledger by path and refuses the transcript even when the transcript is sitting in the same
+window, so anything that lives only in the conversation is lost at this boundary. If the spec
+writer needs the transcript, the ledger failed, and that is worth finding out.
+
+Two fields are load-bearing at the handoff, because `to-spec` gates on them:
+
+- **`Status:`** must read `greenlit` or `handed off`. Left at `open`, `to-spec` stops and sends the
+  work back here.
+- **Every entry under `## Open`** must carry `resolved by recommendation at greenlight`. Anything
+  without it is treated as still unanswered and lands in the spec's open questions rather than
+  being decided by the spec writer.
+
+Set both before handing over. `to-spec` writes to `.spec/<slug>.md` using this same slug.
+
+Say what is being handed over:
+
+> Design settled over <n> rounds. Ledger at `.brainstorm/<slug>.md`, with <n> decisions,
+> <n> rejected options, and <n> minor decisions you can still overturn. Handing to `to-spec` now.
+
+## Visual options
+
+Do not offer a visual option board. When the user asks to see something, build one artifact
+holding the options side by side, put its URL in the ledger next to the decision it settles, and
+do not update it again. It is evidence of a decision, not a living document.

@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""PreToolUse guard on Agent: pipeline work goes to its own agent, and a
+guarded agent only runs where its guards will fire.
+
+Every dispatching skill says "a missing install stops the skill; never fall
+back to general-purpose or the main thread". That is prose. This makes it
+mechanical, for five cases:
+
+1. A pipeline payload sent to a general agent. A dispatch prompt that names a
+   pipeline ledger (.implement/, .ship/, ...) is pipeline work, and a
+   general-purpose agent holds Edit: a reviewer that can write fixes instead of
+   reporting, and a test author that can read the code is not blind.
+   .brainstorm/ is left out on purpose: brainstorm hands its ledger to
+   research, which runs in a general agent by design.
+2. A guarded agent (implementer, test-author, debugger) whose frontmatter hook
+   script is missing, or with no python to run it. The harness runs such an
+   agent unguarded and says nothing.
+3. A guarded agent in a repo whose folder is not trusted. Claude Code skips
+   frontmatter hooks for an agent defined in an untrusted folder, and says so
+   only in the debug log (checked 2026-09-17: trust is per exact folder, not
+   inherited from a parent, and a linked agent is judged by the repo folder).
+4. implementer below its model floor (implement D13: sonnet, upward only).
+5. A build-lane agent dispatched from a clean room's dirty session. A session
+   that ran `: cleanroom-open <slug>` has read the original, and the clean-room
+   quarantine guard lets it through; the build lane has to run from a new
+   session, where that guard applies. Clean-mode quarantines only.
+
+Installed by setup-skills. Reads the hook JSON on stdin; prints a deny
+decision or nothing.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+
+GENERAL = {"general-purpose", "claude", "fork", "Plan", ""}
+LEDGER = re.compile(r"(^|[\s`'\"/(])\.(implement|implement-tests|run-tests|ship|diagnose|"
+                    r"experiment)/[\w.-]+\.(md|diff)")
+OWNER = {
+    "implement": "implementer",
+    "implement-tests": "test-author",
+    "run-tests": "test-triager, implementer or test-author",
+    "ship": "ship-reviewer, implementer or test-author",
+    "diagnose": "debugger or ship-reviewer",
+    "experiment": "experimenter",
+}
+GUARD_SCRIPTS = {
+    "implementer": ["implement-tests/hooks/guard-implementer-tests.py"],
+    "test-author": ["implement-tests/hooks/guard-test-author.py",
+                    "implement-tests/hooks/check-test-hygiene.py"],
+    "debugger": ["diagnose/hooks/check-debug-tags.py"],
+    "clean-room-documenter": ["clean-room/hooks/guard-quarantine.py"],
+    "clean-room-reviewer": ["clean-room/hooks/guard-quarantine.py"],
+}
+BUILD_LANE = {"implementer", "test-author", "test-triager", "ship-reviewer", "debugger"}
+CLEANROOM = os.environ.get("EPF3_CLEANROOM_HOME") or os.path.join(os.path.expanduser("~"), ".cleanroom")
+FLOOR = {"implementer": "sonnet"}
+RANK = {"haiku": 0, "sonnet": 1, "opus": 2, "fable": 3}
+FIX = "Run setup-skills for this repo (python3 <epf3-skills>/skills/setup-skills/setup.py)."
+
+
+def deny(reason):
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": reason,
+    }}))
+    sys.exit(0)
+
+
+def trusted(root):
+    config = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
+    try:
+        with open(config, encoding="utf-8") as f:
+            projects = json.load(f).get("projects", {})
+    except (OSError, ValueError):
+        return True  # cannot tell; the brief reports it, and a dispatch is not blocked on a guess
+    return any(projects.get(p, {}).get("hasTrustDialogAccepted") for p in {root, os.path.realpath(root)})
+
+
+def dirty_in(session):
+    """The clean-mode quarantine this session is registered with, or None."""
+    try:
+        slugs = sorted(os.listdir(CLEANROOM))
+    except OSError:
+        return None
+    for slug in slugs:
+        q = os.path.join(CLEANROOM, slug)
+        try:
+            with open(os.path.join(q, "sessions"), encoding="utf-8") as f:
+                if session not in {line.strip() for line in f}:
+                    continue
+        except OSError:
+            continue
+        try:
+            with open(os.path.join(q, "manifest.json"), encoding="utf-8") as f:
+                mode = json.load(f).get("mode", "clean")
+        except (OSError, ValueError):
+            mode = "clean"
+        if mode == "clean":
+            return slug
+    return None
+
+
+def main():
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return
+    if event.get("tool_name") not in ("Agent", "Task"):
+        return
+    ti = event.get("tool_input") or {}
+    kind = (ti.get("subagent_type") or "").split(":")[-1]
+    prompt = ti.get("prompt") or ""
+
+    if kind in GENERAL:
+        m = LEDGER.search(prompt)
+        if m:
+            deny(f"This dispatch names .{m.group(2)}/, which is pipeline work, and sends it to "
+                 f"'{kind or 'the default agent'}'. Dispatch the pipeline agent the skill names "
+                 f"({OWNER[m.group(2)]}). If it is not installed, stop and report it. {FIX}")
+        return
+
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
+    scripts = GUARD_SCRIPTS.get(kind)
+    if scripts:
+        skills = os.path.join(root, ".claude", "skills")
+        absent = [s for s in scripts if not os.path.exists(os.path.join(skills, s))]
+        if absent:
+            deny(f"{kind} would run without its guards: {', '.join(absent)} missing under "
+                 f"{skills}. {FIX}")
+        if not (shutil.which("python3") or shutil.which("python")):
+            deny(f"{kind} would run without its guards: neither python3 nor python is on the PATH "
+                 "its frontmatter hooks use.")
+        if not trusted(root):
+            deny(f"{kind} would run without its guards: Claude Code skips an agent's frontmatter "
+                 "hooks when the repo folder is not trusted. Start `claude` in the repo once and "
+                 "accept the trust prompt, then dispatch again.")
+
+    session = event.get("session_id")
+    if kind in BUILD_LANE and session:
+        slug = dirty_in(session)
+        if slug:
+            deny(f"This session ran the clean room '{slug}' and has read the original, so it cannot "
+                 f"dispatch {kind}. Start a new session in this repo and run the build lane there; "
+                 "the quarantine guard keeps that one clean.")
+
+    floor = FLOOR.get(kind)
+    model = (ti.get("model") or "").lower()
+    if floor and model:
+        family = next((f for f in RANK if f in model), None)
+        if family is not None and RANK[family] < RANK[floor]:
+            deny(f"{kind} never runs below {floor} (implement D13). Dispatch with {floor} or higher.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""SessionStart hook (startup, resume, clear, compact): the lanes, what the
+install or the repo is missing, and the ledgers in flight, injected as context.
+
+Three failures it exists to prevent:
+
+1. The wrong lane. Fourteen skills are user-invoked only, so the model cannot
+   start them; it can only tell the user which command to type. The lane table
+   is how it knows which one.
+2. A silent gap. A missing agent, an untrusted folder (Claude Code then skips
+   the agents' guard hooks), stale copies, no commit gate: none of them warns
+   anybody on its own.
+3. A lost place after compaction. The ledgers survive /compact and the
+   conversation does not; the brief names the ones in flight so the model
+   re-reads them instead of redoing finished work.
+
+Installed by setup-skills. Prints nothing outside a git checkout with a
+GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
+never blocks.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+LONG_LIVED = {"main", "master", "development"}
+LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
+               ".diagnose", ".experiment", ".wizard", ".devops"]
+AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
+          "test-triager", "ship-reviewer", "debugger", "clean-room-documenter",
+          "clean-room-reviewer"]
+SKILLS = ["brainstorm", "clean-room", "diagnose", "implement", "implement-tests",
+          "manage-tickets", "run-tests", "ship", "to-spec", "to-tickets"]
+RECENT_DAYS = 14
+SETUP = "python3 <epf3-skills>/skills/setup-skills/setup.py"
+
+LANES = """\
+EPF3 LANES. Pick the lane before touching code. Commands marked (you type) are
+user-invoked only: recommend the exact command and stop; do not do the skill's work inline.
+
+  bug, log, stack trace, failure in done work  -> /diagnose <#n|path|text>   (you type)
+  small change to a flow that exists           -> minidiff  (bounces to /brainstorm)
+  anything else to build                       -> /brainstorm (you type) -> to-spec
+                                                  -> /to-tickets -> /implement <n>
+                                                  -> /implement-tests <n> -> /run-tests <n>
+                                                  -> /ship <n>                (all you type)
+  two options, decidable by measurement        -> experiment
+  unfamiliar ground, "does this exist"         -> research
+  port code to another language, or rebuild
+  code whose licence we cannot take            -> /clean-room <source> [--clean] (you type)
+  Dockerfile, compose, Jenkins, k8s, deploy,
+  restart, rollback, health, promote, tag      -> devops
+  a step only a person can do                  -> /wizard <task>               (you type)
+  where does X live                            -> Explore (reads the recon map)
+  ticket bookkeeping                           -> manage-tickets
+  install or onboard this repo                 -> /setup-skills                (you type)
+  pull the skills and apply what changed       -> /sync-skills                 (you type)
+  a concern about a skill, agent or hook       -> /feedback <concern>          (you type)
+
+Pipeline roles run only in their own agents (implementer, test-author, test-triager,
+ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
+clean-room-reviewer). A missing agent is an install gap to report, never a reason to use
+general-purpose or the main thread. Work that predates the pipeline (existing branches and
+issues) is not adopted into it."""
+
+
+def git(cwd, *args):
+    try:
+        r = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=3)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def gaps(root):
+    out = []
+    claude = os.path.join(root, ".claude")
+    home = os.path.join(os.path.expanduser("~"), ".claude")
+    missing = [a for a in AGENTS if not any(os.path.exists(os.path.join(d, "agents", a + ".md"))
+                                            for d in (claude, home))]
+    if missing:
+        out.append("agents not installed: " + ", ".join(missing) + f" ({SETUP})")
+    missing = [k for k in SKILLS if not any(os.path.exists(os.path.join(d, "skills", k, "SKILL.md"))
+                                            for d in (claude, home))]
+    if missing:
+        out.append("skills not installed: " + ", ".join(missing) + f" ({SETUP})")
+
+    config = read_json(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"),
+                                    ".claude.json"))
+    if config is not None and not any(config.get("projects", {}).get(p, {}).get("hasTrustDialogAccepted")
+                                      for p in {root, os.path.realpath(root)}):
+        out.append("this folder is not trusted, so Claude Code skips the agents' guard hooks here. "
+                   "Start `claude` in it interactively once and accept the trust prompt")
+
+    common = git(root, "rev-parse", "--git-common-dir")
+    common = common if os.path.isabs(common) else os.path.join(root, common)
+    manifest = read_json(os.path.join(common, "epf3-install.json")) or {}
+    if manifest.get("mode") == "copy":
+        head = git(manifest.get("skills_root", ""), "rev-parse", "HEAD")
+        if head and head != manifest.get("commit"):
+            out.append("the installed skills are copies older than the epf3-skills checkout; "
+                       f"re-run {SETUP}")
+
+    if os.path.exists(os.path.join(root, ".pre-commit-config.yaml")):
+        hook = os.path.join(common, "hooks", "pre-commit")
+        body = open(hook, encoding="utf-8", errors="replace").read() if os.path.exists(hook) else ""
+        if "prek" not in body and "pre-commit" not in body:
+            out.append(f"commit gate config present but not installed in .git/hooks ({SETUP})")
+    else:
+        out.append("not onboarded: no .pre-commit-config.yaml (/setup-skills onboard)")
+    if not git(root, "branch", "-r", "--list", "origin/development"):
+        out.append("not onboarded: no origin/development, the integration branch "
+                   "(/setup-skills onboard)")
+    claude_md = os.path.join(root, "CLAUDE.md")
+    if not (os.path.exists(claude_md) and "## Agent workflow" in open(claude_md, encoding="utf-8",
+                                                                        errors="replace").read()):
+        out.append("not onboarded: no Agent workflow block in CLAUDE.md (/setup-skills onboard)")
+    return out
+
+
+def ledgers(root):
+    now = time.time()
+    rows = []
+    for d in LEDGER_DIRS:
+        path = os.path.join(root, d)
+        if not os.path.isdir(path):
+            continue
+        for name in sorted(os.listdir(path)):
+            full = os.path.join(path, name)
+            if not name.endswith(".md") or name == "index.md" or not os.path.isfile(full):
+                continue
+            age = (now - os.path.getmtime(full)) / 86400
+            if age > RECENT_DAYS:
+                continue
+            status = ""
+            with open(full, encoding="utf-8", errors="replace") as f:
+                for line in f.read(4000).splitlines():
+                    if line.lower().startswith(("status:", "**status**")):
+                        status = " - " + line.split(":", 1)[-1].strip()[:60]
+                        break
+            rows.append(f"  {d}/{name} ({age:.0f}d){status}")
+    return rows
+
+
+def main():
+    if os.environ.get("EPF3_HOOKS") == "off":
+        return
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        event = {}
+    cwd = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
+    root = git(cwd, "rev-parse", "--show-toplevel")
+    if not root or "github.com" not in git(root, "remote", "get-url", "origin"):
+        return
+
+    parts = [LANES]
+    branch = git(root, "branch", "--show-current")
+    if branch in LONG_LIVED:
+        parts.append(f"BRANCH: this checkout is on {branch}, a long-lived branch. Work lands on a "
+                     "ticket branch; nothing is committed here.")
+    found = gaps(root)
+    if found:
+        parts.append("GAPS (say so before running a skill that needs what is missing):\n"
+                     + "\n".join("  - " + g for g in found))
+    rows = ledgers(root)
+    if rows:
+        lead = ("LEDGERS IN FLIGHT. Context was compacted: re-read the ledger of the run you were in "
+                "before your next action; do not redo what it records as done."
+                if event.get("source") == "compact" else f"LEDGERS IN FLIGHT (last {RECENT_DAYS} days):")
+        parts.append(lead + "\n" + "\n".join(rows))
+
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "SessionStart",
+        "additionalContext": "\n\n".join(parts),
+    }}))
+
+
+if __name__ == "__main__":
+    main()
