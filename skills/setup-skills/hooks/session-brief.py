@@ -33,7 +33,9 @@ import subprocess
 import sys
 import time
 
-LONG_LIVED = {"main", "master", "development"}
+PROTECTED = {"main"}
+# Repos that take commits straight on main.
+MAIN_ONLY_REPOS = {"epf3-skills"}
 LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
                ".diagnose", ".experiment", ".wizard", ".devops"]
 AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
@@ -213,9 +215,10 @@ def main():
 
     parts = [LANES]
     branch = git(root, "branch", "--show-current")
-    if branch in LONG_LIVED:
-        parts.append(f"BRANCH: this checkout is on {branch}, a long-lived branch. Work lands on a "
-                     "ticket branch; nothing is committed here.")
+    origin = git(root, "remote", "get-url", "origin").removesuffix(".git")
+    if branch in PROTECTED and re.split(r"[/:]", origin)[-1] not in MAIN_ONLY_REPOS:
+        parts.append(f"BRANCH: this checkout is on {branch}, the protected branch. Nothing is "
+                     "committed here; work lands on development or a ticket branch.")
     found = gaps(root)
     if found:
         parts.append("GAPS (say so before running a skill that needs what is missing):\n"

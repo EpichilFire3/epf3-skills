@@ -9,7 +9,7 @@ properties of the branch and not of a commit. Research: `.research/ship.md`, D1 
 
 | Layer | Fires on | Covers | Checks | Budget |
 | --- | --- | --- | --- | --- |
-| pre-commit | `git commit`, staged files only | everyone | not on a long-lived branch; secrets (gitleaks); whitespace errors and conflict markers in added lines; files over 500 kB; YAML and JSON parse; agent ledgers, scratch and root notes; the stack's lint and format check once the repo has a baseline | a couple of seconds |
+| pre-commit | `git commit`, staged files only | everyone | not on `main` (epf3-skills excepted); secrets (gitleaks); whitespace errors and conflict markers in added lines; files over 500 kB; YAML and JSON parse; agent ledgers, scratch and root notes; the stack's lint and format check once the repo has a baseline | a couple of seconds |
 | commit-msg | `git commit`, `git merge` | everyone | subject in the repo's style, 72 characters at most; a `Refs:` or `Closes:` trailer in the last paragraph, merges exempt; a `Fixes:` trailer names a commit and never an issue (`diagnose`) | instant |
 | pre-push | `git push` | everyone | not the default branch; every commit the push adds names a ticket; the stack's type check | tens of seconds |
 | guard | Claude Code `PreToolUse` on `Bash` | agents, subagents included | no `--no-verify` or `-n`, no `SKIP=`, `PREK_SKIP=`, `HUSKY=0`, `LEFTHOOK=0`, no `core.hooksPath`; no force push; no push to the default branch (except in epf3-skills, which has no integration branch); no squash or rebase merge | instant |
@@ -98,9 +98,10 @@ the majority, the template stands. Where plain imperative sentences are, replace
 
 Capitalised, no trailing period, 72 characters at most, merge and revert subjects allowed.
 
-### Long-lived branches
+### Protected branch
 
-`no-commit-to-branch` lists `main`, `master` and `development`.
+`no-commit-to-branch` lists `main` only. `development` takes direct commits. epf3-skills has no
+`no-commit-to-branch` entry at all, because its work lands on `main`.
 
 ### Stack hooks, only after a baseline
 

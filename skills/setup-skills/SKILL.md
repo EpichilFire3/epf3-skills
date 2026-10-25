@@ -211,7 +211,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    - Codebase map: docs/ARCHITECTURE.md (committed) and .recon/index.md (derived). Ask Explore where
      things live; it reads the map first.
    - Recurring bug classes and what prevents them: docs/MISTAKES.md. Read the entries whose Where matches the files you are changing.
-   - Integration branch: development. Nothing is committed on it directly.
+   - Integration branch: development. Only main is protected: nothing is committed on main directly.
    ```
 
 3. **`.gitignore` block**, for clones and CI that never ran Install:
@@ -246,7 +246,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    | Setting | Detect with | Rule |
    | --- | --- | --- |
    | Subject style | `git log origin/development --no-merges -50 --format=%s` | Conventional when most subjects match `^(feat\|fix\|docs\|style\|refactor\|perf\|test\|build\|ci\|chore\|revert)(\(.+\))?!?: `; otherwise swap in the sentence entry |
-   | Long-lived branches | `git ls-remote --heads origin` | add every branch named `main`, `master` or `development` to `no-commit-to-branch` |
+   | Protected branch | the repo itself | `no-commit-to-branch` lists `main` only. In epf3-skills, which takes work on `main`, drop the `no-commit-to-branch` entry |
    | Root documents | `git ls-files '*.md' ':!:*/*'` | add each to the `agent-litter` allowlist, so editing them is not blocked. Never `ARCHITECTURE.md`, `CONTEXT.md` or `MISTAKES.md`: step 4 moved those under `docs/`, and the gate blocking them at the root is what keeps them there |
 
    No lint or format hooks: they come after the repo's cleanup commits (below).
