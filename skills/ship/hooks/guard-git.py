@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse guard on Bash: git hooks are never skipped, nothing is
 force-pushed, nothing is pushed to the default branch, nothing is squash- or
-rebase-merged.
+rebase-merged. The one exception is epf3-skills itself: it has no integration
+branch, so pushes to its main are allowed (still never forced).
 
 Wired from .claude/settings.json (see skills/ship/hooks.md). The git hooks are
 the commit gate, and every one of them is skipped by a flag or an environment
@@ -23,6 +24,8 @@ BYPASS_ENV = {"SKIP", "PREK_SKIP", "HUSKY", "LEFTHOOK", "LEFTHOOK_EXCLUDE",
               "PRE_COMMIT_ALLOW_NO_CONFIG", "GIT_CONFIG_PARAMETERS"}
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 COMMIT_SHORT_WITH_VALUE = set("mFCctS")
+# Repos that take commits straight on the default branch.
+MAIN_ONLY_REPOS = {"epf3-skills"}
 
 
 def deny(reason: str) -> None:
@@ -54,6 +57,11 @@ def git_out(cwd: str, *args: str) -> str:
 def default_branch(cwd: str) -> set[str]:
     ref = git_out(cwd, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
     return {ref.split("/", 1)[1]} if "/" in ref else {"main", "master"}
+
+
+def main_only(cwd: str) -> bool:
+    origin = git_out(cwd, "remote", "get-url", "origin").removesuffix(".git")
+    return re.split(r"[/:]", origin)[-1] in MAIN_ONLY_REPOS
 
 
 def check_commit(args: list[str]) -> None:
@@ -89,7 +97,7 @@ def check_push(args: list[str], cwd: str) -> None:
     targets = {(r.split(":", 1)[1] if ":" in r else r) for r in refspecs} or {current}
     targets = {current if t == "HEAD" else t.removeprefix("refs/heads/") for t in targets}
     hit = targets & default_branch(cwd)
-    if hit:
+    if hit and not main_only(cwd):
         deny(f"Push to {hit.pop()}, the default branch. Everything reaches it through a PR "
              "merged with --merge (manage-tickets/github.md, Branch flow).")
 

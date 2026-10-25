@@ -603,7 +603,7 @@ Not steps in a lane. The lanes call on them.
 | `harness-mode` | skill, `--harness` installs only | the contract for a switchboard run (`SB_RUN_ID` set): gates through `sb ask`, the budget, the fixed `Next:` line. Every gate-holding skill reads it in such a run |
 | `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight. In a switchboard run: only the gaps that break the run and the ticket's ledgers, the same bytes for the same repo state |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
-| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes and pushes to the default branch |
+| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes and pushes to the default branch (epf3-skills itself excepted: it has no integration branch) |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
 | `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
 | `guard-harness.py` | hook, `PreToolUse` on `Bash` and the file tools, `--harness` installs only | in a switchboard run, denies `gh pr merge`, a push to `development` and a production command until the owner's approval file exists, and any write to `~/.switchboard/` or read of its secrets. Returns at once outside a run |
