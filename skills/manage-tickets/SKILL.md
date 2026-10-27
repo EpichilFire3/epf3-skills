@@ -53,7 +53,8 @@ once per session before the first write.
 ### claim `<n>`
 
 1. Read it back: `gh issue view <n> --json state,labels,blockedBy`. Stop if it is closed, already
-   `in-progress` or `done`, or has an open blocker.
+   `in-progress` or `done`, or has a blocker that is open and not `done` (blocker state in
+   `github.md`).
 2. `gh issue edit <n> --add-label in-progress`.
 3. Comment `kind=claim`, naming the worker (role and key) and its branch.
 

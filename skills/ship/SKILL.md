@@ -79,7 +79,8 @@ what keeps it honest.
 Skip the ticket and say why when any of these holds:
 
 - No `epf3:` marker; closed; labelled `done`.
-- An open blocker. A ticket merging ahead of its blocker breaks the order the tickets were cut in.
+- A blocker that is open and not labelled `done`. A ticket merging ahead of its blocker breaks the
+  order the tickets were cut in. A `done` blocker is already merged into the integration branch.
 - An unresolved `divergence` comment.
 - Branch mode, pipeline ticket: not `in-progress`; the claim comment names no branch or a branch
   not on `origin`; `.run-tests/<n>.md` is missing or its status is not `green`. `parked` and

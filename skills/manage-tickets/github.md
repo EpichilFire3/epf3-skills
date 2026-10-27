@@ -87,12 +87,14 @@ the issue timelines already point at, and a squash can drop the trailers that cl
 
 | State | Means | Recorded as |
 | --- | --- | --- |
-| ready | open, every blocker closed, no state label | derived, never written |
+| ready | open, every blocker closed or `done`, no state label | derived, never written |
 | in-progress | work has been dispatched on it | label `in-progress`, claim comment |
 | done | its commits are pushed to the integration branch | label `done` replaces `in-progress`, done comment |
 | closed | its commits are on the default branch | GitHub closes it from the `Closes:` trailer |
 
-Blocked is derived from open `blockedBy` links and is never a label.
+Blocked is derived from `blockedBy` links and is never a label. A blocker counts while it is open
+and not labelled `done`. A `done` blocker's commits are on the integration branch, which every
+ticket branch is cut from, so its dependents build on it and still merge after it.
 
 ## Labels
 
@@ -231,13 +233,17 @@ Rules for every write:
 | close by hand | comment first, then `gh issue close <n> --reason completed` |
 | close unbuilt | comment first, then `gh issue close <n> --reason "not planned"` |
 | read back | `gh issue view <n> --json state,labels,parent,blockedBy,subIssuesSummary` |
+| blocker state | `gh issue view <m> --json state,labels`, for each open `blockedBy` node of #n |
 
-Frontier of an epic: open children with no open blocker and no state label.
+Frontier of an epic: open children with no blocker that is open and not `done`, and no state
+label. `blockedBy` nodes carry no labels, so the query takes the `done` set from the same list and
+matches blockers by node id.
 
 ```bash
-gh issue list --state open --limit 1000 --json number,title,labels,parent,blockedBy \
-  --jq '[.[] | select(.parent.number == <epic>)
-          | select([.blockedBy.nodes[] | select(.state == "OPEN")] | length == 0)
+gh issue list --state open --limit 1000 --json id,number,title,labels,parent,blockedBy \
+  --jq '([.[] | select([.labels[].name] | index("done")) | .id]) as $done
+        | [.[] | select(.parent.number == <epic>)
+          | select([.blockedBy.nodes[] | select(.state == "OPEN" and (.id | IN($done[]) | not))] | length == 0)
           | select([.labels[].name] | (index("in-progress") or index("done")) | not)
           | {number, title}]'
 ```

@@ -63,7 +63,8 @@ say why when any of these holds:
 - It is closed, or labelled `done`.
 - It is labelled `in-progress` and its claim comment names a branch you do not hold. Someone
   else has it. Your own claim with a ledger on disk is a resume, not a conflict.
-- An open blocker.
+- A blocker that is open and not labelled `done`. `blockedBy` carries no labels; read each open
+  blocker's labels (`manage-tickets/github.md`, blocker state).
 - Its `Covers` line names a spec that is missing or has no `Tickets:` header line. The spec is
   not frozen, so `to-tickets` did not finish.
 - A spec `## Open questions` entry blocks one of the Behaviour items it covers. The ticket
@@ -233,7 +234,7 @@ Three or more ready tickets, from the frontier query in `github.md` or from the 
 1. **Check the install.** `implementer` must be in `.claude/agents/` or `~/.claude/agents/`. If
    not, say so and stop. Do not fall back to `general-purpose` and do not run three tickets in
    the main thread. See `implementer-prompt.md` for why.
-2. **Sequence the overlaps.** Frontier tickets carry no blocking links, but two of them can still
+2. **Sequence the overlaps.** Frontier tickets wait on no blocker, but two of them can still
    touch the same files. Two tickets whose `Covers` lines share a Behaviour item, or that name
    the same entity in `What to build`, run one after the other, not at once. Small same-shape
    tickets (the same field added in four places) go to one implementer as one batch.
