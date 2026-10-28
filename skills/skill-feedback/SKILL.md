@@ -1,18 +1,18 @@
 ---
-name: feedback
-description: "File a concern about the epf3 skills, agents or hooks as an issue on the epf3-skills repo: a skill that misbehaved, a gate that got in the way, a rule that is wrong, a missing lane. Takes the concern in the user's words, adds what the session shows (which skill, what it did, what was expected, the evidence, the versions), redacts it, and files it with gh, or comments on an open issue that already covers it. Use when the user types /feedback."
+name: skill-feedback
+description: "File a concern about the epf3 skills, agents or hooks as an issue on the epf3-skills repo: a skill that misbehaved, a gate that got in the way, a rule that is wrong, a missing lane. Takes the concern in the user's words, adds what the session shows (which skill, what it did, what was expected, the evidence, the versions), redacts it, and files it with gh, or comments on an open issue that already covers it. Use when the user types /skill-feedback."
 disable-model-invocation: true
 ---
 
 # Feedback
 
-`/feedback <concern>` turns a complaint about the pipeline into a ticket on the repo the skills
+`/skill-feedback <concern>` turns a complaint about the pipeline into a ticket on the repo the skills
 live in, so it gets fixed there once instead of worked around in every session. The user's words
 are the core of it. What the agent adds is what the user would otherwise have to dig up: which
 piece misbehaved, what it did, and the evidence from this session.
 
 It asks at most one question, and only when there is no concern to file: nothing after the
-command and nothing in the conversation the user was unhappy about. Typing `/feedback` is the
+command and nothing in the conversation the user was unhappy about. Typing `/skill-feedback` is the
 go-ahead to file, so it does not ask before writing.
 
 ## 1. Find the skills repo
@@ -36,7 +36,7 @@ From the conversation and the checkout, never from memory:
 
 | Field | Where from |
 | --- | --- |
-| Concern | the text after `/feedback`, verbatim. None: the thing the user last objected to in this session, quoted |
+| Concern | the text after `/skill-feedback`, verbatim. None: the thing the user last objected to in this session, quoted |
 | Piece | the skill, agent or hook it is about (`ship`, `test-author`, `guard-git.py`). Several: the one that acted first, the rest named in the body. None identifiable: `pipeline` |
 | Kind | `bug` (it did something wrong or broke), `friction` (it worked but cost the user time), `gap` (no lane or rule for this), `rule` (a rule it follows is wrong) |
 | Ran as | the command or request that started it, as typed |
@@ -81,7 +81,7 @@ Labels: `feedback` on every one, created only when the repo lacks it, never with
 
 ```bash
 gh label list -R <owner/name> --limit 200 --json name --jq '.[].name'
-gh label create feedback -R <owner/name> --color BFD4F2 --description "Filed with /feedback from a session using the skills"
+gh label create feedback -R <owner/name> --color BFD4F2 --description "Filed with /skill-feedback from a session using the skills"
 ```
 
 Kind `bug` also gets `bug` when the repo has it. No other labels, no assignee, no milestone.
@@ -93,7 +93,7 @@ Body:
 
 ````markdown
 <!-- epf3:feedback piece=<piece> kind=<kind> -->
-> *AI agent: feedback | <repo nameWithOwner> | <branch>*
+> *AI agent: skill-feedback | <repo nameWithOwner> | <branch>*
 
 ## Concern
 
@@ -146,5 +146,5 @@ behind-and-touched note from step 2 when it applies. Nothing else; the body is o
   issue there.
 - **Redact before writing.** A secret in an issue body is leaked even after an edit: the edit
   history keeps it.
-- **One concern per issue.** Two unrelated concerns in one `/feedback` are two issues.
+- **One concern per issue.** Two unrelated concerns in one `/skill-feedback` are two issues.
 - **Plain ASCII.** No emoji, no em dashes, no curly quotes.

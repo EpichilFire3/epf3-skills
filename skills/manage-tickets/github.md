@@ -153,7 +153,7 @@ identity: re-runs find tickets by marker, never by title.
 <!-- epf3:feedback piece=<skill|agent|hook> kind=<bug|friction|gap|rule> -->
 ```
 
-The `feedback` marker is only on the epf3-skills repo, written by `../feedback/SKILL.md`.
+The `feedback` marker is only on the epf3-skills repo, written by `../skill-feedback/SKILL.md`.
 
 Find by marker with a local filter. `--search "in:body"` strips punctuation and misses.
 

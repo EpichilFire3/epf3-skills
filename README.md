@@ -88,7 +88,7 @@ flowchart LR
   you -->|"where does X live in this repo?"| explore{{"Explore"}}
   you -->|"new machine, new repo, or a pull added a skill"| setup(["/setup-skills"])
   you -->|"pull the latest skills"| sync(["/sync-skills"])
-  you -->|"a skill got it wrong"| feedback(["/feedback"])
+  you -->|"a skill got it wrong"| feedback(["/skill-feedback"])
 
   classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
   classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
@@ -599,7 +599,7 @@ Not steps in a lane. The lanes call on them.
 | `/wait-what` | skill, you type | restates the last message in plain words |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
-| `/feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
+| `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
 | `harness-mode` | skill, `--harness` installs only | the contract for a switchboard run (`SB_RUN_ID` set): gates through `sb ask`, the budget, the fixed `Next:` line. Every gate-holding skill reads it in such a run |
 | `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight. In a switchboard run: only the gaps that break the run and the ticket's ledgers, the same bytes for the same repo state |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |

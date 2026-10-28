@@ -67,7 +67,7 @@ user-invoked only: recommend the exact command and stop; do not do the skill's w
   ticket bookkeeping                           -> manage-tickets
   install or onboard this repo                 -> /setup-skills                (you type)
   pull the skills and apply what changed       -> /sync-skills                 (you type)
-  a concern about a skill, agent or hook       -> /feedback <concern>          (you type)
+  a concern about a skill, agent or hook       -> /skill-feedback <concern>    (you type)
 
 Pipeline roles run only in their own agents (implementer, test-author, test-triager,
 ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
