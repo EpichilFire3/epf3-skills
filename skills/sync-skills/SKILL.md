@@ -127,8 +127,8 @@ Only when step 3 found a change to an onboard block or the commit gate config. F
 repo, compare what it has committed on `origin/development` with the new version:
 
 - the `## Agent workflow` block in `CLAUDE.md` against the block in `skills/setup-skills/SKILL.md`;
-- the `# epf3 working files` block in `.gitignore` against the one there, and in a repo with
-  Python, the `# python caches` block;
+- the `# epf3 working files` and `# temp files` blocks in `.gitignore` against the ones there,
+  and in a repo with Python, the `# python caches` block;
 - `.pre-commit-config.yaml` against `skills/ship/hooks/pre-commit-config.yaml`, ignoring what
   Onboard adapts per repo (subject style, the branch list, the root document allowlist).
 

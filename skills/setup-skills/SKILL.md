@@ -231,7 +231,24 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    .ship/
    .diagnose/
    .worktrees/
+   .trail/
+   .claude/*
+   !.claude/settings.json
+   !.claude/rules/
+
+   # temp files
+   tmp/
+   temp/
+   *.tmp
+   *.swp
+   *.swo
+   *~
+   nohup.out
    ```
+
+   `.claude/` holds Install's links and `settings.local.json`; the two negations keep what a repo
+   may commit there, its shared `settings.json` and its rules. `.trail/` is the trail map. The
+   temp block keeps scratch folders, editor swap files and `nohup` output out of every commit.
 
    A repo with Python in it (`pyproject.toml`, `requirements.txt`, or any tracked `*.py`) also
    gets this block, because every test run and every `python3 -m` writes bytecode caches beside
