@@ -233,6 +233,17 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    .worktrees/
    ```
 
+   A repo with Python in it (`pyproject.toml`, `requirements.txt`, or any tracked `*.py`) also
+   gets this block, because every test run and every `python3 -m` writes bytecode caches beside
+   the source, and an unignored cache fails the clean-tree checks in `implement`, `run-tests` and
+   `ship`. Workers may not edit `.gitignore`, so Onboard is the only place this gets added:
+
+   ```gitignore
+   # python caches
+   __pycache__/
+   *.py[cod]
+   ```
+
 4. **The canonical documents under `docs/`.** `../ship/hooks.md`, Document paths, fixes where
    each one lives: `docs/ARCHITECTURE.md`, `docs/CONTEXT.md`, `docs/MISTAKES.md`. When the repo
    already carries one of the three at its root, `git mv` it into `docs/` now, before the gate
