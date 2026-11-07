@@ -1,0 +1,34 @@
+# Writers worth reading for how practitioners work and what they think of a tool.
+# One per line: domain, category, then `vendor` for a company's own blog. Comments after #.
+# `search.py writers [category]` prints these as WebSearch allowed_domains lists.
+# The research skill never edits this file. It suggests additions; the user adds them.
+
+# ai: building with models and agents
+simonwillison.net                ai               # Simon Willison
+lucumr.pocoo.org                 ai               # Armin Ronacher
+crawshaw.io                      ai               # David Crawshaw
+mitchellh.com                    ai               # Mitchell Hashimoto
+hamel.dev                        ai               # Hamel Husain, evals
+eugeneyan.com                    ai               # Eugene Yan, applied ML
+lilianweng.github.io             ai               # Lilian Weng, technique surveys
+huyenchip.com                    ai               # Chip Huyen, ML systems
+interconnects.ai                 ai               # Nathan Lambert, post-training
+latent.space                     ai               # Latent Space, interviews
+ghuntley.com                     ai               # Geoffrey Huntley, coding agents
+mariozechner.at                  ai               # Mario Zechner, coding agents
+geoffreylitt.com                 ai               # Geoffrey Litt, end-user tools
+
+# practice: engineering practice and systems
+martinfowler.com                 practice         # Martin Fowler and guests
+newsletter.pragmaticengineer.com practice         # Gergely Orosz
+jvns.ca                          practice         # Julia Evans
+danluu.com                       practice         # Dan Luu
+jamesshore.com                   practice         # James Shore
+antirez.com                      practice         # Salvatore Sanfilippo
+brandur.org                      practice         # Brandur Leach, Postgres and APIs
+charity.wtf                      practice         # Charity Majors, observability
+
+# vendor: a company describing its own work. Read as an interested party.
+anthropic.com                    vendor   vendor  # Anthropic engineering and research
+openai.com                       vendor   vendor  # OpenAI
+sourcegraph.com                  vendor   vendor  # Sourcegraph, coding agents

@@ -80,11 +80,12 @@ phase 1 only when the caller named the technique and you have reason to believe 
 The case where you do not know what you are looking for yet. This is the common one and it is what
 this skill is for.
 
-1. **Read the write-ups.** Broad web search first, then the articles it keeps pointing at.
-   Engineering blogs, Medium posts, conference talks, the long issue thread where a maintainer
-   explains why the obvious approach fails. You are not looking for a library yet. You are looking
-   for the names of the approaches, the trade-off the field frames the problem around, and the
-   failure mode everyone warns about.
+1. **Read the write-ups.** Broad web search first, then the articles it keeps pointing at:
+   the writers list, HN essays and their threads, the long issue thread where a maintainer
+   explains why the obvious approach fails, and arXiv or Hugging Face papers when the field is
+   academic. See Where to look for which source answers what. You are not looking for a library
+   yet. You are looking for the names of the approaches, the trade-off the field frames the
+   problem around, and the failure mode everyone warns about.
 
 2. **Extract the techniques.** Two to four named approaches, each with what it is good at and what
    it costs. If every write-up describes one approach, that is itself the finding: the field has
@@ -110,6 +111,8 @@ this skill is for.
    - `https://api.deps.dev/v3alpha/systems/<npm|go|cargo|pypi|maven>/packages/<name>` for versions,
      publish dates and dependents.
    - The language's own registry for downloads and deprecation.
+   - context7 for a candidate's current docs and API surface, `hf-models` for ML models, and
+     Stack Overflow for the failure modes people hit with it. See Where to look.
 
    GitHub search is capped at 30 requests per minute. Batch the query terms, do not fire one search
    per synonym.
@@ -124,6 +127,57 @@ this skill is for.
 
 8. **Report.** Shallow answers in the conversation. Deep writes the document, then reports the
    verdict and the path.
+
+## Where to look
+
+Every source here is free, needs no key and no login, and was reachable on 2026-11-07. Query the
+APIs through the helper, never with raw curl: it prints one line per hit (score, date, title,
+link), so a response's kilobytes of JSON never land in context.
+
+```bash
+R=$(dirname "$(readlink -f <this skill's directory>/SKILL.md)")
+python3 "$R/search.py" <source> "<query>" [--limit N]    # --help lists each source's flags
+```
+
+| Source | Use it when | How | Trust it for |
+|---|---|---|---|
+| Web search | Opening phase 1: you need the names of the approaches | WebSearch, standard mode | Leads. Prefer pages other write-ups cite over listicles |
+| Writers | You want how practitioners actually work, or what they think of a tool | `search.py writers [category]`, then WebSearch with that list as `allowed_domains`, one category per search | One engineer's experience. Find a second before calling it a consensus |
+| HN essays | You want the well-received essays on a topic and the argument against them | `search.py essays "<q>"`, then WebFetch the thread of the best two or three | Points measure attention, not correctness. The thread is the counter-view |
+| HN | Launches, Show HN, war stories from people who ran it in production | `search.py hn "<q>"`, `--comments` with `--days` to narrow comment search | Experience reports, not benchmarks |
+| Stack Overflow | Phase 2: the failure modes, edge cases and quirks people hit with a candidate | `search.py so "<q>"`; `--site ai`, `datascience`, `stats` or `softwareengineering` for those Stack Exchange sites | Answers age. Check the date against the version you are evaluating |
+| dev.to | Hands-on tutorials and practitioner write-ups on a narrow topic | `search.py devto <tag>`. Tag only, no keyword search: for keywords, WebSearch with `allowed_domains: ["dev.to"]` | Uneven quality. How someone used it, not whether it is good |
+| arXiv | The technique comes from research, and you want its original description | `search.py arxiv "<q>"` | What the authors claim. A paper is not an implementation |
+| Hugging Face | ML work: `hf-papers` for papers the community upvotes, `hf-models` for models implementing a technique | `search.py hf-papers "<q>"`, `search.py hf-models "<q>"` | Downloads are the last 30 days. Upvotes are attention |
+| GitHub issues | The thread where a maintainer explains why the obvious approach fails | `gh search issues "<q>" --sort comments --limit 10` | Primary on the project's own behaviour |
+| context7 | Phase 2: a candidate's current docs and API surface, without cloning | its resolve-library-id tool, then its docs tool | Popular libraries only. Fall back to the repo's own docs |
+
+**Which first.** Shallow: one web search plus the one structured source that fits (registry and
+`gh` for a library, `so` for a known failure, `hf-models` for a model). Deep, phase 1: web search,
+writers, essays, and arXiv or `hf-papers` when the field is academic. Deep, phase 2: `gh`,
+deps.dev, context7, `so`. Stop on saturation as usual, not when every row is used.
+
+**Unreachable, and staying that way.** Reddit, Medium, X and Discord give no direct access:
+Reddit and Medium answer 403 or 429, X reads are paid and its search covers seven days, Discord
+is closed.
+
+- Reach them only through web search excerpts, and an HN thread when an essay is on Medium. An
+  excerpt is a lead and a secondary source, never a fact about a candidate.
+- Never use a scraper, a mirror, a proxy reader or a paid API to get around a block.
+- When one thread clearly matters and a person is driving the run, ask them to paste it. A run
+  called by a skill or a schedule records it under dead ends instead.
+
+**Blocked means stop.** On a 403 or 429 the helper prints `BLOCKED` and exits 3. Do not retry,
+change the user agent, or route around it. List the source under `Not checked`, or under dead ends
+in a deep document. Budgets: Stack Exchange allows 300 calls a day without a key, arXiv asks for
+one call every three seconds, GitHub search 30 a minute.
+
+**The writers list.** `writers.txt`, next to this file: one domain per line with a category, and
+`vendor` for a company's own blog. Read a vendor as an interested party: its write-up of how it
+works is useful, its benchmark of its own product is not evidence. The list is committed and this
+skill writes only gitignored files, so never edit it. When `essays` prints writer candidates, or a
+domain keeps turning up with good write-ups, add a `Writers to add:` line to the report, with the
+domain and why. The user decides.
 
 ## Reading depth
 
@@ -200,7 +254,7 @@ read the source and a clean build must never read it.
 
 **Secondary sources own the landscape. Primary sources own the facts.**
 
-A Medium post is the right tool for phase 1 and often the only one. It is how you learn that the
+A write-up, a blog post or an essay on HN, is the right tool for phase 1 and often the only one. It is how you learn that the
 technique has a name, that the field splits three ways, and why the obvious approach fails. For
 what the approaches are called and how practitioners frame the trade-off, the write-ups are the
 evidence. Read several, prefer the ones other write-ups cite, and notice when they all trace back
@@ -264,7 +318,9 @@ PRIOR ART (shallow)
   <name>   <lang>  <licence>  <last release>   <...>
 
   Recommend: <which, and the one reason.>
-  Not checked: <ecosystems or angles skipped, so the caller knows what this is worth.>
+  Not checked: <ecosystems or angles skipped, and sources that answered BLOCKED, so the caller
+               knows what this is worth.>
+  Writers to add: <domain, and why. Only when a candidate turned up; omit the line otherwise.>
 
 Next: none
 ```
@@ -288,8 +344,9 @@ durable trace of a shallow run.
 - **Dossiers.** One per surviving candidate. What it does, how it is built, the API shape, what
   reading it taught us, what it gets wrong. Pin the version or commit evaluated.
 - **Sources.** Everything read, each marked primary or secondary.
-- **Dead ends and open questions.** Ecosystems not swept, leads not confirmed, what stopped the
-  search. Never fill a gap with a plausible guess.
+- **Dead ends and open questions.** Ecosystems not swept, leads not confirmed, sources that
+  answered BLOCKED, threads that could not be read, what stopped the search. Never fill a gap
+  with a plausible guess. End with a `Writers to add:` line when a candidate turned up.
 
 Then report to the caller: the technique, the verdict, the candidates one line each, and the path.
 Not the document. The caller reads it if it needs the detail. Last line `Next: none`: a
