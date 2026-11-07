@@ -1,24 +1,25 @@
 ---
 name: ship
-description: "Land a ticket on the integration branch. Checks the git state (right branch, level with its remote, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with one fix wave and one scoped re-review, shapes uncommitted work into revertible commits, runs what CI will run, then pushes and opens the PR, and stops for the user's review. `/ship <n> merge`, or the user saying merge, merges it with --merge and runs the after-merge steps: the build, the done ticket, the branch cleanup. Never merges on its own initiative, never forces, never rewrites a pushed commit."
+description: "Land a ticket on the integration branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with one fix wave and one scoped re-review, shapes uncommitted work into revertible commits, runs what CI will run, and stops for the user's review with the ticket branch still local: ticket branches are never pushed and there is no PR. `/ship <n> merge`, or the user saying merge, merges the branch into development with a --no-ff merge commit, pushes development and runs the after-merge steps: the build, the done ticket, the branch cleanup. Never merges on its own initiative, never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
 # Ship
 
 A branch that `run-tests` left green, or a working tree that `minidiff` or the user left, comes
-in. A checked, reviewed, mergeable PR into the integration branch and a report with evidence go
-out, for the user to review. Or, when something is wrong, a held ticket with every reason
-written down and no PR to merge. After the merge, `/ship <n>` comes back for the after-merge
-steps only.
+in. A checked, reviewed ticket branch, ready to merge into the integration branch, and a report
+with evidence go out, for the user to review. Or, when something is wrong, a held ticket with
+every reason written down and nothing to merge. The ticket branch never leaves this machine:
+only `development` and `main` live on origin, and the merge is what reaches GitHub
+(`../manage-tickets/github.md`, Branch flow).
 
 This is the one place the whole branch is judged: every commit's message, the branch against its
 target, the diff against the spec and the standard, and the pipeline the merge will trigger. The
 git hooks check each commit as it is made (`hooks.md`); `ship` checks what the commits add up to,
 with the same hook config run over the whole range so the two never disagree.
 
-It asks nothing and it never merges on its own: the user reviews every PR and decides the
-merge (`../manage-tickets/github.md`, Branch flow). Its target is only ever `development`, and
+It asks nothing and it never merges on its own: the user reviews every ticket branch and decides
+the merge (`../manage-tickets/github.md`, Branch flow). Its target is only ever `development`, and
 everything is a check with a pass condition, a repair, or a stop.
 
 Every `gh` command, label, marker, trailer and branch rule is in `../manage-tickets/github.md`.
@@ -36,7 +37,7 @@ merges, and the runner types it only after the owner's `a: merge` answer.
    A worker's "green" is a claim; the runner's summary line from this run is evidence.
 2. **The judgement on the diff comes from eyes that did not write it.**
 3. **History stays revertible.** One merge per ticket, commits shaped per `commits.md`, nothing
-   pushed is rewritten.
+   on origin is rewritten.
 4. **The loop ends.** One fix wave, one scoped re-review, then a breaker.
 5. **The merge does not surprise CI.** What it triggers was run here first, and anything it needs
    from the user was named before it.
@@ -58,13 +59,13 @@ merges, and the runner types it only after the owner's `a: merge` answer.
 `/ship <n>`, `/ship <n> <m> ...`, `/ship epic <e>` for the epic's tickets whose `run-tests`
 report is `green`, or `/ship` alone for the current checkout: its branch's ticket, or its
 uncommitted work. `/ship <n> merge` is the user's word to merge: after every check passes
-it merges and runs step 13 in the same run, or it merges an already-open ready PR. Several
+it merges and runs step 13 in the same run, or it merges a branch already reported ready. Several
 tickets ship one at a time, in blocking order, because each merge moves
 the target the next one syncs with.
 
 ## Modes
 
-**Branch.** A pushed ticket branch from the pipeline. The commits exist; `ship` checks, reviews
+**Branch.** A local ticket branch from the pipeline. The commits exist; `ship` checks, reviews
 and merges them.
 
 **Working tree.** Uncommitted changes: `minidiff`'s output, the user's edits, or changes sitting on
@@ -83,8 +84,8 @@ Skip the ticket and say why when any of these holds:
   order the tickets were cut in. A `done` blocker is already merged into the integration branch.
 - An unresolved `divergence` comment.
 - Branch mode, pipeline ticket: not `in-progress`; the claim comment names no branch or a branch
-  not on `origin`; `.run-tests/<n>.md` is missing or its status is not `green`. `parked` and
-  `blocked` do not ship. Standalone tickets (`origin=minidiff`, `discovered`, `bug`) have no
+  that does not exist in this clone; `.run-tests/<n>.md` is missing or its status is not
+  `green`. `parked` and `blocked` do not ship. Standalone tickets (`origin=minidiff`, `discovered`, `bug`) have no
   `run-tests` ledger, and `ship` runs the suite itself. A `bug` ticket fixed by `diagnose` has
   `.diagnose/<n>.md` instead, which goes to both reviewers as evidence.
 
@@ -105,7 +106,8 @@ Skip the ticket and say why when any of these holds:
 ticket, branch, target, base SHA (`origin/<target>` at the start), mode, skill directory. Then
 the check results, the hook run, every verification command with its summary line, the size, the
 CI readiness table, both review blocks verbatim, the fix wave, the re-review, the rulings, the
-commits, the PR, the merge SHA, the post-merge build and the report.
+commits, the hand-over (the head SHA reported ready), the merge SHA, the post-merge build and the
+report.
 
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
@@ -113,21 +115,21 @@ skill's to edit.
 **Resume.** A ledger on disk means a previous run. Read it, `git log` the branch, and continue
 from the last line.
 
-**After the merge.** Whenever `/ship <n>` starts, first look for the ticket's PR:
-`gh pr list --search "Refs: #<n>" --state all --json number,state,headRefName,mergeCommit,mergedAt`
-(or `--head <branch>` when the claim comment names it). A `MERGED` PR means it has been merged:
-skip steps 1 to 12 and run step 13 only, ledger or not. The merge may have happened on GitHub or
-on another machine, so step 13 reads everything it needs from GitHub: the merge SHA from
-`mergeCommit`, the criteria evidence from the PR body. An `OPEN` PR that is level with its branch
-means the work is waiting for review: without `merge`, report `PR open, awaiting review` again and
-stop. With `merge`, re-check that the PR is `MERGEABLE` and `CLEAN` and that nothing was pushed
-since it was reported ready (a newer push needs the full run), then merge per step 12.
+**After the merge.** Whenever `/ship <n>` starts, first `git fetch origin` and look for the
+ticket's merge on the target:
+`git log origin/<target> --merges --format='%H %s' --grep='^Refs: #<n>$'`, or
+`git merge-base --is-ancestor <branch> origin/<target>` when the branch still exists. Merged
+means skip steps 1 to 12 and run step 13 only, ledger or not; the merge commit's body carries the
+criteria evidence. A ledger whose last hand-over names the branch's current head means the work is
+waiting for review: without `merge`, report `ready, awaiting review` again and stop. With `merge`,
+check that the head is still the one reported ready and that `origin/<target>` has not moved since
+(either one changed needs the full run), then merge per step 12.
 
 ## Process
 
 1. **Resolve and check out.** `checks.md` Setup. Branch mode: the ticket's worktree when `git
    worktree list` shows one, otherwise `git worktree add .worktrees/<branch> <branch>` after
-   `git fetch origin`, then its dependencies per `checks.md`, Worktree dependencies. Working-tree mode: in place. `manage-tickets` file when there is no ticket,
+   its dependencies per `checks.md`, Worktree dependencies. Working-tree mode: in place. `manage-tickets` file when there is no ticket,
    then the ticket branch: `git switch -c <type>/<n>-<slug> origin/<target>` carries the changes
    when they apply to the target; when git refuses, `git switch -c <branch>` from HEAD, and step
    2's sync merges the target in. Record the base.
@@ -136,7 +138,7 @@ since it was reported ready (a newer push needs the full run), then merge per st
    Behind the target means sync: merge `origin/<target>` in, resolve on the ticket branch, or stop.
 
 3. **Commit the working tree,** when there is one: `commits.md`, Committing a working tree, steps
-   1 to 4. The commits stay local until step 11, so they can still be reshaped.
+   1 to 4. The commits stay local until the merge, so they can still be reshaped.
 
 4. **Refresh the map.** When `docs/ARCHITECTURE.md` exists, `recon` Refresh over
    `git diff origin/<target>...HEAD`. Its change is committed per `commits.md` Apart rule 6.
@@ -154,7 +156,7 @@ since it was reported ready (a newer push needs the full run), then merge per st
    - `../implement/unslop-code.md` over the range, each result marked `fixed`, `finding` or
      `needs judgement` for the Standards reviewer;
    - the size (`checks.md`, Size);
-   - each unpushed commit stands alone, for a series (`commits.md`, step 5).
+   - each commit stands alone, for a series (`commits.md`, step 5).
 
    A red suite stops here: `Next: /run-tests <n>`, and the ticket stays `in-progress`. A lint or
    type failure in the diff is a `CODE` finding for the fix wave.
@@ -179,7 +181,7 @@ since it was reported ready (a newer push needs the full run), then merge per st
      routes `TEST`.
    - `SPEC`: `manage-tickets` divergence quoting both readings. It parks, and the ticket does not
      merge while it is open.
-   - `SHAPE`: unpushed commits are reshaped per `commits.md`; pushed ones are advisory.
+   - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.
    - Advisory: into the report. Pre-existing: `manage-tickets` file, `discovered`, and left alone.
 
    This is the fix wave. All of it goes out together, and there is no second one.
@@ -190,37 +192,43 @@ since it was reported ready (a newer push needs the full run), then merge per st
 
 9. **The breaker.** Any blocking finding `not addressed` or `disputed` after the re-review, or any
    open `SPEC` finding: no merge. Each one gets a ruling in the ledger: parked with a `bug` or
-   `discovered` ticket filed, or a divergence. The branch is pushed so the work is safe, the ticket
+   `discovered` ticket filed, or a divergence. The branch stays local and is not pushed, the ticket
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
    after the user resolves it, starts with a fresh first review. Under `SB_RUN_ID` the held
    ticket ends on a gate, per `../harness-mode/gates.md`: each divergence, and what is parked.
 
-10. **CI readiness.** `checks.md`, CI readiness: what the push, the PR and the merge will trigger,
+10. **CI readiness.** `checks.md`, CI readiness: what the merge, a push of the target, will trigger,
     every step of those pipelines that can run here, and the deploy readiness table. A row that
     needs the user holds the merge, with the step named.
 
-11. **Push and PR.** `git push --dry-run --porcelain origin HEAD:refs/heads/<branch>`, then
-    `git push -u origin <branch>`. Check 6 again: level with the remote. An open PR for the branch
-    (`gh pr list --head <branch> --state open`) is edited; otherwise:
+11. **Hand over.** Nothing is pushed: the ticket branch stays on this machine
+    (`../manage-tickets/github.md`, Branch flow). Write the merge message to
+    `.ship/<n>.merge.md`, with a quoted heredoc. Its subject is
+    `Merge branch '<branch>' into <target>`. Its body is what a PR body would have been: the agent
+    line `> *AI agent: ship | <KEY or #n> | <branch>*`, what the change is in plain words, each
+    acceptance criterion with the command that showed it, both review statuses and the rulings,
+    what could not run here, and the deploy steps left for the user. `Refs: #<n>` is the last
+    line, never `Closes`: the commits carry it, and it fires only on the default branch. Then
+    `checks.md`, Before the merge. Record the head SHA as reported ready in the ledger.
+
+12. **Stop for review, or merge on the user's word.** Without `merge`: do not merge. The ticket
+    stays `in-progress`. Report `ready, awaiting review`, with the review command
+    (`git diff origin/<target>...<branch>`, or `.ship/<n>.diff`) and what merging deploys, and
+    stop. The worktree and the branch stay in case review asks for changes; a commit made after
+    this needs a fresh `/ship <n>`, which re-runs every check and both reviews.
+    With `merge` (`/ship <n> merge`, or the user says merge in this session), in a detached
+    worktree at the target so no checkout is disturbed:
 
     ```bash
-    gh pr create --base <target> --head <branch> --title "<KEY> · <title>" --body-file <file>
+    git fetch origin
+    git worktree add --detach .worktrees/merge-<n> origin/<target>
+    git -C .worktrees/merge-<n> merge --no-ff <branch> -F "$PWD/.ship/<n>.merge.md"
+    git -C .worktrees/merge-<n> push origin HEAD:refs/heads/<target>
     ```
 
-    The body, written with a quoted heredoc: the agent line
-    `> *AI agent: ship | <KEY or #n> | <branch>*`, what the change is in plain words, each
-    acceptance criterion with the command that showed it, both review statuses and the rulings,
-    what could not run here, and the deploy steps left for the user. `Refs: #<n>` as its last line.
-    No `Closes` keyword: the commits carry it, and it fires only on the default branch.
-    Then the PR checks in `checks.md`: `MERGEABLE` and `CLEAN`, or stop.
-
-12. **Hand over, or merge on the user's word.** Without `merge`: do not merge. The PR's
-    `Refs: #<n>` already links it on the ticket, which stays `in-progress`. Report `PR open,
-    awaiting review`, with what merging deploys, and stop. The worktree and the local branch stay
-    in case review asks for changes; a change pushed after this needs a fresh `/ship <n>`, which
-    re-runs every check and both reviews.
-    With `merge` (`/ship <n> merge`, or the user says merge in this session):
-    `gh pr merge <pr> --merge`, never squash or rebase, then step 13 in this run.
+    Never squash, never rebase, never fast-forward: one merge commit per ticket is its revert
+    handle. A refused push means the target moved: `git worktree remove .worktrees/merge-<n>`
+    and run `/ship <n>` again. Then step 13 in this run.
     Under `SB_RUN_ID` the stop is the merge gate, per `../harness-mode/gates.md`. `merge` comes
     only as `/ship <n> merge`, typed by the runner after the owner's `a: merge`. An answer in
     `OWNER ANSWERS` alone never merges.
@@ -228,10 +236,15 @@ since it was reported ready (a newer push needs the full run), then merge per st
 13. **After the merge** (the after-merge run, see Resume). `git fetch origin`, then
     `git merge-base --is-ancestor <head sha> origin/<target>`: the branch's head must be on the
     target, or stop. Then `checks.md`, After the merge: the build the merge triggered, read to its
-    result. `manage-tickets` done, ticking each criterion with the evidence in the PR body. Delete
-    the merged remote branch (`git push origin --delete <branch>`, only once it is an ancestor of
-    the target), then `git worktree remove .worktrees/<branch>` (never `--force`) and
-    `git branch -d <branch>` where they exist on this machine.
+    result. `manage-tickets` done, ticking each criterion with the evidence in the merge commit's
+    body. Then the local cleanup, where each exists on this machine, never `--force` and never
+    `-D`: `git worktree remove .worktrees/<branch>`; when the main checkout has the branch checked
+    out (working-tree mode), `git switch <target>` there (git creates it from `origin/<target>`
+    when absent) and `git merge --ff-only origin/<target>`;
+    `git -C .worktrees/merge-<n> branch -d <branch>` (its HEAD holds the merge, so `-d` sees the
+    branch merged); `git worktree remove .worktrees/merge-<n>`. A branch pushed to origin before
+    this rule (`checks.md`, check 6) is deleted there too, `git push origin --delete <branch>`,
+    and any open PR for it is closed with a comment naming the merge SHA.
 
 14. **Report.** Below. Then stop.
 
@@ -240,11 +253,11 @@ since it was reported ready (a newer push needs the full run), then merge per st
 ```
 SHIPPED #<n>  <KEY> · <title>
 
-  Status     PR open, awaiting review | done after merge | held | blocked | back to run-tests
-  Branch     <branch> -> <target>. PR #<pr> <url>. merge <sha> | not merged yet
+  Status     ready, awaiting review | done after merge | held | blocked | back to run-tests
+  Branch     <branch> (local) -> <target>. head <sha>. merge <sha> | not merged yet
   Commits    <k>: <sha> <subject> ...  (<k> made by ship)
-  Git        branch ok; level with origin; synced by merging <target> at <sha> | already level; tags none
-  Messages   <k> checked, pass | <sha> <what>, pushed: advisory
+  Git        branch ok; local only; synced by merging <target> at <sha> | already level; tags none
+  Messages   <k> checked, pass | <sha> <what>, reworded
   Hooks      prek over the range, both stages: pass | <hook>: <what>
   Verified   <command>  ->  <summary line>   (this run)
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
@@ -260,26 +273,27 @@ SHIPPED #<n>  <KEY> · <title>
   Gaps       <hooks not installed | guard not wired | .ship/ not ignored> | none
   Ledger     .ship/<n>.md
 
+Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff)
 Merging    after review, say merge or run /ship <n> merge.
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 
-Next: <review PR #<pr>, then /ship <n> merge | devops promotes development to main | resolve #<n> | /run-tests <n>>
+Next: <review the branch, then /ship <n> merge | devops promotes development to main | resolve #<n> | /run-tests <n>>
 ```
 
 The report ends with the one that applies. Under `SB_RUN_ID` it takes the fixed form in
-`../harness-mode/SKILL.md`, The final lines. `PR open, awaiting review` and `held` are the
+`../harness-mode/SKILL.md`, The final lines. `ready, awaiting review` and `held` are the
 owner's choice, so they are gates: `Gate: gate <qids>` and `Next: none`. Back to run-tests ends
 `Next: /run-tests <n>`. `done after merge` and `blocked` end `Next: none`: promotion is a
 `devops` gate of its own.
 
-`PR open, awaiting review` needs every check in this run to pass, both axes approved or every
-blocking finding addressed on the re-review, and the PR `MERGEABLE` and `CLEAN`. Never with a
-parked finding. `done after merge` needs the merge SHA on `origin/<target>` and the done comment
-written.
+`ready, awaiting review` needs every check in this run to pass, both axes approved or every
+blocking finding addressed on the re-review, and `checks.md`, Before the merge, passed. Never
+with a parked finding. `done after merge` needs the merge SHA on `origin/<target>` and the done
+comment written.
 
 ## Formatting rules
 
-- **Paths yes** in the ledger, the report and the PR body. **Paths never** in ticket comments.
+- **Paths yes** in the ledger, the report and the merge message. **Paths never** in ticket comments.
 - **No code bodies** in the ledger, the report or a payload. Signatures, commands and SHAs are fine.
-- **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in ticket and PR titles
-  is the one exception.
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in ticket titles is the
+  one exception.

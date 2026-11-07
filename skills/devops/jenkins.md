@@ -141,7 +141,7 @@ host before the deploy is reported as done.
 
 1. The linter endpoint above, against the real controller.
 2. Read the changed stages against rules 1 to 8.
-3. After the PR merges, the `development` build is the real test. Watch it, then run the health
+3. After the merge into `development`, the `development` build is the real test. Watch it, then run the health
    gate. That is Operate's job, not Author's.
 
 When the controller is unreachable from here, report the Jenkinsfile as not verifiable here.

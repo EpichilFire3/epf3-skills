@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Implement tests
 
-A ticket that `implement` has pushed comes in. A committed test suite that could only pass if
+A ticket that `implement` has committed comes in. A committed test suite that could only pass if
 the software does what the ticket says goes out. The ticket and the spec are the requirement,
 the surface bundle is the only thing the author knows about the code, the profile is how the
 tests get written, and the author's own blindness is the proof that nothing was mirrored.
@@ -48,7 +48,7 @@ either way.
 ## Input
 
 `/implement-tests <n>`, `/implement-tests <n> <m> ...`, or `/implement-tests epic <e>` for
-every ticket of the epic that `implement` has pushed and this skill has not yet committed
+every ticket of the epic that `implement` has committed and this skill has not yet committed
 tests for. Ticket numbers on the checkout's repo, and nothing else. Never the conversation.
 
 ## Input gate, per ticket
@@ -59,8 +59,8 @@ Skip the ticket and say why when any of these holds:
 - No `epf3:ticket` marker.
 - Closed, or labelled `done`. Tests for merged work are a `bug` or `discovered` ticket.
 - Not labelled `in-progress`, or its claim comment names no branch. `implement` has not
-  pushed; there is no surface to bundle.
-- The branch named in the claim comment does not exist on `origin`.
+  committed; there is no surface to bundle.
+- The branch named in the claim comment does not exist in this clone.
 - `Covers` names a spec that is missing or has no `Tickets:` header line.
 - The branch already carries a commit with `test(` in its subject and `Refs: #<n>`, and no
   `--again` was given. Say the suite exists and stop; `run-tests` repairs it.
@@ -162,9 +162,9 @@ the same ledger; the ledger is the memory.
    row is `missing` or `unsourced`; every `covered` row names a test that exists on disk
    (grep the test id). A failed check resumes the author with the rows named.
 
-9. **Commit and push.** `git add` each test path by name, never `-A`. Subject
+9. **Commit.** `git add` each test path by name, never `-A`. Subject
    `test(<scope>): <what the suite covers>`; body one line per seam; `Refs: #<n>`; the
-   project's co-author line. `git push origin <branch>`. Never the default branch, never force.
+   project's co-author line. Never push: the branch stays local until `ship` merges it.
 
 10. **Report.** Below. Then stop. The ticket stays `in-progress`; `run-tests` is next.
 
@@ -191,7 +191,7 @@ author with the merged file as surface.
 TESTS WRITTEN #<n>  <KEY> · <title>
 
   Status     done | done with concerns | blocked | divergence
-  Branch     <branch>, pushed. <sha> test(<scope>): <subject>
+  Branch     <branch>, local. <sha> test(<scope>): <subject>
   Base       <sha>
   Files      <path> (<k> tests); ...
   Seams      <route or contract per criterion>

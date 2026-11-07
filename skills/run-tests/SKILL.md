@@ -41,8 +41,8 @@ clean-room spec is the exception: its next step is `gap`, not the owner.
 - **Not a test author.** `TEST` and `HARNESS` fixes are a `test-author` dispatch with a
   findings block. The orchestrator never opens a test file to edit it.
 - **Not an implementer.** `CODE` fixes are an `implementer` dispatch with a findings block.
-- **Not a merger.** It ends at a pushed branch and a report. `ship` reviews and opens the PR, and
-  merges it on the user's word, then writes the done comment.
+- **Not a merger.** It ends at a committed local branch and a report. `ship` reviews it, merges
+  it into the integration branch on the user's word, then writes the done comment.
 - **Not a spec editor.** A `SPEC` verdict is a divergence on the ticket, and the user
   resolves it with an addendum or a superseding spec.
 - **Not a flake hunter.** A test that flips is bucketed by which side is non-deterministic
@@ -56,11 +56,11 @@ Ticket numbers on the checkout's repo, and nothing else. Never the conversation.
 
 ## Input gate, per ticket
 
-`gh issue view <n>` and the timeline, then `git log origin/<integration>..origin/<branch>`.
+`gh issue view <n>` and the timeline, then `git log origin/<integration>..<branch>`.
 Skip the ticket and say why when any of these holds:
 
 - No `epf3:ticket` marker; closed; labelled `done`.
-- Not `in-progress`, or the claim comment names no branch, or the branch is not on `origin`.
+- Not `in-progress`, or the claim comment names no branch, or the branch does not exist in this clone.
 - The branch has no `test(` commit with `Refs: #<n>` and no `--without-suite` was given. The
   suite does not exist; `implement-tests` is next, not this.
 - `.implement-tests/<n>.md` is absent and cannot be rebuilt from the branch. The triage needs
@@ -195,7 +195,7 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
 TESTS RUN #<n>  <KEY> · <title>
 
   Status     green | parked | blocked
-  Branch     <branch>, pushed. head <sha>
+  Branch     <branch>, local. head <sha>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
   Run        <full-suite command>  ->  <summary line verbatim>
   Hygiene    clean | <n> fixed | <n> open
@@ -211,7 +211,7 @@ Next: /ship <n>
 ```
 
 The report ends with the one line that applies: `Next: /ship <n>` when `green`, so `ship` reviews
-the branch and opens its PR; `Next: /clean-room <slug> gap #<n>` for a `SPEC` verdict on a
+the branch and stops for the merge; `Next: /clean-room <slug> gap #<n>` for a `SPEC` verdict on a
 clean-room spec; `Next: none` otherwise. A `SPEC` verdict leaves the divergence on #<n> to
 resolve, and in harness mode puts `Gate: gate <qid>` before `Next: none`.
 

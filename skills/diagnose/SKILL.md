@@ -1,12 +1,12 @@
 ---
 name: diagnose
-description: "Root-cause a bug that arrives as a log, a report or a bug ticket, and land a fix of the right size. Preserves and redacts the evidence; dispatches the debugger to reproduce it with a red loop, trace the causal chain, sweep for the same cause elsewhere and find the origin (introducing commit, ticket, spec item, why tests missed it); shows the findings at one gate; has the debugger apply the sized fix; verifies it here; has ship-reviewer judge the fix on its Fix axis; commits with a short RCA and Fixes, Refs and Closes trailers, with docs/MISTAKES.md updated in the same commit; pushes the fix branch for ship."
+description: "Root-cause a bug that arrives as a log, a report or a bug ticket, and land a fix of the right size. Preserves and redacts the evidence; dispatches the debugger to reproduce it with a red loop, trace the causal chain, sweep for the same cause elsewhere and find the origin (introducing commit, ticket, spec item, why tests missed it); shows the findings at one gate; has the debugger apply the sized fix; verifies it here; has ship-reviewer judge the fix on its Fix axis; commits with a short RCA and Fixes, Refs and Closes trailers, with docs/MISTAKES.md updated in the same commit; leaves the fix branch local for ship."
 disable-model-invocation: true
 ---
 
 # Diagnose
 
-A symptom comes in: a log excerpt, a report, a failing command, or a `bug` ticket. A pushed fix
+A symptom comes in: a log excerpt, a report, a failing command, or a `bug` ticket. A committed fix
 branch goes out, with one commit that says what was wrong, why this fix is the right one, which
 ticket's work let the bug in, and which commit introduced it. Or, when the fix is not this skill's
 to make, a diagnosis written on the ticket and a named next step.
@@ -51,8 +51,8 @@ Every ticket write goes through `../manage-tickets/SKILL.md`. Commit shape is
 - **Not the fix loop for work in flight.** A defect in a ticket still being built is part of that
   ticket (`manage-tickets`, bug), and `run-tests` owns it. This skill takes defects in done or
   closed work.
-- **Not a merger.** It ends at a pushed branch. `ship` reviews Standards and Spec and opens the PR,
-  the user says merge, and `ship` merges and marks the ticket done.
+- **Not a merger.** It ends at a committed local branch. `ship` reviews Standards and Spec, the
+  user says merge, and `ship` merges it into the integration branch and marks the ticket done.
 - **Not a spec editor.** A spec that does not decide becomes a divergence the user resolves.
 - **Not a design session.** A bug that cannot be fixed inside the current design goes to
   `brainstorm` with the diagnosis.
@@ -226,14 +226,14 @@ memory when it cannot be resumed.
     blocking finding cites before acting on it; a citation that does not hold is dismissed with a
     ruling. Then one fix wave: `CODE` findings to the resumed debugger, all together; `SPEC` as a
     divergence; `DESIGN` back to the gate. Re-verify (step 8), then one re-review scoped to the
-    findings. Anything still open after that is **held**: commit and push what exists so it is
-    safe, a `manage-tickets` blocked comment naming the open findings, and no hand-off to `ship`.
+    findings. Anything still open after that is **held**: commit what exists on the local
+    branch, a `manage-tickets` blocked comment naming the open findings, and no hand-off to `ship`.
 
-11. **Commit and push.** Per `fixing.md`, The commit, and `../ship/commits.md`. Stage by path. A
+11. **Commit.** Per `fixing.md`, The commit, and `../ship/commits.md`. Stage by path. A
     `prepare` fix is two commits, the refactor first. The regression test, the fix, the
     `docs/MISTAKES.md` change and any guideline change are one commit, never a separate red one. The
-    hooks run; a failed hook means no commit was made. Then
-    `git -C <worktree> push -u origin fix/<n>-<slug>`.
+    hooks run; a failed hook means no commit was made. The branch is never pushed: it stays
+    local until `ship` merges it (`../manage-tickets/github.md`, Branch flow).
 
 12. **Report.** Below. The worktree stays for `ship`. Then stop.
 
@@ -242,8 +242,8 @@ memory when it cannot be resumed.
 ```
 DIAGNOSED #<n>  <title>
 
-  Status     fixed, pushed | diagnosis only | design | divergence | held | blocked | not a bug | in-flight
-  Branch     fix/<n>-<slug>, pushed. <k> commits: <sha> <subject> ...
+  Status     fixed, committed | diagnosis only | design | divergence | held | blocked | not a bug | in-flight
+  Branch     fix/<n>-<slug>, local. <k> commits: <sha> <subject> ...
   Root cause <one sentence>
   Origin     <class>. Introduced <sha12> ("<subject>") | unknown (<reason>). Ticket #<orig> | none
   Verified   regression red without the fix, green with it; loop green; <suite command> -> <summary line>

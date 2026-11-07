@@ -35,7 +35,7 @@ ends with its final lines. Read both before the first command.
 - **Not an application developer.** Application code belongs to `implement`. A code bug found
   while diagnosing becomes a `discovered` ticket.
 - **Not a merger on its own initiative.** Only the user decides a merge
-  (`../manage-tickets/github.md`, Branch flow). Author ends at a pushed branch for `ship`. Release
+  (`../manage-tickets/github.md`, Branch flow). Author ends at a committed local branch for `ship`. Release
   opens each promotion PR and merges it only on the user's yes.
 - **Not production on its own initiative.** Promoting `development` to `main` and the production deploy
   run only on the user's explicit yes to a gate block, one yes per step (`release.md`).
@@ -135,7 +135,8 @@ manifest, chart, startup or update script, systemd unit, healthcheck.
    diff or filed.
 4. Validate with the reference file's Validate section. "Not verifiable here" is a legal line,
    with the missing tool named.
-5. Commit by path with the trailers, then push the branch.
+5. Commit by path with the trailers. The branch stays local; `ship` merges it
+   (`../manage-tickets/github.md`, Branch flow).
 6. Report. Say what merging will deploy. Under the default deploy path, a merge into
    `development` redeploys the development stack within one polling interval.
 

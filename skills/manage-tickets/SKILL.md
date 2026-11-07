@@ -18,7 +18,7 @@ once per session before the first write.
 | Operation | Called by | When |
 | --- | --- | --- |
 | claim | the orchestrator (`implement`, `diagnose`) | at dispatch, before a worker starts |
-| done | `ship`, in its after-merge run | once the ticket's PR is merged into the integration branch |
+| done | `ship`, in its after-merge run | once the ticket branch is merged into the integration branch |
 | file | any agent; `minidiff` always | before the first commit of work that has no ticket |
 | bug | any agent; `diagnose` files the ones it diagnoses | a defect in work already done or closed |
 | diagnosis | `diagnose` | a diagnosis ends without a fix commit to carry it |
@@ -34,7 +34,7 @@ once per session before the first write.
 2. **Workers never claim.** GitHub has no atomic claim, so two agents picking their own tickets can
    take the same one. The orchestrator claims and hands the number over.
 3. **Three comments in a ticket's normal life:** claim, done, and blocked if it happens. The
-   `Refs:` trailer already puts every pushed commit on the timeline. No progress comments. A
+   `Refs:` trailer already puts every commit on the timeline once it reaches GitHub. No progress comments. A
    `diagnosis` comment is added only when a diagnosis ends without a fix commit to carry it.
 4. **Tick an acceptance criterion only with evidence:** the command run and what it showed, in the
    done comment. Code existing is not evidence. An unverified criterion stays unticked and says why.

@@ -78,7 +78,8 @@ Each question carries a **kind**, which picks how the owner is notified:
 
 The runner, and this run, never do these without an `sb ask` gate the owner has answered:
 
-- merge a PR (`/ship <n> merge`, `gh pr merge`)
+- merge a ticket into `development` (`/ship <n> merge`, which pushes `development`) or a PR
+  (`gh pr merge`)
 - push to `development` or to the default branch
 - any devops production command, promotion included
 - run `/to-tickets` (it freezes the spec; `.spec/` is gitignored, so the go-ahead is the gate)

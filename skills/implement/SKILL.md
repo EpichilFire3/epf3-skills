@@ -1,12 +1,12 @@
 ---
 name: implement
-description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a ticket branch with the issue trailers, pushes, and reports with evidence. Writes no tests, asks no questions, opens no PR. At three or more ready tickets it dispatches one implementer per ticket."
+description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. At three or more ready tickets it dispatches one implementer per ticket."
 disable-model-invocation: true
 ---
 
 # Implement
 
-A ticket comes in. A pushed ticket branch with evidence goes out. The ticket is the requirement,
+A ticket comes in. A committed local ticket branch with evidence goes out. The ticket is the requirement,
 the spec is the authority it was cut from, the profile is how the code gets written, and the
 repo's own commands are the proof.
 
@@ -37,8 +37,8 @@ inline or from a worker, is a gate: file it through `manage-tickets`, then send 
 - **Not a test author.** `implement-tests` writes tests. This skill runs the ones that exist and
   never edits, skips or deletes one.
 - **Not a reviewer.** `ship` reviews with fresh eyes. The self-check here is the unslop pass.
-- **Not a merger.** It ends at a pushed ticket branch. The PR, the merge and `manage-tickets`
-  done belong to `ship`.
+- **Not a merger.** It ends at a committed ticket branch that never leaves the machine. The
+  review, the merge and `manage-tickets` done belong to `ship`.
 - **Not a spec or ticket editor.** Titles, criteria and spec text stay as written. The done
   comment, with its ticked boxes, is written by whoever merges.
 - **Not a cleanup crew.** Pre-existing problems become tickets. Two are already parked as
@@ -185,10 +185,10 @@ ledger and the log over memory.
    `Refs: #<n>` on every commit and `Closes: #<n>` on the one that finishes the ticket; the
    co-author line the project conventions require. Commit by path, never `git add -A` or
    `git add .`. `git status --porcelain` is empty before the closing commit except for the
-   ledger directory. `git push -u origin <branch>`. Never the default branch, never force, never
-   squash or rebase.
+   ledger directory. Never push the branch: it stays local until `ship` merges it into the
+   integration branch (`../manage-tickets/github.md`, Branch flow). Never squash or rebase.
 
-9. **Report.** Below. Then stop. The ticket stays `in-progress` until its PR is merged and `ship`'s after-merge run marks it done.
+9. **Report.** Below. Then stop. The ticket stays `in-progress` until `ship` merges the branch and its after-merge run marks it done.
 
 ## Discovered work, divergence, blocked
 
@@ -206,7 +206,7 @@ ledger and the log over memory.
 IMPLEMENTED #<n>  <KEY> · <title>
 
   Status     done | done with concerns | blocked | divergence
-  Branch     <branch>, pushed. <k> commits: <sha> <subject> ...
+  Branch     <branch>, local. <k> commits: <sha> <subject> ...
   Base       <sha>
   Criteria
     - [x] Given <...>, then <...>.  Evidence: <command>, <what it printed>
@@ -260,7 +260,8 @@ Three or more ready tickets, from the frontier query in `github.md` or from the 
 
 Worktrees: the `Agent` tool's `isolation: worktree`, or, without it,
 `git worktree add .worktrees/<branch> -b <branch> origin/<integration>`. Worktrees are removed
-after the PR is merged (`ship`'s after-merge run), not here.
+after the merge (`ship`'s after-merge run), not here. Every worktree shares the clone, so the
+local branch is visible to `implement-tests`, `run-tests` and `ship` without a push.
 
 ## Formatting rules
 

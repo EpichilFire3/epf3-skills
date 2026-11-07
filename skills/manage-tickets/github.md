@@ -62,18 +62,27 @@ longer holds.
 2. Commit on it. Every commit carries trailers (see Commits).
 3. Before merging, bring the target in: `git fetch origin && git merge origin/<target>`. Resolve
    conflicts on the ticket branch, never on the target.
-4. Push the ticket branch and open a PR into the target. The user reviews it; when they say
-   merge, it is merged with `gh pr merge <pr> --merge`.
-5. Promotion from `development` to `main` works the same way: merge
+4. **The ticket branch stays on this machine.** It is never pushed to origin, so there is no PR
+   for it. `ship` checks and reviews it locally and reports it ready; the user reviews the branch
+   (`git diff origin/<target>...<branch>`). When they say merge, `ship` merges it into the target
+   with `git merge --no-ff` and pushes the target. The merge commit is the first time the
+   ticket's commits reach GitHub.
+5. Promotion from `development` to `main` is a PR, since both are long-lived and on origin: merge
    the higher branch into the lower first, resolve there, then a PR the user says merge on.
 
-**Only the user decides a merge.** The user reviews every PR; that review is the gate, and where
-a pipeline deploys a branch, the merge itself is a deploy. No skill merges on its own initiative:
-a skill takes a PR as far as open, checked and mergeable, then stops and says so. When the user
-says merge, in the session or as `/ship <n> merge`, Claude merges with `--merge` and runs the
-after-merge steps. This is a working rule, not a hook.
+**Only `main` and `development` live on origin.** No ticket, fix, test or devops branch is pushed,
+and none is deleted from origin except one pushed before this rule or by hand. Work that exists
+only on this machine is lost with it; that is the accepted cost of keeping origin to the two
+branches. The guard denies any other branch push for agents (`../ship/hooks/guard-git.py`), and
+the commit gate's pre-push hook does for everyone (`../ship/hooks.md`).
 
-**Never push to the default branch.** Everything reaches it through a PR.
+**Only the user decides a merge.** The user reviews every ticket branch and every promotion PR;
+that review is the gate, and where a pipeline deploys a branch, the merge itself is a deploy. No
+skill merges on its own initiative: a skill takes a branch as far as checked and mergeable, then
+stops and says so. When the user says merge, in the session or as `/ship <n> merge`, Claude
+merges with a merge commit and runs the after-merge steps. This is a working rule, not a hook.
+
+**Never push to the default branch.** Everything reaches it through a promotion PR.
 
 **`main` and production go through `devops` Release.** Promoting `development` to `main`, tagging it and
 running the production deploy happen only on the user's explicit yes to a gate block, in that
@@ -89,7 +98,7 @@ the issue timelines already point at, and a squash can drop the trailers that cl
 | --- | --- | --- |
 | ready | open, every blocker closed or `done`, no state label | derived, never written |
 | in-progress | work has been dispatched on it | label `in-progress`, claim comment |
-| done | its commits are pushed to the integration branch | label `done` replaces `in-progress`, done comment |
+| done | its commits are merged into the integration branch on origin | label `done` replaces `in-progress`, done comment |
 | closed | its commits are on the default branch | GitHub closes it from the `Closes:` trailer |
 
 Blocked is derived from `blockedBy` links and is never a label. A blocker counts while it is open
@@ -203,7 +212,8 @@ Co-Authored-By: <as usual>
   `fixes-trailer` hook in `../ship/hooks/` enforces it; the body is in `../diagnose/fixing.md`.
 - Every ticket gets at least one commit of its own. One commit may name several tickets.
 - An issue in another repo: `Refs: EpichilFire3/<repo>#N`. It links but never closes.
-- Merge commits made by `gh pr merge` need no trailer.
+- Merge commits need no trailer. `ship`'s ticket merge carries `Refs: #<n>` anyway, as the last
+  line of its body.
 - Check a message: `git interpret-trailers --parse <msgfile> | grep -E '^(Refs|Closes): '`.
 
 ## Writes

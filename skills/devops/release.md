@@ -69,8 +69,9 @@ production is healthy, the tag, the release and the `manage-tickets` sweep below
 **When the health gate fails after a merge**, roll back the image first (`lifecycle.md`). That
 takes minutes and touches nothing in git. The branch still holds the bad commit, though, and the
 next merge into it deploys that commit again. So before anything else merges into that branch,
-fix forward with a ticket or revert the merge through a PR: `git revert -m 1 <merge sha>` on a
-`fix/` branch.
+fix forward with a ticket or revert the merge: `git revert -m 1 <merge sha>` on a local `fix/`
+branch that `ship` merges into `development`, or, on `main`, a `hotfix/` branch and its PR
+(Hotfix, below).
 
 ## Tags
 
@@ -132,36 +133,44 @@ When production is broken and `development` has work that is not ready to ship:
 1. **Roll production back first**, when an earlier image is known good: an Operate action, prod
    tier, behind its own gate block (`lifecycle.md`).
 2. **A bug ticket**, per `manage-tickets`.
-3. **Branch `fix/<n>-<slug>` from `origin/main`.** This is a deliberate exception to
-   `github.md`, which branches from the integration branch. The ledger says so.
+3. **Branch `hotfix/<n>-<slug>` from `origin/main`.** This is a deliberate exception to
+   `github.md`, which branches from the integration branch and never pushes a branch. The ledger
+   says so. `hotfix/` is the one prefix the guard and the pre-push hook let through, because
+   `main` takes no pushes and a fix that skips `development` has to reach it as a PR.
 4. **Push the branch and open a PR into `main`** with the release summary (above) naming the
    branch instead of `development`. Merging it and deploying production are prod tier: a gate
    block each, on the user's yes, then the health gate.
 5. **Once production is healthy**, open a PR merging `main` back into `development`, and merge it
    on the user's word, so the fix is not lost and the next promotion does not conflict. Then tag
-   the patch version.
+   the patch version, and delete `hotfix/<n>-<slug>` from origin once it is an ancestor of `main`.
 
 ## Branch cleanup
 
+Only `main` and `development` live on origin (`../manage-tickets/github.md`, Branch flow), plus
+a `hotfix/` branch while its PR is open. Anything else on origin was pushed before that rule or
+by hand, and is listed for deletion:
+
 ```bash
 git fetch --prune origin
-git branch -r --merged origin/development \
-  | grep -vE 'origin/(HEAD|main|master|development)$'
 git for-each-ref --sort=committerdate refs/remotes/origin \
-  --format='%(committerdate:short) %(refname:short) %(authorname)'
+  --format='%(committerdate:short) %(refname:short) %(authorname)' \
+  | grep -vE ' origin(/(HEAD|main|master|development))? '
+git branch -r --no-merged origin/development \
+  | grep -vE 'origin/(HEAD|main|master|development)$'   # holds work development lacks
 ```
 
-- **Deleting remote branches is prod tier.** List them in one gate block, which one yes covers.
-  Then run `git push origin --delete <b1> <b2> ...`.
+- **Deleting remote branches is prod tier.** List them in one gate block, which one yes covers,
+  marking each one the second command lists as holding unmerged work. Then run
+  `git push origin --delete <b1> <b2> ...`. The guard denies deleting a long-lived branch.
 - **Never delete**: the default branch, the integration branch, a branch with an open PR
-  (`gh pr list --head <b> --state open`), or a branch named in an `in-progress` ticket's claim
-  comment.
-- **Local branches**: `git branch -d`, never `-D`. Local tier.
+  (`gh pr list --head <b> --state open`; close the PR first, on the user's yes, with a comment),
+  or a branch named in an `in-progress` ticket's claim comment.
+- **Local branches**: where the ticket branches live. `git branch --merged origin/development`
+  lists the merged ones; `git branch -d`, never `-D`. Local tier. `ship`'s after-merge run
+  already deletes the branch it merged, so this is for branches merged some other way.
 - **GitHub's "Automatically delete head branches" stays off** in every repo. A promotion PR's
   head is `development`, and with no branch protection on GitHub Free, that setting
-  would delete the branch the moment the promotion merged. `ship`'s after-merge run deletes the
-  ticket branch once it is merged; a branch merged any other way shows up in the cleanup list
-  above.
+  would delete the branch the moment the promotion merged.
 
 ## Validate
 

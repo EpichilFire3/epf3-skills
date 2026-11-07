@@ -103,8 +103,9 @@ flowchart LR
 ### 2. The build lane
 
 New work, from idea to merged. Each thick arrow is the next command you type; the report of each
-step ends with it. No skill merges on its own: `/ship` opens the PR, you review it and say merge
-(`/ship <n> merge`). `devops` Release takes `development` to `main` the same way, then runs the production
+step ends with it. No skill merges on its own: `/ship` reports the branch ready, you review it
+and say merge (`/ship <n> merge`). Ticket branches never leave your machine: only `main` and
+`development` live on origin, and the merge commit is what reaches GitHub. `devops` Release takes `development` to `main` the same way, then runs the production
 deploy, each on your explicit yes to its gate block.
 
 ```mermaid
@@ -124,14 +125,14 @@ flowchart TB
 
   subgraph BUILD["BUILD: one branch per ticket"]
     direction LR
-    implement(["/implement"]) ==>|"code pushed"| implementtests(["/implement-tests"])
+    implement(["/implement"]) ==>|"code committed"| implementtests(["/implement-tests"])
     implementtests ==>|"blind tests committed"| runtests(["/run-tests"])
   end
 
   subgraph LAND["LAND"]
     direction LR
-    ship(["/ship"]) ==>|"PR open"| review(("you review,<br/>say merge"))
-    review ==>|"/ship n merge"| after(["merge into development,<br/>then after-merge steps"])
+    ship(["/ship"]) ==>|"branch ready, local"| review(("you review,<br/>say merge"))
+    review ==>|"/ship n merge"| after(["merge into development, push it,<br/>then after-merge steps"])
     after ==> release(["devops: Release"])
     release -->|"promotion PR and deploy, on your yes"| prod[("main, production")]
   end
@@ -192,7 +193,7 @@ flowchart TB
   minidiff -->|"optional: review and land"| ship
   diagnose ==>|"the design is wrong"| brainstorm
   diagnose ==>|"fails only on an unmerged branch"| runtests
-  diagnose ==>|"fix branch pushed"| ship
+  diagnose ==>|"fix branch committed"| ship
   diagnose -->|"cannot reproduce here"| wizard
   author ==>|"devops file on a ticket branch"| ship
   operate -->|"deploy, restart, roll back, health"| envs
@@ -229,8 +230,8 @@ At a glance:
 | --- | --- | --- | --- |
 | `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
-| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your review and word to merge | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` stops at the open PR; `/ship <n> merge` merges and cleans up |
-| `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed and pushed, or the diagnosis is on the ticket |
+| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your review and word to merge | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` stops at a branch ready to merge; `/ship <n> merge` merges and cleans up |
+| `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
 | `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, or bounce to `/brainstorm` |
 | `devops` | a `yes` for every production command, promotion merges included | health gate and automatic rollback, without you | report |
 | `/wizard` | the steps it cannot do, one chunk at a time | one step per pass | the done-when is seen, or you stop |
@@ -308,7 +309,7 @@ sequenceDiagram
   U->>T: /to-tickets <spec>
   T->>U: epic and tickets published, spec frozen
   U->>I: /implement <n>
-  I->>U: branch pushed, report
+  I->>U: branch committed (local), report
   opt the ticket or spec says something the code cannot do
     I->>U: divergence on the ticket, this ticket stops
   end
@@ -331,10 +332,10 @@ sequenceDiagram
   U->>H: /ship <n>
   H->>H: checks, review, one fix wave, re-review
   alt checked and reviewed
-    H->>U: PR open, awaiting review. Merging deploys: <what>
-    Note over U: GATE: you review the PR.<br/>No skill merges on its own.
+    H->>U: ready, awaiting review. Merging deploys: <what>
+    Note over U: GATE: you review the branch.<br/>No skill merges on its own.
     U->>H: /ship <n> merge
-    H->>H: merge (--merge), then build, done ticket, branch cleanup
+    H->>H: merge --no-ff, push development, then build, done ticket, branch cleanup
     H->>U: done. Next: devops promotes to main
   else suite red
     H->>U: Next: /run-tests <n>
@@ -342,7 +343,7 @@ sequenceDiagram
     H->>U: held, what is parked and why
     Note over U: resolve it, then /ship <n> again, fresh review
   else a deploy step only you can do
-    H->>U: PR open, the step named, to do before merging
+    H->>U: ready, the step named, to do before merging
   end
   Note over U,S: a divergence is yours in every case: choose an addendum<br/>or a superseding spec, then rerun to-spec
 ```
@@ -603,7 +604,7 @@ Not steps in a lane. The lanes call on them.
 | `harness-mode` | skill, `--harness` installs only | the contract for a switchboard run (`SB_RUN_ID` set): gates through `sb ask`, the budget, the fixed `Next:` line. Every gate-holding skill reads it in such a run |
 | `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight. In a switchboard run: only the gaps that break the run and the ticket's ledgers, the same bytes for the same repo state |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
-| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes and pushes to the default branch (epf3-skills itself excepted: it has no integration branch) |
+| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (epf3-skills itself excepted: it has no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
 | `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
 | `guard-harness.py` | hook, `PreToolUse` on `Bash` and the file tools, `--harness` installs only | in a switchboard run, denies `gh pr merge`, a push to `development` and a production command until the owner's approval file exists, and any write to `~/.switchboard/` or read of its secrets. Returns at once outside a run |

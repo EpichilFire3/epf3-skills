@@ -59,7 +59,7 @@ that file exists. A run never writes approvals; `guard-harness.py` denies writes
 
 | Owner's answer | Run the harness starts | Approvals granted |
 | --- | --- | --- |
-| `ship` merge gate: `a: merge` | `/ship <n> merge` | `merge-<pr>` |
+| `ship` merge gate: `a: merge` | `/ship <n> merge` | `push-development`: the ticket branch is local and the merge is a push of `development` |
 | devops production gate: yes | the devops step that asked | `production`; for a Release, also `push-development` for its promotion push |
 | `to-spec` go-ahead: `a: go ahead` | `/to-tickets <spec>` as its own run | none (not guarded by a hook) |
 
@@ -75,7 +75,7 @@ that file exists. A run never writes approvals; `guard-harness.py` denies writes
 | `diagnose` | an artefact it cannot reach | `--kind gate`, the artefact named in the question; the owner replies with it or with `skip` |
 | `minidiff` | its one question | the kind that fits the question |
 | `wizard` | a step only the owner can do | `--kind gate`, the chunk as `--detail-file`. The owner replies `done` or pastes the output. One chunk per run |
-| `ship` | review and merge | `--kind gate`, options `a: merge`, `b: hold (reply with why)`, the PR link in the question. The runner types `/ship <n> merge` only after `a`. After `b`, the ticket is parked, and nothing asks again until the owner says so |
+| `ship` | review and merge | `--kind gate`, options `a: merge`, `b: hold (reply with why)`, the branch, its head SHA and the review command (`git diff origin/development...<branch>`) in the question, and the merge message as the `--detail-file`. The runner types `/ship <n> merge` only after `a`. After `b`, the ticket is parked, and nothing asks again until the owner says so |
 | `ship` | held: a blocking finding survived, not a divergence | `--kind gate`, options `a: fix it (a new run works the finding, then /ship <n>)`, `b: waive it (reply with why)`, `c: park the ticket`. The findings are the `--detail-file` |
 | `devops` | each production `yes` | `--kind gate --urgency high`, one question per production command, the exact command in the question |
 | any | a spec divergence | `--kind gate`, options `a: addendum`, `b: superseding spec`, the divergence as `--detail-file` |

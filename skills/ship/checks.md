@@ -50,10 +50,10 @@ a link. `git worktree remove` deletes the link, not what it points to.
 | --- | --- | --- | --- | --- |
 | 1 | On a branch | `git branch --show-current` | not empty | detached HEAD: `git switch -c <ticket branch>` |
 | 2 | Not a long-lived branch | same | not the default or integration branch, `main`, `master`, `development` | unpushed commits there (`git rev-list origin/<b>..HEAD` not empty): `git branch <ticket branch>`, `git reset --keep origin/<b>`, `git switch <ticket branch>`. The commits move; the reflog keeps the old tip. Commits already pushed to a long-lived branch: stop, that is a `devops` repair |
-| 3 | Branch name | same | `<type>/<n>-<slug>`, type from `github.md`, and the branch the claim comment names | unpushed: `git branch -m <right name>`. Pushed: advisory in the report; a rename is a delete and a push, and the claim comment points at the old name |
+| 3 | Branch name | same | `<type>/<n>-<slug>`, type from `github.md`, and the branch the claim comment names | `git branch -m <right name>`, and the report names the old one, since the claim comment points at it |
 | 4 | Hooks installed | `ls "$(git rev-parse --git-common-dir)/hooks"` | `pre-commit`, `commit-msg`, `pre-push` present and naming prek or pre-commit | config committed: `prek install`. No config in the repo: every hook run below uses `--config <skill dir>/hooks/pre-commit-config.yaml`, and the report says the repo lacks one |
 | 5 | Clean tree | `git status --porcelain` | empty, except ignored agent directories | branch mode: anything else is leftover work, and the ticket stops until it is explained. Working-tree mode: this is the input |
-| 6 | Level with its own remote | `git rev-list --left-right --count origin/$BRANCH...HEAD` | left (behind) is 0 | behind only: `git merge --ff-only origin/$BRANCH`. Behind and ahead: diverged, someone else pushed. Stop. Never force, never rebase. No remote branch yet: pass, the push sets it |
+| 6 | Local only | `git ls-remote --heads origin $BRANCH` | empty: ticket branches never go to origin (`github.md`, Branch flow) | the branch was pushed before this rule or by hand. Never push it again. When `origin/$BRANCH` holds commits HEAD lacks (`git rev-list HEAD..origin/$BRANCH` not empty), someone else pushed there: stop. Otherwise go on; step 13 deletes the remote copy and closes any open PR for it after the merge |
 | 7 | Only this ticket's commits | `git log --no-merges --format='%h %s%x09%(trailers:key=Refs,key=Closes,valueonly,separator=%x2C)' origin/$TARGET..HEAD` | every commit names `#<n>` or a `discovered` ticket filed during it | foreign commits: the branch was cut from the wrong base or took another ticket's work. Stop and list the SHAs. Never drop them by rewriting |
 | 8 | Behind the target | `git rev-list --left-right --count origin/$TARGET...HEAD` | left is 0 | sync: below |
 | 9 | Tags | `git tag --points-at HEAD`; `git tag --merged HEAD --no-merged origin/$TARGET` | both empty | a tag on unmerged work: report it and never push it. Release tags are annotated, semver, on the default branch, after health, and they are `devops`'s |
@@ -90,10 +90,10 @@ done
 git log --format='%(trailers:key=Closes,valueonly)' origin/$TARGET..HEAD | grep -c "#<n>"   # at least 1
 ```
 
-- **A failed message on an unpushed commit** is reworded: `git commit --amend` for HEAD, or a
-  reshape per `commits.md`.
-- **A failed message on a pushed commit** cannot be fixed. It is advisory, and the report says the
-  hooks were not installed when it was made.
+- **A failed message** is reworded: `git commit --amend` for HEAD, or a reshape per `commits.md`.
+  Ticket commits are local until the merge, so every one of them can still be fixed. A commit
+  already on origin (check 6) cannot: it is advisory, and the report says the hooks were not
+  installed when it was made.
 - **No `Closes: #<n>`** in the range: the next commit `ship` makes on the branch carries it. When
   `ship` makes none, `git commit --allow-empty` with the subject `chore(<scope>): close #<n>` and
   the trailer. This is the one empty commit allowed, and it exists only for the trailer.
@@ -131,22 +131,22 @@ to make more commits.
 
 | Ship step | Look in | Typically |
 | --- | --- | --- |
-| push the ticket branch | `.github/workflows/*.yml` `on.push.branches`; the Jenkinsfile's branch allowlist | a Jenkinsfile that builds only `development` and `main`: a ticket push triggers nothing |
-| open the PR | `on.pull_request.branches` | whatever quality gate a workflow runs on PRs into the target; one that fails whatever the change (a pinned runtime the code has outgrown) is named, not chased |
-| merge into the target | `on.push.branches`; the Jenkinsfile allowlist | a merge into `development` builds and deploys the dev stack |
+| merge into the target, the push of `development` | `.github/workflows/*.yml` `on.push.branches`; the Jenkinsfile's branch allowlist | a merge into `development` builds and deploys the dev stack |
+
+The ticket branch is never pushed and there is no PR, so `on.pull_request` workflows never run
+for a ticket. A quality gate that lives only there runs here, in the next section, or nowhere.
 
 ```bash
 grep -n -A8 '^on:' .github/workflows/*.yml 2>/dev/null
 grep -n -iE "branch|when|pollSCM|githubPush" Jenkinsfile 2>/dev/null | head -20
 ```
 
-When Jenkins does not build PR branches, a PR into `development` shows no checks at all.
 `ship`'s own run is the only gate before that merge, which is why it is run fresh.
 
 ### Run the triggered pipeline here first
 
 For each pipeline a step will trigger, run every `run:` or `sh` step that can run on this machine,
-with the same command, before the push, PR or merge that triggers it: install from the lockfile
+with the same command, before the merge that triggers it: install from the lockfile
 (`npm ci`, `pip install -r`), lint, type check, tests, build. Name every step that cannot run here
 (an image build without docker, Sonar, the deploy) as not run. A step that fails here fails there.
 
@@ -165,21 +165,25 @@ Before a merge into a branch that deploys:
 Any row that needs a human step before the deploy can work holds the merge. The report names the
 step and the user decides.
 
-### The PR
+### Before the merge
+
+What GitHub's mergeability check did for a PR, done locally. Run at the hand-over and again
+right before `merge`:
 
 ```bash
-gh pr view <pr> --json number,state,isDraft,baseRefName,mergeable,mergeStateStatus,statusCheckRollup
-gh pr checks <pr> --watch --fail-fast       # background, bounded; exit 8 means pending
+git fetch origin
+git merge-base --is-ancestor origin/$TARGET HEAD     # the target is in the branch: no sync needed
+git merge-tree --write-tree origin/$TARGET HEAD >/dev/null   # predicts a clean merge, touches nothing
+git ls-remote --heads origin $BRANCH                 # still empty, or check 6's repair
 ```
 
-Hand the PR over for review only on `mergeable` `MERGEABLE` and `mergeStateStatus` `CLEAN`.
-`UNKNOWN` is still being computed: poll. `UNSTABLE` (a check that did not pass), `DIRTY`, `BEHIND`
-and `DRAFT` are stops. GitHub Free cannot require a check, so GitHub would allow a merge past
-a red one; `ship` never reports such a PR as ready.
+Report the branch ready only when all three hold. The target moving since the sync means step 2
+again, and every check after it.
 
 ### After the merge
 
-Run by `/ship <n>` right after it merges on the user's word, or once the PR was merged another way (`SKILL.md`, Resume).
+Run by `/ship <n>` right after it merges on the user's word, or once the branch was merged another
+way (`SKILL.md`, Resume).
 
 - **Actions**: `gh run list --branch $TARGET --limit 3 --json databaseId,headSha,status,conclusion,workflowName`,
   then `gh run watch <id> --exit-status` in the background with a timeout.

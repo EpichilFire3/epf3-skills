@@ -125,7 +125,7 @@ criterion that does not hold, a second way of doing something the repo already d
 profile rule broken in the diff, scope creep, a decision nobody licensed.
 
 Advisory means worth knowing and not worth holding the merge for: a judgement call a competent
-reviewer could make either way, a commit series already pushed, a pre-existing problem the diff
+reviewer could make either way, a commit series already on origin, a pre-existing problem the diff
 walked past. Pre-existing problems go under their own heading so the orchestrator can file them;
 they are never blocking.
 
@@ -161,6 +161,6 @@ SHIP REVIEW #<n>  <Standards | Spec | Fix>  <review | re-review>
 
 `<route>` is one of `CODE` (the implementer fixes it; on the Fix axis, the debugger), `TEST` (the
 test-author fixes it), `SPEC` (a person decides; the ticket gets a divergence), `SHAPE` (the commit
-series; advisory once pushed) or `DESIGN` (Fix axis only: the fix cannot be right in the current
+series; advisory once on origin) or `DESIGN` (Fix axis only: the fix cannot be right in the current
 design, and the user decides). Return the block and nothing else. If you find nothing, return `approved` and stop. Do
 not list what the code does well.

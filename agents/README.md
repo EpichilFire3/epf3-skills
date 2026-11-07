@@ -23,7 +23,7 @@ agent too. It is a settings-level hook, and those fire inside subagents, so a di
 | `implementer.md` | no, new agent | before the first `implement` run with three or more ready tickets, or that skill's dispatch fails |
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
 | `test-triager.md` | no, new agent | before the first `run-tests` run that has three or more failure domains |
-| `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before opening the PR without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
+| `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
 | `clean-room-documenter.md` | no, new agent | before the first `clean-room` run; the skill stops without it. Its barrier is the settings-level `guard-quarantine.py`, not a frontmatter hook |
 | `clean-room-reviewer.md` | no, new agent | with the documenter; the skill stops before release without it |
@@ -412,7 +412,7 @@ block, and differs only in its check table and a `Verdict` line.
 ### Known wiring caveats
 
 - **It loads `CLAUDE.md`.** Context only; the implement profile is the standard it checks against.
-- **A missing install stops `ship` before the PR.** No fallback to `general-purpose`, which can
+- **A missing install stops `ship` before the hand-over.** No fallback to `general-purpose`, which can
   edit, and no main-thread review, which is the author reviewing itself.
 - **Git status is not stripped** (that saving is keyed on the name `Explore`). Harmless.
 

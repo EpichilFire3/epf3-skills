@@ -39,9 +39,9 @@ Each of these is its own commit, landed before the change that needs it, in this
    expand and contract across tickets and releases (add; move reads and writes; drop later),
    never one commit. Every migration has a working down, or a comment saying why it cannot.
    (GitLab migration guide, Fowler and Sato's Parallel Change, `implement` D31)
-6. **`docs/ARCHITECTURE.md` from a recon refresh** when the code it describes is already pushed:
-   `docs(architecture): <what moved>`. When the code is not yet committed, the map change goes in
-   the commit that caused it.
+6. **`docs/ARCHITECTURE.md` from a recon refresh** when the code it describes is already
+   committed: `docs(architecture): <what moved>`. When the code is not yet committed, the map
+   change goes in the commit that caused it.
 
 ## Together
 
@@ -87,7 +87,7 @@ nickcrew `atomic-commits`)
 4. **Commit** with the message below. The hooks run. When one fails, the commit did not happen:
    fix what it reported, stage again, commit again. Never `--amend` past a failed hook (it would
    rewrite the previous commit) and never `--no-verify`.
-5. **Check each commit stands alone,** for a series of two or more, before anything is pushed. For
+5. **Check each commit stands alone,** for a series of two or more, before the merge. For
    every commit but the last, a detached worktree at that commit with the dependency directory
    linked from the checkout, then the stack profile's type check:
 
@@ -99,20 +99,21 @@ nickcrew `atomic-commits`)
    ```
 
    The last commit is the tree `ship` already verified in full. A commit that fails alone is
-   merged into its neighbour by reshaping (below). It is never pushed broken.
+   merged into its neighbour by reshaping (below). It is never merged broken.
 6. `git log --oneline origin/<target>..HEAD` matches the plan. `git status --porcelain` shows
    nothing but ignored agent directories.
 
 ## Reshaping
 
-Only commits that are not pushed: `git rev-list origin/<branch>..HEAD`, or
-`origin/<target>..HEAD` for a branch that was never pushed. To regroup, `git reset --soft
-<parent of the first unpushed commit>` and commit again from a new plan. `git rebase -i` is
-unavailable here and never needed.
+Only commits that are on no branch of origin: `git rev-list HEAD --not --remotes=origin`.
+Ticket branches are never pushed (`../manage-tickets/github.md`, Branch flow), so every commit
+on one stays reshapeable until `ship` merges it. To regroup, `git reset --soft <parent of the
+first commit to reshape>` and commit again from a new plan. `git rebase -i` is unavailable here
+and never needed.
 
-Never after a push. Every pushed commit is on its issue's timeline through the `Refs:` trailer,
-and rewriting it leaves the timeline pointing at a commit no branch holds. A shape problem in a
-pushed commit is reported as advisory and fixed forward, never by force.
+Never once a commit is on origin. A commit on GitHub is on its issue's timeline through the
+`Refs:` trailer, and rewriting it leaves the timeline pointing at a commit no branch holds. A
+shape problem in such a commit is reported as advisory and fixed forward, never by force.
 
 ## The message
 

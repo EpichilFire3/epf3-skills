@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
 """PreToolUse guard on Bash: git hooks are never skipped, nothing is
-force-pushed, nothing is pushed to the default branch, nothing is squash- or
-rebase-merged. The one exception is epf3-skills itself: it has no integration
+force-pushed, nothing is pushed to the default branch, no branch but the
+long-lived ones is pushed at all, nothing is squash- or rebase-merged. The one
+exception for the default branch is epf3-skills itself: it has no integration
 branch, so pushes to its main are allowed (still never forced).
+
+Only main and development live on origin (manage-tickets/github.md, Branch
+flow). A ticket branch stays on the machine; ship merges it into development
+and pushes development. The one other branch that may be pushed is a
+hotfix/<n>-<slug> branch, for its PR into main (devops/release.md, Hotfix).
+Tags and deletions are not branch pushes and pass this check; deleting a
+long-lived branch does not.
 
 Wired from .claude/settings.json (see skills/ship/hooks.md). The git hooks are
 the commit gate, and every one of them is skipped by a flag or an environment
@@ -26,6 +34,10 @@ GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "-
 COMMIT_SHORT_WITH_VALUE = set("mFCctS")
 # Repos that take commits straight on the default branch.
 MAIN_ONLY_REPOS = {"epf3-skills"}
+# The only branches that live on origin, and the one prefix pushed for a PR into main.
+LONG_LIVED = {"main", "master", "development"}
+PUSHABLE_PREFIX = "hotfix/"
+PUSH_OPTS_WITH_VALUE = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
 
 
 def deny(reason: str) -> None:
@@ -78,28 +90,64 @@ def check_commit(args: list[str]) -> None:
                     break
 
 
+def is_tag(cwd: str, name: str) -> bool:
+    return name.startswith("refs/tags/") or bool(
+        git_out(cwd, "rev-parse", "--verify", "--quiet", f"refs/tags/{name}"))
+
+
 def check_push(args: list[str], cwd: str) -> None:
     positional = []
+    deleting = False
+    skip = False
     for tok in args:
+        if skip:
+            skip = False
+            continue
         if tok == "--no-verify":
             deny("git push --no-verify skips the pre-push hook. Fix what it reported.")
-        if tok in ("-f", "--force", "--mirror", "--all") or tok.startswith("--force"):
+        if tok in ("-f", "--force", "--mirror", "--all", "--branches") or tok.startswith("--force"):
             deny(f"git push {tok}: never force, never push every branch. A diverged branch "
                  "is merged, not overwritten; see ship's checks.md.")
         if re.fullmatch(r"-[A-Za-z]+", tok) and "f" in tok:
             deny("git push -f: never force. A diverged branch is merged, not overwritten.")
+        if tok == "--delete" or (re.fullmatch(r"-[A-Za-z]+", tok) and "d" in tok):
+            deleting = True
+        if tok in PUSH_OPTS_WITH_VALUE:
+            skip = True
+            continue
         if not tok.startswith("-"):
             positional.append(tok)
     refspecs = positional[1:]
     if any(r.startswith("+") for r in refspecs):
         deny("A '+' refspec is a force push. Never force.")
     current = git_out(cwd, "branch", "--show-current")
-    targets = {(r.split(":", 1)[1] if ":" in r else r) for r in refspecs} or {current}
-    targets = {current if t == "HEAD" else t.removeprefix("refs/heads/") for t in targets}
-    hit = targets & default_branch(cwd)
-    if hit and not main_only(cwd):
-        deny(f"Push to {hit.pop()}, the default branch. Everything reaches it through a PR "
-             "merged with --merge (manage-tickets/github.md, Branch flow).")
+    for spec in refspecs or [current]:
+        src, _, dst = spec.partition(":")
+        if not _:
+            dst = src
+        if src == "" and _:
+            deleting_this = True
+        else:
+            deleting_this = deleting
+        if dst == "HEAD" or (not _ and src == "HEAD"):
+            dst = current
+        if is_tag(cwd, dst) or (not _ and is_tag(cwd, src)):
+            continue
+        branch = dst.removeprefix("refs/heads/")
+        if not branch:
+            continue
+        if deleting_this:
+            if branch in LONG_LIVED:
+                deny(f"Deleting {branch} from origin: it is a long-lived branch "
+                     "(manage-tickets/github.md, Branch flow).")
+            continue
+        if branch in default_branch(cwd) and not main_only(cwd):
+            deny(f"Push to {branch}, the default branch. Everything reaches it through a "
+                 "promotion PR merged with --merge (manage-tickets/github.md, Branch flow).")
+        if branch not in LONG_LIVED and not branch.startswith(PUSHABLE_PREFIX):
+            deny(f"Push of {branch}: ticket branches stay on this machine, and only main and "
+                 "development live on origin. ship merges the branch into development and "
+                 "pushes development (manage-tickets/github.md, Branch flow).")
 
 
 def check_gh(args: list[str]) -> None:

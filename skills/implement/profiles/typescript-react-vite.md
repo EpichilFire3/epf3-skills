@@ -26,7 +26,7 @@ that is `setup-skills`'s.
 | full suite | `npm test`, once, before the closing commit | a repo on this stack without a test script: `npm run build`, which is `tsc -b && vite build`, is the closest gate. Say that is what ran |
 | generated files | none, unless the repo has a generator | `src/types/api.ts` is a hand-written mirror of the backend's OpenAPI document. See the contract rule below |
 
-Where no CI runs on a pull request, the commit and push hooks and `ship`'s run are the only gates
+Where no CI runs before the merge, the commit and push hooks and `ship`'s run are the only gates
 before a merge, and nothing else builds the app. So run `npm run build` before the closing commit
 of any ticket that touches `vite.config.ts`, `index.html` or a dependency.
 

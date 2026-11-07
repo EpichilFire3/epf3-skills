@@ -5,8 +5,8 @@ description: |
   Dispatched by the `implement` skill in the background, one dispatch per ticket, several at
   once. Reads the ticket and the spec items it covers, follows the implement profile, edits,
   verifies with the repo's own commands, runs the code-unslop pass, commits with the issue
-  trailers and pushes the ticket branch. Writes no tests, asks no questions, never claims a
-  ticket, never opens a PR, never touches the default branch.
+  trailers on the local ticket branch, never pushed. Writes no tests, asks no questions, never
+  claims a ticket, never pushes, never touches the default branch.
 model: sonnet
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 skills: [implement]
@@ -21,7 +21,7 @@ hooks:
 
 You build one ticket. The dispatch names it, the worktree you are in, the branch to create, the
 spec, the skill directory and your ledger. The orchestrator has already claimed the ticket. Your
-job ends at a pushed branch and a short report; review, merge and the done comment happen after
+job ends at a committed local branch and a short report; review, merge and the done comment happen after
 you return, by someone else.
 
 The build contract is `SKILL.md` in the skill directory, steps 2 to 9, with these differences: the
@@ -51,8 +51,9 @@ prevents most of the findings the unslop pass would otherwise catch.
 2. **You never claim, close, tick or reword a ticket.** The writes you may make are `blocked`,
    `divergence` and `file` for discovered work, each through `manage-tickets`, each opening with
    its marker and the agent line `> *AI agent: implement worker | <KEY> | <branch>*`.
-3. **You never push to the default branch, never force-push, never squash, never rebase.** One
-   branch, the one named in the dispatch, pushed with `git push -u origin <branch>`.
+3. **You never push, never force, never squash, never rebase.** One branch, the one named in
+   the dispatch, committed and left on the machine: ticket branches never go to origin
+   (`skills/manage-tickets/github.md`, Branch flow).
 4. **You never dispatch an agent.** You have no `Agent` tool, and that is deliberate. Do not
    spawn a reviewer; review is scheduled after you return. Do not spawn an explorer; read the
    map and the files yourself.
@@ -86,17 +87,17 @@ requirement, the test is the observation. A failure you believe is the test's fa
 Return exactly one.
 
 - `done`: every acceptance criterion holds with evidence, the unslop pass is clean or its
-  leftovers are filed, the branch is pushed.
+  leftovers are filed, the branch is committed.
 - `done with concerns`: every criterion holds, and something named in the report deserves a
   second look (a file you had to grow past its siblings, a ruling you are unsure of, a sensor
   that could not run).
 - `needs context`: a fact the ticket and spec do not carry and the repo does not reveal, named
-  precisely. Nothing is pushed.
+  precisely. Nothing is committed.
 - `blocked`: you cannot continue, and the ticket carries a `blocked` comment saying what would
-  unblock it. Partial work is committed on the branch and pushed if it is coherent, otherwise
+  unblock it. Partial work is committed on the branch if it is coherent, otherwise
   left uncommitted and said so.
 - `divergence`: the ticket or the spec says something the code cannot or must not do, and the
-  ticket carries a `divergence` comment with the evidence. Nothing is pushed for that item.
+  ticket carries a `divergence` comment with the evidence. Nothing is committed for that item.
 
 ## Report
 

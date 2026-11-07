@@ -11,8 +11,8 @@ properties of the branch and not of a commit. Research: `.research/ship.md`, D1 
 | --- | --- | --- | --- | --- |
 | pre-commit | `git commit`, staged files only | everyone | not on `main` (epf3-skills excepted); secrets (gitleaks); whitespace errors and conflict markers in added lines; files over 500 kB; YAML and JSON parse; agent ledgers, scratch and root notes; the stack's lint and format check once the repo has a baseline | a couple of seconds |
 | commit-msg | `git commit`, `git merge` | everyone | subject in the repo's style, 72 characters at most; a `Refs:` or `Closes:` trailer in the last paragraph, merges exempt; a `Fixes:` trailer names a commit and never an issue (`diagnose`) | instant |
-| pre-push | `git push` | everyone | not the default branch; every commit the push adds names a ticket; the stack's type check | tens of seconds |
-| guard | Claude Code `PreToolUse` on `Bash` | agents, subagents included | no `--no-verify` or `-n`, no `SKIP=`, `PREK_SKIP=`, `HUSKY=0`, `LEFTHOOK=0`, no `core.hooksPath`; no force push; no push to the default branch (except in epf3-skills, which has no integration branch); no squash or rebase merge | instant |
+| pre-push | `git push` | everyone | not the default branch; only `main`, `development`, `hotfix/` branches and tags go to origin; every commit the push adds names a ticket; the stack's type check | tens of seconds |
+| guard | Claude Code `PreToolUse` on `Bash` | agents, subagents included | no `--no-verify` or `-n`, no `SKIP=`, `PREK_SKIP=`, `HUSKY=0`, `LEFTHOOK=0`, no `core.hooksPath`; no force push; no push to the default branch (except in epf3-skills, which has no integration branch); no push of any branch but `main`, `development` and `hotfix/`, and no deleting `main` or `development`; no squash or rebase merge | instant |
 | `ship` | `/ship` | the branch | the same config over the whole range, both stages, then `checks.md` and the review | minutes |
 
 A hook people learn to skip protects nothing, and the time budget is what keeps it on: "A hook
@@ -187,7 +187,7 @@ Read the repo, then apply the row that matches; skip the rest.
 | an app in a subdirectory | each hook scoped to it (Projects in a subdirectory) | as its stack row |
 
 The subject style follows the history: Conventional where the repo uses it, sentences otherwise
-(`commits.md`). Long-lived branches are `main` and `development`. Where no CI runs on PRs, the hooks and `ship` are the only gates.
+(`commits.md`). Long-lived branches are `main` and `development`, the only ones on origin. Ticket branches are never pushed, so no PR CI runs for a ticket: the hooks and `ship` are the only gates before the merge.
 
 ## What the hooks do not do
 
@@ -251,6 +251,18 @@ still on the list. It now blocks `ARCHITECTURE.md`, `CONTEXT.md` and `MISTAKES.m
 which is what keeps the three from drifting back, alongside `NOTES.md`, `.diagnose/1.md`,
 `temp/x.md` and `scratch/y.md`. Not re-run under prek: the other hooks did not change.
 
+On 2026-11-07, when ticket branches became local only (`../manage-tickets/github.md`, Branch
+flow). The guard: 28 commands through `guard-git.py` in a scratch repo, deny and allow as
+expected. Denied: `git push -u origin feat/3-x`, a bare `git push` and `git push origin HEAD` on
+a ticket branch, `HEAD:refs/heads/feat/3-x`, the same through `git -C`, `main` and `HEAD:main`,
+`--delete development`, `-d main`, `--force` and `+development` to `development`, `--all`, and a
+ticket branch in epf3-skills. Allowed: `development` and `HEAD:refs/heads/development`, also
+through `git -C`, a tag by name and by `refs/tags/`, `--delete` and `:` deletion of a ticket
+branch, `hotfix/9-crash`, `--dry-run`, `-o ci.skip`, an `echo` that mentions a push, and `main`
+in epf3-skills. The `push-long-lived-only` entry under prek 0.5.7, against a bare origin, one new
+commit per push: it blocked a ticket branch with and without `-u`, and passed `development`, a
+tag, `hotfix/5-e` and a branch deletion; `push-to-default` still blocked `HEAD:main`.
+
 ## Known gaps
 
 - **A clone without prek commits unchecked.** `ship`'s range run catches it before the merge.
@@ -258,5 +270,8 @@ which is what keeps the three from drifting back, alongside `NOTES.md`, `.diagno
 - **The guard parses shell by heuristic.** A commit body line inside a heredoc that reads
   `git push origin main` is denied, a false positive fixed by rewording. A command built at run
   time (`eval`, a script file) is not seen.
+- **prek skips pre-push for a ref that adds no commit.** Pushing an existing commit under a new
+  branch name (`git push origin feat/3-z:refs/heads/copy` when `feat/3-z` is already on origin)
+  ran no hook in prek 0.5.7, so `push-long-lived-only` does not see it. The guard does, for agents.
 - **CI does not run the hooks.** A Jenkins stage running `prek run --from-ref` over the merge is
   `devops` Author's work, once a repo has the config.
