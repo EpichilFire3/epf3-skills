@@ -22,11 +22,12 @@ Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
 import json
 import re
-import shlex
 import subprocess
 import sys
 
-SEGMENT = re.compile(r"&&|\|\||;|\||\n")
+SEPARATORS = ("&&", "||", "|&", ";", "|", "&", "\n")
+REDIRECT = re.compile(r"&>>?|<<<|<<-|<<|<>|<&|>&|>>|>\||<|>")
+WORD_END = set(" \t\n;|&<>")
 # Every documented way to switch a hook manager off from the environment.
 BYPASS_ENV = {"SKIP", "PREK_SKIP", "HUSKY", "LEFTHOOK", "LEFTHOOK_EXCLUDE",
               "PRE_COMMIT_ALLOW_NO_CONFIG", "GIT_CONFIG_PARAMETERS"}
@@ -51,11 +52,144 @@ def deny(reason: str) -> None:
     sys.exit(0)
 
 
-def tokens(segment: str) -> list[str]:
-    try:
-        return shlex.split(segment)
-    except ValueError:
-        return segment.split()
+def _unit(s: str, i: int) -> tuple[str, int]:
+    """One piece of a word at s[i]: a quoted string, a $( ) substitution, an escaped
+    character or a plain one. Returns its text and the index after it."""
+    c = s[i]
+    if s.startswith("$(", i):
+        return _subst(s, i)
+    if c == "'":
+        j = s.find("'", i + 1)
+        j = len(s) if j < 0 else j
+        return s[i + 1:j], j + 1
+    if c == '"':
+        out, j = [], i + 1
+        while j < len(s) and s[j] != '"':
+            if s.startswith("$(", j):
+                text, j = _subst(s, j)
+                out.append(text)
+            elif s[j] == "\\" and s[j + 1:j + 2] in ('"', "\\", "$", "`", "\n"):
+                out.append("" if s[j + 1] == "\n" else s[j + 1])
+                j += 2
+            else:
+                out.append(s[j])
+                j += 1
+        return "".join(out), j + 1
+    if c == "\\":
+        nxt = s[i + 1:i + 2]
+        return ("" if nxt == "\n" else nxt), i + 2
+    return c, i + 1
+
+
+def _word(s: str, i: int) -> tuple[str, int]:
+    """The word starting at s[i] after any blanks, e.g. a redirection's target."""
+    while i < len(s) and s[i] in " \t":
+        i += 1
+    out = []
+    while i < len(s) and s[i] not in WORD_END:
+        text, i = _unit(s, i)
+        out.append(text)
+    return "".join(out), i
+
+
+def _skip_heredoc(s: str, i: int, delim: str, strip_tabs: bool) -> int:
+    """Index just past a heredoc body that starts at s[i] and ends at a line `delim`."""
+    while i < len(s):
+        j = s.find("\n", i)
+        j = len(s) if j < 0 else j
+        line = s[i:j]
+        i = j + 1
+        if (line.lstrip("\t") if strip_tabs else line) == delim:
+            break
+    return min(i, len(s))
+
+
+def _subst(s: str, i: int) -> tuple[str, int]:
+    """A $( ) substitution starting at s[i], heredoc bodies inside it included, kept as one
+    opaque piece of the word it is in. Its own commands are not judged."""
+    start, depth, i, heredocs = i, 0, i + 1, []
+    while i < len(s):
+        c = s[i]
+        if c == "(":
+            depth += 1
+            i += 1
+        elif c == ")":
+            depth -= 1
+            i += 1
+            if depth == 0:
+                break
+        elif c in "'\"\\" or s.startswith("$(", i):
+            _, i = _unit(s, i)
+        elif c == "\n":
+            i += 1
+            for delim, strip_tabs in heredocs:
+                i = _skip_heredoc(s, i, delim, strip_tabs)
+            heredocs.clear()
+        elif s.startswith("<<", i) and not s.startswith("<<<", i):
+            strip_tabs = s.startswith("<<-", i)
+            delim, i = _word(s, i + (3 if strip_tabs else 2))
+            heredocs.append((delim, strip_tabs))
+        else:
+            i += 1
+    return s[start:i], i
+
+
+def segments(command: str) -> list[list[str]]:
+    """The simple commands in a Bash command line, each as its list of words. Quotes are
+    honoured, so a separator inside a quoted string splits nothing. Heredoc bodies and
+    comments are data and are dropped. Redirections are dropped with their targets, so
+    `2>&1` or `>log` never reaches the git argument checks."""
+    segs: list[list[str]] = []
+    words: list[str] = []
+    word, in_word = "", False
+    heredocs: list[tuple[str, bool]] = []
+    i, n = 0, len(command)
+    while i < n:
+        c = command[i]
+        if c in " \t":
+            if in_word:
+                words.append(word)
+            word, in_word = "", False
+            i += 1
+            continue
+        if c == "#" and not in_word:
+            j = command.find("\n", i)
+            i = n if j < 0 else j
+            continue
+        if command.startswith("\\\n", i):
+            i += 2
+            continue
+        op = REDIRECT.match(command, i)
+        if op:
+            if in_word and not word.isdigit():
+                words.append(word)
+            word, in_word = "", False
+            target, i = _word(command, op.end())
+            if op.group() in ("<<", "<<-"):
+                heredocs.append((target, op.group() == "<<-"))
+            continue
+        sep = next((s for s in SEPARATORS if command.startswith(s, i)), None)
+        if sep:
+            if in_word:
+                words.append(word)
+            word, in_word = "", False
+            if words:
+                segs.append(words)
+            words = []
+            i += len(sep)
+            if sep == "\n":
+                for delim, strip_tabs in heredocs:
+                    i = _skip_heredoc(command, i, delim, strip_tabs)
+                heredocs.clear()
+            continue
+        text, i = _unit(command, i)
+        word += text
+        in_word = True
+    if in_word:
+        words.append(word)
+    if words:
+        segs.append(words)
+    return segs
 
 
 def git_out(cwd: str, *args: str) -> str:
@@ -157,15 +291,15 @@ def check_gh(args: list[str]) -> None:
                      "at. Merge with --merge (manage-tickets/github.md).")
 
 
-def check_segment(segment: str, cwd: str) -> None:
-    toks = tokens(segment.strip())
+def check_segment(words: list[str], cwd: str) -> None:
+    toks = list(words)
     while toks and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[0]):
         name = toks.pop(0).split("=", 1)[0]
         if name in BYPASS_ENV:
             deny(f"{name}= switches git hooks off. Fix what the hook reported instead.")
     if toks and toks[0] == "env":
         toks.pop(0)
-        return check_segment(shlex.join(toks), cwd)
+        return check_segment(toks, cwd)
     if not toks:
         return
     if toks[0].endswith("gh"):
@@ -203,8 +337,8 @@ def main() -> None:
         return
     command = (event.get("tool_input") or {}).get("command", "")
     cwd = event.get("cwd") or "."
-    for segment in SEGMENT.split(command):
-        check_segment(segment, cwd)
+    for words in segments(command):
+        check_segment(words, cwd)
 
 
 if __name__ == "__main__":
