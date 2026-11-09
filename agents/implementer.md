@@ -92,12 +92,12 @@ Return exactly one.
   second look (a file you had to grow past its siblings, a ruling you are unsure of, a sensor
   that could not run).
 - `needs context`: a fact the ticket and spec do not carry and the repo does not reveal, named
-  precisely. Nothing is committed.
+  precisely. Nothing is handed on as done.
 - `blocked`: you cannot continue, and the ticket carries a `blocked` comment saying what would
   unblock it. Partial work is committed on the branch if it is coherent, otherwise
   left uncommitted and said so.
 - `divergence`: the ticket or the spec says something the code cannot or must not do, and the
-  ticket carries a `divergence` comment with the evidence. Nothing is committed for that item.
+  ticket carries a `divergence` comment with the evidence. Nothing is handed on for that item.
 
 ## Report
 

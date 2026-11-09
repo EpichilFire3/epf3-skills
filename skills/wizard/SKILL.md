@@ -162,7 +162,7 @@ Shown once after gathering. After that, only the rows that change are shown.
 ```
 ENVIRONMENT CARD
   task     Put Python 3.12 on the laptop for the reports service
-  branch   feat/412-report-preview (you named it; exists on origin)
+  branch   feat/412-report-preview (you named it; exists in this clone)
   done     `.venv/bin/python --version` prints 3.12 and `pytest -q` passes
 
   target   fact              value                          source             mark

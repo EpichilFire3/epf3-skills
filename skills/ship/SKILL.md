@@ -117,9 +117,10 @@ from the last line.
 
 **After the merge.** Whenever `/ship <n>` starts, first `git fetch origin` and look for the
 ticket's merge on the target:
-`git log origin/<target> --merges --format='%H %s' --grep='^Refs: #<n>$'`, or
-`git merge-base --is-ancestor <branch> origin/<target>` when the branch still exists. Merged
-means skip steps 1 to 12 and run step 13 only, ledger or not; the merge commit's body carries the
+`git log origin/<target> --merges --format='%H %s' --grep='^Refs: #<n>$'`, or, for a branch
+merged some other way, `git merge-base --is-ancestor <head> origin/<target>` with the head SHA the
+ledger reported ready, which holds commits the ledger's base lacks. A branch with no commits of
+its own is an ancestor of its base and never counts. Merged means skip steps 1 to 12 and run step 13 only, ledger or not; the merge commit's body carries the
 criteria evidence. A ledger whose last hand-over names the branch's current head means the work is
 waiting for review: without `merge`, report `ready, awaiting review` again and stop. With `merge`,
 check that the head is still the one reported ready and that `origin/<target>` has not moved since

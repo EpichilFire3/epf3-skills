@@ -90,11 +90,6 @@ def check_commit(args: list[str]) -> None:
                     break
 
 
-def is_tag(cwd: str, name: str) -> bool:
-    return name.startswith("refs/tags/") or bool(
-        git_out(cwd, "rev-parse", "--verify", "--quiet", f"refs/tags/{name}"))
-
-
 def check_push(args: list[str], cwd: str) -> None:
     positional = []
     deleting = False
@@ -122,16 +117,20 @@ def check_push(args: list[str], cwd: str) -> None:
         deny("A '+' refspec is a force push. Never force.")
     current = git_out(cwd, "branch", "--show-current")
     for spec in refspecs or [current]:
-        src, _, dst = spec.partition(":")
-        if not _:
+        src, colon, dst = spec.partition(":")
+        if not colon:
             dst = src
-        if src == "" and _:
-            deleting_this = True
-        else:
-            deleting_this = deleting
-        if dst == "HEAD" or (not _ and src == "HEAD"):
+        if dst == "HEAD":
             dst = current
-        if is_tag(cwd, dst) or (not _ and is_tag(cwd, src)):
+        deleting_this = deleting or (colon and src == "")
+        # A bare `git push origin <tag>` pushes the tag. With a colon, git matches an
+        # unqualified destination against origin's refs first, so `<tag>:main` moves the main
+        # branch: only an explicit refs/tags/ destination counts as a tag there. A name that is
+        # both a local tag and a local branch counts as the branch.
+        if dst.startswith("refs/tags/") or (
+                not colon and src != "HEAD"
+                and git_out(cwd, "rev-parse", "--verify", "--quiet", f"refs/tags/{src}")
+                and not git_out(cwd, "rev-parse", "--verify", "--quiet", f"refs/heads/{src}")):
             continue
         branch = dst.removeprefix("refs/heads/")
         if not branch:

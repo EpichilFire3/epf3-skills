@@ -111,7 +111,7 @@ a rename can invalidate a glossary entry, and splitting them lets one drift behi
 
 **Blocking.** `ship` runs the refresh before it reviews a branch, and nothing merges until it
 completes. `docs/ARCHITECTURE.md` lands in the same merge as the code change: inside the commit that
-caused it when that commit is still uncommitted, in its own `docs(architecture):` commit otherwise.
+caused it when the code change is not yet committed, in its own `docs(architecture):` commit otherwise.
 This is the whole anti-staleness mechanism. The update is part of the change, not a chore to get
 to later. It was the pre-commit hook's job until 2026-09-15; a model call inside a git hook makes
 every commit slow and fires for people as well as agents (`.research/ship.md`, D7).

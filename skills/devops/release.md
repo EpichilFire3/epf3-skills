@@ -163,8 +163,8 @@ git branch -r --no-merged origin/development \
   marking each one the second command lists as holding unmerged work. Then run
   `git push origin --delete <b1> <b2> ...`. The guard denies deleting a long-lived branch.
 - **Never delete**: the default branch, the integration branch, a branch with an open PR
-  (`gh pr list --head <b> --state open`; close the PR first, on the user's yes, with a comment),
-  or a branch named in an `in-progress` ticket's claim comment.
+  (`gh pr list --head <b> --state open`), or a branch named in an `in-progress` ticket's claim
+  comment. `ship`'s after-merge run closes the PR of a branch it merged.
 - **Local branches**: where the ticket branches live. `git branch --merged origin/development`
   lists the merged ones; `git branch -d`, never `-D`. Local tier. `ship`'s after-merge run
   already deletes the branch it merged, so this is for branches merged some other way.
