@@ -152,22 +152,6 @@ passing through `ship`, so failing hard there would break users who did nothing 
 "I read the code" is sufficient evidence for a recon claim. Recon locates things. It does not have
 to run anything to prove what it found.
 
-## Scheduled job
-
-switchboard's `codebase-cleanup` job runs this skill with `SB_RUN_ID` set and the line
-`SCHEDULED JOB: codebase-cleanup` in the prompt.
-
-1. **Refresh**, as above, from the SHA in the index header.
-2. **List what the map turned up**: dead code, drift between `docs/ARCHITECTURE.md` and the code,
-   invariants the code no longer keeps. Each one confirmed in the real files, per Reading.
-3. **End with the item list** in the shape `research` defines (`../research/SKILL.md`,
-   Scheduled job), with `"doc": null` and `area` on every item: the path or module it touches.
-   Then `Next: none`.
-
-An accepted item becomes a `discovered` ticket, filed by switchboard. Recon files nothing and
-edits no source. Drift in `docs/ARCHITECTURE.md` is an item, not an edit: nothing ships this
-run.
-
 ## Exploration output contract
 
 When recon explores, during a refresh or when a read question needs real investigation, report

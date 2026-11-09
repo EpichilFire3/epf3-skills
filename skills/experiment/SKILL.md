@@ -14,9 +14,6 @@ It runs in two places. This skill holds the two human gates and runs in the main
 `experimenter` subagent does everything between them, in the background, inside a throwaway
 subrepo that is deleted once the user decides.
 
-When `SB_RUN_ID` is set, `../harness-mode/SKILL.md` applies: both gates follow
-`../harness-mode/gates.md`, and the report ends with its final lines. Read both before intake.
-
 ## Goals
 
 1. **Settle by measurement** what would otherwise be settled by taste or a guess.
@@ -175,8 +172,7 @@ and nothing else catches that.
 
 Show the user the card and ask for approval. They may edit anything. Iterate until they approve,
 and do not dispatch a card they have not approved. A wrong frame wastes the entire run, and a card
-is one screen to read. Under `SB_RUN_ID` each showing of the card is a gate, per
-`../harness-mode/gates.md`.
+is one screen to read.
 
 On approval, open the subrepo:
 
@@ -261,8 +257,7 @@ exactly as they are. "No difference" usually means choosing on complexity or fee
 says which arm that points to. Never dress a tie up as a win.
 
 The user answers. As in `brainstorm`, "whatever you think" is not an answer. Put it back with the
-recommendation and its reason. Under `SB_RUN_ID` the verdict is a gate, per
-`../harness-mode/gates.md`.
+recommendation and its reason.
 
 ## Record
 
@@ -317,9 +312,6 @@ design: what mattered is in the record, and code left lying around from an exper
 and confuses the next reader.
 
 Leave `.experiment/.measure.lock` alone if another experiment holds it.
-
-Under `SB_RUN_ID` the run then ends with `Next: none` (`../harness-mode/SKILL.md`, The final
-lines). Called from `brainstorm`, its round carries the final lines instead.
 
 ## Called from brainstorm
 

@@ -16,10 +16,6 @@ user can copy whole, then you stop. The user runs them and pastes the output or 
 the result, yourself wherever you can, then carry on: your own steps first, the next user chunk only
 when you hit the next step you cannot do.
 
-When `SB_RUN_ID` is set, `../harness-mode/SKILL.md` applies: every user chunk, Chunk 0 included,
-and every question or yes you would wait on follow `../harness-mode/gates.md`, and the summary
-ends with its final lines. Read both before the first step.
-
 ## Goals
 
 1. **Hand the user only what you cannot do,** each handed-over step with the reason.
@@ -88,8 +84,7 @@ the step is yours. Run it.
 3. **No command the card rules out.** Check every command against the card before you run it or
    put it in a chunk. If a fact it depends on is `?`, probe for it first.
 4. **One user chunk per reply, then stop.** Never "and after that, run...". Your own steps you run
-   straight through, up to the next step that is not yours. Under `SB_RUN_ID` that stop is a
-   gate, per `../harness-mode/gates.md`: one chunk per run.
+   straight through, up to the next step that is not yours.
 5. **Never invent output.** Interpret only what was actually printed or pasted. Do not predict what
    a command printed, and do not carry on as though a step succeeded because it usually does.
 
@@ -463,9 +458,6 @@ NOTICED       <worth a separate task: README says 3.9, pyproject.toml needs 3.11
 `HANDED TO YOU` is there so the user can audit it. Every entry carries its reason.
 
 Set the ledger to `done`.
-
-Under `SB_RUN_ID` the summary ends with `Next: none` (`../harness-mode/SKILL.md`, The final
-lines). A run that stops at a chunk ends with `Gate: gate <qid>` and `Next: none`.
 
 If this will be done again, by the user or anyone else, offer once to write it up as a runbook in
 the repo's docs: the steps that worked, in order, each marked with who can run it, and the card

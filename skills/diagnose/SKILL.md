@@ -23,10 +23,6 @@ The work is split three ways, because each part is corrupted by doing the one be
 
 It asks one question, at the gate, and only when the invocation has not already answered it.
 
-When `SB_RUN_ID` is set, `../harness-mode/SKILL.md` applies: the gate and every request for an
-artefact follow `../harness-mode/gates.md`, and the report ends with its final lines. Read both
-before the first step.
-
 Every `gh` command, label, marker, trailer and branch rule is in `../manage-tickets/github.md`.
 Every ticket write goes through `../manage-tickets/SKILL.md`. Commit shape is
 `../ship/commits.md`. Read all three once per session before the first write. Research:
@@ -82,7 +78,7 @@ Stop and say why when any of these holds:
   it.
 - The ticket is `in-progress` with a claim naming a branch you do not hold.
 - Nothing reproducible was given: no log, no command, no steps, no ticket thread. Ask for one
-  artefact, once. Under `SB_RUN_ID` the ask is a gate, per `../harness-mode/gates.md`.
+  artefact, once.
 
 A closed ticket is not a stop. A bug in closed work is a new ticket (`manage-tickets` rule 6):
 diagnose from its thread, and step 5 files the new one.
@@ -162,7 +158,6 @@ memory when it cannot be resumed.
 
    `cannot reproduce` goes to the user only for what the agent cannot do: production logs it
    cannot reach, a browser session the user holds, a device. The block names which, and why.
-   Under `SB_RUN_ID` the ask is a gate, per `../harness-mode/gates.md`.
 
 5. **The gate.** Write the `DIAGNOSIS` block in full, in the same message as the question. Then,
    unless a flag already answered it, ask once:
@@ -172,8 +167,6 @@ memory when it cannot be resumed.
    - **Design.** The cause is a wrong responsibility or interface, the requirement is wrong, or
      every candidate fix is a workaround. Offered only when the plan says `design`, and then
      first. A tactical fix alongside it only if the user asks, per `fixing.md`.
-
-   Under `SB_RUN_ID` the question goes out per `../harness-mode/gates.md`, and the run ends there.
 
    Then the ticket, through `manage-tickets`:
    - Input was an open ticket: keep it.
@@ -257,10 +250,7 @@ DIAGNOSED #<n>  <title>
 Next: /ship <n> | resolve the divergence on #<n> | /brainstorm with the diagnosis on #<n> | /run-tests <n>
 ```
 
-The report ends with the one that applies. Under `SB_RUN_ID` it takes the fixed form in
-`../harness-mode/SKILL.md`, The final lines: `Next: /ship <n>`, `Next: /run-tests <n>`, or
-`Next: /brainstorm #<n>` after a design answer. A divergence is the owner's choice, so it is a
-gate: `Gate: gate <qid>` and `Next: none`. Anything else ends `Next: none`.
+The report ends with the one that applies.
 
 A bug whose guideline is an `implement` profile rule traces to the skills repo, not the target
 repo, so the profile's fix is reported under `Profile` and made there, separately.

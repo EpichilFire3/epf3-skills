@@ -12,10 +12,6 @@ The discipline is the same as `brainstorm`, compressed. Read the docs, check the
 actually needs asking, recommend an answer to everything you ask, then make the change. What
 shrinks is the number of round trips, not the rigour.
 
-When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. The one question
-goes out per `../harness-mode/gates.md`, `minidiff` row. There is no ledger to write: the next
-run reads the files and runs the scope test again, then takes the answer.
-
 ## Scope test
 
 All five must hold. Run this before anything else.
@@ -125,8 +121,7 @@ Next: /ship <n>
 ```
 
 A scope test that fails at the start ends the same way as a bounce: `Next: /brainstorm <the
-change, in one line>`. In harness mode a run that ends on the question ends `Gate: <kind> <qid>`,
-then `Next: none`.
+change, in one line>`.
 
 ## Pushback
 

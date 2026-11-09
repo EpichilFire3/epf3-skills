@@ -16,10 +16,6 @@ user reads the result on GitHub and in the report.
 Every `gh` command, label, marker, title format and branch rule lives in
 `../manage-tickets/github.md`. Read it before the first write. Nothing here overrides it.
 
-When `SB_RUN_ID` is set, `/to-tickets` is never run on a run's own initiative. It freezes the spec, so
-the runner types it only after the owner answers `to-spec`'s commit gate
-(`../harness-mode/SKILL.md`, Never on its own).
-
 ## Goals
 
 1. **Every piece of specified behaviour has exactly one place to be built.** Each Behaviour and

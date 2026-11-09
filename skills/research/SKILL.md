@@ -352,33 +352,28 @@ Then report to the caller: the technique, the verdict, the candidates one line e
 Not the document. The caller reads it if it needs the detail. Last line `Next: none`: a
 `/clean-room` command in the verdict is the caller's to choose, not the next step.
 
-### Scheduled job
+### Suggestions
 
-switchboard runs this skill on a schedule, with `SB_RUN_ID` set and a line
-`SCHEDULED JOB: <name>` in the prompt. With no other question in the prompt,
-`suggested-features` asks: what do comparable projects do that this one does not? The run is
-deep, because a program is the caller, and writes the document as usual.
+Some questions ask for ideas rather than a technique: what do comparable projects do that this
+one does not? Run them deep. The comparable projects are the candidates, and the document is
+written as usual. The report to the caller ends with a suggestion list instead of the candidate
+lines, at most eight, best first.
 
-It ends with an item list instead of the report. switchboard shows each item with accept and
-reject; an accepted one becomes a `/brainstorm` idea. At most eight, best first.
+```
+SUGGESTIONS  <the question, one line>
+  1. <short, imperative title>   <S | M>   <one line: what it gives this repo>
+  2. <...>
+  Document: .research/<slug>.md
 
-```json
-{
-  "job": "<the name from the SCHEDULED JOB line>",
-  "doc": "<the deep document's path, or null>",
-  "items": [
-    {"title": "<short, imperative>", "why": "<one line: what it gives this repo>", "size": "S"}
-  ]
-}
+Next: none
 ```
 
-- **`size`** is `S` or `M`, as `sb split` uses them. Bigger than `M`: name its first slice of
-  size `M` or less.
-- **`area`**, the path or module an item touches, is added by `recon`'s job and left out here.
-- **Where it goes.** The path the prompt gives. With none, print it as a fenced block whose info
-  string is `sb-items`. Then `Next: none`.
-
-`recon`'s `codebase-cleanup` job uses the same shape.
+- **Size** is `S` or `M`. `S` is a `minidiff`: a change to a flow that already exists, contained
+  enough that being wrong costs one revert. `M` is one ticket: new behaviour that goes through
+  `brainstorm` and comes out as a single ticket an implementer finishes in one fresh context
+  window. Bigger than `M`: name its first slice of size `M` or less.
+- **Each suggestion is the user's to take up.** An `S` goes to `minidiff`, an `M` to `/brainstorm`.
+  Research files nothing.
 
 ### The index
 

@@ -7,8 +7,6 @@
     python3 setup.py <repo> ...      install into these repos
     python3 setup.py --check [...]   report what would happen; change nothing
     python3 setup.py --remove [...]  undo the install
-    python3 setup.py --harness <slot> also install harness-mode and its guard: only for
-                                     switchboard's worktree slots, never a working checkout
 
 Everything else is detected: whether this machine can make symlinks (copies
 otherwise), which python the hooks run with, prek, gh and its login, whether
@@ -37,9 +35,9 @@ SKILLS_ROOT = Path(__file__).resolve().parents[2]
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
-HARNESS_GUARD_REL = ".claude/skills/harness-mode/hooks/guard-harness.py"
-HARNESS_ONLY = {"harness-mode"}  # installed only with --harness
-HARNESS = False
+# Hooks an older install may have wired whose scripts no longer ship. Still recognised as ours,
+# so a re-run or --remove strips them instead of leaving a hook that points at nothing.
+RETIRED_HOOK_RELS = (".claude/skills/harness-mode/hooks/guard-harness.py",)
 AGENT_DIRS = ["brainstorm", "research", "experiment", "recon", "spec", "implement",
               "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees"]
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
@@ -580,7 +578,7 @@ def find_repos(paths):
 def sources():
     items = {}
     for d in sorted((SKILLS_ROOT / "skills").iterdir()):
-        if (d / "SKILL.md").exists() and (HARNESS or d.name not in HARNESS_ONLY):
+        if (d / "SKILL.md").exists():
             items[f".claude/skills/{d.name}"] = d
     for f in sorted((SKILLS_ROOT / "agents").glob("*.md")):
         if f.name != "README.md":
@@ -647,13 +645,13 @@ def strip_exclude(common):
 
 def is_our_hook(h):
     cmd = h.get("command", "")
-    return any(rel in cmd for rel in (HOOKS_REL, GIT_GUARD_REL, QUARANTINE_GUARD_REL, HARNESS_GUARD_REL))
+    return any(rel in cmd for rel in (HOOKS_REL, GIT_GUARD_REL, QUARANTINE_GUARD_REL) + RETIRED_HOOK_RELS)
 
 
 def hook_settings(py):
     def cmd(rel):
         return f'"{py}" "$CLAUDE_PROJECT_DIR/{rel}"'
-    settings = {
+    return {
         "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
             {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")}]}],
         "PreToolUse": [
@@ -665,14 +663,6 @@ def hook_settings(py):
                 {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
         ],
     }
-    if HARNESS:
-        settings["PreToolUse"] += [
-            {"matcher": "Bash", "hooks": [
-                {"type": "command", "timeout": 10, "command": cmd(HARNESS_GUARD_REL)}]},
-            {"matcher": "Read|Grep|Edit|Write|NotebookEdit", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(HARNESS_GUARD_REL)}]},
-        ]
-    return settings
 
 
 def strip_our_hooks(settings):
@@ -818,9 +808,8 @@ def install(repo, mode, py, check_only, report):
     for script in ("session-brief.py", "guard-dispatch.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
-    for rel in (QUARANTINE_GUARD_REL,) + ((HARNESS_GUARD_REL,) if HARNESS else ()):
-        if not (repo / rel).exists():
-            report["problems"].append(f"{rel} missing after install")
+    if not (repo / QUARANTINE_GUARD_REL).exists():
+        report["problems"].append(f"{QUARANTINE_GUARD_REL} missing after install")
 
 
 def remove(repo, report):
@@ -872,11 +861,7 @@ def main():
     ap.add_argument("repos", nargs="*")
     ap.add_argument("--check", action="store_true", help="report only; change nothing")
     ap.add_argument("--remove", action="store_true", help="undo the install")
-    ap.add_argument("--harness", action="store_true",
-                    help="also install harness-mode and its guard (switchboard worktree slots only)")
     args = ap.parse_args()
-    global HARNESS
-    HARNESS = args.harness
 
     repos = find_repos(args.repos)
     mode = "link" if can_symlink() else "copy"

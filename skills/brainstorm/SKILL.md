@@ -13,9 +13,6 @@ the trade-offs. The user answers. The frontier moves outward. Repeat.
 The user wants a design that survives contact with reality, not one that feels agreed with.
 Friction is the point. Push back when you have a reason.
 
-When `SB_RUN_ID` is set, `../harness-mode/SKILL.md` applies: every round and the greenlight follow
-`../harness-mode/gates.md`, and the report ends with its final lines. Read both before round 1.
-
 ## Goals
 
 1. **Settle every decision that matters** before anything is built, each one recorded with the
@@ -92,7 +89,7 @@ MINOR DECISIONS I MADE
 
 QUESTIONS
 
-Q1. <title> [behaviour|architecture]
+Q1. <title>
 
 <Framing. What this decision is, and why it is load bearing. Two or three sentences.>
 
@@ -122,17 +119,12 @@ NOT YET SHARP
   state the question sharply now, not whether you can answer it now.
 ```
 
-Tag every question with its kind: `behaviour` when it settles what the user of the app sees or can
-do, `architecture` when it settles how it is built.
-
 Two or three options per question. More than four means the space has not been narrowed enough to
 ask about yet.
 
 Every question gets a recommendation. No hedging, no confidence scores. Say what you would do and
 why. If it is genuinely a coin flip, say that in the reason and pick one anyway so the design keeps
 moving.
-
-A round is a gate. Under `SB_RUN_ID` it goes out per `../harness-mode/gates.md`.
 
 ## Questions are for humans
 
@@ -302,8 +294,7 @@ Two ways out.
 
 **You propose it.** When the frontier is empty, run the coverage sweep below. If every row is
 covered, tell the user the design looks settled, summarise it, and ask for the greenlight to hand
-off to the spec writer. Do not hand off on your own. The greenlight is a `gate`: under `SB_RUN_ID`
-it goes out per `../harness-mode/gates.md`.
+off to the spec writer. Do not hand off on your own.
 
 **The user calls it.** The user can greenlight at any point. If the frontier is not empty when
 they do, resolve every open question with your recommended option, list each one in the ledger
@@ -349,9 +340,6 @@ Say what is being handed over:
 
 > Design settled over <n> rounds. Ledger at `.brainstorm/<slug>.md`, with <n> decisions,
 > <n> rejected options, and <n> minor decisions you can still overturn. Handing to `to-spec` now.
-
-Under `SB_RUN_ID` it ends with the final line `Next: to-spec .brainstorm/<slug>.md`
-(`../harness-mode/SKILL.md`, The final lines).
 
 ## Visual options
 

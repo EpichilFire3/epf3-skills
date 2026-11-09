@@ -26,11 +26,6 @@ This is not legal advice and it does not make a legal claim. A clean room is evi
 independent creation, never proof, and no court has ruled on one run by language models. The
 report says so every time.
 
-When `SB_RUN_ID` is set, read `../harness-mode/SKILL.md` first. The documenter's
-`needs input` and the clean-mode sign-off are gates, sent per `../harness-mode/gates.md`: the
-first with the kind that fits, the sign-off as `--kind gate`, options `a: yes`, `b: stop`, the
-sign-off block as the `--detail-file`. Only an `a` is a `yes`.
-
 ## Goals
 
 1. **The mode is decided, not assumed.** Clean is never inferred from the request. Port never

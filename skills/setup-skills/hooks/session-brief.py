@@ -14,13 +14,6 @@ Three failures it exists to prevent:
    conversation does not; the brief names the ones in flight so the model
    re-reads them instead of redoing finished work.
 
-In a switchboard run (SB_RUN_ID set) it prints a terse brief instead: no
-lane table, which the run's prompt makes moot, only the gaps that would break
-an unattended run, and only the ledgers of the run's ticket (SB_TICKET), or
-without one the ledgers in flight. No ages and no clock: the brief sits early
-in the prompt, and the same repo state has to give the same bytes, or every
-run misses the prompt cache.
-
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
 never blocks.
@@ -28,7 +21,6 @@ never blocks.
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -92,7 +84,7 @@ def read_json(path):
         return None
 
 
-def gaps(root, harness=False):
+def gaps(root):
     out = []
     claude = os.path.join(root, ".claude")
     home = os.path.join(os.path.expanduser("~"), ".claude")
@@ -100,7 +92,7 @@ def gaps(root, harness=False):
                                             for d in (claude, home))]
     if missing:
         out.append("agents not installed: " + ", ".join(missing) + f" ({SETUP})")
-    missing = [k for k in SKILLS + (["harness-mode"] if harness else [])
+    missing = [k for k in SKILLS
                if not any(os.path.exists(os.path.join(d, "skills", k, "SKILL.md"))
                           for d in (claude, home))]
     if missing:
@@ -112,13 +104,6 @@ def gaps(root, harness=False):
                                       for p in {root, os.path.realpath(root)}):
         out.append("this folder is not trusted, so Claude Code skips the agents' guard hooks here. "
                    "Start `claude` in it interactively once and accept the trust prompt")
-    if harness:
-        if not git(root, "branch", "-r", "--list", "origin/development"):
-            out.append("no origin/development: ticket branches start from it (/setup-skills onboard)")
-        if not shutil.which("sb"):
-            out.append("sb is not on the PATH: a gate in this run ends with `Blocked: sb missing` "
-                       "(harness-mode/gates.md)")
-        return out
 
     common = git(root, "rev-parse", "--git-common-dir")
     common = common if os.path.isabs(common) else os.path.join(root, common)
@@ -146,9 +131,8 @@ def gaps(root, harness=False):
     return out
 
 
-def ledgers(root, harness=False, ticket=""):
-    """Recent ledgers with their age; in harness mode no age, and with a ticket
-    only that ticket's ledgers, whatever their age."""
+def ledgers(root):
+    """Ledgers changed in the last RECENT_DAYS days, with their age."""
     now = time.time()
     rows = []
     for d in LEDGER_DIRS:
@@ -160,38 +144,17 @@ def ledgers(root, harness=False, ticket=""):
             if not name.endswith(".md") or name == "index.md" or not os.path.isfile(full):
                 continue
             age = (now - os.path.getmtime(full)) / 86400
-            if age > RECENT_DAYS and not ticket:
+            if age > RECENT_DAYS:
                 continue
             status = ""
             with open(full, encoding="utf-8", errors="replace") as f:
                 head = f.read(4000)
-            if ticket and not (re.match(rf"{ticket}(\D|$)", name[:-3])
-                               or re.search(rf"#{ticket}(?!\d)", head)):
-                continue
             for line in head.splitlines():
                 if line.lower().startswith(("status:", "**status**")):
                     status = " - " + line.split(":", 1)[-1].strip()[:60]
                     break
-            rows.append(f"  {d}/{name}{'' if harness else f' ({age:.0f}d)'}{status}")
-    return sorted(rows) if harness else rows
-
-
-def harness_brief(root, source):
-    """The brief for a switchboard run. Deterministic for a given repo state."""
-    ticket = os.environ.get("SB_TICKET", "").lstrip("#")
-    ticket = ticket if ticket.isdigit() else ""
-    parts = ["HARNESS RUN (SB_RUN_ID is set): follow the harness-mode skill."]
-    found = gaps(root, harness=True)
-    if found:
-        parts.append("GAPS that break this run (report them; do not work around them):\n"
-                     + "\n".join("  - " + g for g in found))
-    rows = ledgers(root, harness=True, ticket=ticket)
-    if rows:
-        lead = (f"LEDGERS FOR #{ticket}:" if ticket else f"LEDGERS IN FLIGHT (last {RECENT_DAYS} days):")
-        if source == "compact":
-            lead += " Context was compacted: re-read the one this run is in before the next action."
-        parts.append(lead + "\n" + "\n".join(rows))
-    return "\n\n".join(parts)
+            rows.append(f"  {d}/{name} ({age:.0f}d){status}")
+    return rows
 
 
 def main():
@@ -204,13 +167,6 @@ def main():
     cwd = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
     root = git(cwd, "rev-parse", "--show-toplevel")
     if not root or "github.com" not in git(root, "remote", "get-url", "origin"):
-        return
-
-    if os.environ.get("SB_RUN_ID"):
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "SessionStart",
-            "additionalContext": harness_brief(root, event.get("source")),
-        }}))
         return
 
     parts = [LANES]

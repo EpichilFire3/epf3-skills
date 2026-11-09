@@ -601,33 +601,15 @@ Not steps in a lane. The lanes call on them.
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
-| `harness-mode` | skill, `--harness` installs only | the contract for a switchboard run (`SB_RUN_ID` set): gates through `sb ask`, the budget, the fixed `Next:` line. Every gate-holding skill reads it in such a run |
-| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight. In a switchboard run: only the gaps that break the run and the ticket's ledgers, the same bytes for the same repo state |
+| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
 | `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (epf3-skills itself excepted: it has no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
 | `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
-| `guard-harness.py` | hook, `PreToolUse` on `Bash` and the file tools, `--harness` installs only | in a switchboard run, denies `gh pr merge`, a push to `development` and a production command until the owner's approval file exists, and any write to `~/.switchboard/` or read of its secrets. Returns at once outside a run |
-
-## Harness mode
-
-[switchboard](../switchboard/README.md), a sibling checkout, runs these skills unattended: one
-ticket per headless `claude -p` run, with `SB_RUN_ID` set. The lanes do not change. A gate goes
-to the owner's phone through `sb ask` and the run ends; the answer arrives in the next run's
-prompt; every report ends in one fixed `Next:` line. The contract is
-[skills/harness-mode/SKILL.md](skills/harness-mode/SKILL.md), and the gate steps per skill are in
-its `gates.md`. switchboard writes each approval as a file,
-`~/.switchboard/approvals/<SB_RUN_ID>/<action>`, and `guard-harness.py` checks for it.
-
-**None of it is in a default install.** These skills build apps too, and an app repo, or a
-session you run in one, never carries the harness. `setup.py --harness <slot>` adds
-`harness-mode` and `guard-harness.py`, and only switchboard passes it, for its own worktree slots.
-Everywhere else the harness paragraphs in the skills stay inert, since `SB_RUN_ID` is never set.
-Harness-only skills, such as `/triage`, live in the switchboard repo.
 
 ## Where things are
 
 | Path | Holds |
 | --- | --- |
-| `skills/` | 23 skills, each with its references, profiles, prompts and skill-owned hook scripts |
+| `skills/` | 22 skills, each with its references, profiles, prompts and skill-owned hook scripts |
 | `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |

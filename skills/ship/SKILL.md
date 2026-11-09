@@ -26,11 +26,6 @@ Every `gh` command, label, marker, trailer and branch rule is in `../manage-tick
 Every ticket write goes through `../manage-tickets/SKILL.md`. Read both once per session before
 the first write.
 
-When `SB_RUN_ID` is set, `../harness-mode/SKILL.md` applies: the review and merge stop, a held
-ticket and a divergence follow `../harness-mode/gates.md`, and the report ends with its final
-lines. Read both before the first step. The merge is always a gate there: only `/ship <n> merge`
-merges, and the runner types it only after the owner's `a: merge` answer.
-
 ## Goals
 
 1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run.
@@ -195,8 +190,7 @@ check that the head is still the one reported ready and that `origin/<target>` h
    open `SPEC` finding: no merge. Each one gets a ruling in the ledger: parked with a `bug` or
    `discovered` ticket filed, or a divergence. The branch stays local and is not pushed, the ticket
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
-   after the user resolves it, starts with a fresh first review. Under `SB_RUN_ID` the held
-   ticket ends on a gate, per `../harness-mode/gates.md`: each divergence, and what is parked.
+   after the user resolves it, starts with a fresh first review.
 
 10. **CI readiness.** `checks.md`, CI readiness: what the merge, a push of the target, will trigger,
     every step of those pipelines that can run here, and the deploy readiness table. A row that
@@ -230,9 +224,6 @@ check that the head is still the one reported ready and that `origin/<target>` h
     Never squash, never rebase, never fast-forward: one merge commit per ticket is its revert
     handle. A refused push means the target moved: `git worktree remove .worktrees/merge-<n>`
     and run `/ship <n>` again. Then step 13 in this run.
-    Under `SB_RUN_ID` the stop is the merge gate, per `../harness-mode/gates.md`. `merge` comes
-    only as `/ship <n> merge`, typed by the runner after the owner's `a: merge`. An answer in
-    `OWNER ANSWERS` alone never merges.
 
 13. **After the merge** (the after-merge run, see Resume). `git fetch origin`, then
     `git merge-base --is-ancestor <head sha> origin/<target>`: the branch's head must be on the
@@ -281,11 +272,7 @@ Merging    after review, say merge or run /ship <n> merge.
 Next: <review the branch, then /ship <n> merge | devops promotes development to main | resolve #<n> | /run-tests <n>>
 ```
 
-The report ends with the one that applies. Under `SB_RUN_ID` it takes the fixed form in
-`../harness-mode/SKILL.md`, The final lines. `ready, awaiting review` and `held` are the
-owner's choice, so they are gates: `Gate: gate <qids>` and `Next: none`. Back to run-tests ends
-`Next: /run-tests <n>`. `done after merge` and `blocked` end `Next: none`: promotion is a
-`devops` gate of its own.
+The report ends with the one that applies.
 
 `ready, awaiting review` needs every check in this run to pass, both axes approved or every
 blocking finding addressed on the re-review, and `checks.md`, Before the merge, passed. Never

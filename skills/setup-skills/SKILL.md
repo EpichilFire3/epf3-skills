@@ -60,10 +60,6 @@ What it writes, all untracked:
   `hooks/guard-dispatch.py` on `Agent`, `clean-room/hooks/guard-quarantine.py` on the file, shell
   and web tools. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
-- Only with `--harness`, which switchboard passes for its own worktree slots and nobody passes
-  for a working checkout: the `harness-mode` skill, and `harness-mode/hooks/guard-harness.py` on
-  `Bash` and the file tools. Without the flag neither is installed, so the repos where apps are
-  built, and the sessions you run in them, never carry the harness.
 - `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
   `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the
   tracked `.claude/settings.json`, and `user` scope would reach every repo on the machine.

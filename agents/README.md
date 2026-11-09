@@ -11,10 +11,6 @@ folder and says so only in its debug log; checked 2026-09-17).
 `skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in either
 case.
 
-In a switchboard run (`SB_RUN_ID` set), `skills/harness-mode/hooks/guard-harness.py` holds every
-agent too. It is a settings-level hook, and those fire inside subagents, so a dispatched
-`implementer` can no more merge or push to `development` than the main thread.
-
 | File | Overrides a built-in? | Activate when |
 |---|---|---|
 | `Explore.md` | yes, replaces `Explore` | the `recon` skill is discoverable, or its `skills: [recon]` frontmatter dangles |

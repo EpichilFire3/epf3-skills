@@ -60,8 +60,7 @@ Never put a secret value, a password or a connection string in it: names only. A
 Human in the report, and the merge waits until the user says it is done.
 
 The merge and the production deploy are prod tier: one gate block each, and the user's yes to
-each. Under `SB_RUN_ID` each block, and the wait on a `Before deploy` step, is a gate per
-`../harness-mode/gates.md`, with `--urgency high`. Record the running production tag first; it is the rollback. After the merge, wait for the
+each. Record the running production tag first; it is the rollback. After the merge, wait for the
 `main` build (or trigger the production job when the pipeline does not poll `main`), then run the
 health gate on production. A failed gate rolls back to the recorded tag (`lifecycle.md`). Once
 production is healthy, the tag, the release and the `manage-tickets` sweep below follow.
