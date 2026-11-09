@@ -4,14 +4,15 @@
 
 A collection of small, independent tools that improve Claude Code. Each tool is one top-level
 folder with its own README, installer and uninstaller, so a user can take one tool without the
-others. Today there is one tool, wsl-notify: native Windows toasts for Claude Code sessions
+others. Today there are two tools. wsl-notify: native Windows toasts for Claude Code sessions
 running inside WSL, where clicking a toast brings the owning VS Code window forward with that
-session open in the Claude sidebar.
+session open in the Claude sidebar. input-cap: a lower height cap on the Claude Code VS Code chat
+input, kept across extension updates.
 
 ## Codemap
 
 - `README.md` - the tool table and the rules for adding a tool.
-- `wsl-notify/` - the only tool. Four parts:
+- `wsl-notify/` - four parts:
   - setup scripts (`detect.py`, `install.py`, `uninstall.py`, sharing `_common.py`) that run once,
     from the repo checkout, in WSL;
   - the hook (`hook/notify.py`), copied out of the repo by install and run by Claude Code on every
@@ -20,8 +21,12 @@ session open in the Claude sidebar.
     into each editor's WSL server and running in every editor window;
   - the extension packer (`extension/build_vsix.py`), which install calls to build the `.vsix`
     without Node.
+- `input-cap/` - `patch.py` appends one marked rule to each Claude Code build's `webview/index.css`.
+  Install copies it out of the repo and wires it as a `SessionStart` hook, so a build installed by
+  an extension update is capped at the next session start. `install.py` and `uninstall.py` run once
+  from the checkout and import `patch.py`.
 
-`install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
+In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
 `write_settings` from `install`. The hook and the extension import nothing from the repo.
 
 ## Boundaries and entry points

@@ -78,3 +78,31 @@ lists the lanes; start work through them.
   things live; it reads the map first.
 - Recurring bug classes and what prevents them: docs/MISTAKES.md. Read the entries whose Where matches the files you are changing.
 - Integration branch: none. Like epf3-skills, this repo takes work straight on main; there is no development branch.
+
+## input-cap
+
+Caps the height of the Claude Code VS Code chat input by appending one marked rule to the extension's
+`webview/index.css`, and re-applies it from a `SessionStart` hook so extension updates do not lose it.
+
+### Commands (run from `input-cap/`)
+
+```bash
+python3 patch.py --check            # read-only: each build is capped, stale or unsupported
+python3 install.py --dry-run        # option: --max-height '<css length>'
+python3 uninstall.py --dry-run
+```
+
+`install.py` and `uninstall.py` without `--dry-run` change the real `~/.claude/settings.json` (backed up
+first) and the installed extension's CSS.
+
+### Invariants
+
+- **`patch.py` is standalone on purpose**: the installed copy in `~/.local/share/claude-input-cap/` is the
+  hook. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
+  `strip_ours`, `write_settings` and friends from `install`.
+- **`MARKER = "claude-input-cap"`** must appear in the hook command; `strip_ours` finds our hook by it.
+- **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
+  under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
+  build's CSS, and a build missing either is left alone and reported once as unsupported.
+- **The value is validated** (`SAFE_VALUE`) before it is written into CSS, so it cannot close the rule.
+- In hook mode `patch.py` prints only a JSON `systemMessage`, only on a change, and never exits non-zero.

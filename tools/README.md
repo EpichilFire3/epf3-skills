@@ -8,6 +8,7 @@ folder with its own README, installer and uninstaller, so you can use one tool w
 | Tool | What it does |
 |---|---|
 | [wsl-notify](wsl-notify/) | Native Windows toasts for Claude Code running in WSL. Clicking a toast opens that exact session in the VS Code Claude sidebar. |
+| [input-cap](input-cap/) | Caps the height of the Claude Code VS Code chat input so long drafts scroll instead of covering the chat. Survives extension updates. |
 
 ## Usage
 
