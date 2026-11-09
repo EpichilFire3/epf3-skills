@@ -36,7 +36,7 @@ From the conversation and the checkout, never from memory:
 
 | Field | Where from |
 | --- | --- |
-| Concern | the text after `/skill-feedback`, verbatim. None: the thing the user last objected to in this session, quoted |
+| Concern | the text after `/skill-feedback` on its line, verbatim, and the free-text lines under it up to the next line that starts with a slash command. None: the thing the user last objected to in this session, quoted |
 | Piece | the skill, agent or hook it is about (`ship`, `test-author`, `guard-git.py`). Several: the one that acted first, the rest named in the body. None identifiable: `pipeline` |
 | Kind | `bug` (it did something wrong or broke), `friction` (it worked but cost the user time), `gap` (no lane or rule for this), `rule` (a rule it follows is wrong) |
 | Ran as | the command or request that started it, as typed |

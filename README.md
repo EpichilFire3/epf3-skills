@@ -100,6 +100,18 @@ flowchart LR
   class you q
 ```
 
+A command's arguments end at the end of its line. Lines under it are free text for that command,
+and a later line that starts with `/` is another command, run after the first one finishes:
+
+```text
+/ship 412
+the migration in this one is slow on staging, say so in the report
+/run-tests 413
+```
+
+Claude Code itself passes everything after the command as arguments; the session brief tells
+the model where they end.
+
 ### 2. The build lane
 
 New work, from idea to merged. Each thick arrow is the next command you type; the report of each

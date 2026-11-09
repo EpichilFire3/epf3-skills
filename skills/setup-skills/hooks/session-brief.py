@@ -13,6 +13,9 @@ Three failures it exists to prevent:
 3. A lost place after compaction. The ledgers survive /compact and the
    conversation does not; the brief names the ones in flight so the model
    re-reads them instead of redoing finished work.
+4. A message read as one command. Claude Code passes everything after a slash
+   command as its arguments; the brief says they end at the newline, so a
+   message can carry free text and several commands.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -65,7 +68,15 @@ Pipeline roles run only in their own agents (implementer, test-author, test-tria
 ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
 clean-room-reviewer). A missing agent is an install gap to report, never a reason to use
 general-purpose or the main thread. Work that predates the pipeline (existing branches and
-issues) is not adopted into it."""
+issues) is not adopted into it.
+
+SLASH COMMANDS IN A MESSAGE. A command's arguments are the rest of its own line and end at the
+newline, whatever the harness passes as its arguments. The lines below it are free text: context
+for that command, not arguments. A later line that starts with /<command> is the user typing
+that command too: run the commands in the order given, each after the one before it finishes.
+When the Skill tool will not start a (you type) skill named on a later line, read its
+.claude/skills/<name>/SKILL.md and follow it with that line's arguments. When one stops on a
+question, a gate or a failure, stop there and name the commands that did not run."""
 
 
 def git(cwd, *args):
