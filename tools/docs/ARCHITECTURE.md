@@ -1,0 +1,99 @@
+# Architecture
+
+## What this repo is
+
+A collection of small, independent tools that improve Claude Code. Each tool is one top-level
+folder with its own README, installer and uninstaller, so a user can take one tool without the
+others. Today there is one tool, wsl-notify: native Windows toasts for Claude Code sessions
+running inside WSL, where clicking a toast brings the owning VS Code window forward with that
+session open in the Claude sidebar.
+
+## Codemap
+
+- `README.md` - the tool table and the rules for adding a tool.
+- `wsl-notify/` - the only tool. Four parts:
+  - setup scripts (`detect.py`, `install.py`, `uninstall.py`, sharing `_common.py`) that run once,
+    from the repo checkout, in WSL;
+  - the hook (`hook/notify.py`), copied out of the repo by install and run by Claude Code on every
+    hooked event;
+  - the helper VS Code extension (`extension/extension.js`, `extension/package.json`), installed
+    into each editor's WSL server and running in every editor window;
+  - the extension packer (`extension/build_vsix.py`), which install calls to build the `.vsix`
+    without Node.
+
+`install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
+`write_settings` from `install`. The hook and the extension import nothing from the repo.
+
+## Boundaries and entry points
+
+- **User -> setup scripts.** `python3 detect.py` (read-only report, `--json` for install),
+  `python3 install.py [--dry-run] [--stop|--no-stop] [--silent|--sound]`,
+  `python3 uninstall.py [--dry-run]`.
+- **Setup scripts -> outside the repo.** Install writes `~/.claude/settings.json` (hooks, backed up
+  first), `~/.local/share/claude-wsl-notify/` (hook copy and `config.json`),
+  `~/.local/state/claude-wsl-notify/`, the registry key
+  `HKCU\Software\Classes\AppUserModelId\ClaudeCode.Notify`, `%LOCALAPPDATA%\ClaudeCodeNotify\` and
+  the helper extension in each editor's WSL server (via that server's own `*-server` CLI).
+  Uninstall reverses each one.
+- **Claude Code -> hook.** The hook reads the event payload as JSON on stdin. Wired events:
+  Notification, PreToolUse and PostToolUse on AskUserQuestion, Stop, UserPromptSubmit.
+- **Hook -> Windows.** Every Windows call goes through `powershell.exe -EncodedCommand`
+  (UTF-16LE base64): show a WinRT toast under the AUMID, or remove the session's toast from
+  Action Center.
+- **Toast click -> editor.** The toast's launch URI is
+  `<scheme>://epichilfire3.claude-session-focus/focus?session=<id>&ipc=<socket>&folder=<cwd>`.
+  The editor hands it to an arbitrary window.
+- **Extension windows <-> each other and the hook, through files** in
+  `~/.local/state/claude-wsl-notify/`: `focus-request.json` (the receiving window broadcasts a
+  click; every window watches it and the owner acts), `windows/<ipc-socket>.json` (each window's
+  URI scheme, read by the hook), `stamps/` (hook debounce), `focus.log`.
+- **Extension -> Claude Code extension.** The internal command `claude-vscode.editor.open` with
+  `{programmatic: 'honor-preferred-location'}`, with `claudeCode.preferredLocation` set to
+  `sidebar` around the call and restored after.
+- **Extension -> Windows.** Raises its own window with Win32 calls through PowerShell, matching
+  the window title on the workspace name and the editor's app name.
+
+## Invariants
+
+- No tool imports from another tool's folder.
+- A tool that changes anything outside the repo ships an uninstaller that reverses it, and both
+  support `--dry-run`.
+- Everything is stdlib-only Python 3.8+ or dependency-free JavaScript. Nothing is installed with
+  pip or npm, and the `.vsix` is built without Node.
+- `hook/notify.py` imports nothing from the repo: it runs from the install folder. So it repeats
+  the AUMID, the extension id, the state and config paths and the default config from
+  `_common.py`, and `extension.js` repeats the state path. These copies must agree.
+- Every hook command install writes contains the substring `claude-wsl-notify`. Install and
+  uninstall find and remove only commands containing it, and never touch anyone else's hooks.
+- No value reaches a PowerShell script unescaped: it is base64-encoded or single-quote-escaped
+  before substitution.
+- One toast per session: the toast tag is the session id, so a newer toast replaces an older one
+  and a clear finds it.
+- The extension acts only on a request whose IPC socket matches its own (or, with no socket,
+  whose folder is inside its workspace), and only within 15 seconds of the click.
+- `detect.py`'s canary strings are exactly the internal Claude Code API that `extension.js`
+  calls. If one changes, so does the other.
+- The toast icon is cached by Windows per AUMID: a new icon needs a new AUMID.
+
+## Vocabulary
+
+- **AUMID** - the Windows AppUserModelId the toasts are shown under (`ClaudeCode.Notify`). It
+  gives the toast its "Claude Code" name and icon and keeps clicks from launching Claude Desktop.
+- **Helper extension** - `epichilfire3.claude-session-focus`, the VS Code extension in this repo.
+  Not the Claude Code extension, which it drives.
+- **Server CLI** - the `<server>/bin/<commit>/bin/*-server` binary inside an editor's WSL server
+  folder, used to install extensions without an editor window.
+- **Kind** - what the hook does for an event: `input`, `stop`, `clear`, or nothing.
+- **Canaries** - strings `detect.py` looks for in the Claude Code extension bundle to tell
+  whether click-to-session still works after an update.
+
+## Setup and CI
+
+No build, test suite, linter or CI. Each tool runs from its folder; for wsl-notify,
+`python3 detect.py` is both the pre-install check and the doctor, and `--dry-run` on install and
+uninstall shows every change without making it. They only work on Windows with WSL 2 and
+`powershell.exe` reachable from WSL.
+
+The commit gate is `.pre-commit-config.yaml`, run by prek: secrets, large files, merge markers,
+whitespace in added lines, agent litter, Conventional subjects, a `Refs:` or `Closes:` trailer on
+every commit. Work lands straight on `main`; there is no `development` branch.
