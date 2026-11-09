@@ -18,9 +18,16 @@ variable; this guard is what makes them binding on an agent. Settings-file
 hooks fire inside subagents, so dispatched workers are covered. A human at a
 terminal is not, by design: they own their own --no-verify.
 
+Each git command is judged in the repo it runs in: a cd or pushd earlier on the
+line moves it, a ( ) subshell scopes that, and git -C names it. A push after a cd
+the guard cannot resolve is denied.
+
 Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
+from __future__ import annotations
+
 import json
+import os
 import re
 import subprocess
 import sys
@@ -168,6 +175,17 @@ def segments(command: str) -> list[list[str]]:
             if op.group() in ("<<", "<<-"):
                 heredocs.append((target, op.group() == "<<-"))
             continue
+        if c in "()":
+            # A subshell: ( and ) come back as one-word segments so main() can scope a cd.
+            if in_word:
+                words.append(word)
+            word, in_word = "", False
+            if words:
+                segs.append(words)
+            words = []
+            segs.append([c])
+            i += 1
+            continue
         sep = next((s for s in SEPARATORS if command.startswith(s, i)), None)
         if sep:
             if in_word:
@@ -203,6 +221,17 @@ def git_out(cwd: str, *args: str) -> str:
 def default_branch(cwd: str) -> set[str]:
     ref = git_out(cwd, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
     return {ref.split("/", 1)[1]} if "/" in ref else {"main", "master"}
+
+
+def resolve(cwd: str | None, path: str) -> str | None:
+    """Where `cd <path>` or `git -C <path>` lands from cwd, or None when the guard cannot
+    know: a variable, a substitution, `cd -`, or a relative path from an unknown place."""
+    if path == "-" or "$" in path or "`" in path:
+        return None
+    path = os.path.expanduser(path)
+    if os.path.isabs(path):
+        return os.path.normpath(path)
+    return os.path.normpath(os.path.join(cwd, path)) if cwd else None
 
 
 def main_only(cwd: str) -> bool:
@@ -313,7 +342,7 @@ def check_segment(words: list[str], cwd: str) -> None:
         if opt == "-c" and value.lower().startswith("core.hookspath"):
             deny("git -c core.hooksPath=... points git away from the installed hooks.")
         if opt == "-C" and value:
-            cwd = value
+            cwd = resolve(cwd, value)
         i += 2 if value else 1
     if i >= len(toks):
         return
@@ -325,6 +354,9 @@ def check_segment(words: list[str], cwd: str) -> None:
     if sub == "commit":
         check_commit(rest)
     if sub == "push":
+        if cwd is None:
+            deny("This push follows a cd the guard cannot resolve (a variable, `cd -`, popd), so "
+                 "it cannot tell which repo it pushes. Name the repo: git -C <path> push ...")
         check_push(rest, cwd)
 
 
@@ -336,8 +368,27 @@ def main() -> None:
     if event.get("tool_name") != "Bash":
         return
     command = (event.get("tool_input") or {}).get("command", "")
-    cwd = event.get("cwd") or "."
+    cwd: str | None = event.get("cwd") or os.getcwd()
+    # Each git command is judged in the directory it runs in: a cd or pushd moves it for the
+    # rest of the line, and a ( ) subshell gives it back. An unresolvable target is None.
+    subshells: list[str | None] = []
     for words in segments(command):
+        if words == ["("]:
+            subshells.append(cwd)
+            continue
+        if words == [")"]:
+            cwd = subshells.pop() if subshells else cwd
+            continue
+        words = [w for w in words if w not in ("{", "}")]
+        if not words:
+            continue
+        if words[0] in ("cd", "pushd"):
+            args = [w for w in words[1:] if w not in ("-L", "-P", "-e", "-@", "--")]
+            cwd = resolve(cwd, args[0] if args else "~")
+            continue
+        if words[0] == "popd":
+            cwd = None
+            continue
         check_segment(words, cwd)
 
 
