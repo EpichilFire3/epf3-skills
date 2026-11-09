@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""claude-wsl-notify hook: Windows toast (from WSL) when a Claude Code session needs you.
+
+Events (wired by install.py):
+  Notification                  permission prompts, idle "waiting for your input"
+  PreToolUse on AskUserQuestion Claude asks a multiple-choice question
+  Stop (opt-in)                 Claude finished its turn
+  UserPromptSubmit, PostToolUse on AskUserQuestion
+                                you answered: remove this session's toast from Action Center
+
+Toasts are shown under our own AppUserModelId ("Claude Code") so clicking never launches
+Claude Desktop. For sessions in a VS Code-family editor, clicking opens
+  <scheme>://epichilfire3.claude-session-focus/focus?session=..&ipc=..&folder=..
+and the helper extension raises that window and shows the session in the Claude sidebar.
+
+Standalone on purpose: stdlib only, no imports from the repo.
+"""
+import base64
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.parse
+
+HOME = os.path.expanduser("~")
+CONFIG_PATH = os.path.join(HOME, ".local", "share", "claude-wsl-notify", "config.json")
+STATE_DIR = os.path.join(HOME, ".local", "state", "claude-wsl-notify")
+AUMID = "ClaudeCode.Notify"
+EXT_ID = "epichilfire3.claude-session-focus"
+DEFAULTS = {"events": {"input": True, "stop": False}, "sound": True, "debounce_seconds": 5, "clear_on_answer": True}
+
+PS_TOAST = r"""
+$b = [Security.SecurityElement]::Escape([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__BODY__')))
+$l = [Security.SecurityElement]::Escape([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__LAUNCH__')))
+$attrs = if ($l) { "activationType='protocol' launch='$l'" } else { "" }
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+$x = New-Object Windows.Data.Xml.Dom.XmlDocument
+$x.LoadXml("<toast $attrs><visual><binding template='ToastGeneric'><text>$b</text></binding></visual>__AUDIO__</toast>")
+$t = [Windows.UI.Notifications.ToastNotification]::new($x)
+$t.Tag = '__TAG__'; $t.Group = 'claude'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('__AUMID__').Show($t)
+"""
+
+# Remove a session's toast from Action Center once the user has answered it.
+PS_CLEAR = r"""
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.UI.Notifications.ToastNotificationManager]::History.Remove('__TAG__', 'claude', '__AUMID__')
+"""
+
+
+def load_config() -> dict:
+    cfg = json.loads(json.dumps(DEFAULTS))
+    try:
+        with open(CONFIG_PATH, encoding="utf-8") as f:
+            user = json.load(f)
+        cfg["events"].update(user.get("events", {}))
+        cfg.update({k: v for k, v in user.items() if k != "events"})
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def kind_of(payload: dict, cfg: dict) -> str:
+    """'input', 'stop', 'clear' (remove this session's toast), or '' when there is nothing to do."""
+    event = payload.get("hook_event_name")
+    if event in ("UserPromptSubmit", "PostToolUse"):
+        answered = event == "UserPromptSubmit" or payload.get("tool_name") == "AskUserQuestion"
+        return "clear" if answered and cfg.get("clear_on_answer", True) else ""
+    if event == "Stop":
+        return "stop" if cfg["events"].get("stop") else ""
+    if not cfg["events"].get("input"):
+        return ""
+    if event == "PreToolUse":
+        return "input" if payload.get("tool_name") == "AskUserQuestion" else ""
+    if event == "Notification":
+        # With Stop toasts on, the idle reminder 60 s later is a duplicate of "finished".
+        if cfg["events"].get("stop") and payload.get("notification_type") == "idle_prompt":
+            return ""
+        return "input"
+    return ""
+
+
+def debounced(session_id: str, seconds: float) -> bool:
+    """True if this session already toasted within the debounce window (one question can fire two hooks)."""
+    stamps = os.path.join(STATE_DIR, "stamps")
+    os.makedirs(stamps, exist_ok=True)
+    stamp = os.path.join(stamps, session_id or "unknown")
+    try:
+        if time.time() - os.path.getmtime(stamp) < seconds:
+            return True
+    except OSError:
+        pass
+    open(stamp, "w").close()
+    return False
+
+
+def session_name(payload: dict) -> str:
+    """Latest /rename title, else latest auto title, else the project folder name."""
+    custom = ai = None
+    try:
+        with open(payload.get("transcript_path") or "", encoding="utf-8") as f:
+            for line in f:
+                if '"custom-title"' in line or '"ai-title"' in line:
+                    entry = json.loads(line)
+                    custom = entry.get("customTitle") or custom
+                    ai = entry.get("aiTitle") or ai
+    except (OSError, ValueError):
+        pass
+    return custom or ai or os.path.basename(payload.get("cwd") or os.getcwd())
+
+
+def launch_uri(payload: dict) -> str:
+    """Click target for editor-extension sessions; '' (click just dismisses) otherwise."""
+    ipc = os.environ.get("VSCODE_IPC_HOOK_CLI", "")
+    if os.environ.get("CLAUDE_CODE_ENTRYPOINT") != "claude-vscode" or not ipc or not payload.get("session_id"):
+        return ""
+    # The helper extension records each window's URI scheme (vscode, cursor, ...) keyed by its IPC socket.
+    scheme = "vscode"
+    try:
+        with open(os.path.join(STATE_DIR, "windows", os.path.basename(ipc) + ".json"), encoding="utf-8") as f:
+            scheme = json.load(f).get("scheme") or scheme
+    except (OSError, ValueError):
+        pass
+    query = urllib.parse.urlencode({"session": payload["session_id"], "ipc": ipc, "folder": payload.get("cwd") or ""})
+    return f"{scheme}://{EXT_ID}/focus?{query}"
+
+
+def powershell(script: str) -> None:
+    ps = base64.b64encode(script.encode("utf-16-le")).decode()
+    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", ps],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+
+
+def main() -> None:
+    payload = json.load(sys.stdin)
+    cfg = load_config()
+    kind = kind_of(payload, cfg)
+    # One toast per session: the tag makes a newer toast replace the older one and lets "clear" find it.
+    tag = (payload.get("session_id") or "unknown")[:64]
+    if kind == "clear":
+        powershell(PS_CLEAR.replace("__TAG__", tag).replace("__AUMID__", AUMID))
+        return
+    if not kind or debounced(payload.get("session_id", ""), float(cfg.get("debounce_seconds", 5))):
+        return
+
+    name = session_name(payload)
+    body = (f'Your input is needed in Claude session "{name}"' if kind == "input"
+            else f'Claude finished in session "{name}"')
+    audio = ("<audio src='ms-winsoundevent:Notification.Default'/>" if cfg.get("sound", True)
+             else "<audio silent='true'/>")
+    enc = lambda s: base64.b64encode(s.encode()).decode()
+    # base64 is quote-safe, so substituting it into the script cannot inject code
+    powershell(PS_TOAST.replace("__BODY__", enc(body[:300])).replace("__LAUNCH__", enc(launch_uri(payload)))
+               .replace("__AUDIO__", audio).replace("__TAG__", tag).replace("__AUMID__", AUMID))
+
+
+if __name__ == "__main__":
+    main()
