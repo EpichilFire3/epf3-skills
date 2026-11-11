@@ -35,11 +35,13 @@ SKILLS_ROOT = Path(__file__).resolve().parents[2]
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
+JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 # Hooks an older install may have wired whose scripts no longer ship. Still recognised as ours,
 # so a re-run or --remove strips them instead of leaving a hook that points at nothing.
 RETIRED_HOOK_RELS = (".claude/skills/harness-mode/hooks/guard-harness.py",)
 AGENT_DIRS = ["brainstorm", "research", "experiment", "recon", "spec", "implement",
-              "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees"]
+              "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees",
+              "dispatch"]
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
 EXCLUDE_START = "# >>> epf3 (setup-skills; generated, rewritten on every run)"
 EXCLUDE_END = "# <<< epf3"
@@ -645,7 +647,8 @@ def strip_exclude(common):
 
 def is_our_hook(h):
     cmd = h.get("command", "")
-    return any(rel in cmd for rel in (HOOKS_REL, GIT_GUARD_REL, QUARANTINE_GUARD_REL) + RETIRED_HOOK_RELS)
+    return any(rel in cmd for rel in (HOOKS_REL, GIT_GUARD_REL, QUARANTINE_GUARD_REL, JOURNAL_REL)
+               + RETIRED_HOOK_RELS)
 
 
 def hook_settings(py):
@@ -653,7 +656,13 @@ def hook_settings(py):
         return f'"{py}" "$CLAUDE_PROJECT_DIR/{rel}"'
     return {
         "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
-            {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")}]}],
+            {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")},
+            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
+        # The dispatch journal: every subagent and workflow run, for /recover after a restart.
+        "SubagentStart": [{"hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
+        "SubagentStop": [{"hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
+        "PostToolUse": [{"matcher": "Agent|Task|Workflow", "hooks": [
+            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
         "PreToolUse": [
             {"matcher": "Bash", "hooks": [
                 {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)}]},
@@ -661,6 +670,8 @@ def hook_settings(py):
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-dispatch.py")}]},
             {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
+            {"matcher": "Agent|Task|SubagentHandback", "hooks": [
+                {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]},
         ],
     }
 

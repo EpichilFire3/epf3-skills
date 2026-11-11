@@ -2,9 +2,9 @@
 """SessionStart hook (startup, resume, clear, compact): the lanes, what the
 install or the repo is missing, and the ledgers in flight, injected as context.
 
-Three failures it exists to prevent:
+Five failures it exists to prevent:
 
-1. The wrong lane. Thirteen skills are user-invoked only, so the model cannot
+1. The wrong lane. Fifteen skills are user-invoked only, so the model cannot
    start them; it can only tell the user which command to type. The lane table
    is how it knows which one.
 2. A silent gap. A missing agent, an untrusted folder (Claude Code then skips
@@ -16,6 +16,10 @@ Three failures it exists to prevent:
 4. A message read as one command. Claude Code passes everything after a slash
    command as its arguments; the brief says they end at the newline, so a
    message can carry free text and several commands.
+5. Work a VS Code restart killed. Subagents and workflow runs die with the
+   session's process; the dispatch journal (recover/hooks/journal.py) keeps
+   what was running, and the brief names the sessions with unfinished work so
+   the user types /recover instead of forgetting it.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -37,7 +41,7 @@ AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-autho
           "test-triager", "ship-reviewer", "debugger", "clean-room-documenter",
           "clean-room-reviewer"]
 SKILLS = ["brainstorm", "clean-room", "diagnose", "implement", "implement-tests",
-          "manage-tickets", "run-tests", "ship", "to-spec", "to-tickets"]
+          "manage-tickets", "pause", "recover", "run-tests", "ship", "to-spec", "to-tickets"]
 RECENT_DAYS = 14
 SETUP = "python3 <epf3-skills>/skills/setup-skills/setup.py"
 
@@ -58,6 +62,8 @@ user-invoked only: recommend the exact command and stop; do not do the skill's w
   Dockerfile, compose, Jenkins, k8s, deploy,
   restart, rollback, health, promote, tag      -> devops
   a step only a person can do                  -> /wizard <task>               (you type)
+  about to restart or update VS Code           -> /pause                       (you type)
+  agents cut off by a restart, crash or /pause -> /recover [drop|kill]         (you type)
   where does X live                            -> Explore (reads the recon map)
   ticket bookkeeping                           -> manage-tickets
   install or onboard this repo                 -> /setup-skills                (you type)
@@ -168,6 +174,21 @@ def ledgers(root):
     return rows
 
 
+def unfinished_dispatches(root):
+    """Sessions with work a restart cut off, from the dispatch journal. Never raises."""
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover", "hooks")
+    try:
+        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+        sys.path.insert(0, here)
+        import journal
+        return journal.brief_lines(root)
+    except Exception:
+        return []
+    finally:
+        if sys.path and sys.path[0] == here:
+            sys.path.pop(0)
+
+
 def main():
     if os.environ.get("EPF3_HOOKS") == "off":
         return
@@ -196,6 +217,11 @@ def main():
                 "before your next action; do not redo what it records as done."
                 if event.get("source") == "compact" else f"LEDGERS IN FLIGHT (last {RECENT_DAYS} days):")
         parts.append(lead + "\n" + "\n".join(rows))
+    cut = unfinished_dispatches(root)
+    if cut:
+        parts.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
+                     "crash or /pause cut off. Tell the user to type /recover; never recover on "
+                     "your own.\n" + "\n".join(cut))
 
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

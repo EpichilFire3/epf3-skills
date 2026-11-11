@@ -1,0 +1,544 @@
+#!/usr/bin/env python3
+"""The dispatch journal: what subagents and workflow runs a session started, and which of them
+finished, so /recover can pick up what a VS Code restart killed.
+
+Hook mode (no arguments, hook JSON on stdin), one line appended per event to
+.dispatch/<session-id>.jsonl in the main checkout:
+
+  SessionStart                process   the session's Claude process, when a journal exists
+  SubagentStart               start     agent ID and type, and the process running it
+  PostToolUse Agent           detail    description and the pipeline ledger the prompt names;
+                                        then checks the start line landed, and says so if not
+  PreToolUse SubagentHandback report    the agent's hand-back message
+  SubagentStop                stop      the agent finished
+  PostToolUse Workflow        workflow  run ID and task ID
+  PreToolUse Agent            (none)    refuses the dispatch while the session is paused
+
+Command mode, called by the pause and recover skills:
+
+  journal.py status [--json]          the current session and every other one with unfinished work
+  journal.py pause                    paused line; prints what to stop
+  journal.py stopped <key>...         stopped-by-pause lines (key: an agent ID or a wf_ run ID)
+  journal.py delivered <agent>...     marks an old process's report as handed to the session
+  journal.py handled <key> <why>      handled line (key: an agent ID or a wf_ run ID)
+  journal.py drop                     handled line for everything unfinished in this session
+  journal.py kill                     kills this session's orphan processes (ID and start time checked)
+  journal.py recovered                recovered line
+
+Nothing here reads a transcript. A hook never blocks a dispatch except the paused refusal, and
+every failure exits 0. Installed by setup-skills.
+"""
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+JOURNAL_DIR = ".dispatch"
+RETENTION_DAYS = 30
+REPORT_CAP = 20000
+PIPELINE_ROLES = {"implementer", "test-author", "test-triager", "ship-reviewer", "spec-reviewer",
+                  "experimenter", "debugger", "clean-room-documenter", "clean-room-reviewer"}
+LEDGER = re.compile(r"(?<![\w.])\.(implement-tests|implement|run-tests|ship|diagnose|experiment)"
+                    r"/([A-Za-z0-9_-]+)")
+QUARANTINE = re.compile(r"\.cleanroom/([A-Za-z0-9_-]+)")
+RUN_ID = re.compile(r"\bwf_[a-z0-9-]{6,}")
+COMMANDS = {
+    "implement": "/implement {k}",
+    "implement-tests": "/implement-tests {k}",
+    "run-tests": "/run-tests {k}",
+    "ship": "/ship {k}",
+    "diagnose": "/diagnose .diagnose/{k}.md",
+    "experiment": "the experiment skill on card .experiment/{k}",
+    "cleanroom": "/clean-room {k}",
+}
+
+
+# ---------------------------------------------------------------- processes
+
+def proc_start(pid):
+    """A process's start time as the kernel counts it, or None when it is gone."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        pass
+    try:  # no /proc: ps gives a start time good enough to tell a reused ID apart
+        out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True,
+                             text=True, timeout=5).stdout.strip()
+        return out or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def parent(pid):
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return int(f.read().rsplit(")", 1)[1].split()[1])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def is_claude(pid):
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
+    except OSError:
+        return False
+    names = [os.path.basename(a) for a in argv[:2]]
+    return "claude" in names or any("claude-code" in a and a.endswith("cli.js") for a in argv[:2])
+
+
+def claude_process():
+    """(pid, start) of the Claude process this program runs under, or (None, None)."""
+    env = os.environ.get("CLAUDE_PID", "")
+    if env.isdigit():
+        start = proc_start(int(env))
+        if start:
+            return int(env), start
+    pid = os.getpid()
+    for _ in range(12):
+        pid = parent(pid)
+        if not pid or pid <= 1:
+            break
+        if is_claude(pid):
+            return pid, proc_start(pid)
+    return None, None
+
+
+def alive(pid, start):
+    return bool(pid) and start is not None and proc_start(pid) == start
+
+
+# ---------------------------------------------------------------- the journal
+
+def repo_root(start):
+    """The main checkout, so a worktree's agents write to the same journal."""
+    try:
+        common = subprocess.run(["git", "-C", start, "rev-parse", "--path-format=absolute",
+                                 "--git-common-dir"], capture_output=True, text=True,
+                                timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        common = ""
+    if common and os.path.basename(common) == ".git":
+        return os.path.dirname(common)
+    return start
+
+
+def journal_dir(start=None):
+    return os.path.join(repo_root(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()),
+                        JOURNAL_DIR)
+
+
+def safe(session):
+    return re.sub(r"[^A-Za-z0-9_-]", "", session or "")
+
+
+def append(path, event):
+    event = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), **event}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    data = (json.dumps(event, ensure_ascii=True) + "\n").encode()
+    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        os.write(fd, data)  # one write per line: parallel hooks never interleave
+    finally:
+        os.close(fd)
+
+
+def read(path):
+    """(events, skipped): a line cut short by a killed process is skipped, not fatal."""
+    events, skipped = [], 0
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                try:
+                    events.append(json.loads(line))
+                except ValueError:
+                    skipped += 1
+    except OSError:
+        pass
+    return events, skipped
+
+
+def prune(directory):
+    cutoff = time.time() - RETENTION_DAYS * 86400
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(directory, name)
+        try:
+            if name.endswith(".jsonl") and os.path.getmtime(path) < cutoff:
+                os.remove(path)
+        except OSError:
+            pass
+
+
+def ledger_of(prompt):
+    """(ledger path, command to retype) for the first pipeline ledger the prompt names."""
+    hits = [(m.start(), m.group(1), m.group(2), m.group(0)) for m in LEDGER.finditer(prompt or "")]
+    hits += [(m.start(), "cleanroom", m.group(1), m.group(0)) for m in QUARANTINE.finditer(prompt or "")]
+    if not hits:
+        return None, None
+    _, kind, key, path = min(hits)
+    return path, COMMANDS[kind].format(k=key)
+
+
+def state(events, me=(None, None)):
+    """Fold a session's events into its dispatches, workflow runs and pause state."""
+    agents, runs = {}, {}
+    paused = False
+    proc = (None, None)
+    marker = None  # index of the first line the current process wrote: where it took over
+    for i, e in enumerate(events):
+        ev, key = e.get("ev"), e.get("agent")
+        if e.get("pid"):
+            proc = (e.get("pid"), e.get("pstart"))
+            if marker is None and me[0] and proc == tuple(me) and ev != "stop":
+                marker = i
+        if ev == "start" and key:
+            a = agents.setdefault(key, {"agent": key, "description": None, "ledger": None,
+                                        "cmd": None, "report": None})
+            a.update(type=e.get("type"), pid=e.get("pid"), pstart=e.get("pstart"),
+                     open=True, paused=False, handled=None, stopped_at=None, stopped_by=None,
+                     delivered=False)
+        elif key in agents:
+            a = agents[key]
+            if ev == "detail":
+                a.update(description=e.get("description"), ledger=e.get("ledger"), cmd=e.get("cmd"))
+            elif ev == "report":
+                a["report"] = e.get("text")
+            elif ev == "stop":
+                a.update(open=False, stopped_at=i, stopped_by=(e.get("pid"), e.get("pstart")))
+                a["report"] = a["report"] or e.get("text")
+            elif ev == "delivered":
+                a["delivered"] = True
+            elif ev == "stopped-by-pause":
+                a["paused"] = True
+            elif ev == "handled":
+                a.update(open=False, handled=e.get("why"))
+        elif ev == "detail" and key:  # detail before start: keep it for the start to pick up
+            agents[key] = {"agent": key, "type": None, "pid": None, "pstart": None, "open": False,
+                           "paused": False, "handled": None, "description": e.get("description"),
+                           "ledger": e.get("ledger"), "cmd": e.get("cmd"), "report": None}
+        if ev == "workflow" and e.get("run"):
+            runs[e["run"]] = {"run": e["run"], "task": e.get("task"), "pid": e.get("pid"),
+                              "pstart": e.get("pstart"), "open": True, "paused": False}
+        elif ev == "handled" and e.get("run") in runs:
+            runs[e["run"]]["open"] = False
+        elif ev == "stopped-by-pause" and e.get("run") in runs:
+            runs[e["run"]]["paused"] = True
+        elif ev == "paused":
+            paused = True
+        elif ev == "recovered":
+            paused = False
+    return agents, runs, paused, proc, marker
+
+
+def classify(item, me):
+    """running (this process), paused (stopped by /pause), orphan (another live process) or dead."""
+    here = item.get("pid") == me[0] and item.get("pstart") == me[1]
+    if item.get("paused"):
+        return "paused"  # stopped by /pause: not running anywhere, whatever its process does
+    if here:
+        return "running"
+    return "orphan" if alive(item.get("pid"), item.get("pstart")) else "dead"
+
+
+def summary(path, me):
+    events, skipped = read(path)
+    agents, runs, paused, proc, marker = state(events, me)
+    unfinished = []
+    for a in agents.values():
+        if a.get("open"):
+            role = "pipeline" if a.get("type") in PIPELINE_ROLES else "ad hoc"
+            unfinished.append({**a, "role": role, "status": classify(a, me)})
+    workflows = []
+    for r in runs.values():
+        if r["open"]:
+            status = classify(r, me)
+            if status != "running":
+                workflows.append({**r, "status": status})
+    # Reports an old process wrote after this process took over never reached any conversation.
+    undelivered = [a for a in agents.values()
+                   if not a.get("open") and a.get("report") and not a.get("delivered")
+                   and marker is not None and (a.get("stopped_at") or -1) > marker
+                   and a.get("stopped_by") != tuple(me)]
+    last = events[-1]["t"] if events else None
+    return {"session": os.path.basename(path)[:-len(".jsonl")], "last": last, "paused": paused,
+            "process_alive": alive(*proc), "process": proc[0], "skipped": skipped,
+            "unfinished": unfinished, "workflows": workflows, "undelivered": undelivered,
+            "running_workflows": [r for r in runs.values() if r["open"] and classify(r, me) == "running"]}
+
+
+def sessions(directory, me):
+    prune(directory)
+    out = []
+    try:
+        names = sorted(n for n in os.listdir(directory) if n.endswith(".jsonl"))
+    except OSError:
+        return out
+    for name in names:
+        out.append(summary(os.path.join(directory, name), me))
+    return out
+
+
+# ---------------------------------------------------------------- hook mode
+
+def context(event, text):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}))
+
+
+def find_agent_id(response):
+    if isinstance(response, dict):
+        for k in ("agentId", "agent_id"):
+            if isinstance(response.get(k), str):
+                return response[k]
+        for v in response.values():
+            found = find_agent_id(v)
+            if found:
+                return found
+    elif isinstance(response, list):
+        for v in response:
+            found = find_agent_id(v)
+            if found:
+                return found
+    elif isinstance(response, str):
+        m = re.search(r"agentId:\s*([A-Za-z0-9]+)", response)
+        return m.group(1) if m else None
+    return None
+
+
+def find_task_id(response):
+    if isinstance(response, dict):
+        for k in ("taskId", "task_id"):
+            if isinstance(response.get(k), str):
+                return response[k]
+    m = re.search(r"task[_ ]?[Ii][Dd]\W+([A-Za-z0-9_-]+)", json.dumps(response))
+    return m.group(1) if m else None
+
+
+def hook(data):
+    event = data.get("hook_event_name")
+    session = safe(data.get("session_id"))
+    if not session:
+        return
+    path = os.path.join(journal_dir(data.get("cwd")), session + ".jsonl")
+    tool = data.get("tool_name")
+    if event == "SessionStart":
+        if os.path.exists(path):
+            pid, start = claude_process()
+            append(path, {"ev": "process", "pid": pid, "pstart": start})
+    elif event == "SubagentStart":
+        if data.get("agent_type"):
+            pid, start = claude_process()
+            append(path, {"ev": "start", "agent": data.get("agent_id"), "type": data["agent_type"],
+                          "pid": pid, "pstart": start})
+    elif event == "SubagentStop":
+        if data.get("agent_type"):
+            text = data.get("last_assistant_message")
+            pid, start = claude_process()
+            append(path, {"ev": "stop", "agent": data.get("agent_id"), "pid": pid, "pstart": start,
+                          **({"text": text[:REPORT_CAP]} if isinstance(text, str) and text else {})})
+    elif event == "PreToolUse" and tool == "SubagentHandback":
+        message = (data.get("tool_input") or {}).get("message")
+        if data.get("agent_id") and isinstance(message, str):
+            append(path, {"ev": "report", "agent": data["agent_id"], "text": message[:REPORT_CAP]})
+    elif event == "PreToolUse" and tool in ("Agent", "Task"):
+        if state(read(path)[0])[2]:
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "PreToolUse", "permissionDecision": "deny",
+                "permissionDecisionReason": "This session is paused (/pause): no new subagents until "
+                                            "the user types /recover, which lifts the pause."}}))
+    elif event == "PostToolUse" and tool in ("Agent", "Task"):
+        agent = find_agent_id(data.get("tool_response"))
+        if not agent:
+            return
+        tin = data.get("tool_input") or {}
+        ledger, cmd = ledger_of(tin.get("prompt"))
+        try:
+            append(path, {"ev": "detail", "agent": agent, "description": tin.get("description"),
+                          "ledger": ledger, "cmd": cmd})
+            started = False
+            for _ in range(10):  # the start event normally lands first; give it a moment
+                started = any(e.get("ev") == "start" and e.get("agent") == agent
+                              for e in read(path)[0])
+                if started:
+                    break
+                time.sleep(0.1)
+            error = None if started else "no start line was written for it"
+        except OSError as exc:
+            error = str(exc)
+        if error:
+            context("PostToolUse", f"Dispatch journal: agent {agent} is not in {JOURNAL_DIR}/ "
+                                   f"({error}). It runs, but /recover cannot pick it up after a "
+                                   "VS Code restart. Tell the user.")
+    elif event == "PostToolUse" and tool == "Workflow":
+        text = json.dumps(data.get("tool_response"))
+        pid, start = claude_process()
+        for run in dict.fromkeys(RUN_ID.findall(text)):
+            append(path, {"ev": "workflow", "run": run, "task": find_task_id(data.get("tool_response")),
+                          "pid": pid, "pstart": start})
+
+
+# ---------------------------------------------------------------- command mode
+
+def current(directory):
+    session = safe(os.environ.get("CLAUDE_CODE_SESSION_ID"))
+    if session:
+        return session
+    me = claude_process()
+    for s in sessions(directory, me):
+        if s["process"] == me[0] and me[0]:
+            return s["session"]
+    return None
+
+
+def describe(a):
+    label = f"{a.get('type') or 'agent'} {a['agent']}"
+    return label + (f" ({a['description']})" if a.get("description") else "")
+
+
+def command(argv):
+    directory = journal_dir()
+    me = claude_process()
+    mine = current(directory)
+    path = os.path.join(directory, f"{mine}.jsonl") if mine else None
+    verb, rest = argv[0], argv[1:]
+    stamp = {"pid": me[0], "pstart": me[1]}
+
+    if verb == "status":
+        all_ = sessions(directory, me)
+        own = next((s for s in all_ if s["session"] == mine), None)
+        others = [s for s in all_ if s["session"] != mine and (s["unfinished"] or s["workflows"])]
+        if "--json" in rest:
+            print(json.dumps({"session": mine, "process": me, "current": own, "others": others},
+                             indent=2))
+        else:
+            print_status(mine, own, others)
+        return 0
+    if not path:
+        print("No session ID: run this from inside a Claude Code session.", file=sys.stderr)
+        return 1
+    if verb == "pause":
+        append(path, {"ev": "paused", **stamp})
+        own = summary(path, me)
+        stop = [a for a in own["unfinished"] if a["status"] == "running"]
+        print(json.dumps({"stop_agents": [{"agent": a["agent"], "label": describe(a), "role": a["role"]}
+                                          for a in stop],
+                          "stop_workflows": [{"run": r["run"], "task": r["task"]}
+                                             for r in own["running_workflows"]]}, indent=2))
+        return 0
+    if verb == "stopped":
+        for key in rest:
+            append(path, {"ev": "stopped-by-pause", ("run" if key.startswith("wf_") else "agent"): key})
+        return 0
+    if verb == "delivered":
+        for agent in rest:
+            append(path, {"ev": "delivered", "agent": agent})
+        return 0
+    if verb == "handled":
+        key, why = rest[0], " ".join(rest[1:]) or "handled"
+        field = "run" if key.startswith("wf_") else "agent"
+        append(path, {"ev": "handled", field: key, "why": why})
+        return 0
+    if verb == "drop":
+        own = summary(path, me)
+        for a in own["unfinished"]:
+            if a["status"] != "running":
+                append(path, {"ev": "handled", "agent": a["agent"], "why": "dropped"})
+        for r in own["workflows"]:
+            append(path, {"ev": "handled", "run": r["run"], "why": "dropped"})
+        return 0
+    if verb == "kill":
+        killed = set()
+        own = summary(path, me)
+        for a in own["unfinished"] + own["workflows"]:
+            pid, start = a.get("pid"), a.get("pstart")
+            if a["status"] == "orphan" and pid not in killed and alive(pid, start) and pid != me[0]:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                    killed.add(pid)
+                except OSError as exc:
+                    print(f"could not kill {pid}: {exc}")
+        print("killed " + " ".join(map(str, sorted(killed))) if killed else "no orphan process")
+        return 0
+    if verb == "recovered":
+        append(path, {"ev": "recovered", **stamp})
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+def print_status(mine, own, others):
+    print(f"SESSION {mine or '(none)'}")
+    if own:
+        print(f"  paused: {'yes' if own['paused'] else 'no'}"
+              + (f"; {own['skipped']} damaged journal line(s) skipped" if own["skipped"] else ""))
+        for a in own["unfinished"]:
+            line = f"  [{a['status']}] {a['role']}: {describe(a)}"
+            if a["role"] == "pipeline":
+                line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
+            print(line)
+        for r in own["workflows"]:
+            print(f"  [{r['status']}] workflow run {r['run']}")
+        for a in own["undelivered"]:
+            print(f"  [finished in an old process] {describe(a)}; report:")
+            print("      " + a["report"].replace("\n", "\n      "))
+        if not own["unfinished"] and not own["workflows"] and not own["undelivered"]:
+            print("  nothing unfinished")
+    else:
+        print("  no journal for this session")
+    for s in others:
+        state_ = f"process {s['process']} alive" if s["process_alive"] else "process gone"
+        print(f"OTHER SESSION {s['session']} (last active {s['last']}, {state_})")
+        for a in s["unfinished"]:
+            line = f"  {a['role']}: {describe(a)}"
+            if a["role"] == "pipeline" and not s["process_alive"]:
+                line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
+            print(line)
+        for r in s["workflows"]:
+            print(f"  workflow run {r['run']}")
+
+
+def brief_lines(start):
+    """For the session brief: one line per session with unfinished work."""
+    directory = journal_dir(start)
+    if not os.path.isdir(directory):
+        return []
+    me = claude_process()
+    out = []
+    for s in sessions(directory, me):
+        n = len(s["unfinished"]) + len(s["workflows"])
+        n -= sum(1 for a in s["unfinished"] if a["status"] == "running")
+        if n <= 0:
+            continue
+        state_ = "its process is still alive" if s["process_alive"] else "its process is gone"
+        out.append(f"  session {s['session']}: {n} unfinished, {state_} (last active {s['last']})")
+    return out
+
+
+def main():
+    if len(sys.argv) > 1:
+        try:
+            return command(sys.argv[1:])
+        except IndexError:
+            print(__doc__, file=sys.stderr)
+            return 2
+        except OSError as exc:  # the skill reports it; /pause must not claim a block it lacks
+            print(f"journal write failed: {exc}", file=sys.stderr)
+            return 1
+    try:
+        hook(json.load(sys.stdin))
+    except Exception:  # a hook never breaks the session; PostToolUse Agent reports a lost start
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

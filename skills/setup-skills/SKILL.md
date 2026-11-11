@@ -55,10 +55,12 @@ What the script detects, so nobody configures it:
 What it writes, all untracked:
 
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
-- Two hook events in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py`
-  beside this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash`,
+- Hooks in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py` beside
+  this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash`,
   `hooks/guard-dispatch.py` on `Agent`, `clean-room/hooks/guard-quarantine.py` on the file, shell
-  and web tools. The agents' own guards stay in their frontmatter and
+  and web tools. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
+  `SubagentStart`, `SubagentStop`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
+  (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
 - `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
   `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the
@@ -226,6 +228,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    .devops/
    .ship/
    .diagnose/
+   .dispatch/
    .worktrees/
    .trail/
    .claude/*

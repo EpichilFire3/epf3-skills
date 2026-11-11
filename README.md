@@ -19,8 +19,8 @@ sibling repo with the same GitHub owner; run from inside one repo, into that rep
 This checkout has no GitHub origin at the moment, so run from here it has no owner to match and
 stops: run it from inside a repo, or pass the paths.
 It detects the rest and asks nothing. Nothing tracked in a repo changes: skills and agents are
-linked into the repo's `.claude/` and hidden through `.git/info/exclude`, and two hook events go
-in `.claude/settings.local.json`.
+linked into the repo's `.claude/` and hidden through `.git/info/exclude`, and the hooks go in
+`.claude/settings.local.json`.
 
 It also sets the repo's plugins, all at local scope so each repo carries its own: `context7` and
 `claude-mem` everywhere, and in a repo that ships a UI `frontend-design` plus the Chrome DevTools
@@ -89,12 +89,13 @@ flowchart LR
   you -->|"new machine, new repo, or a pull added a skill"| setup(["/setup-skills"])
   you -->|"pull the latest skills"| sync(["/sync-skills"])
   you -->|"a skill got it wrong"| feedback(["/skill-feedback"])
+  you -->|"restarting VS Code, or agents cut off"| pauserecover(["/pause, /recover"])
 
   classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
   classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
   classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
   classDef q fill:#f6f8fa,stroke:#8c959f,color:#24292f
-  class brainstorm,diagnose,wizard,setup,sync,feedback,cleanroom typed
+  class brainstorm,diagnose,wizard,setup,sync,feedback,cleanroom,pauserecover typed
   class minidiff,experiment,research,devops auto
   class explore agent
   class you q
@@ -613,7 +614,10 @@ Not steps in a lane. The lanes call on them.
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
-| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps and the ledgers in flight |
+| `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one and workflow run, records them, says it is safe to restart |
+| `/recover` | skill, you type | after a restart, crash or `/pause`: continues cut-off ad hoc agents by ID, hands pipeline work back as the command to retype, relaunches workflow runs. `drop` abandons, `kill` ends a lingering old process. In a fresh session it names the session that owns the work |
+| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps, the ledgers in flight and sessions with work a restart cut off |
+| `journal.py` | hooks on subagent start and stop, `Agent`, `SubagentHandback`, `Workflow` | the dispatch journal: one line per event in `.dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
 | `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (epf3-skills itself excepted: it has no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
