@@ -141,7 +141,8 @@ tools: [Read, Grep, Glob]
 **`model: opus`, against the repo's usual instinct to name something cheaper.** Fidelity and
 non-resurrection are the checks that justify this dispatch existing, and both are judgment against
 two documents rather than retrieval. The input is small (a spec at 3000 to 5000 tokens plus its
-ledger) and the call happens once per spec, plus one scoped re-review, so the absolute cost is a rounding error against what a
+ledger) and the call happens once per spec, plus one scoped re-review that resumes the same agent
+with `SendMessage`, so the absolute cost is a rounding error against what a
 missed invention costs downstream. `Explore` is sonnet because the recon map does the narrowing for
 it; nothing narrows this.
 
@@ -369,9 +370,12 @@ when three or more domains fail at once.
 ## `ship-reviewer.md` - new agent, dispatched by `ship` and `diagnose`
 
 Not an override. `ship` names it twice per branch, one dispatch per axis (Standards, Spec), in
-parallel and blocking, and once more per axis that had findings for the scoped re-review.
-`diagnose` names it once per bug fix on the Fix axis, before the commit, with one scoped
-re-review. Research: `.research/ship.md`, `.research/diagnose.md`.
+parallel and blocking, and resumes the same agent with `SendMessage` for the scoped re-review of
+each axis that had findings, over the fix diff alone. `diagnose` names it once per bug fix on the
+Fix axis, before the commit, and resumes it for one scoped re-review. Resuming depends on the
+harness: when `SendMessage` cannot reach the agent, a fresh dispatch carries the first payload plus
+the re-review lines, and reads the fix diff first. Research: `.research/ship.md`,
+`.research/diagnose.md`.
 
 ### Why an agent and not a prompt template
 

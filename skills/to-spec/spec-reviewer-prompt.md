@@ -32,12 +32,23 @@ Spec:   <SPEC_PATH>
 Ledger: <LEDGER_PATH>
 ```
 
-For `re-review`, sent once after the fixes, add:
+Keep the returned agent id. The re-review, sent once after the fixes, resumes that agent, which
+has already read the spec and the ledger:
 
 ```
+SendMessage(to: <reviewer id>, message: <the payload below>)
+```
+
+```
+Re-review this spec.
+
+Round:    re-review
 Findings: <the findings the fixes answered, verbatim, one per line>
 Changed:  <the spec sections the fixes edited, by heading>
 ```
+
+When it cannot be resumed (a new session, an expired id, a send that errors), dispatch a fresh
+`spec-reviewer` with the first payload, `Round: re-review`, and the `Findings` and `Changed` lines.
 
 Nothing else goes in the payload. No summary of the design, no note about which parts you were
 unsure of, no request to focus on a section. Every one of those tells the reviewer what to think

@@ -356,7 +356,7 @@ sequenceDiagram
     H->>U: Next: /run-tests <n>
   else held: a blocking finding or SPEC divergence survived
     H->>U: held, what is parked and why
-    Note over U: resolve it, then /ship <n> again, fresh review
+    Note over U: resolve it, then /ship <n> again, reviews the change since
   else a deploy step only you can do
     H->>U: ready, the step named, to do before merging
   end

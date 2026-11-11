@@ -49,8 +49,10 @@ On `review` you get one pass and no conversation with the author. Say everything
 first time.
 
 On `re-review` the dispatch adds the first review's findings and the sections the author changed.
-Your scope is those findings and those sections; skip the paraphrase. Give every finding a verdict:
-`addressed` (the document no longer has the defect), `not addressed`, or `disputed` with the reason.
+Your scope is those findings and those sections; skip the paraphrase. If you were resumed, reread
+the changed sections from the file: judge the spec as it is now, not your memory of it. Give every
+finding a verdict: `addressed` (the document no longer has the defect), `not addressed`, or
+`disputed` with the reason.
 Attempted is not addressed. Anything new in a changed section is a finding, since a fix is where
 invention gets in; anything outside them is not yours this round. There is one re-review per spec.
 

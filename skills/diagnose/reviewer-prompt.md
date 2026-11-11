@@ -33,13 +33,29 @@ Mistakes:  <absolute path to docs/MISTAKES.md in the worktree | none>
 Profile:   <absolute path to skills/implement/profiles/core.md>, <stack profile | none>
 ```
 
+Write the returned agent id into the ledger header beside the debugger's. The re-review resumes it.
+
 Before a `re-review`, copy the first package to `.diagnose/<id>.1.diff` and write the new one in
-its place. Then add:
+its place. Then send it to the reviewer that raised the findings, which has already read the
+ledger, `fixing.md` and the first package:
 
 ```
-Findings:  <the blocking findings from the first review, verbatim, one per line>
-Previous:  <absolute path to .diagnose/<id>.1.diff>
+SendMessage(to: <reviewer id>, message: <the payload below>)
 ```
+
+```
+Re-review this fix.
+
+Axis:      Fix
+Round:     re-review
+Package:   <absolute path to .diagnose/<id>.diff>
+Previous:  <absolute path to .diagnose/<id>.1.diff>
+Findings:  <the blocking findings sent to the debugger, verbatim, one per line>
+```
+
+Findings dismissed with a ruling are not sent. When the reviewer cannot be resumed, dispatch a
+fresh one with the first review's payload (the dispatch, above) with `Round: re-review`, plus the
+`Findings` and `Previous` lines.
 
 Nothing else goes in the payload: no summary of the gate, no defence of the plan, no instruction to
 go easy. The plan is in the ledger, as a claim to be checked.
