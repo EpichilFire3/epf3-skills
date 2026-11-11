@@ -101,10 +101,10 @@ ticket number when there is one, otherwise `<YYYY-MM-DD>-<slug>`. A ledger that 
 ticket keeps its first name; its header records the ticket once step 5 files it.
 
 Header: input, repo, integration branch, base SHA, worktree, branch, ticket, debugger agent id,
-skill directory. Then the evidence list, the debugger's `DIAGNOSIS` block verbatim, the gate
-decision, the fix plan, every verification command with its summary line, the review blocks
-verbatim, the rulings (`Ruling: <what> - <why> - <cost if wrong>`), the mistakes change, the
-commit, and the report. The debugger appends its working notes under `## Debugger`.
+reviewer agent id, skill directory. Then the evidence list, the debugger's `DIAGNOSIS` block
+verbatim, the gate decision, the fix plan, every verification command with its summary line, the
+review blocks verbatim, the rulings (`Ruling: <what> - <why> - <cost if wrong>`), the mistakes
+change, the commit, and the report. The debugger appends its working notes under `## Debugger`.
 
 If `.diagnose/` is not ignored, say so in the report and never stage it. `.gitignore` belongs to
 `setup-skills`.

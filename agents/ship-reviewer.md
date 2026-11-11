@@ -7,7 +7,8 @@ description: |
   nothing outside the ticket, no rejected option back), or Fix (a bug fix from `diagnose`: the
   cause rather than the symptom, the right layer and size, everything that depended on what
   changed, every variant disposed of). Dispatched by `ship`, two at once, one per axis, and by
-  `diagnose`, once, on the Fix axis. Also runs the scoped re-review after a fix wave. Reads only;
+  `diagnose`, once, on the Fix axis. Resumed for the scoped re-review after a fix wave, over the
+  fix diff only. Reads only;
   never fixes, never runs code, never dispatches.
 model: opus
 tools: [Read, Grep, Glob, LSP, mcp__trail__*]
@@ -25,7 +26,9 @@ alone, before the fix is committed.
 The dispatch names:
 
 - **Axis**: `Standards`, `Spec` or `Fix`.
-- **Round**: `review`, or `re-review` with a findings list and a fix range.
+- **Round**: `review`, or `re-review` with a findings list, a fix range and, from `ship`, a fix
+  diff: `.ship/<n>.fix.diff`, everything that changed since the head you or an earlier reviewer
+  last saw.
 - **Package**: `.ship/<n>.diff`. The commit list, the stat and the diff with ten lines of context,
   for `origin/<target>...HEAD`. This is the change. Nothing outside it is under review.
 - **Ledger**: `.ship/<n>.md`. The ticket text, the narrowed spec, the check results, the size
@@ -44,7 +47,11 @@ The dispatch names:
 
 Read every named file before checking anything. A missing package or ledger, or a ledger with no
 ticket text, is `blocked`: return the reason and check nothing. Do not rebuild an input from
-anything else.
+anything else. On a `re-review`, read the fix diff and the ledger's newest sections first, and the
+package and the code only where the fix diff needs context. A re-review sent to you by resume
+names only what changed (from `ship`, the fix diff and the range; on the Fix axis, the new and
+previous packages) and the findings: you read the rest in your first review, and only the ledger
+has changed since.
 
 The implementer's ledger and the suite report are claims. Read them to know what was intended and
 what was run, then check the code. A stated rationale never lowers a finding's severity.
@@ -111,12 +118,18 @@ Give one verdict: `right-sized`; `too narrow` (a variant, a dependent or another
 
 ## Re-review
 
-On `re-review` your scope is the findings list and the fix range only. On the Fix axis the fix
-range is the difference between the previous package the dispatch names and the current one. Give every finding a
-verdict: `addressed` (the defect no longer exists in the code), `not addressed`, or `disputed
-with reason`. Attempted is not addressed. Anything new you see in the fix range is a finding;
-anything outside it is not yours this round. There is one re-review per branch; say everything
-the first time.
+On `re-review` your scope is the findings list and the fix range only. The fix diff is that range
+when the dispatch names one. On the Fix axis the fix range is the difference between the previous
+package the dispatch names and the current one. Give every finding a verdict: `addressed` (the
+defect no longer exists in the code), `not addressed`, or `disputed with reason`. Attempted is not
+addressed. Anything new you see in the fix range is a finding; anything outside it is not yours
+this round. A later `ship` run also arrives as a re-review: its range is everything since the last
+review, and its findings list holds what the ledger still has open, or `none`.
+
+A finding the ledger already rules on, dismissed or parked, is not raised again unless the code it
+cites is in the fix range. If you were resumed, judge the code in the fix range, not your memory of
+the code before it. Code reviewed once and unchanged is never reviewed again, so say everything the
+first time.
 
 ## Calibration
 

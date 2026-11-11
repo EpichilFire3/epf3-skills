@@ -36,16 +36,60 @@ Profile:   <absolute path to skills/implement/profiles/core.md>, <stack profile 
 Evidence:  <absolute path to .implement/<n>.md or absent>, <absolute path to .run-tests/<n>.md or absent>, <absolute path to .diagnose/<n>.md or absent>
 ```
 
-For `re-review`, add:
+Write each returned agent id into the ledger beside its axis, and the head the review saw:
+`Reviewer: Standards <id>, Spec <id>` and `Reviewed: <head sha>`. The re-review resumes those
+agents, and a later run diffs from that head.
+
+## Re-review
+
+Commit the fix wave first, then write the fix diff, the only part of the branch that is new to the
+reviewer:
+
+```bash
+git diff <reviewed sha> HEAD > .ship/<n>.fix.diff
+```
+
+Send it to the reviewer that raised the findings, one per axis that had blocking findings:
 
 ```
-Findings:  <the blocking findings from the first review, verbatim, one per line>
-Fix range: <sha before the fix wave>..<sha after>
+SendMessage(to: <that axis's reviewer id>, message: <the payload below>)
 ```
 
-Nothing else. No summary of the conversation, no opinion about the code, no "the implementer
-chose this because", no instruction to go easy or to skip a check. A payload that pre-judges a
-finding is a review that has already been written.
+```
+Re-review this branch.
+
+Axis:      Standards | Spec
+Round:     re-review
+Fix diff:  <absolute path to .ship/<n>.fix.diff>
+Fix range: <reviewed sha>..<head sha>
+Findings:  <the blocking findings sent to the fix wave, verbatim, one per line | none>
+```
+
+The resumed reviewer has already read the package, the ledger and the profile, so the re-review
+costs the fix diff, not a second full read. It did not write the fix, so it is still not reviewing
+its own work. Findings dismissed with a ruling are not sent: the ruling is in the ledger, and a
+reviewer asked about a finding nobody fixed could only answer `not addressed`.
+
+When the reviewer cannot be resumed (a new session, an expired id, a send that errors), dispatch a
+fresh `ship-reviewer` with the first review's payload (Payload, above) with `Round: re-review`,
+plus the `Fix diff`, `Fix range` and `Findings` lines. The agent reads the fix diff first and the
+package only for context, so a fresh re-review is still scoped.
+
+After the re-review, record in the ledger how each axis was reached, `Re-review: Standards
+resumed | fresh, Spec resumed | fresh`, and `Reviewed: <head sha>` again: the next run diffs from
+there.
+
+**A later run** (`SKILL.md` step 6) sends the same re-review payload with the fix range
+`<reviewed sha>..HEAD` and, as `Findings`, the blocking findings still open, or `none`. A finding
+parked by the breaker stays open until the user resolves it. Resolved by a code change, it is
+sent, and the reviewer judges it against the fix range. Resolved by a decision (the divergence
+settled in the code's favour, the finding accepted), it gets a ruling in the ledger naming the
+user's resolution and is not sent. One the user has not resolved keeps the branch `held`. The
+user's own review comments are not sent; they are the user's to check.
+
+Nothing else goes in either payload. No summary of the conversation, no opinion about the code,
+no "the implementer chose this because", no instruction to go easy or to skip a check. A payload
+that pre-judges a finding is a review that has already been written.
 
 ## What comes back
 
@@ -53,9 +97,9 @@ The `SHIP REVIEW` block from the agent, one per axis. They are reported side by 
 merged or re-ranked: the worst Standards finding and the worst Spec finding are both the user's
 to see.
 
-A dispatch that errors, times out or returns no `SHIP REVIEW` block did not review. Send it once
-more. If that fails too, the axis is `not run`, which holds the merge as an open blocking finding
-does. Never read a missing block as `approved`.
+A dispatch or a resumed re-review that errors, times out or returns no `SHIP REVIEW` block did not
+review. Send it once more, as a fresh dispatch. If that fails too, the axis is `not run`, which
+holds the merge as an open blocking finding does. Never read a missing block as `approved`.
 
 ## If the subagent is not installed
 
