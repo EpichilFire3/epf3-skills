@@ -41,7 +41,7 @@ JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 RETIRED_HOOK_RELS = (".claude/skills/harness-mode/hooks/guard-harness.py",)
 AGENT_DIRS = ["brainstorm", "research", "experiment", "recon", "spec", "implement",
               "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees",
-              "dispatch"]
+              "dispatch", "oneshot"]
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
 EXCLUDE_START = "# >>> epf3 (setup-skills; generated, rewritten on every run)"
 EXCLUDE_END = "# <<< epf3"

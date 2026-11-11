@@ -229,6 +229,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    .ship/
    .diagnose/
    .dispatch/
+   .oneshot/
    .worktrees/
    .trail/
    .claude/*
