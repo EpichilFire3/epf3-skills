@@ -101,7 +101,7 @@ Capitalised, no trailing period, 72 characters at most, merge and revert subject
 ### Protected branch
 
 `no-commit-to-branch` lists `main` only. `development` takes direct commits. epf3-skills has no
-`no-commit-to-branch` entry at all, because its work lands on `main`.
+`no-commit-to-branch` or `push-to-default` entry at all, because its work lands on `main`.
 
 ### Stack hooks, only after a baseline
 
