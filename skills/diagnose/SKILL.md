@@ -240,7 +240,7 @@ DIAGNOSED #<n>  <title>
   Root cause <one sentence>
   Origin     <class>. Introduced <sha12> ("<subject>") | unknown (<reason>). Ticket #<orig> | none
   Verified   regression red without the fix, green with it; loop green; <suite command> -> <summary line>
-  Review     Fix axis: <verdict> | <k> findings -> <k> addressed, <k> held
+  Review     Fix axis: <verdict> | <k> findings -> <k> addressed, <k> held | not run
   Spread     <k> fixed here, <k> filed (#<m> ...), <k> ruled safe
   Mistakes   <class>: sighting <k> | new class <slug> | encoded: <mechanism> | none
   Profile    <the implement profile rule that caused it, and the change it needs> | none
