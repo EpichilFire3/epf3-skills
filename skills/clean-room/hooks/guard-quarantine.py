@@ -41,6 +41,7 @@ import os
 import re
 import sys
 import time
+from collections import namedtuple
 
 ROOT = os.path.realpath(os.environ.get("EPF3_CLEANROOM_HOME")
                         or os.path.join(os.path.expanduser("~"), ".cleanroom"))
@@ -211,13 +212,14 @@ def hit(slug, qdir, manifest, tool, ti, cwd, project):
     return None
 
 
-def main():
-    if not os.path.isdir(ROOT):
-        return
-    try:
-        event = json.load(sys.stdin)
-    except ValueError:
-        return
+# What the guard does with one call. kind "marker": a marker command, in match. kind "deny":
+# message is the denial; qdir and entry are the audit line to write, when there is one.
+Verdict = namedtuple("Verdict", "kind message qdir entry match", defaults=("", None, None, None))
+
+
+def judge(event):
+    """The guard's Verdict for this call, or None to let it through. Writes nothing, so the
+    one-shot run guard can ask it before approving a call."""
     tool = event.get("tool_name") or ""
     ti = event.get("tool_input") or {}
     sid = event.get("session_id") or ""
@@ -228,36 +230,57 @@ def main():
     if tool == "Bash":
         m = MARKER.match(ti.get("command") or "")
         if m:
-            verb, slug, what, rest = m.groups()
-            qdir = os.path.join(ROOT, slug)
-            if verb == "open":
-                os.makedirs(qdir, exist_ok=True)
-                if sid and sid not in read_lines(os.path.join(qdir, "sessions")):
-                    with open(os.path.join(qdir, "sessions"), "a", encoding="utf-8") as f:
-                        f.write(sid + "\n")
-                audit(qdir, {"event": "open", "session": sid, "cwd": project})
-            elif os.path.isdir(qdir):
-                audit(qdir, {"event": what or "note", "detail": rest or "", "session": sid,
-                             "agent": agent})
-            return
+            return Verdict("marker", match=m)
 
     if agent in DIRTY_AGENTS:
         if tool in WRITE_TOOLS:
             target = next((ti.get(f) for f in PATH_FIELDS if ti.get(f)), None)
             if target and not under(resolve(target, cwd), ROOT):
-                deny(f"{agent} writes only inside the quarantine ({ROOT}/<slug>/). {target} is "
-                     "outside it. Everything the clean side receives leaves through the release.")
-        return
+                return Verdict("deny", f"{agent} writes only inside the quarantine ({ROOT}/<slug>/). "
+                               f"{target} is outside it. Everything the clean side receives leaves "
+                               "through the release.")
+        return None
 
     for slug, qdir, manifest, sessions in quarantines():
         if sid and sid in sessions:
             continue
         why = hit(slug, qdir, manifest, tool, ti, cwd, project)
         if why:
-            audit(qdir, {"event": "deny", "session": sid, "agent": agent or "main", "tool": tool,
-                         "why": why})
-            deny(f"Clean room '{slug}': {why}. This session is on the clean side. "
-                 + GAP.format(slug=slug))
+            return Verdict("deny", f"Clean room '{slug}': {why}. This session is on the clean "
+                                   "side. " + GAP.format(slug=slug),
+                           qdir, {"event": "deny", "session": sid, "agent": agent or "main",
+                                  "tool": tool, "why": why})
+    return None
+
+
+def main():
+    if not os.path.isdir(ROOT):
+        return
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return
+    verdict = judge(event)
+    if verdict is None:
+        return
+    if verdict.kind == "marker":
+        verb, slug, what, rest = verdict.match.groups()
+        sid = event.get("session_id") or ""
+        qdir = os.path.join(ROOT, slug)
+        if verb == "open":
+            os.makedirs(qdir, exist_ok=True)
+            if sid and sid not in read_lines(os.path.join(qdir, "sessions")):
+                with open(os.path.join(qdir, "sessions"), "a", encoding="utf-8") as f:
+                    f.write(sid + "\n")
+            audit(qdir, {"event": "open", "session": sid,
+                         "cwd": os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()})
+        elif os.path.isdir(qdir):
+            audit(qdir, {"event": what or "note", "detail": rest or "", "session": sid,
+                         "agent": (event.get("agent_type") or "").split(":")[-1]})
+        return
+    if verdict.entry:
+        audit(verdict.qdir, verdict.entry)
+    deny(verdict.message)
 
 
 if __name__ == "__main__":
