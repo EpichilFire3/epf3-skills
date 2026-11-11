@@ -36,6 +36,12 @@ unsure of, no request to focus on a section. Every one of those tells the review
 before it has read anything, and the review is worth less for it. If the spec needs a caveat to be
 understood, the caveat belongs in the spec.
 
+## If the dispatch returns nothing
+
+A dispatch that errors, times out or returns no `SPEC REVIEW` block did not review. Send it once
+more. If that fails too, the review is `not run`: write no `Review:` line and say so in the report.
+Never read a missing block as `approved`.
+
 ## If the subagent is not installed
 
 The dispatch fails when `spec-reviewer` is not in `.claude/agents/` or `~/.claude/agents/`. Say so
