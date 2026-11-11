@@ -77,11 +77,11 @@ reconstruct a ledger from memory.
 5. **Self-check** against the sweep in `## Before it ships`.
 
 6. **Dispatch the reviewer.** `subagent_type: spec-reviewer`, payload per
-   `spec-reviewer-prompt.md`, which is both paths and nothing else. Do not name a model: the agent
-   pins one and a model on the dispatch overrides it.
+   `spec-reviewer-prompt.md`, which is the round, both paths and nothing else. Do not name a model:
+   the agent pins one and a model on the dispatch overrides it.
 
-7. **Fix what the reviewer found**, write the `Review:` header line, then report. `to-tickets`
-   refuses a spec without it.
+7. **Fix what the reviewer found**, send the one scoped re-review if it found anything, write the
+   `Review:` header line, then report. `to-tickets` refuses a spec without it.
 
 ## The spec
 
@@ -93,7 +93,7 @@ it is not there.
 
 Source: `.brainstorm/<slug>.md`
 Written: <YYYY-MM-DD>
-Review: <approved | findings fixed> <YYYY-MM-DD>
+Review: <approved | findings fixed | findings open> <YYYY-MM-DD>
 
 ## Problem
 
@@ -228,16 +228,26 @@ Run this sweep against the finished document. Partial is a fail.
 ## Review
 
 One dispatch to the `spec-reviewer` subagent, after the sweep passes and before anyone builds
-against the document. `spec-reviewer-prompt.md` holds the dispatch; the review contract is the
-agent's own system prompt.
+against the document, and one scoped re-review after the fixes. `spec-reviewer-prompt.md` holds
+the dispatch; the review contract is the agent's own system prompt.
 
 The reviewer gets the spec and the ledger both, because a reviewer holding only the spec cannot
-tell an invented requirement from a real one. It has no editing tools, so it reports and never
-repairs.
+tell an invented requirement from a real one. It reads the spec first and paraphrases it before it
+opens the ledger, which tests goal 4: a cold reading that comes out different from the ledger is a
+finding. It has no editing tools, so it reports and never repairs.
 
-Fix what it returns. Findings it raises against the ledger win, since the ledger is what the user
-actually agreed to. A finding you disagree with is still reported to the user; do not resolve it by
-deciding the reviewer was wrong.
+Fix what it returns. Before acting on a finding, open what it cites. Findings it raises against the
+ledger win, since the ledger is what the user actually agreed to. A finding whose citation does not
+hold is ruled out with `Ruling: <what> - <why> - <cost if wrong>`, naming the spec or ledger line
+that answers it, as `ship` does, and the ruling goes in the report. Evidence the reviewer could not
+read, the conversation or a convention the ledger never recorded, rules out nothing: the finding
+goes to the user. Never rule out a paraphrase the reviewer got wrong; a cold reader misread the
+spec there, whatever was meant. You wrote the spec under review, and wanting to rule a finding out
+is not evidence that it is wrong.
+
+Then one re-review, only when there were findings, scoped to them and to the sections the fixes
+changed. There is no second. A finding `not addressed` or `disputed` after it goes to the user in
+the report, and the header reads `findings open`.
 
 It answers `approved`, `findings`, or `blocked`. `blocked` means it could not read the ledger,
 which makes the review void rather than passed: fix the path and dispatch again.
@@ -291,9 +301,13 @@ SPEC WRITTEN
   Rejected   <n> options carried forward
   Open       <n> questions
 
-  Review     approved | <n> findings, all fixed
+  Review     approved | <n> findings: <k> fixed, <k> ruled out, <k> open | not run
+  Re-review  <k> addressed, <k> not addressed, <k> disputed | none needed
 
   <one line naming what the findings were, or "reviewer found nothing">
+  <each ruling, and each open finding, one line apiece>
+
+  Cold read  <the reviewer's paraphrase, verbatim: compare it with what you meant>
 
 Not committed. Committing it is your call.
 Next: /to-tickets .spec/<slug>.md

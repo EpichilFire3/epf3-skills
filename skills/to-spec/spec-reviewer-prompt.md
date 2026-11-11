@@ -27,8 +27,16 @@ Blocking. `to-spec` waits for the result and fixes what it returns before report
 ```
 Review this spec against the ledger it was written from.
 
+Round:  review | re-review
 Spec:   <SPEC_PATH>
 Ledger: <LEDGER_PATH>
+```
+
+For `re-review`, sent once after the fixes, add:
+
+```
+Findings: <the findings from the first review, verbatim, one per line>
+Changed:  <the spec sections the fixes edited, by heading>
 ```
 
 Nothing else goes in the payload. No summary of the design, no note about which parts you were
