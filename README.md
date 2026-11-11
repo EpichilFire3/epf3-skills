@@ -78,6 +78,7 @@ flowchart LR
   you(["What are you starting with?"])
 
   you -->|"a new feature or a loose idea"| brainstorm(["/brainstorm"])
+  you -->|"an idea to hand over and come back to built"| oneshot(["/one-shot"])
   you -->|"a small change to a flow that exists"| minidiff(["minidiff"])
   you -->|"a bug, log, stack trace or bug ticket"| diagnose(["/diagnose"])
   you -->|"two options, settle it by measuring"| experiment(["experiment"])
@@ -95,7 +96,7 @@ flowchart LR
   classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
   classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
   classDef q fill:#f6f8fa,stroke:#8c959f,color:#24292f
-  class brainstorm,diagnose,wizard,setup,sync,feedback,cleanroom,pauserecover typed
+  class brainstorm,oneshot,diagnose,wizard,setup,sync,feedback,cleanroom,pauserecover typed
   class minidiff,experiment,research,devops auto
   class explore agent
   class you q
@@ -242,6 +243,7 @@ At a glance:
 | Skill | What it needs from you | The loop | It ends when |
 | --- | --- | --- | --- |
 | `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
+| `/one-shot` | the prereqs only: a login, a key, a dirty tree that holds your work | the whole pipeline, brainstorm waves on autopilot, ticket waves in blocking order | every ticket is merged into `development` or blocked; the report |
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
 | `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your review and word to merge | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` stops at a branch ready to merge; `/ship <n> merge` merges and cleans up |
 | `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
@@ -524,6 +526,42 @@ sequenceDiagram
   W->>U: summary: card before and after, what you did and why, rollback
 ```
 
+#### Hands-off: `/one-shot`
+
+The whole build lane without you. You are needed only while the prereqs run: the GitHub login and
+SSH, a clean tree, the integration branch, onboarding, memory, disk and API keys. After that every
+decision a skill would put to you takes its recommendation and is logged, and the report tells you
+which ones to read first. Its hooks live in the skill's frontmatter, so they exist only in a session
+where you typed `/one-shot`, and they act only while the run ledger reads `running`: they approve
+tool calls after the repo's guards have had their say, deny `AskUserQuestion`, and keep the turn
+going.
+
+```mermaid
+sequenceDiagram
+  box rgb(255,248,197) YOU
+    actor U as You
+  end
+  box rgb(221,235,255) CLAUDE, main thread
+    participant O as one-shot
+  end
+
+  U->>O: /one-shot <idea, ledger, spec or epic>
+  O->>O: preflight, fix what it can, baseline verification
+  opt something only you can fix
+    O->>U: every failing row at once, each with its fix
+    U->>O: fixed
+  end
+  O->>O: bind the run: .oneshot/<slug>.md reads running
+  Note over U: you can leave
+  O->>O: brainstorm in waves, every question takes its recommendation
+  O->>O: to-spec, spec-reviewer, to-tickets
+  loop a wave of tickets whose blockers are done
+    O->>O: implement, implement-tests, run-tests
+    O->>O: ship merge into development, one at a time
+  end
+  O->>U: report: review first, built, blocked, skipped, needs
+```
+
 ### 5. Which skill dispatches which agent
 
 The left box runs in your session; the right box runs in separate contexts and reports back. Every
@@ -621,11 +659,12 @@ Not steps in a lane. The lanes call on them.
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
 | `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (epf3-skills itself excepted: it has no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
+| `run_guard.py` | hooks on `PreToolUse` and `Stop`, from `/one-shot`'s frontmatter | only in a session where you typed `/one-shot`, and only while its run ledger reads `running`: approves tool calls once the repo's guards have passed them, denies `AskUserQuestion` and a floor of credential and destructive commands, and keeps the turn going until the run is done |
 | `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
 
 ## Where things are
 
 | Path | Holds |
 | --- | --- |
-| `skills/` | 22 skills, each with its references, profiles, prompts and skill-owned hook scripts |
+| `skills/` | 25 skills, each with its references, profiles, prompts and skill-owned hook scripts |
 | `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |

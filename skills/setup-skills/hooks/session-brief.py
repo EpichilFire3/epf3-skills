@@ -4,7 +4,7 @@ install or the repo is missing, and the ledgers in flight, injected as context.
 
 Five failures it exists to prevent:
 
-1. The wrong lane. Fifteen skills are user-invoked only, so the model cannot
+1. The wrong lane. Sixteen skills are user-invoked only, so the model cannot
    start them; it can only tell the user which command to type. The lane table
    is how it knows which one.
 2. A silent gap. A missing agent, an untrusted folder (Claude Code then skips
@@ -36,12 +36,12 @@ PROTECTED = {"main"}
 # Repos that take commits straight on main.
 MAIN_ONLY_REPOS = {"epf3-skills"}
 LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
-               ".diagnose", ".experiment", ".wizard", ".devops"]
+               ".diagnose", ".experiment", ".wizard", ".devops", ".oneshot"]
 AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
           "test-triager", "ship-reviewer", "debugger", "clean-room-documenter",
           "clean-room-reviewer"]
 SKILLS = ["brainstorm", "clean-room", "diagnose", "implement", "implement-tests",
-          "manage-tickets", "pause", "recover", "run-tests", "ship", "to-spec", "to-tickets"]
+          "manage-tickets", "one-shot", "pause", "recover", "run-tests", "ship", "to-spec", "to-tickets"]
 RECENT_DAYS = 14
 SETUP = "python3 <epf3-skills>/skills/setup-skills/setup.py"
 
@@ -55,6 +55,7 @@ user-invoked only: recommend the exact command and stop; do not do the skill's w
                                                   -> /to-tickets -> /implement <n>
                                                   -> /implement-tests <n> -> /run-tests <n>
                                                   -> /ship <n>                (all you type)
+  an idea to hand over and come back to built  -> /one-shot <idea|ledger|spec|epic> (you type)
   two options, decidable by measurement        -> experiment
   unfamiliar ground, "does this exist"         -> research
   port code to another language, or rebuild
@@ -74,7 +75,8 @@ Pipeline roles run only in their own agents (implementer, test-author, test-tria
 ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
 clean-room-reviewer). A missing agent is an install gap to report, never a reason to use
 general-purpose or the main thread. Work that predates the pipeline (existing branches and
-issues) is not adopted into it.
+issues) is not adopted into it. Inside a /one-shot run (.oneshot/<slug>.md reads running) the
+run follows the pipeline skills itself: the user's /one-shot is their say-so for the chain.
 
 SLASH COMMANDS IN A MESSAGE. A command's arguments are the rest of its own line and end at the
 newline, whatever the harness passes as its arguments. The lines below it are free text: context
