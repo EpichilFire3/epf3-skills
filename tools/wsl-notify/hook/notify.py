@@ -4,7 +4,7 @@
 Events (wired by install.py):
   Notification                  permission prompts, idle "waiting for your input"
   PreToolUse on AskUserQuestion Claude asks a multiple-choice question
-  Stop (opt-in)                 Claude finished its turn
+  Stop (opt-in)                 Claude finished its turn (not while background tasks still run)
   UserPromptSubmit, PostToolUse on AskUserQuestion
                                 you answered: remove this session's toast from Action Center
 
@@ -18,6 +18,7 @@ Standalone on purpose: stdlib only, no imports from the repo.
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -29,6 +30,13 @@ STATE_DIR = os.path.join(HOME, ".local", "state", "claude-wsl-notify")
 AUMID = "ClaudeCode.Notify"
 EXT_ID = "epichilfire3.claude-session-focus"
 DEFAULTS = {"events": {"input": True, "stop": False}, "sound": True, "debounce_seconds": 5, "clear_on_answer": True}
+
+# Tool results that start background work, the output file each one names, and the id a finished
+# task reports back with. An output file quiet for LIVE_SECONDS counts as orphaned.
+LAUNCH_PREFIXES = ("Async agent launched", "Command running in background", "Command did not complete within")
+OUTPUT_FILE = re.compile(r"(?:output_file: |Output is being written to: )(\S+?\.output)")
+COMPLETION = re.compile(r"<tool-use-id>(\w+)</tool-use-id>")
+LIVE_SECONDS = 15 * 60
 
 PS_TOAST = r"""
 $b = [Security.SecurityElement]::Escape([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__BODY__')))
@@ -69,17 +77,66 @@ def kind_of(payload: dict, cfg: dict) -> str:
         answered = event == "UserPromptSubmit" or payload.get("tool_name") == "AskUserQuestion"
         return "clear" if answered and cfg.get("clear_on_answer", True) else ""
     if event == "Stop":
-        return "stop" if cfg["events"].get("stop") else ""
+        # Claude also stops its turn to wait for background subagents or commands; that is a pause.
+        return "stop" if cfg["events"].get("stop") and not has_pending_background_task(payload) else ""
     if not cfg["events"].get("input"):
         return ""
     if event == "PreToolUse":
         return "input" if payload.get("tool_name") == "AskUserQuestion" else ""
     if event == "Notification":
-        # With Stop toasts on, the idle reminder 60 s later is a duplicate of "finished".
-        if cfg["events"].get("stop") and payload.get("notification_type") == "idle_prompt":
-            return ""
+        if payload.get("notification_type") == "idle_prompt":
+            # With Stop toasts on, the idle reminder 60 s later is a duplicate of "finished".
+            if cfg["events"].get("stop") or has_pending_background_task(payload):
+                return ""
         return "input"
     return ""
+
+
+def has_pending_background_task(payload: dict) -> bool:
+    """True if a background task this session launched has not reported back and still looks alive.
+
+    Each launch's output file is touched while the task runs (a subagent's is a link to its own
+    transcript), so a launch whose file went quiet is treated as orphaned by a restarted process
+    and stops holding toasts back.
+    """
+    launched, done = {}, set()
+    try:
+        with open(payload.get("transcript_path") or "", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if "<task-notification>" in line:
+                    done.update(COMPLETION.findall(line))
+                if '"tool_result"' not in line or "will be notified" not in line:
+                    continue
+                try:
+                    entry = json.loads(line)
+                except ValueError:  # a line still being written
+                    continue
+                message = entry.get("message") if isinstance(entry, dict) else None
+                blocks = message.get("content") if isinstance(message, dict) else None
+                for block in blocks if isinstance(blocks, list) else []:
+                    if not isinstance(block, dict) or block.get("type") != "tool_result":
+                        continue
+                    text = block.get("content")
+                    if isinstance(text, list):
+                        text = " ".join(b["text"] for b in text
+                                        if isinstance(b, dict) and isinstance(b.get("text"), str))
+                    if not isinstance(text, str) or not text.startswith(LAUNCH_PREFIXES):
+                        continue
+                    match = OUTPUT_FILE.search(text)
+                    if match:
+                        launched[block.get("tool_use_id")] = match.group(1)
+    except OSError:
+        return False
+    now = time.time()
+    for tool_use_id, output in launched.items():
+        if tool_use_id in done:
+            continue
+        try:
+            if now - os.path.getmtime(output) < LIVE_SECONDS:
+                return True
+        except OSError:
+            pass
+    return False
 
 
 def debounced(session_id: str, seconds: float) -> bool:
