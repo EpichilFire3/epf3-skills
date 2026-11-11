@@ -590,7 +590,7 @@ flowchart LR
 | Agent | Dispatched by | How |
 | --- | --- | --- |
 | `Explore` | `brainstorm`, `minidiff`, `experiment`, `implement`, `implement-tests`, `wizard`, or any session | replaces the built-in `Explore`; reads the recon map first |
-| `spec-reviewer` | `to-spec` | once per spec, blocking |
+| `spec-reviewer` | `to-spec` | once per spec, then one scoped re-review after fixes, blocking |
 | `experimenter` | `experiment` | one per approved card, background, several at once |
 | `implementer` | `implement` at 3+ tickets; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
 | `test-author` | `implement-tests`; `run-tests` and `ship` for `TEST` fixes | one per ticket; blocking below 3 tickets, background at 3+ |

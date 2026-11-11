@@ -314,6 +314,7 @@ means the frontier is not actually empty, so go and grow the tree.
 | Backend behaviour | What the system does, and what it guarantees |
 | Backend workflow | What runs, in what order, what calls what, what data moves |
 | Boundaries | Where this meets other systems, and what crosses each boundary |
+| Reuse | Every component the design introduces was checked against the repo through `Explore`: nothing here already does it, or the design reuses what does |
 | Failure | What breaks, what happens then, what retries, what gives up |
 | Operations | How it is configured, deployed, and observed |
 | Seams | Where the tests attach, chosen and agreed rather than left to the implementer |

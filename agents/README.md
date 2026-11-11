@@ -141,12 +141,12 @@ tools: [Read, Grep, Glob]
 **`model: opus`, against the repo's usual instinct to name something cheaper.** Fidelity and
 non-resurrection are the checks that justify this dispatch existing, and both are judgment against
 two documents rather than retrieval. The input is small (a spec at 3000 to 5000 tokens plus its
-ledger) and the call happens once per spec, so the absolute cost is a rounding error against what a
+ledger) and the call happens once per spec, plus one scoped re-review, so the absolute cost is a rounding error against what a
 missed invention costs downstream. `Explore` is sonnet because the recon map does the narrowing for
 it; nothing narrows this.
 
 **`tools`, an allowlist rather than `Explore`'s `disallowedTools`.** The reviewer's entire input is
-two named paths. An allowlist of three is tighter than enumerating what to deny, and it drops
+two named paths and a round. An allowlist of three is tighter than enumerating what to deny, and it drops
 `Bash` and `Agent` as a side effect — no shell, and no re-delegating a review that exists to be one
 fresh pair of eyes.
 

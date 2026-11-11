@@ -254,8 +254,8 @@ SHIPPED #<n>  <KEY> · <title>
   Verified   <command>  ->  <summary line>   (this run)
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
-  Standards  approved | <k> blocking, <k> advisory
-  Spec       approved | <k> blocking, <k> advisory
+  Standards  approved | <k> blocking, <k> advisory | not run
+  Spec       approved | <k> blocking, <k> advisory | not run
   Fix wave   CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> parked
   CI         triggers <pipelines>. ran here: <steps>. not run here: <steps>
   Deploy     env to add: <names> | none. manual steps: <steps> | none

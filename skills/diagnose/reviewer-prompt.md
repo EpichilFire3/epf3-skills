@@ -51,6 +51,10 @@ A `SHIP REVIEW` block on the Fix axis, with a `Verdict` line. Its routes:
 - `SPEC`: a divergence;
 - `DESIGN`: back to the gate.
 
+A dispatch that errors, times out or returns no `SHIP REVIEW` block did not review. Send it once
+more. If that fails too, the review is `not run` and the fix is held, as with an open finding.
+Never read a missing block as `approved`.
+
 ## If the subagent is not installed
 
 Stop before the commit, with the fix left on disk in the worktree and the report saying so.

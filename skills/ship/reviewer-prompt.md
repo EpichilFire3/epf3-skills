@@ -53,6 +53,10 @@ The `SHIP REVIEW` block from the agent, one per axis. They are reported side by 
 merged or re-ranked: the worst Standards finding and the worst Spec finding are both the user's
 to see.
 
+A dispatch that errors, times out or returns no `SHIP REVIEW` block did not review. Send it once
+more. If that fails too, the axis is `not run`, which holds the merge as an open blocking finding
+does. Never read a missing block as `approved`.
+
 ## If the subagent is not installed
 
 The dispatch fails when `ship-reviewer` is not in `.claude/agents/` or `~/.claude/agents/`. Say so
