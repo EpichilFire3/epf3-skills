@@ -245,8 +245,9 @@ goes to the user. Never rule out a paraphrase the reviewer got wrong; a cold rea
 spec there, whatever was meant. You wrote the spec under review, and wanting to rule a finding out
 is not evidence that it is wrong.
 
-Then one re-review, only when there were findings, scoped to them and to the sections the fixes
-changed. There is no second. A finding `not addressed` or `disputed` after it goes to the user in
+Then one re-review, only when something was fixed, scoped to the findings the fixes answered and
+the sections they changed. Ruled-out findings and those sent to the user are not sent again: the
+reviewer cannot see a ruling, so it could only call them `not addressed`. There is no second. A finding `not addressed` or `disputed` after it goes to the user in
 the report, and the header reads `findings open`.
 
 It answers `approved`, `findings`, or `blocked`. `blocked` means it could not read the ledger,
@@ -302,7 +303,7 @@ SPEC WRITTEN
   Open       <n> questions
 
   Review     approved | <n> findings: <k> fixed, <k> ruled out, <k> open | not run
-  Re-review  <k> addressed, <k> not addressed, <k> disputed | none needed
+  Re-review  <k> addressed, <k> not addressed, <k> disputed | none needed | not run
 
   <one line naming what the findings were, or "reviewer found nothing">
   <each ruling, and each open finding, one line apiece>

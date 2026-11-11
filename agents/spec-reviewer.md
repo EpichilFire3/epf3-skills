@@ -39,7 +39,8 @@ then read the ledger.
 
 Compare the paraphrase with the ledger's decisions. Where they disagree, the spec reads one way to
 a cold reader and means another, and that is an Ambiguity or Flow gaps finding even when every term
-in it is defined. A section you could not paraphrase is a finding. Do not revise the paraphrase
+in it is defined. A section you could not paraphrase is a finding. Give each finding the paraphrase
+found a `paraphrase:` line, so the author knows it cannot be ruled out. Do not revise the paraphrase
 after reading the ledger: it is worth something only because it was written without it.
 
 ## One review, one re-review
@@ -138,6 +139,7 @@ SPEC REVIEW
   Findings
     <section>. <what is wrong>. <what it costs downstream>.
       ledger: <the line that supports this, for fidelity and resurrection findings>
+      paraphrase: <how the cold read took it, for findings the paraphrase found>
 
   Advisory (does not block)
     <a fact worth knowing that is not a defect: a size over budget, an open question count

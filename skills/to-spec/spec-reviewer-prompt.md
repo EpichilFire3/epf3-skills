@@ -13,7 +13,7 @@ maintain, and the two would disagree on the run where it mattered.
 Agent(
   subagent_type: spec-reviewer,
   description:   "Review spec against ledger",
-  prompt:        <the payload below, with both paths filled in>
+  prompt:        <the payload below, with the round and both paths filled in>
 )
 ```
 
@@ -35,7 +35,7 @@ Ledger: <LEDGER_PATH>
 For `re-review`, sent once after the fixes, add:
 
 ```
-Findings: <the findings from the first review, verbatim, one per line>
+Findings: <the findings the fixes answered, verbatim, one per line>
 Changed:  <the spec sections the fixes edited, by heading>
 ```
 
@@ -48,7 +48,8 @@ understood, the caveat belongs in the spec.
 
 A dispatch that errors, times out or returns no `SPEC REVIEW` block did not review. Send it once
 more. If that fails too, the review is `not run`: write no `Review:` line and say so in the report.
-Never read a missing block as `approved`.
+A re-review that is not run leaves the first review standing; the fixes went unchecked, so the
+header reads `findings open`. Never read a missing block as `approved`.
 
 ## If the subagent is not installed
 
