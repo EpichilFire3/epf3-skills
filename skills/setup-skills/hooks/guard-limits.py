@@ -28,7 +28,6 @@ conversation, carry on.
 
 Installed by setup-skills.
 """
-import fcntl
 import importlib.util
 import json
 import os
@@ -120,9 +119,12 @@ def maybe_refresh(reading, now):
     path = get_attempt_path()
     with open(path + ".lock", "a") as lock:
         try:
+            import fcntl  # POSIX only: on Windows the claim goes unlocked
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return  # another hook holds the claim right now
+        except ImportError:
+            pass
         if os.path.exists(path) and now - os.path.getmtime(path) < life:
             return  # tried recently, ok or not: no faster than the reading would be
         write_attempt()
@@ -183,8 +185,9 @@ def count_agents():
     """Every live Claude session on this machine plus the running subagents its repo's dispatch
     journal shows: the usage windows are the account's, so every agent draws on one budget.
 
-    A session is a live Claude process that is not a helper (a `claude -p` run, this guard's
-    refresh included, or an MCP server mode). A subagent is an open, unpaused journal entry whose
+    A session is a live Claude process, headless `claude -p` runs included, except the helpers
+    that do no model work: an MCP server mode, and `claude -p /usage`, this guard's refresh. A
+    subagent is an open, unpaused journal entry whose
     process is still alive; the agents inside a workflow run have their own start and stop lines,
     so they count one by one, while a run itself has no end line and is not counted. A session in
     a repo without the journal adds itself only. With no /proc to read, 1: this session."""
@@ -193,8 +196,8 @@ def count_agents():
         repos, mains = set(), 0
         for pid in (int(p) for p in os.listdir("/proc") if p.isdigit()):
             argv = read_argv(pid)
-            if not journal.is_claude(pid) or any(a in ("-p", "--print", "mcp") or a.endswith("-mcp")
-                                                 for a in argv[1:]):
+            if (not journal.is_claude(pid) or "/usage" in argv
+                    or any(a == "mcp" or a.endswith("-mcp") for a in argv[1:])):
                 continue
             mains += 1
             try:
