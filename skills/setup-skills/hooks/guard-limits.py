@@ -187,7 +187,13 @@ def hook(data):
         return
     now = time.time()
     reading = read_usage()
-    maybe_refresh(reading, now)
+    try:
+        refuse_if_over(reading, now, data)
+    finally:
+        maybe_refresh(reading, now)  # after the decision: a refresh that fails never decides it
+
+
+def refuse_if_over(reading, now, data):
     if not reading:
         return
     n = count_running(data)
