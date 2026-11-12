@@ -57,8 +57,8 @@ What it writes, all untracked:
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
 - Hooks in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py` beside
   this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash`,
-  `hooks/guard-dispatch.py` on `Agent`, `clean-room/hooks/guard-quarantine.py` on the file, shell
-  and web tools. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
+  `hooks/guard-dispatch.py` on `Agent`, `hooks/guard-limits.py` on `Agent` and `Workflow`,
+  `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
   (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
