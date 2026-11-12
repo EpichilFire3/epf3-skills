@@ -2,8 +2,8 @@
 """PreToolUse guard on Agent, Task and Workflow: no new dispatch or workflow run once a usage
 window is down to the budget its running agents need to wind down.
 
-Stop budget, as the share of the window still left, with n the session's running subagents
-(each running workflow run counts as one):
+Stop budget, as the share of the window still left, with n this session's running subagents
+(the agents inside a workflow run included, each one counted):
 
   5-hour window    2 + 0.5n %    (no ceiling)
   weekly window    0.5 + 0.1n %
@@ -26,9 +26,10 @@ conversation, carry on.
   hook mode (hook JSON on stdin)   decide; start a refresh when the reading is old
   --probe                          run `claude -p /usage` once, record the attempt, exit
 
-EPF3_LIMITS_FILE points the guard at a reading ({"t", "windows": {name: {used, resets_at}}})
-instead of the cache, for tests. Installed by setup-skills.
+Installed by setup-skills.
 """
+import fcntl
+import importlib.util
 import json
 import os
 import shutil
@@ -36,6 +37,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from typing import NamedTuple, Optional
 
 TRIGGER = {"five_hour": 0.90, "seven_day": 0.98}   # past this, refreshes come fastest
 NEAR = {"five_hour": 0.70, "seven_day": 0.95}      # past this, refreshes come sooner
@@ -45,89 +47,96 @@ WINDOWS = {"five_hour": "5-hour", "seven_day": "weekly"}
 GUARDED = {"Agent", "Task", "Workflow"}
 
 
-def budget(window, n):
+class Window(NamedTuple):
+    used: float                 # fraction, 0 to 1
+    resets_at: Optional[float]  # epoch seconds
+
+
+class Reading(NamedTuple):
+    t: float                    # when Claude Code fetched it, epoch seconds
+    windows: dict               # WINDOWS key -> Window
+
+
+def get_budget(window, n):
     return (2 + 0.5 * n) / 100 if window == "five_hour" else (0.5 + 0.1 * n) / 100
 
 
-def state_dir():
+def get_state_dir():
     base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
     return os.path.join(base, "epf3")
 
 
-def attempt_file():
-    """Touched by every refresh attempt, held while one runs; its error, if any, inside."""
-    return os.path.join(state_dir(), "usage-refresh.json")
+def get_attempt_path():
+    """Written by every refresh attempt: its mtime is the backoff, its error, if any, inside."""
+    return os.path.join(get_state_dir(), "usage-refresh.json")
 
 
-def cli_cache():
-    test = os.environ.get("EPF3_LIMITS_FILE")
-    path = test or os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"),
-                                ".claude.json")
+def read_usage():
+    """Claude Code's cached /usage numbers as a Reading, or None when there are none."""
+    path = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
     try:
         with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        if test:
-            return data if isinstance(data, dict) else None
-        cached = data.get("cachedUsageUtilization") or {}
+            cached = json.load(f).get("cachedUsageUtilization") or {}
         windows = {}
         for name in WINDOWS:
             w = (cached.get("utilization") or {}).get(name)
             if isinstance(w, dict) and w.get("utilization") is not None:
                 reset = w.get("resets_at")
-                windows[name] = {"used": float(w["utilization"]) / 100,
-                                 "resets_at": datetime.fromisoformat(reset).timestamp() if reset else None}
-        return {"t": cached["fetchedAtMs"] / 1000, "windows": windows} if windows else None
+                windows[name] = Window(float(w["utilization"]) / 100,
+                                       datetime.fromisoformat(reset).timestamp() if reset else None)
+        return Reading(cached["fetchedAtMs"] / 1000, windows) if windows else None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-def used(windows, now):
+def get_used(reading, now):
     """{window: used fraction}, with a window past its reset time counted as empty."""
-    out = {}
-    for name, w in (windows or {}).items():
-        try:
-            u, reset = float(w.get("used", 0)), float(w.get("resets_at") or 0)
-        except (AttributeError, TypeError, ValueError):
-            continue
-        out[name] = 0.0 if reset and reset <= now else u
-    return out
+    return {name: 0.0 if w.resets_at and w.resets_at <= now else w.used
+            for name, w in reading.windows.items()}
 
 
-def lifetime(reading, now):
-    u = used((reading or {}).get("windows"), now)
-    if any(u.get(k, 0) > v for k, v in TRIGGER.items()):
+def get_lifetime(reading, now):
+    used = get_used(reading, now) if reading else {}
+    if any(used.get(k, 0) > v for k, v in TRIGGER.items()):
         return EVERY_ARMED
-    if any(u.get(k, 0) > v for k, v in NEAR.items()):
+    if any(used.get(k, 0) > v for k, v in NEAR.items()):
         return EVERY_NEAR
     return EVERY_CALM
 
 
+def write_attempt(error=None):
+    with open(get_attempt_path(), "w", encoding="utf-8") as f:
+        json.dump({"t": time.time(), **({"error": error} if error else {})}, f)
+
+
 def maybe_refresh(reading, now):
     """Start one background refresh when the reading and the last attempt are both older than
-    the reading's lifetime. Creating the attempt file is the claim, so sessions never race."""
-    life = lifetime(reading, now)
-    if reading and now - float(reading.get("t") or 0) < life:
+    the reading's lifetime. The check and the claim happen under one lock, so two hooks firing
+    together, in this session or another, start one refresh between them."""
+    life = get_lifetime(reading, now)
+    if reading and now - reading.t < life:
         return
-    path = attempt_file()
-    try:
-        if now - os.path.getmtime(path) < life:
+    os.makedirs(get_state_dir(), exist_ok=True)
+    path = get_attempt_path()
+    with open(path + ".lock", "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return  # another hook holds the claim right now
+        if os.path.exists(path) and now - os.path.getmtime(path) < life:
             return  # tried recently, ok or not: no faster than the reading would be
-        os.remove(path)
-    except OSError:
-        pass
-    try:
-        os.makedirs(state_dir(), exist_ok=True)
-        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
-        subprocess.Popen([sys.executable, os.path.abspath(__file__), "--probe"],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL, start_new_session=True)
-    except OSError:
-        pass  # another session claimed it first, or the refresh could not start
+        write_attempt()
+        try:
+            subprocess.Popen([sys.executable, os.path.abspath(__file__), "--probe"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError as exc:
+            write_attempt(f"could not start the refresh: {exc}")
 
 
 def probe():
     """Run `claude -p /usage` once; Claude Code refreshes its own cache. Records the outcome."""
-    before = (cli_cache() or {}).get("t")
+    before = read_usage()
     error = None
     claude = shutil.which("claude")
     try:
@@ -137,38 +146,38 @@ def probe():
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("CLAUDECODE", "CLAUDE_CODE_", "CLAUDE_PID", "CLAUDE_PROJECT_DIR"))}
         env["EPF3_HOOKS"] = "off"
-        os.makedirs(state_dir(), exist_ok=True)
-        subprocess.run([claude, "-p", "/usage", "--no-session-persistence"], cwd=state_dir(), env=env,
-                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=PROBE_TIMEOUT, start_new_session=True)
-        if (cli_cache() or {}).get("t") == before:
+        os.makedirs(get_state_dir(), exist_ok=True)
+        subprocess.run([claude, "-p", "/usage", "--no-session-persistence"], cwd=get_state_dir(),
+                       env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=PROBE_TIMEOUT, start_new_session=True)
+        after = read_usage()
+        if not after or (before and after.t == before.t):
             error = "claude -p /usage ran but the usage cache did not change"
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         error = str(exc)
-    try:
-        with open(attempt_file(), "w", encoding="utf-8") as f:  # also refreshes its mtime
-            json.dump({"t": time.time(), **({"error": error} if error else {})}, f)
-    except OSError:
-        pass
+    write_attempt(error)
     return 0 if not error else 1
 
 
-def running(data):
-    """This session's running subagents and workflow runs, from the dispatch journal; 0 if unknown."""
+def count_running(data):
+    """This session's running subagents, from the dispatch journal; 0 if unknown. Agents inside
+    a workflow run have their own start and stop lines, so they count one by one. A workflow run
+    has no end line in the journal, so counting runs would count finished ones forever."""
     try:
-        here = os.path.dirname(os.path.abspath(__file__))
-        sys.path.insert(0, os.path.join(here, "..", "..", "recover", "hooks"))
-        sys.dont_write_bytecode = True  # no __pycache__ in a repo's skills folder
-        import journal  # pyright: ignore[reportMissingImports] - on sys.path only at run time
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover",
+                            "hooks", "journal.py")
+        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in the checkout
+        spec = importlib.util.spec_from_file_location("journal", path)
+        if spec is None or spec.loader is None:
+            return 0
+        journal = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(journal)
         session = journal.safe(data.get("session_id"))
-        if not session:
+        log = os.path.join(journal.journal_dir(data.get("cwd")), session + ".jsonl")
+        if not session or not os.path.exists(log):
             return 0
-        path = os.path.join(journal.journal_dir(data.get("cwd")), session + ".jsonl")
-        if not os.path.exists(path):
-            return 0
-        s = journal.summary(path, journal.claude_process())
-        return (sum(1 for a in s["unfinished"] if a["status"] == "running")
-                + len(s["running_workflows"]))
+        summary = journal.summary(log, journal.claude_process())
+        return sum(1 for a in summary["unfinished"] if a["status"] == "running")
     except Exception:
         return 0
 
@@ -177,26 +186,26 @@ def hook(data):
     if data.get("hook_event_name") != "PreToolUse" or data.get("tool_name") not in GUARDED:
         return
     now = time.time()
-    reading = cli_cache()
+    reading = read_usage()
     maybe_refresh(reading, now)
     if not reading:
         return
-    n = running(data)
-    left = {name: 1 - u for name, u in used(reading.get("windows"), now).items()}
+    n = count_running(data)
+    left = {name: 1 - u for name, u in get_used(reading, now).items()}
     over = {name: l for name, l in left.items()
-            if name in WINDOWS and l <= budget(name, n) + 1e-9}  # 1 - 0.98 is 0.0200...02
+            if l <= get_budget(name, n) + 1e-9}  # 1 - 0.98 is 0.0200...02
     if not over:
         return
-    name = min(over, key=lambda k: over[k] - budget(k, n))
-    reset = (reading["windows"][name] or {}).get("resets_at")
-    when = time.strftime("%a %H:%M", time.localtime(float(reset))) if reset else "an unknown time"
+    name = min(over, key=lambda k: over[k] - get_budget(k, n))
+    reset = reading.windows[name].resets_at
+    when = time.strftime("%a %H:%M", time.localtime(reset)) if reset else "an unknown time"
     agents = f"{n} subagent{'s' if n != 1 else ''} running"
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
         "permissionDecisionReason":
             f"The {WINDOWS[name]} usage limit has {over[name]:.1%} left (resets {when}), within the "
-            f"{budget(name, n):.1%} kept back to wind down with {agents}. No new subagents or "
+            f"{get_budget(name, n):.1%} kept back to wind down with {agents}. No new subagents or "
             "workflow runs until it resets; the conversation itself is not blocked. Let the "
             "running agents finish, finish the step in this thread, and tell the user.",
     }}))
