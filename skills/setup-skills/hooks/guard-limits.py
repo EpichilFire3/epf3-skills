@@ -28,6 +28,7 @@ conversation, carry on.
 
 Installed by setup-skills.
 """
+import contextlib
 import importlib.util
 import json
 import os
@@ -42,6 +43,7 @@ TRIGGER = {"five_hour": 0.90, "seven_day": 0.98}   # past this, refreshes come f
 NEAR = {"five_hour": 0.70, "seven_day": 0.95}      # past this, refreshes come sooner
 EVERY_CALM, EVERY_NEAR, EVERY_ARMED = 7200, 1200, 120   # seconds a reading lasts
 PROBE_TIMEOUT = 45
+CLAIM_STALE = 30        # seconds; a claim lives for one check and one spawn, milliseconds
 WINDOWS = {"five_hour": "5-hour", "seven_day": "weekly"}
 GUARDED = {"Agent", "Task", "Workflow"}
 
@@ -108,23 +110,51 @@ def write_attempt(error=None):
         json.dump({"t": time.time(), **({"error": error} if error else {})}, f)
 
 
+@contextlib.contextmanager
+def hold_claim(path):
+    """Yield whether this hook holds the refresh claim: an flock where fcntl exists, and
+    elsewhere (Windows) a file only one hook can create, removed when the claim ends. A claim
+    file older than CLAIM_STALE was left by a hook that died holding it."""
+    try:
+        import fcntl
+    except ImportError:
+        fcntl = None
+    if fcntl:
+        with open(path + ".lock", "a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield False
+                return
+            yield True
+        return
+    claim = path + ".claim"
+    if os.path.exists(claim) and time.time() - os.path.getmtime(claim) > CLAIM_STALE:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(claim)
+    try:
+        os.close(os.open(claim, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644))
+    except FileExistsError:
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        os.remove(claim)
+
+
 def maybe_refresh(reading, now):
     """Start one background refresh when the reading and the last attempt are both older than
-    the reading's lifetime. The check and the claim happen under one lock, so two hooks firing
+    the reading's lifetime. The check and the claim happen under one claim, so two hooks firing
     together, in this session or another, start one refresh between them."""
     life = get_lifetime(reading, now)
     if reading and now - reading.t < life:
         return
     os.makedirs(get_state_dir(), exist_ok=True)
     path = get_attempt_path()
-    with open(path + ".lock", "a") as lock:
-        try:
-            import fcntl  # POSIX only: on Windows the claim goes unlocked
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+    with hold_claim(path) as held:
+        if not held:
             return  # another hook holds the claim right now
-        except ImportError:
-            pass
         if os.path.exists(path) and now - os.path.getmtime(path) < life:
             return  # tried recently, ok or not: no faster than the reading would be
         write_attempt()
