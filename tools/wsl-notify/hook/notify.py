@@ -2,7 +2,7 @@
 """claude-wsl-notify hook: Windows toast (from WSL) when a Claude Code session needs you.
 
 Events (wired by install.py):
-  Notification                  permission prompts, idle "waiting for your input"
+  Notification                  permission prompts only (not the idle "waiting for your input")
   PreToolUse on AskUserQuestion Claude asks a multiple-choice question
   Stop (opt-in)                 Claude finished its turn (not while background tasks still run)
   UserPromptSubmit, PostToolUse on AskUserQuestion
@@ -84,11 +84,8 @@ def kind_of(payload: dict, cfg: dict) -> str:
     if event == "PreToolUse":
         return "input" if payload.get("tool_name") == "AskUserQuestion" else ""
     if event == "Notification":
-        if payload.get("notification_type") == "idle_prompt":
-            # With Stop toasts on, the idle reminder 60 s later is a duplicate of "finished".
-            if cfg["events"].get("stop") or has_pending_background_task(payload):
-                return ""
-        return "input"
+        # Only a permission prompt asks for you; the idle reminder and the rest do not toast.
+        return "input" if payload.get("notification_type") == "permission_prompt" else ""
     return ""
 
 
@@ -203,8 +200,11 @@ def main() -> None:
         return
 
     name = session_name(payload)
-    body = (f'Your input is needed in Claude session "{name}"' if kind == "input"
-            else f'Claude finished in session "{name}"')
+    if kind == "stop":
+        body = f'Claude finished in session "{name}"'
+    else:
+        need = "choice" if payload.get("hook_event_name") == "PreToolUse" else "permission"
+        body = f'Your {need} is needed in Claude session "{name}"'
     audio = ("<audio src='ms-winsoundevent:Notification.Default'/>" if cfg.get("sound", True)
              else "<audio silent='true'/>")
     enc = lambda s: base64.b64encode(s.encode()).decode()

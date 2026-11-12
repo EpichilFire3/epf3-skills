@@ -9,7 +9,7 @@ open in the Claude sidebar, even when you run many sessions in parallel.
 ```
  Windows toast (Claude Code)                     VS Code, json-rag [WSL: Ubuntu]
  +--------------------------------------+        +-----------------------------+
- | Your input is needed in Claude       |  click | ...        | Claude sidebar |
+ | Your choice is needed in Claude      |  click | ...        | Claude sidebar |
  | session "Refactor the parser"        | -----> |            | > Refactor the |
  +--------------------------------------+        |            |   parser       |
                                                   +-----------------------------+
@@ -17,8 +17,9 @@ open in the Claude sidebar, even when you run many sessions in parallel.
 
 ## What you get
 
-- A toast when a session needs you: permission prompts, Claude asking a question, or a session idle and
-  waiting for input. The toast names the session (your `/rename` title, else the auto title).
+- A toast when a session needs you: "Your permission is needed" for a tool permission prompt, "Your
+  choice is needed" when Claude asks a question. The toast names the session (your `/rename` title,
+  else the auto title). The idle reminder Claude Code sends a minute after a turn does not toast.
 - Toasts show as **Claude Code** with the Claude Desktop icon, not "Windows PowerShell". Clicking never
   launches Claude Desktop.
 - **Click to session** (VS Code extension sessions): raises the editor window that owns the session and
@@ -108,11 +109,8 @@ What install changes:
 }
 ```
 
-With `stop` on, the idle reminder Claude Code sends a minute after finishing is skipped, since the
-"finished" toast already covered it.
-
 Claude also ends its turn to wait for background subagents or background commands. While one of
-those has not reported back, neither the "finished" toast nor the idle reminder is shown. A task
+those has not reported back, the "finished" toast is not shown, so it arrives only at the real end. A task
 whose output file has not changed for 15 minutes no longer counts, so a task orphaned by a
 restarted Claude Code process cannot hold toasts back for good.
 
