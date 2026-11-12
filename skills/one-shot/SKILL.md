@@ -77,9 +77,9 @@ The only stage that talks to the user. Every command runs from the main checkout
 3. **Baseline.** Run the repo's verification commands (the CLAUDE.md `## Agent workflow` block,
    otherwise the ones the manifest declares) on `development`. A red baseline is a `FAIL`: once
    the run starts it could not tell its own breakage from what was already there.
-4. **Pre-push checks.** The run pushes `development` from stage 4. Every check the repo's or the
-   parent folder's CLAUDE.md requires before a push runs now. The identity rows in the preflight
-   cover the usual ones; run any others it names.
+4. **Pre-push checks.** The run pushes `development` from stage 4. The preflight's origin, git
+   identity, ssh and gh login rows are the checks before that push, so a CLAUDE.md need not list
+   them.
 5. **Ask once, for what is left.** Put every remaining `FAIL` to the user in one message, each with
    the exact fix. A fix longer than one command goes to `/wizard <task>`: name it and let them run
    it. Re-run the preflight until no row fails. `WARN` rows are reported and do not block.
