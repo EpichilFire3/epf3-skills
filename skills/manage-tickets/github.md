@@ -31,8 +31,9 @@ gh repo view --json nameWithOwner,defaultBranchRef --jq '.nameWithOwner + " " + 
 promotes to the default branch. There is no staging branch: `development`, `main` and ticket
 branches are the only branches. A repo without `development` on its remote is not onboarded:
 say so and stop, and the fix is `setup-skills` Onboard, never a ticket branch aimed at the
-default branch. The one exception is epf3-skills itself: it has no integration branch, and its
-work lands on `main`.
+default branch. The one exception is a main-only repo (`MAIN_ONLY_REPOS` in `../ship/hooks/guard-git.py`:
+epf3-skills, epf3-tools): it has no integration branch, and its work lands on `main`, which
+is then its target.
 
 ```bash
 git ls-remote --exit-code --heads origin development >/dev/null || echo "no development branch: not onboarded"

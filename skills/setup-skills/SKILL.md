@@ -37,7 +37,7 @@ What the script detects, so nobody configures it:
 | --- | --- | --- |
 | Which repos | the current repo; else sibling repos whose `origin` owner matches `epf3-skills`' | installs into each. A checkout with no GitHub origin matches nothing, and the run stops and asks for paths. A path that is not the top of a git checkout with a GitHub origin is skipped, with exit 1 |
 | Symlink support | a probe link in a temp directory | links; copies when the machine cannot link, and the session brief says when copies fall behind the checkout |
-| Python | `python3`, then `python`, version 3.8 or later | the hook commands name it |
+| Python | `python3`, then `python`, version 3.9 or later | the hook commands name it |
 | prek | on the PATH | installs it with `uv`, `pipx` or `pip --user` when missing; runs `prek install` in a repo that has a commit gate config |
 | gh | on the PATH, 2.94 or later, `gh auth status` | a `YOURS` line when missing or logged out |
 | Folder trust | `~/.claude.json`, the repo's exact path | a `YOURS` line when untrusted: Claude Code skips the agents' guard hooks until the trust prompt is accepted |
@@ -274,7 +274,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    | Setting | Detect with | Rule |
    | --- | --- | --- |
    | Subject style | `git log origin/development --no-merges -50 --format=%s` | Conventional when most subjects match `^(feat\|fix\|docs\|style\|refactor\|perf\|test\|build\|ci\|chore\|revert)(\(.+\))?!?: `; otherwise swap in the sentence entry |
-   | Protected branch | the repo itself | `no-commit-to-branch` lists `main` only. In epf3-skills, which takes work on `main`, drop the `no-commit-to-branch` and `push-to-default` entries |
+   | Protected branch | the repo itself | `no-commit-to-branch` lists `main` only. In a main-only repo (`MAIN_ONLY_REPOS` in `../ship/hooks/guard-git.py`: epf3-skills, epf3-tools), which takes work on `main`, drop the `no-commit-to-branch` and `push-to-default` entries |
    | Root documents | `git ls-files '*.md' ':!:*/*'` | add each to the `agent-litter` allowlist, so editing them is not blocked. Never `ARCHITECTURE.md`, `CONTEXT.md` or `MISTAKES.md`: step 4 moved those under `docs/`, and the gate blocking them at the root is what keeps them there |
 
    No lint or format hooks: they come after the repo's cleanup commits (below).

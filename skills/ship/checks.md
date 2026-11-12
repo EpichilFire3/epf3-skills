@@ -11,9 +11,9 @@ repeated here.
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef --jq '.nameWithOwner + " " + .defaultBranchRef.name'
 git fetch --prune origin
-git ls-remote --exit-code --heads origin development >/dev/null   # none: not onboarded, stop
+git ls-remote --exit-code --heads origin development >/dev/null   # none: not onboarded, stop, unless main-only (github.md)
 BRANCH=$(git branch --show-current)
-TARGET=development
+TARGET=development   # main in a main-only repo
 ```
 
 Both go in the ledger header. Commit ranges are `origin/$TARGET..HEAD` (two dots); the diff is

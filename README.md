@@ -43,7 +43,7 @@ says so.
 `/sync-skills` pulls this checkout and does what the pull calls for: re-runs setup when a skill,
 agent, hook or plugin changed, and names any repo whose committed onboarding fell behind. A plain
 `git pull` here also updates every installed repo's skill text, but links nothing new. `--check` reports without changing anything, `--remove` undoes the install. Inside Claude
-Code the same is `/setup-skills`. Needs git, Python 3.8 or later and Claude Code; setup
+Code the same is `/setup-skills`. Needs git, Python 3.9 or later and Claude Code; setup
 installs prek itself and tells you if gh is missing.
 
 Once per repo: `/setup-skills onboard` from a Claude session in that repo commits the `CLAUDE.md`
@@ -658,7 +658,7 @@ Not steps in a lane. The lanes call on them.
 | `journal.py` | hooks on subagent start and stop, `Agent`, `SubagentHandback`, `Workflow` | the dispatch journal: one line per event in `.dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, and any build-lane agent from a session that ran a clean room |
 | `guard-limits.py` | hook, `PreToolUse` on `Agent` and `Workflow` | refuses new subagents and workflow runs once a usage window is down to its stop budget (5-hour: 2 + 0.5n % left, weekly: 0.5 + 0.1n % left, n = every live Claude session on this machine plus their running subagents); the conversation is never blocked. Reads the usage Claude Code caches in `~/.claude.json` (the `/usage` panel's numbers) and, only on a dispatch attempt, refreshes it in the background with `claude -p "/usage"`: a local command, no model request, no credential read. Every 2 h while the 5-hour window is at or under 70% and the weekly at or under 95%, every 20 min above that, every 2 min past 90% / 98%; a failed refresh waits as long. Lifts by itself at the reset |
-| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (epf3-skills itself excepted: it has no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
+| `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (main-only repos excepted, `MAIN_ONLY_REPOS`: epf3-skills and epf3-tools have no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
 | `run_guard.py` | hooks on `PreToolUse` and `Stop`, from `/one-shot`'s frontmatter | only in a session where you typed `/one-shot`, and only while its run ledger reads `running`: approves tool calls once the repo's guards have passed them, denies `AskUserQuestion` and a floor of credential and destructive commands, and keeps the turn going until the run is done |
 | `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
