@@ -9,10 +9,10 @@ properties of the branch and not of a commit. Research: `.research/ship.md`, D1 
 
 | Layer | Fires on | Covers | Checks | Budget |
 | --- | --- | --- | --- | --- |
-| pre-commit | `git commit`, staged files only | everyone | not on `main` (epf3-skills excepted); secrets (gitleaks); whitespace errors and conflict markers in added lines; files over 500 kB; YAML and JSON parse; agent ledgers, scratch and root notes; the stack's lint and format check once the repo has a baseline | a couple of seconds |
+| pre-commit | `git commit`, staged files only | everyone | not on `main` (main-only repos excepted); secrets (gitleaks); whitespace errors and conflict markers in added lines; files over 500 kB; YAML and JSON parse; agent ledgers, scratch and root notes; the stack's lint and format check once the repo has a baseline | a couple of seconds |
 | commit-msg | `git commit`, `git merge` | everyone | subject in the repo's style, 72 characters at most; a `Refs:` or `Closes:` trailer in the last paragraph, merges exempt; a `Fixes:` trailer names a commit and never an issue (`diagnose`) | instant |
 | pre-push | `git push` | everyone | not the default branch; only `main`, `development`, `hotfix/` branches and tags go to origin; every commit the push adds names a ticket; the stack's type check | tens of seconds |
-| guard | Claude Code `PreToolUse` on `Bash` | agents, subagents included | no `--no-verify` or `-n`, no `SKIP=`, `PREK_SKIP=`, `HUSKY=0`, `LEFTHOOK=0`, no `core.hooksPath`; no force push; no push to the default branch (except in epf3-skills, which has no integration branch); no push of any branch but `main`, `development` and `hotfix/`, and no deleting `main` or `development`; no squash or rebase merge | instant |
+| guard | Claude Code `PreToolUse` on `Bash` | agents, subagents included | no `--no-verify` or `-n`, no `SKIP=`, `PREK_SKIP=`, `HUSKY=0`, `LEFTHOOK=0`, no `core.hooksPath`; no force push; no push to the default branch (except in a main-only repo, which has no integration branch); no push of any branch but `main`, `development` and `hotfix/`, and no deleting `main` or `development`; no squash or rebase merge | instant |
 | `ship` | `/ship` | the branch | the same config over the whole range, both stages, then `checks.md` and the review | minutes |
 
 A hook people learn to skip protects nothing, and the time budget is what keeps it on: "A hook
@@ -100,8 +100,9 @@ Capitalised, no trailing period, 72 characters at most, merge and revert subject
 
 ### Protected branch
 
-`no-commit-to-branch` lists `main` only. `development` takes direct commits. epf3-skills has no
-`no-commit-to-branch` or `push-to-default` entry at all, because its work lands on `main`.
+`no-commit-to-branch` lists `main` only. `development` takes direct commits. A main-only repo
+(`MAIN_ONLY_REPOS` in `hooks/guard-git.py`: epf3-skills, epf3-tools) has no `no-commit-to-branch`
+or `push-to-default` entry at all, because its work lands on `main`.
 
 ### Stack hooks, only after a baseline
 

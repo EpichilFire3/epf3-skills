@@ -21,6 +21,7 @@ asks nothing; what only you can do is listed at the end with the reason.
 Python 3.8 or later, standard library only.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -737,9 +738,19 @@ def contradictions(repo):
     return found
 
 
+def main_only(repo):
+    """Whether the repo takes work straight on main, by guard-git.py's list, the one copy."""
+    sys.dont_write_bytecode = True  # no __pycache__ beside the linked hooks
+    spec = importlib.util.spec_from_file_location("guard_git",
+                                                  SKILLS_ROOT / "skills/ship/hooks/guard-git.py")
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    return guard.main_only(str(repo))
+
+
 def onboard_items(repo):
     items = []
-    if not git(repo, "branch", "-r", "--list", "origin/development"):
+    if not main_only(repo) and not git(repo, "branch", "-r", "--list", "origin/development"):
         items.append("no development branch on origin (every integration branch is development)")
     claude_md = repo / "CLAUDE.md"
     if not (claude_md.exists() and "## Agent workflow" in claude_md.read_text(encoding="utf-8", errors="replace")):

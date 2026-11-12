@@ -25,16 +25,15 @@ Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
 never blocks.
 """
+import functools
+import importlib.util
 import json
 import os
-import re
 import subprocess
 import sys
 import time
 
 PROTECTED = {"main"}
-# Repos that take commits straight on main.
-MAIN_ONLY_REPOS = {"epf3-skills"}
 LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
                ".diagnose", ".experiment", ".wizard", ".devops", ".oneshot"]
 AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
@@ -103,6 +102,22 @@ def read_json(path):
         return None
 
 
+@functools.lru_cache(maxsize=None)
+def main_only(root):
+    """Whether the repo takes work straight on main, by guard-git.py's list. False when the
+    guard cannot be loaded: the brief then nags rather than hides a gap."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ship", "hooks",
+                        "guard-git.py")
+    try:
+        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+        spec = importlib.util.spec_from_file_location("guard_git", path)
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        return guard.main_only(root)
+    except Exception:
+        return False
+
+
 def gaps(root):
     out = []
     claude = os.path.join(root, ".claude")
@@ -140,7 +155,7 @@ def gaps(root):
             out.append(f"commit gate config present but not installed in .git/hooks ({SETUP})")
     else:
         out.append("not onboarded: no .pre-commit-config.yaml (/setup-skills onboard)")
-    if not git(root, "branch", "-r", "--list", "origin/development"):
+    if not main_only(root) and not git(root, "branch", "-r", "--list", "origin/development"):
         out.append("not onboarded: no origin/development, the integration branch "
                    "(/setup-skills onboard)")
     claude_md = os.path.join(root, "CLAUDE.md")
@@ -205,8 +220,7 @@ def main():
 
     parts = [LANES]
     branch = git(root, "branch", "--show-current")
-    origin = git(root, "remote", "get-url", "origin").removesuffix(".git")
-    if branch in PROTECTED and re.split(r"[/:]", origin)[-1] not in MAIN_ONLY_REPOS:
+    if branch in PROTECTED and not main_only(root):
         parts.append(f"BRANCH: this checkout is on {branch}, the protected branch. Nothing is "
                      "committed here; work lands on development or a ticket branch.")
     found = gaps(root)
