@@ -668,6 +668,9 @@ def hook_settings(py):
                 {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)}]},
             {"matcher": "Agent|Task", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-dispatch.py")}]},
+            # No new dispatch or workflow run while a usage window is nearly spent.
+            {"matcher": "Agent|Task|Workflow", "hooks": [
+                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-limits.py")}]},
             {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
             {"matcher": "Agent|Task|SubagentHandback", "hooks": [
@@ -816,7 +819,7 @@ def install(repo, mode, py, check_only, report):
         report["problems"].append("install added lines to git status: " + ", ".join(sorted(new_lines)[:5]))
     if git(repo, "diff", "HEAD", "--stat") != before_tracked:
         report["problems"].append("tracked files changed during install")
-    for script in ("session-brief.py", "guard-dispatch.py"):
+    for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():
