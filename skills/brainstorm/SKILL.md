@@ -89,22 +89,20 @@ MINOR DECISIONS I MADE
 
 QUESTIONS
 
-Q1. <title>
-
-<Framing. What this decision is, and why it is load bearing. Two or three sentences.>
-
-  (a) <option>. <one line>
-  (b) <option>. <one line>
-  (c) <option>. <one line>
-
-Recommendation: (b).
-  Why: <the actual reason, in your own voice>
-  (a) Pro: <...> Con: <...>
-  (b) Pro: <...> Con: <...>
-  (c) Pro: <...> Con: <...>
-
-Q2. <title>
-...
+- Q1. <title>
+  <Framing. What this decision is, and why it is load bearing. Two or three sentences.>
+  - (a) <option>. <one line>
+    - Pros: <...; a list when there are several>
+    - Cons: <...>
+  - (b) <option>. <one line>
+    - Pros: <...>
+    - Cons: <...>
+  - (c) <option>. <one line>
+    - Pros: <...>
+    - Cons: <...>
+  - Recommendation: (b). Why: <the actual reason, in your own voice>
+- Q2. <title>
+  ...
 
 SYNERGY
 
@@ -118,6 +116,8 @@ NOT YET SHARP
   What you can see coming but cannot phrase precisely yet. The test is whether you can
   state the question sharply now, not whether you can answer it now.
 ```
+
+Each option's pros and cons nest under that option, never in a block after the options list.
 
 Two or three options per question. More than four means the space has not been narrowed enough to
 ask about yet.
