@@ -6,7 +6,8 @@ agent's own frontmatter (agents/test-author.md), so it fires only inside that
 agent. Reads the hook JSON on stdin; prints a deny decision or nothing.
 
 Allowed: a path with a directory component named tests, test, __tests__ or
-.implement-tests, or a basename that is a test file or conftest; and reads
+.implement-tests, one of those directories itself (a Grep or Glob path), or a
+basename that is a test file or conftest; and reads
 (never writes) inside this skill's own directory, where the author's profiles
 and checklist live. Everything
 else, and any Grep or Glob without a path inside those, is denied with a
@@ -43,6 +44,10 @@ def deny(reason: str) -> None:
 def allowed(path: str, cwd: str) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
     parts = full.split(os.sep)
+    if os.path.isdir(full) and parts[-1] in ALLOWED_DIRS:
+        # isdir gate: a file named "tests" or "test" (src/tests) must stay
+        # denied for Read and Write. Do not widen to `parts` without it.
+        return True
     if any(p in ALLOWED_DIRS for p in parts[:-1]):
         return True
     return bool(TEST_BASENAME.match(parts[-1]))
