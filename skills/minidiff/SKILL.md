@@ -64,17 +64,15 @@ expensive outcome.
    options, a recommendation, and the trade-off.
 
    ```
-   Q1. <title>
-
-   <one or two sentences of framing>
-
-     (a) <option>. <one line>
-     (b) <option>. <one line>
-
-   Recommendation: (a).
-     Why: <reason>
-     (a) Pro: <...> Con: <...>
-     (b) Pro: <...> Con: <...>
+   - Q1. <title>
+     <one or two sentences of framing>
+     - (a) <option>. <one line>
+       - Pros: <...>
+       - Cons: <...>
+     - (b) <option>. <one line>
+       - Pros: <...>
+       - Cons: <...>
+     - Recommendation: (a). Why: <reason>
    ```
 
    Wanting a second round means the scope test was wrong. Ratchet up.
