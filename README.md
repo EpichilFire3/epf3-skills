@@ -43,7 +43,7 @@ says so.
 `/sync-skills` pulls this checkout and does what the pull calls for: re-runs setup when a skill,
 agent, hook or plugin changed, and names any repo whose committed onboarding fell behind. A plain
 `git pull` here also updates every installed repo's skill text, but links nothing new. `--check` reports without changing anything, `--remove` undoes the install. Inside Claude
-Code the same is `/setup-skills`. Needs git, Python 3.8 or later and Claude Code; setup
+Code the same is `/setup-skills`. Needs git, Python 3.9 or later and Claude Code; setup
 installs prek itself and tells you if gh is missing.
 
 Once per repo: `/setup-skills onboard` from a Claude session in that repo commits the `CLAUDE.md`

@@ -156,7 +156,7 @@ def check_identity(root, owner):
 
 def check_tools():
     for tool, fix in (("prek", "python3 <epf3-skills>/skills/setup-skills/setup.py installs it"),
-                      ("python3", "install Python 3.8 or later")):
+                      ("python3", "install Python 3.9 or later")):
         if shutil.which(tool) or (tool == "prek" and shutil.which("pre-commit")):
             row("ok", tool, "on the path")
         else:

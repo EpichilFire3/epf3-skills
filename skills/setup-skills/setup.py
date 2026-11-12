@@ -18,7 +18,7 @@ pipeline. Nothing tracked in a repo changes: the installed files are hidden
 through .git/info/exclude and the hooks go in .claude/settings.local.json. It
 asks nothing; what only you can do is listed at the end with the reason.
 
-Python 3.8 or later, standard library only.
+Python 3.9 or later, standard library only.
 """
 import argparse
 import importlib.util
@@ -144,7 +144,7 @@ def python_command():
     for name in ("python3", "python"):
         path = shutil.which(name)
         if path:
-            code, out = run([path, "-c", "import sys; print(sys.version_info >= (3, 8))"], timeout=10)
+            code, out = run([path, "-c", "import sys; print(sys.version_info >= (3, 9))"], timeout=10)
             if code == 0 and out.endswith("True"):
                 return name
     return Path(sys.executable).as_posix()

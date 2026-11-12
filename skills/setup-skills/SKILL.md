@@ -37,7 +37,7 @@ What the script detects, so nobody configures it:
 | --- | --- | --- |
 | Which repos | the current repo; else sibling repos whose `origin` owner matches `epf3-skills`' | installs into each. A checkout with no GitHub origin matches nothing, and the run stops and asks for paths. A path that is not the top of a git checkout with a GitHub origin is skipped, with exit 1 |
 | Symlink support | a probe link in a temp directory | links; copies when the machine cannot link, and the session brief says when copies fall behind the checkout |
-| Python | `python3`, then `python`, version 3.8 or later | the hook commands name it |
+| Python | `python3`, then `python`, version 3.9 or later | the hook commands name it |
 | prek | on the PATH | installs it with `uv`, `pipx` or `pip --user` when missing; runs `prek install` in a repo that has a commit gate config |
 | gh | on the PATH, 2.94 or later, `gh auth status` | a `YOURS` line when missing or logged out |
 | Folder trust | `~/.claude.json`, the repo's exact path | a `YOURS` line when untrusted: Claude Code skips the agents' guard hooks until the trust prompt is accepted |
