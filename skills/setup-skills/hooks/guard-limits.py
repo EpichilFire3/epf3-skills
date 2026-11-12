@@ -2,8 +2,8 @@
 """PreToolUse guard on Agent, Task and Workflow: no new dispatch or workflow run once a usage
 window is down to the budget its running agents need to wind down.
 
-Stop budget, as the share of the window still left, with n this session's running subagents
-(the agents inside a workflow run included, each one counted):
+Stop budget, as the share of the window still left, with n every live Claude session on this
+machine plus the subagents they are running (the agents inside a workflow run each counted):
 
   5-hour window    2 + 0.5n %    (no ceiling)
   weekly window    0.5 + 0.1n %
@@ -54,7 +54,7 @@ class Window(NamedTuple):
 
 class Reading(NamedTuple):
     t: float                    # when Claude Code fetched it, epoch seconds
-    windows: dict               # WINDOWS key -> Window
+    windows: dict[str, Window]  # keyed by the WINDOWS names
 
 
 def get_budget(window, n):
@@ -159,27 +159,60 @@ def probe():
     return 0 if not error else 1
 
 
-def count_running(data):
-    """This session's running subagents, from the dispatch journal; 0 if unknown. Agents inside
-    a workflow run have their own start and stop lines, so they count one by one. A workflow run
-    has no end line in the journal, so counting runs would count finished ones forever."""
+def load_journal():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover",
+                        "hooks", "journal.py")
+    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in the checkout
+    spec = importlib.util.spec_from_file_location("journal", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    journal = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(journal)
+    return journal
+
+
+def read_argv(pid):
     try:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover",
-                            "hooks", "journal.py")
-        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in the checkout
-        spec = importlib.util.spec_from_file_location("journal", path)
-        if spec is None or spec.loader is None:
-            return 0
-        journal = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(journal)
-        session = journal.safe(data.get("session_id"))
-        log = os.path.join(journal.journal_dir(data.get("cwd")), session + ".jsonl")
-        if not session or not os.path.exists(log):
-            return 0
-        summary = journal.summary(log, journal.claude_process())
-        return sum(1 for a in summary["unfinished"] if a["status"] == "running")
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            return [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
+    except OSError:
+        return []
+
+
+def count_agents():
+    """Every live Claude session on this machine plus the running subagents its repo's dispatch
+    journal shows: the usage windows are the account's, so every agent draws on one budget.
+
+    A session is a live Claude process that is not a helper (a `claude -p` run, this guard's
+    refresh included, or an MCP server mode). A subagent is an open, unpaused journal entry whose
+    process is still alive; the agents inside a workflow run have their own start and stop lines,
+    so they count one by one, while a run itself has no end line and is not counted. A session in
+    a repo without the journal adds itself only. With no /proc to read, 1: this session."""
+    try:
+        journal = load_journal()
+        repos, mains = set(), 0
+        for pid in (int(p) for p in os.listdir("/proc") if p.isdigit()):
+            argv = read_argv(pid)
+            if not journal.is_claude(pid) or any(a in ("-p", "--print", "mcp") or a.endswith("-mcp")
+                                                 for a in argv[1:]):
+                continue
+            mains += 1
+            try:
+                repos.add(journal.repo_root(os.readlink(f"/proc/{pid}/cwd")))
+            except OSError:
+                pass  # its cwd is unreadable: the session still counts, its subagents cannot
+        subagents = 0
+        for repo in repos:
+            directory = os.path.join(repo, journal.JOURNAL_DIR)
+            names = os.listdir(directory) if os.path.isdir(directory) else []
+            for name in (n for n in names if n.endswith(".jsonl")):
+                agents = journal.state(journal.read(os.path.join(directory, name))[0])[0]
+                subagents += sum(1 for a in agents.values()
+                                 if a.get("open") and not a.get("paused")
+                                 and journal.alive(a.get("pid"), a.get("pstart")))
+        return max(mains, 1) + subagents
     except Exception:
-        return 0
+        return 1
 
 
 def hook(data):
@@ -188,15 +221,15 @@ def hook(data):
     now = time.time()
     reading = read_usage()
     try:
-        refuse_if_over(reading, now, data)
+        refuse_if_over(reading, now)
     finally:
         maybe_refresh(reading, now)  # after the decision: a refresh that fails never decides it
 
 
-def refuse_if_over(reading, now, data):
+def refuse_if_over(reading, now):
     if not reading:
         return
-    n = count_running(data)
+    n = count_agents()
     left = {name: 1 - u for name, u in get_used(reading, now).items()}
     over = {name: l for name, l in left.items()
             if l <= get_budget(name, n) + 1e-9}  # 1 - 0.98 is 0.0200...02
@@ -205,7 +238,7 @@ def refuse_if_over(reading, now, data):
     name = min(over, key=lambda k: over[k] - get_budget(k, n))
     reset = reading.windows[name].resets_at
     when = time.strftime("%a %H:%M", time.localtime(reset)) if reset else "an unknown time"
-    agents = f"{n} subagent{'s' if n != 1 else ''} running"
+    agents = f"{n} session{'s' if n != 1 else ''} and subagents running on this machine"
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
