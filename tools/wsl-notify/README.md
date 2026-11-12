@@ -111,6 +111,11 @@ What install changes:
 With `stop` on, the idle reminder Claude Code sends a minute after finishing is skipped, since the
 "finished" toast already covered it.
 
+Claude also ends its turn to wait for background subagents or background commands. While one of
+those has not reported back, neither the "finished" toast nor the idle reminder is shown. A task
+whose output file has not changed for 15 minutes no longer counts, so a task orphaned by a
+restarted Claude Code process cannot hold toasts back for good.
+
 ## Known fragility
 
 - **Undocumented Claude Code internals.** Click-to-session calls the extension's internal command

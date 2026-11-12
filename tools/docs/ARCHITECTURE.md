@@ -41,7 +41,11 @@ In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` im
   the helper extension in each editor's WSL server (via that server's own `*-server` CLI).
   Uninstall reverses each one.
 - **Claude Code -> hook.** The hook reads the event payload as JSON on stdin. Wired events:
-  Notification, PreToolUse and PostToolUse on AskUserQuestion, Stop, UserPromptSubmit.
+  Notification, PreToolUse and PostToolUse on AskUserQuestion, Stop, UserPromptSubmit. It also
+  reads the session transcript named in the payload: for the session title, and for background
+  tasks still running, which it finds by the wording of Claude Code's launch results (the task's
+  output file) and the `<tool-use-id>` in each `<task-notification>`. That wording is undocumented;
+  if it changes, pauses toast again as before rather than toasts going missing.
 - **Hook -> Windows.** Every Windows call goes through `powershell.exe -EncodedCommand`
   (UTF-16LE base64): show a WinRT toast under the AUMID, or remove the session's toast from
   Action Center.
