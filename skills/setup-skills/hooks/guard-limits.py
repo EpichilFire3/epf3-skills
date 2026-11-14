@@ -72,11 +72,27 @@ def get_attempt_path():
     return os.path.join(get_state_dir(), "usage-refresh.json")
 
 
+def load_module(path, name):
+    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def get_config_path():
+    """Claude Code's config file, by guard-dispatch.py's get_config_path, the one copy."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-dispatch.py")
+    return load_module(path, "guard_dispatch").get_config_path()
+
+
 def read_usage():
     """Claude Code's cached /usage numbers as a Reading, or None when there are none."""
-    path = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(get_config_path(), encoding="utf-8") as f:
             cached = json.load(f).get("cachedUsageUtilization") or {}
         windows = {}
         for name in WINDOWS:
@@ -86,7 +102,7 @@ def read_usage():
                 windows[name] = Window(float(w["utilization"]) / 100,
                                        datetime.fromisoformat(reset).timestamp() if reset else None)
         return Reading(cached["fetchedAtMs"] / 1000, windows) if windows else None
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+    except (OSError, ImportError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
@@ -194,13 +210,7 @@ def probe():
 def load_journal():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover",
                         "hooks", "journal.py")
-    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in the checkout
-    spec = importlib.util.spec_from_file_location("journal", path)
-    if spec is None or spec.loader is None:
-        raise ImportError(path)
-    journal = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(journal)
-    return journal
+    return load_module(path, "journal")
 
 
 def read_argv(pid):

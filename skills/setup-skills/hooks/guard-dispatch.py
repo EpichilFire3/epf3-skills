@@ -69,10 +69,15 @@ def deny(reason):
     sys.exit(0)
 
 
+def get_config_path():
+    """Claude Code's user config file: CLAUDE_CONFIG_DIR, else the home directory, plus
+    .claude.json. The one place this path is built; the other hooks and setup load it."""
+    return os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
+
+
 def trusted(root):
-    config = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
     try:
-        with open(config, encoding="utf-8") as f:
+        with open(get_config_path(), encoding="utf-8") as f:
             projects = json.load(f).get("projects", {})
     except (OSError, ValueError):
         return True  # cannot tell; the brief reports it, and a dispatch is not blocked on a guess
