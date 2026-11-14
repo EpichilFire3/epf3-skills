@@ -75,6 +75,13 @@ def get_config_path():
     return os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"), ".claude.json")
 
 
+def get_user_dir():
+    """Claude Code's user directory, holding the user's settings.json, agents and skills:
+    CLAUDE_CONFIG_DIR, which stands in for ~/.claude itself, else ~/.claude. The one place
+    this path is built; the other hooks and setup load it."""
+    return os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+
+
 def trusted(root):
     try:
         with open(get_config_path(), encoding="utf-8") as f:

@@ -45,7 +45,7 @@ What the script detects, so nobody configures it:
 | Whether the repo ships a UI | tracked paths only: a `package.json` naming a frontend framework, then `.tsx .jsx .vue .svelte .astro`, then `.html` beside a stylesheet | adds the three design plugins; `EPF3_FRONTEND=1` or `0` overrides the detection |
 | The languages the code is in | tracked paths outside `node_modules/`, `vendor/` and `third_party/`, at least 3 files of the language | one language server plugin each (Language servers, below), and a `YOURS` line for a server binary not on the PATH |
 | Node.js | `node` 20 or later and `npm` on the PATH | builds trail-code (trail-code, below); a `YOURS` line when missing, and the repos get no trail wiring |
-| Plugins already enabled | `enabledPlugins` in the repo's `.claude/settings.local.json`, the repo's `.claude/settings.json`, and `~/.claude/settings.json` | installs only what is missing, so a second run costs nothing |
+| Plugins already enabled | `enabledPlugins` in the repo's `.claude/settings.local.json`, the repo's `.claude/settings.json`, and the user's `settings.json` (`~/.claude/settings.json`, or directly in `CLAUDE_CONFIG_DIR` when that is set) | installs only what is missing, so a second run costs nothing |
 | trail wiring already there | the repo's local-scope `mcpServers` in `~/.claude.json`, the `post-commit` hook, the map folder | adds what is missing, replaces what is ours and out of date, reports a `trail` server or `post-commit` hook that is not ours as a clash and leaves it |
 | Clashes | a skill or agent of the same name the repo already has | leaves the repo's own in place and reports it |
 | Stale installs | the install record against the current skills | removes what a pull deleted |
