@@ -7,6 +7,9 @@ Bash writes (redirects, sed -i) are not caught here; the run-tests hash check
 catches those after the fact and fails the round.
 
 Reads the hook JSON on stdin; prints a deny decision or nothing.
+
+The test directory names, the test file pattern and the checkout-root rule live here, the one
+copy; guard-test-author.py loads them from this file.
 """
 from __future__ import annotations
 
@@ -30,25 +33,29 @@ def find_checkout_root(path: str) -> str | None:
     return path
 
 
-def split_below_root(full: str, cwd: str) -> list[str]:
+def split_below_root(full: str, cwd: str) -> list[str] | None:
     """The components of full below the checkout the agent works in, so a checkout under
     a folder named test is not all test path. Inside the cwd's checkout, below it, which
     keeps a submodule under tests/ a test path; elsewhere, below the checkout holding
     full, as for a worktree kept outside. Empty for a directory holding the cwd's
-    checkout. Outside every checkout, every component: this guard keeps tests locked
-    when it cannot tell, where the test author's guard treats nothing there as a test."""
+    checkout, which a Grep would recurse into. None outside every checkout, where each
+    guard decides for itself."""
     work = find_checkout_root(os.path.realpath(cwd))
     if work and (full + os.sep).startswith(work + os.sep):
         return os.path.relpath(full, work).split(os.sep)
     if work and (work + os.sep).startswith(full + os.sep):
         return []
     root = find_checkout_root(full)
-    return os.path.relpath(full, root).split(os.sep) if root else full.split(os.sep)
+    return os.path.relpath(full, root).split(os.sep) if root else None
 
 
 def is_test_path(path: str, cwd: str) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
     parts = split_below_root(full, cwd)
+    if parts is None:
+        # Outside every checkout, every component: this guard keeps tests locked when it
+        # cannot tell, where the test author's guard treats nothing there as a test.
+        parts = full.split(os.sep)
     if not parts:
         return False
     return any(p in TEST_DIRS for p in parts[:-1]) or bool(TEST_BASENAME.match(parts[-1]))

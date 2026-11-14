@@ -14,18 +14,22 @@ else, any Grep or Glob without a path inside those, and any Glob pattern
 that could match outside its path, is denied with a reason that tells the
 agent what to do instead. Bash is denied outright; the
 agent has no Bash tool, this is the second lock.
+
+The test directory names, the test file pattern and the checkout-root rule are loaded from
+guard-implementer-tests.py, the one copy, so the author and the implementer agree on what a
+test is.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 import sys
+from types import ModuleType
 
-ALLOWED_DIRS = {"tests", "test", "__tests__", ".implement-tests"}
-TEST_BASENAME = re.compile(
-    r"^(test_.*\.py|.*_test\.py|conftest\.py|.*\.(test|spec|e2e-spec)\.(ts|tsx|js|jsx|mts|cts))$"
-)
+TEST_PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-implementer-tests.py")
+LEDGER_DIR = ".implement-tests"
 PATH_FIELDS = ("file_path", "notebook_path", "path")
 # This skill's own directory: the author reads SKILL.md, the profiles and edge-cases.md
 # from it. Reads only; it holds no application code.
@@ -48,42 +52,31 @@ def deny(reason: str) -> None:
     sys.exit(0)
 
 
-def find_checkout_root(path: str) -> str | None:
-    """The nearest directory at or above path holding .git (a worktree's is a file)."""
-    while not os.path.exists(os.path.join(path, ".git")):
-        if os.path.dirname(path) == path:
-            return None
-        path = os.path.dirname(path)
-    return path
+def load_module(path, name):
+    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def split_below_root(full: str, cwd: str) -> list[str]:
-    """The components of full below the checkout the agent works in, so a checkout under
-    a folder named test is not all test path. Inside the cwd's checkout, below it, which
-    keeps a submodule under tests/ a test path; elsewhere, below the checkout holding
-    full, as for a worktree kept outside. Empty for a directory holding the cwd's
-    checkout, which a Grep would recurse into, and for a path outside every checkout."""
-    work = find_checkout_root(os.path.realpath(cwd))
-    if work and (full + os.sep).startswith(work + os.sep):
-        return os.path.relpath(full, work).split(os.sep)
-    if work and (work + os.sep).startswith(full + os.sep):
-        return []
-    root = find_checkout_root(full)
-    return os.path.relpath(full, root).split(os.sep) if root else []
-
-
-def allowed(path: str, cwd: str) -> bool:
+def allowed(path: str, cwd: str, rules: ModuleType) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
-    parts = split_below_root(full, cwd)
+    # None outside every checkout: nothing there is a test path for the author.
+    parts = rules.split_below_root(full, cwd)
     if not parts:
         return False
-    if os.path.isdir(full) and parts[-1] in ALLOWED_DIRS:
+    allowed_dirs = rules.TEST_DIRS | {LEDGER_DIR}
+    if os.path.isdir(full) and parts[-1] in allowed_dirs:
         # isdir gate: a file named "tests" or "test" (src/tests) must stay
         # denied for Read and Write. Do not widen to `parts` without it.
         return True
-    if any(p in ALLOWED_DIRS for p in parts[:-1]):
+    if any(p in allowed_dirs for p in parts[:-1]):
         return True
-    return bool(TEST_BASENAME.match(parts[-1]))
+    return bool(rules.TEST_BASENAME.match(parts[-1]))
 
 
 def main() -> None:
@@ -120,7 +113,15 @@ def main() -> None:
     if tool in READ_TOOLS and (full == SKILL_DIR or full.startswith(SKILL_DIR + os.sep)):
         return
 
-    if not allowed(target, cwd):
+    # The rules come from another file, so a missing file or a renamed rule must deny here:
+    # a traceback exits 1, which Claude Code treats as non-blocking and lets the call through.
+    try:
+        ok = allowed(target, cwd, load_module(TEST_PATHS, "guard_implementer_tests"))
+    except Exception as exc:
+        deny(f"hook could not apply the test-path rules from guard-implementer-tests.py "
+             f"({exc!r}); call refused")
+        return
+    if not ok:
         deny(f"{tool} on {target} is outside the test paths. The test-author "
              "reads only test files, conftest and .implement-tests/. A symbol "
              "you need is a 'needs surface' line in your report, not a read.")
