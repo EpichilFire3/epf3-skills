@@ -1,8 +1,9 @@
 # The test-unslop pass
 
-Run by `run-tests` in step 3 over every test file the branch changed, before the suite runs,
-and by `implement-tests` in its gate. Every sensor is an existing command plus `grep`, or the
-hygiene script that travels with the `test-author` agent. Findings are `TEST` verdicts with
+Run by `run-tests` in step 3 over every test file the branch changed, before the suite runs.
+The `implement-tests` gate does not run this pass: it runs the hygiene check (the script
+alone) and the collect check. Every sensor is an existing command plus `grep`, or the hygiene
+script that travels with the `test-author` agent. Findings are `TEST` verdicts with
 the sensor as the authority and go to the author with the round's other findings. Findings in
 test files the branch did not touch are reported under `pre-existing` and filed as a `bug`
 ticket, never fixed in passing.

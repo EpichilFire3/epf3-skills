@@ -1,6 +1,6 @@
 ---
 name: run-tests
-description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the hygiene sensors and the suite itself, groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
+description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the test-unslop pass and the suite itself, groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
 disable-model-invocation: true
 ---
 
@@ -87,7 +87,7 @@ the one file the author may read.
 ```
 ROUND <k>/4  <model>  base <sha>  head <sha>
   run        <command>  ->  <summary line verbatim>
-  hygiene    clean | <n> findings: <file:line label> ...
+  test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
   triage     <test id>  <bucket>  L<level>  "<quoted line>"
@@ -210,7 +210,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Branch     <branch>, local. head <sha>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
   Run        <full-suite command>  ->  <summary line verbatim>
-  Hygiene    clean | <n> fixed | <n> open
+  Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>
   Hash check ok every round | CHANGED in round <k>: <file>, reverted
