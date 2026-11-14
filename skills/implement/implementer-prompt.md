@@ -19,9 +19,38 @@ Agent(
 One dispatch per ticket, or one per batch of small same-shape tickets. Background, always; the
 orchestrator has other tickets to claim and reports to read.
 
-Do not name a model unless you are going up. `agents/implementer.md` pins `sonnet`. A ticket the
-orchestrator judges to need multi-file judgement or design (the plan will touch many files, or
-the spec's Technical constraints are dense) may be dispatched on `opus`. Never a cheaper model.
+Name no model. `agents/implementer.md` pins `sonnet`, and difficulty is not a reason to leave
+it. The one way up is the row below. The rubric and the model table are in the session brief and
+`skills/setup-skills/hooks/guard-dispatch.py`; this file does not restate them. Never a cheaper
+model.
+
+## Escalation
+
+The row, quoted from the model table:
+
+| Row | Role | Named model | Licensed when |
+|---|---|---|---|
+| implementer escalation | implementer | Opus | the same ticket, in the same stage, got a `blocked` report or a failed fix wave |
+
+Read each `blocked` report for what would unblock the ticket.
+
+- **A decision** (a design choice the ticket and the spec do not make): the design is unsettled.
+  The ticket stops, the user is told, and the design is settled upstream by an addendum or a
+  superseding spec. Nothing is escalated.
+- **Anything else** (a missing fact now supplied, a tool, an access, a failure the worker could
+  not get past): dispatch once on the row.
+
+The escalation is a fresh dispatch, never a resume, because a resumed agent cannot change model.
+It names `model: opus`, no effort, and carries these two things added to the payload:
+
+```
+Model row: implementer escalation
+Failed report: <the blocked report, verbatim, with its ledger path>
+```
+
+At most once per ticket per stage (implement, ship). When the Opus attempt is also `blocked`,
+the ticket stays `blocked` with both reports on it, no third attempt is dispatched, and the user
+is told in the stage's report.
 
 ## Payload
 
@@ -39,7 +68,8 @@ Claimed:      yes, by the orchestrator. Do not claim.
 ```
 
 For a batch, list every ticket under `Ticket:` and one branch. Nothing else goes in the payload.
-No summary of the conversation, no other ticket's history, no hint about the approach. The
+No summary of the conversation, no other ticket's history, no hint about the approach. An
+escalation adds only the two lines above. The
 ticket and the spec carry everything the build needs. If the worker needs a fact that is in
 neither, the right outcome is a `needs context` report, not a fuller payload.
 

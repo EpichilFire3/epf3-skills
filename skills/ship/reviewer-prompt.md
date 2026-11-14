@@ -17,8 +17,15 @@ Agent(
 )
 ```
 
-Do not name a model. The agent pins `opus`; a cheaper reviewer is the false saving here, because
-the review runs once per branch and a missed finding merges.
+The first review names no model. The agent pins `opus`; a cheaper reviewer is the false saving
+here, because the review runs once per branch and a missed finding merges. Only the scoped
+re-review steps down, by the row below.
+
+The row, quoted from the model table:
+
+| Row | Role | Named model | Licensed when |
+|---|---|---|---|
+| review step-down | ship-reviewer | Sonnet | a scoped re-review over a fix diff |
 
 ## Payload
 
@@ -36,9 +43,8 @@ Profile:   <absolute path to skills/implement/profiles/core.md>, <stack profile 
 Evidence:  <absolute path to .implement/<n>.md or absent>, <absolute path to .run-tests/<n>.md or absent>, <absolute path to .diagnose/<n>.md or absent>
 ```
 
-Write each returned agent id into the ledger beside its axis, and the head the review saw:
-`Reviewer: Standards <id>, Spec <id>` and `Reviewed: <head sha>`. The re-review resumes those
-agents, and a later run diffs from that head.
+Write the head the review saw into the ledger: `Reviewed: <head sha>`. A later run diffs from
+that head.
 
 ## Re-review
 
@@ -49,37 +55,35 @@ reviewer:
 git diff <reviewed sha> HEAD > .ship/<n>.fix.diff
 ```
 
-Send it to the reviewer that raised the findings, one per axis that had blocking findings:
+Dispatch one fresh `ship-reviewer` per axis that had blocking findings, on Sonnet by the review
+step-down row. It is never a resume of the first reviewer, because a resumed agent cannot change
+model.
 
 ```
-SendMessage(to: <that axis's reviewer id>, message: <the payload below>)
+Agent(
+  subagent_type: ship-reviewer,
+  model:         sonnet,
+  description:   "Ship re-review #<n> <axis>",
+  prompt:        <the first review's payload, with Round: re-review, and the lines below>
+)
 ```
 
 ```
-Re-review this branch.
-
-Axis:      Standards | Spec
-Round:     re-review
+Model row: review step-down
 Fix diff:  <absolute path to .ship/<n>.fix.diff>
 Fix range: <reviewed sha>..<head sha>
 Findings:  <the blocking findings sent to the fix wave, verbatim, one per line | none>
 ```
 
-The resumed reviewer has already read the package, the ledger and the profile, so the re-review
-costs the fix diff, not a second full read. It did not write the fix, so it is still not reviewing
-its own work. Findings dismissed with a ruling are not sent: the ruling is in the ledger, and a
-reviewer asked about a finding nobody fixed could only answer `not addressed`.
+The agent reads the fix diff first and the package only for context, so the re-review is scoped:
+it checks that each named finding is addressed, which is information gathering, not a second
+review. It did not write the fix, so it is still not reviewing its own work. Findings dismissed
+with a ruling are not sent: the ruling is in the ledger, and a reviewer asked about a finding
+nobody fixed could only answer `not addressed`.
 
-When the reviewer cannot be resumed (a new session, an expired id, a send that errors), dispatch a
-fresh `ship-reviewer` with the first review's payload (Payload, above) with `Round: re-review`,
-plus the `Fix diff`, `Fix range` and `Findings` lines. The agent reads the fix diff first and the
-package only for context, so a fresh re-review is still scoped.
+After the re-review, record `Reviewed: <head sha>` again: the next run diffs from there.
 
-After the re-review, record in the ledger how each axis was reached, `Re-review: Standards
-resumed | fresh, Spec resumed | fresh`, and `Reviewed: <head sha>` again: the next run diffs from
-there.
-
-**A later run** (`SKILL.md` step 6) sends the same re-review payload with the fix range
+**A later run** (`SKILL.md` step 6) sends the same re-review payload, on the same row, with the fix range
 `<reviewed sha>..HEAD` and, as `Findings`, the blocking findings still open, or `none`. A finding
 parked by the breaker stays open until the user resolves it. Resolved by a code change, it is
 sent, and the reviewer judges it against the fix range. Resolved by a decision (the divergence
@@ -97,7 +101,7 @@ The `SHIP REVIEW` block from the agent, one per axis. They are reported side by 
 merged or re-ranked: the worst Standards finding and the worst Spec finding are both the user's
 to see.
 
-A dispatch or a resumed re-review that errors, times out or returns no `SHIP REVIEW` block did not
+A dispatch or a re-review that errors, times out or returns no `SHIP REVIEW` block did not
 review. Send it once more, as a fresh dispatch. If that fails too, the axis is `not run`, which
 holds the merge as an open blocking finding does. Never read a missing block as `approved`.
 

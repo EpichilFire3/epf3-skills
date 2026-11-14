@@ -169,7 +169,7 @@ check that the head is still the one reported ready and that `origin/<target>` h
    ```
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
-   The ledger also takes each reviewer's agent id and the head they reviewed.
+   The ledger also takes the head they reviewed.
 
    **A later run** reviews only what changed. When the ledger holds a `Reviewed:` head from an
    earlier run (a hold the user resolved, or a review that asked for changes), this step is a
@@ -194,15 +194,26 @@ check that the head is still the one reported ready and that `origin/<target>` h
    - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.
    - Advisory: into the report. Pre-existing: `manage-tickets` file, `discovered`, and left alone.
 
-   This is the fix wave. All of it goes out together, and there is no second one.
+   This is the fix wave. All of it goes out together, and there is no second one. Its
+   `implementer` dispatch names no model: the pin is Sonnet.
 
 8. **Re-verify, then re-review.** Step 5 again in full, because the fix changed the tree. A red
    suite now goes to `run-tests`. Then one re-review per axis that had blocking findings, scoped to
    those findings and the fix range, per `reviewer-prompt.md`, Re-review: the fix wave committed,
-   the fix diff written, and the reviewer that raised the findings resumed with it.
+   the fix diff written, and a fresh Sonnet reviewer dispatched with it.
 
-9. **The breaker.** Any blocking finding `not addressed` or `disputed` after the re-review, or any
-   open `SPEC` finding: no merge. Each one gets a ruling in the ledger: parked with a `bug` or
+   The re-review is a fresh Sonnet dispatch on the review step-down row, per `reviewer-prompt.md`.
+
+   **A failed fix wave.** A `CODE` finding the re-review reports `not addressed` is a failed fix
+   wave, and licenses the implementer escalation row (`../implement/implementer-prompt.md`,
+   Escalation): one fresh Opus `implementer` dispatch with `Model row: implementer escalation`,
+   carrying the failed wave's findings and the re-review's report, at most once per ticket in this
+   stage. Then step 8 runs once more over the new fix range. When the ticket already used the row
+   in this stage, there is no second escalation: step 9 holds the ticket, both reports go on it, and
+   the report tells the user.
+
+9. **The breaker.** Any blocking finding `not addressed` or `disputed` after the re-review (and
+   after the escalation, when it was licensed), or any open `SPEC` finding: no merge. Each one gets a ruling in the ledger: parked with a `bug` or
    `discovered` ticket filed, or a divergence. The branch stays local and is not pushed, the ticket
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
    after the user resolves it, reviews the change since, per step 6, A later run.

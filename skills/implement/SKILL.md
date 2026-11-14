@@ -250,8 +250,14 @@ Three or more ready tickets, from the frontier query in `github.md` or from the 
    - `done with concerns`: read them. Correctness or scope concerns get a re-dispatch with the
      concern named; observations are passed to the user in the report.
    - `needs context`: supply it and resume the same agent.
-   - `blocked`: the worker already commented on the ticket. Decide: more context and resume, the
-     same ticket on `opus`, or leave it blocked and say so.
+   - `blocked`: the worker already commented on the ticket. Read what would unblock it. A
+     decision (a design choice the ticket and spec do not make) is an unsettled design: the
+     ticket stops, the user is told, and no escalation is dispatched. Anything else licenses the
+     implementer escalation row, once per ticket in this stage: a fresh Opus dispatch carrying
+     the failed report, per `implementer-prompt.md`, Escalation. Never a resume. When that
+     attempt is `blocked` too, the ticket stays `blocked` with both reports on it, nothing more
+     is dispatched, and the user is told in the report. More context for a `needs context`
+     report is a resume, as before, and is not an escalation.
    - `divergence`: the worker already commented. Stop that ticket. Tell the user.
 7. **No fix loop here.** Review findings arrive from `ship`, which re-dispatches or bounces.
 8. **Report** one block per ticket, in the shape above, plus a summary line:
