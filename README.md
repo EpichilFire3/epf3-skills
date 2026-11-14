@@ -609,11 +609,11 @@ flowchart LR
   minidiff -.->|"locate code"| explore
   experiment -.->|"one per card"| experimenter
   tospec -.->|"one per spec"| specrev
-  implement -.->|"3+ tickets: one per ticket"| implementer
+  implement -.->|"one per ticket"| implementer
   implementtests -.->|"one per ticket"| testauthor
   runtests -.->|"CODE fix"| implementer
   runtests -.->|"TEST fix"| testauthor
-  runtests -.->|"3+ failure domains"| triager
+  runtests -.->|"every failure domain"| triager
   ship -.->|"CODE fix"| implementer
   ship -.->|"TEST fix"| testauthor
   ship -.->|"Standards + Spec"| shiprev
@@ -637,9 +637,9 @@ flowchart LR
 | `Explore` | `brainstorm`, `minidiff`, `experiment`, `implement`, `implement-tests`, `wizard`, or any session | replaces the built-in `Explore`; reads the recon map first |
 | `spec-reviewer` | `to-spec` | once per spec, then one scoped re-review after fixes, blocking |
 | `experimenter` | `experiment` | one per approved card, background, several at once |
-| `implementer` | `implement` at 3+ tickets; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
+| `implementer` | `implement`, every ticket; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
 | `test-author` | `implement-tests`; `run-tests` and `ship` for `TEST` fixes | one per ticket; blocking below 3 tickets, background at 3+ |
-| `test-triager` | `run-tests` at 3+ failure domains | one per domain, in parallel, blocking |
+| `test-triager` | `run-tests`, every failure domain | one per domain, in parallel, blocking |
 | `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then a scoped re-review after each review fix wave |
 | `debugger` | `diagnose` | one per bug, blocking; resumed after your gate to apply the fix |
 | `clean-room-documenter` | `clean-room` | one per slug, blocking; resumed for review findings, gaps and the held-out run |
@@ -661,10 +661,11 @@ Not steps in a lane. The lanes call on them.
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
 | `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one and workflow run, records them, says it is safe to restart |
 | `/recover` | skill, you type | after a restart, crash or `/pause`: continues cut-off ad hoc agents by ID, hands pipeline work back as the command to retype, relaunches workflow runs. `drop` abandons, `kill` ends a lingering old process. In a fresh session it names the session that owns the work |
-| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps, the ledgers in flight and sessions with work a restart cut off |
+| `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps, the ledgers in flight, sessions with work a restart cut off, and the MODELS and MAIN THREAD rules |
 | `journal.py` | hooks on subagent start and stop, `Agent`, `SubagentHandback`, `Workflow` | the dispatch journal: one line per event in `.dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, any build-lane agent from a session that ran a clean room, a pipeline agent on a model other than its pin without a `Model row:` line citing the model table, and an ad hoc agent above sonnet without `Work: reasoning` or `Work: design` |
 | `guard-limits.py` | hook, `PreToolUse` on `Agent` and `Workflow` | refuses new subagents and workflow runs once a usage window is down to its stop budget (5-hour: 2 + 0.5n % left, weekly: 0.5 + 0.1n % left, n = every live Claude session on this machine plus their running subagents); the conversation is never blocked. Reads the usage Claude Code caches in `~/.claude.json` (the `/usage` panel's numbers) and, only on a dispatch attempt, refreshes it in the background with `claude -p "/usage"`: a local command, no model request, no credential read. Every 2 h while the 5-hour window is at or under 70% and the weekly at or under 95%, every 20 min above that, every 2 min past 90% / 98%; a failed refresh waits as long. Lifts by itself at the reset |
+| `edit-counter.py` | hooks on `UserPromptSubmit` and `PostToolUse` (`Edit`, `Write`, `NotebookEdit`, `Agent`, `Task`, `Workflow`) | advisory: after 8 inline file edits by the main thread since the last dispatch that ran or your last message, adds a note to hand the rest to an implementer. Never denies; ledgers, the glossary, ADRs and memory are not counted |
 | `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (main-only repos excepted, `MAIN_ONLY_REPOS`: epf3-skills and epf3-tools have no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
 | `run_guard.py` | hooks on `PreToolUse` and `Stop`, from `/one-shot`'s frontmatter | only in a session where you typed `/one-shot`, and only while its run ledger reads `running`: approves tool calls once the repo's guards have passed them, denies `AskUserQuestion` and a floor of credential and destructive commands, and keeps the turn going until the run is done |
