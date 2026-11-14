@@ -69,6 +69,11 @@ say why when any of these holds:
 - A spec `## Open questions` entry blocks one of the Behaviour items it covers. The ticket
   should not exist yet; report it.
 
+**An `origin=minidiff` ticket with no `Covers` line is accepted.** It is a change `minidiff` handed
+over on the user's word, and its body (what changes, which files, the pattern, how to verify) is
+the authority. The spec checks above do not apply; the claim, blocker and closed checks do. Any
+other ticket with no `Covers` line is not ours to build and is skipped.
+
 ## Mode
 
 **Dispatched, always.** One `implementer` per ticket, a single ticket included, in the
@@ -107,7 +112,8 @@ Dispatch. Step 1 is done by the orchestrator before the dispatch.
 
 2. **Read**, in this order, and write what was found to the ledger.
    - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
-   - **The spec, narrowed.** The Behaviour and Failure items named in `Covers`, the Data flow
+   - **The spec, narrowed.** An `origin=minidiff` ticket has none; skip this item, the body is the
+     authority. Otherwise the Behaviour and Failure items named in `Covers`, the Data flow
      paths that touch them, `Technical constraints` in full, `Rejected options` in full, and
      `Open questions`. Not the rest. The ticket is what gets built; the spec says how the
      behaviour must hold and what was already thrown away. Never re-slice it.
@@ -269,7 +275,9 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 ## Chain
 
 A ticket whose implement report is `done` or `done with concerns` carries on in the same run, with
-no `Next:` stop and no wait for the user:
+no `Next:` stop and no wait for the user. An `origin=minidiff` ticket has no spec, so its chain
+skips implement-tests and run-tests and goes from implement straight to `ship`; `blocked` stops it,
+reported, with nothing built inline. Every other ticket runs:
 
 1. **`implement-tests <n>`**, per `../implement-tests/SKILL.md`.
 2. **`run-tests <n>`**, per `../run-tests/SKILL.md`, which carries on into `ship` as its step 12

@@ -24,7 +24,12 @@ All five must hold. Run this before anything else.
 5. **Being wrong costs one revert.** No migration, no coordinated change, no data to backfill.
 
 Any one of them fails, or you are unsure: **stop and say so.** Recommend `/brainstorm`. Do not
-make the change and do not negotiate the scope test down.
+make the change and do not negotiate the scope test down. The one exception is the user's word to
+build it anyway: see Handing off.
+
+A passing scope test stands in for the main thread's five-call estimate: the change fits under that
+boundary by this test, so a passing minidiff runs inline and is not stopped at its sixth call. The
+ratchet below still applies.
 
 ## The ratchet
 
@@ -49,7 +54,29 @@ Say it plainly:
 > Next: /brainstorm <the change, in one line>
 
 Bouncing up is a success, not a failure. A minidiff that quietly became architectural is the
-expensive outcome.
+expensive outcome. Without the user's word to build it anyway, a failed scope test and a tripped
+ratchet both end this way.
+
+## Handing off
+
+When the scope test fails, or the ratchet trips, and the user says to build it anyway (their
+word, not yours to assume), the change is built by an implementer, never on this thread:
+
+1. **Revert** every partial edit this thread made, so the tree is clean. The implementer builds
+   from the integration branch in its own worktree.
+2. **Settle the design here**, within the one round of questions the process allows. Designing is
+   main-thread work; an implementer never settles design. If the design cannot be written
+   without a second round of questions, stop: the change goes to `/brainstorm` whatever the user
+   said, with the `Next:` line above.
+3. **File the ticket** (Process step 5) with the design as its body, in four parts: what changes,
+   which files, the pattern to follow (a path to copy from), and how to verify. The body is the
+   authority the implementer builds from; there is no spec.
+4. **Carry on into `implement <n>`** in the same run, with no `Next:` stop. Its input gate
+   accepts an `origin=minidiff` ticket with no `Covers` line, and its chain goes from implement to
+   `ship`, skipping implement-tests and run-tests. A `blocked` implementer stops there and is
+   reported; nothing is built inline.
+
+This thread makes no edit outside its ledger in this path.
 
 ## Process
 
@@ -82,7 +109,8 @@ expensive outcome.
 
 5. **File the ticket.** `manage-tickets` file: standalone, `origin=minidiff`, labelled
    `in-progress`. Before the first edit, because every commit has to name an issue and this change
-   has none. After the scope test, so a change that fails it never gets a ticket.
+   has none. After the scope test, so a change that fails it never gets a ticket, except on the
+   user's word to build it anyway (Handing off), where the ticket carries the design.
 
 6. **Make the change.** Follow the pattern that is already there. Do not refactor around it, do
    not improve neighbouring code, do not rename things on the way past. Anything the change did
@@ -119,7 +147,7 @@ Next: /ship <n>
 ```
 
 A scope test that fails at the start ends the same way as a bounce: `Next: /brainstorm <the
-change, in one line>`.
+change, in one line>`, unless the user said to build it anyway, which is Handing off.
 
 ## Pushback
 
@@ -130,7 +158,7 @@ their call stands.
 
 ## Non-goals
 
-- **No commits.** Report the change and the trailer, and stop. The user's commit carries
+- **No commits.** On the inline path, report the change and the trailer, and stop. The user's commit carries
   `Closes: #<n>`, and the ticket closes when that commit reaches the default branch.
 - **No ledger, no spec, no design doc.** If the change needs one, it is not a minidiff.
 - **No unrelated cleanup.** Report it, leave it.
