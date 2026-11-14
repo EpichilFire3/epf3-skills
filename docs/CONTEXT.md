@@ -94,3 +94,13 @@ looping. Spec-axis findings hold there; Standards findings get a ruling.
 ahead: a Spec-axis finding or `SPEC` divergence at the breaker, a review axis `not run`, a static failure still open after five fix waves, or a CI
 readiness row that needs the user. Not the same as a deploy stop, which is `ready, awaiting review`
 and is passed by the user's `merge` alone.
+
+## Orchestration
+
+**Main thread.** The session the user types into, as opposed to a dispatched agent. It runs on the
+session's model and carries the whole conversation in its context.
+
+**Leaf work.** Work that carries out a settled decision or gathers material someone reasons
+over, the main thread included: implementation, information gathering, and bookkeeping (ledger writes, ticket,
+label and PR writes). Not reasoning or implementation design. Leaf work over a handful of tool
+calls belongs in a named agent, not the main thread.
