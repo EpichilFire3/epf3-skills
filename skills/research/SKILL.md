@@ -419,8 +419,9 @@ finishing half an hour later out of view.
   output shape. Vague task descriptions are what makes parallel agents duplicate each other's work.
 
 A research dispatch is information gathering, so it names `sonnet` (the rubric in the session
-brief's MODELS block). Unnamed, it falls to the default subagent model, or to the session's model
-when that is unset.
+brief's MODELS block). It is never a pipeline role, so no row of the model table (MODEL_TABLE in
+`skills/setup-skills/hooks/guard-dispatch.py`) applies to it. Unnamed, it falls to the default
+subagent model, or to the session's model when that is unset.
 
 ## Formatting rules
 

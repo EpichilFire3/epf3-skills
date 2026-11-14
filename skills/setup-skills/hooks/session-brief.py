@@ -20,8 +20,9 @@ Six failures it exists to prevent:
    session's process; the dispatch journal (recover/hooks/journal.py) keeps
    what was running, and the brief names the sessions with unfinished work so
    the user types /recover instead of forgetting it.
-6. The wrong model. A dispatch that names no model inherits the session's
-   Opus, and a model asked "is this hard" says yes. The brief carries the
+6. The wrong model. A dispatch that names no model falls to the default
+   subagent model, or inherits the session's Opus when that is unset, and a
+   model asked "is this hard" says yes. The brief carries the
    rubric that picks a model by what the dispatch delivers, and names the
    default-subagent-model setting when it is missing.
 
