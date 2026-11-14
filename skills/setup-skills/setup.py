@@ -203,9 +203,9 @@ def enabled_plugins(path):
 
 
 def user_settings():
-    """CLAUDE_CONFIG_DIR stands in for the user's .claude directory itself."""
-    config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
-    return Path(config_dir or Path.home() / ".claude") / "settings.json"
+    """The user's settings.json, in guard-dispatch.py's get_user_dir, the one copy."""
+    path = SKILLS_ROOT / "skills/setup-skills/hooks/guard-dispatch.py"
+    return Path(load_module(path, "guard_dispatch").get_user_dir()) / "settings.json"
 
 
 def scope_path(repo, scope):

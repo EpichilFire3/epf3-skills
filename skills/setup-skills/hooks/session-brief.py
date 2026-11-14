@@ -135,17 +135,26 @@ def get_config_path():
         return None
 
 
+def get_user_dir():
+    """Claude Code's user directory, by guard-dispatch.py's get_user_dir, the one copy. None
+    when it cannot be loaded."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-dispatch.py")
+    try:
+        return load_module(path, "guard_dispatch").get_user_dir()
+    except Exception:
+        return None
+
+
 def gaps(root):
     out = []
-    claude = os.path.join(root, ".claude")
-    home = os.path.join(os.path.expanduser("~"), ".claude")
+    dirs = [d for d in (os.path.join(root, ".claude"), get_user_dir()) if d]
     missing = [a for a in AGENTS if not any(os.path.exists(os.path.join(d, "agents", a + ".md"))
-                                            for d in (claude, home))]
+                                            for d in dirs)]
     if missing:
         out.append("agents not installed: " + ", ".join(missing) + f" ({SETUP})")
     missing = [k for k in SKILLS
                if not any(os.path.exists(os.path.join(d, "skills", k, "SKILL.md"))
-                          for d in (claude, home))]
+                          for d in dirs)]
     if missing:
         out.append("skills not installed: " + ", ".join(missing) + f" ({SETUP})")
 
