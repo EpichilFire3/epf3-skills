@@ -76,8 +76,9 @@ Never resolve a whole file with `--ours` or `--theirs`. (mattpocock `resolving-m
 with a stop where it says never abort.)
 
 The merge changed the tree, so what was verified before it is stale. When a review already
-stands, the step 8 re-check runs (the suite in full), and `SKILL.md` step 6, When the target
-moved, decides whether anything is reviewed again. When no review stands yet, step 5 runs in full.
+stands, the `SKILL.md` step 8 re-check runs (the suite in full), and `SKILL.md` step 6, When the
+target moved, decides whether anything is reviewed again. When no review stands yet, `SKILL.md`
+step 5 runs in full.
 
 ## Commit messages
 

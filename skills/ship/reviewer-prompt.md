@@ -56,8 +56,8 @@ git diff <reviewed sha> HEAD > .ship/<n>.fix.diff
 ```
 
 Dispatch one fresh `ship-reviewer` per axis that had blocking findings (the target-moved
-variant below sends both axes), on Sonnet by the review step-down row. It is never a resume of the first reviewer, because a resumed agent cannot change
-model.
+variant below sends both axes), on Sonnet by the review step-down row. It is never a resume of
+the first reviewer, because a resumed agent cannot change model.
 
 ```
 Agent(
@@ -78,8 +78,8 @@ Findings:     <the blocking findings sent to the fix wave, verbatim, one per lin
 ```
 
 **The target-moved variant** (`SKILL.md` step 6, When the target moved, ticket diff `Different`)
-differs in three lines. The fix diff is the difference between the two ticket diffs, never a
-range that carries the target's merge:
+differs in three things: the fix diff, the `Fix range:` line and the axes sent. The fix diff is
+the difference between the two ticket diffs, never a range that carries the target's merge:
 
 ```bash
 diff -u .ship/<n>.prev.diff .ship/<n>.diff > .ship/<n>.fix.diff
@@ -88,7 +88,8 @@ diff -u .ship/<n>.prev.diff .ship/<n>.diff > .ship/<n>.fix.diff
 `Fix range:` reads `ticket diff only: .ship/<n>.prev.diff -> .ship/<n>.diff (the target's merged
 changes are not in it)`, and both axes that had a review standing are dispatched, whether or not
 they had blocking findings, because the target's changes can alter how the ticket reads. The
-payload is otherwise the one above (on the pin, like a later run, with no `Model row:` line).
+rest is the dispatch above: it is a scoped re-review over a fix diff, so it runs on Sonnet by the
+review step-down row, with the `Model row:` line, in a later run too.
 
 This is the handover: it stands in for the first reviewer's context, which a fresh agent does not
 have. The package goes by its path in the payload above, for context only, and is never pasted
@@ -106,8 +107,9 @@ After the re-review, record in the ledger, per axis, `Re-review: fresh (<axis>)`
 and `Reviewed patch-id:` lines for the branch, as `SKILL.md` step 6 writes them. The next
 re-check, the next re-review and the next run all start from that one head and patch-id.
 
-**A later run** (`SKILL.md` step 6) is a review of new code, so it names no model and runs on the
-pin, not the step-down row, which is for a scoped re-review over a fix diff with named findings.
+**A later run** with the target unmoved (`SKILL.md` step 6) is a review of new code, so it names
+no model and runs on the pin, not the step-down row, which is for a scoped re-review over a fix
+diff with named findings.
 It sends the same re-review payload without the `Model row:` line, with the latest review block
 of that axis as `First review:`, the rulings still standing as `Rulings:`, the fix range
 `<reviewed sha>..HEAD` and, as `Findings`, the blocking findings still open, or `none`. A finding
