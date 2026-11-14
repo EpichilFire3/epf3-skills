@@ -9,6 +9,7 @@ description: |
   diagnosis. On resume it applies the approved plan. Never commits, never writes to a ticket,
   never dispatches.
 model: opus
+effort: high
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 color: orange
 hooks:

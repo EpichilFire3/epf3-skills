@@ -8,6 +8,7 @@ description: |
   new implementation with the original for reproduced structure the spec does not explain.
   Read-only; reports and never repairs.
 model: opus
+effort: high
 tools: [Read, Grep, Glob]
 color: yellow
 ---

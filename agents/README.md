@@ -11,6 +11,20 @@ folder and says so only in its debug log; checked 2026-09-17).
 `skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in either
 case.
 
+## Models and effort
+
+Each role's pin is the `model:` line in its definition. A role that guards a judgement call also
+pins `effort: high`, so the session's effort setting does not reach it. `implementer`,
+`experimenter` and `Explore` pin Sonnet and carry no effort pin.
+
+| Role | Pin | Effort pin |
+|---|---|---|
+| `implementer`, `experimenter` | Sonnet | none |
+| `test-author`, `ship-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
+
+A dispatch that names a model other than the pin does it by a row of `MODEL_TABLE` in
+`skills/setup-skills/hooks/guard-dispatch.py`. The rows are not listed here.
+
 | File | Overrides a built-in? | Activate when |
 |---|---|---|
 | `Explore.md` | yes, replaces `Explore` | the `recon` skill is discoverable, or its `skills: [recon]` frontmatter dangles |
@@ -135,6 +149,7 @@ and a review contract that disagrees with itself is the worst possible instance 
 
 ```yaml
 model: opus
+effort: high
 tools: [Read, Grep, Glob]
 ```
 
@@ -186,14 +201,13 @@ Three reasons, and the first is the one that decided it.
 ### Frontmatter
 
 ```yaml
-model: opus
+model: sonnet
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch]
 ```
 
-**`model: opus`.** The failures this agent exists to avoid are judgement failures: calling a
-difference inside the noise a win, overfitting a value to the tuning workload, grading its own arms
-generously. Most of a run's wall-clock time goes to waiting on benchmarks rather than generating
-tokens. Sonnet is the obvious downgrade once a few real verdicts have been audited and found sound.
+**`model: sonnet`, no effort pin.** It builds alternatives and measures them, and the user decides
+the verdict, so the work is not judgement the pin has to protect. Most of a run's wall-clock time
+goes to waiting on benchmarks rather than generating tokens.
 
 **`tools`, an allowlist.** It needs `Bash`, `Write` and `Edit` to build and run arms, and
 `WebSearch` and `WebFetch` for the support axis's docs crawl. It gets no `Agent`.
@@ -243,12 +257,11 @@ tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 skills: [implement]
 ```
 
-**`model: sonnet`, and upward only.** A ticket from `to-tickets` is sized to one context window
+**`model: sonnet`, no effort pin.** A ticket from `to-tickets` is sized to one context window
 and carries its acceptance criteria, so most of the work is transcription against a profile.
 Superpowers' measurement is that turn count beats token price and that a mid-tier model is the
-floor for implementers working from prose; `sonnet` is that floor. The dispatch may name `opus`
-for a ticket the orchestrator judges to need multi-file judgement. It never names anything
-cheaper.
+floor for implementers working from prose; `sonnet` is that floor. A dispatch names another model
+only by a row of the model table.
 
 **`skills: [implement]`** preloads the skill so the worker holds the process; the payload also
 carries the skill directory as an absolute path, because the profiles and the unslop pass are
@@ -295,6 +308,7 @@ its faults, tests written independently catch 25 (arXiv 2607.05139).
 
 ```yaml
 model: opus
+effort: high
 tools: [Read, Grep, Glob, Write, Edit]
 skills: [implement-tests]
 hooks:
@@ -354,6 +368,7 @@ domains' worth of tracebacks and code reads do not belong in the orchestrator.
 
 ```yaml
 model: opus
+effort: high
 tools: [Read, Grep, Glob]
 ```
 
@@ -390,6 +405,7 @@ agents through exactly that. And the two axis contracts live in one file.
 
 ```yaml
 model: opus
+effort: high
 tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 ```
 
@@ -438,6 +454,7 @@ same agent with `SendMessage` to apply the fix. Research: `.research/diagnose.md
 
 ```yaml
 model: opus
+effort: high
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 hooks:
   Stop: check-debug-tags.py
@@ -499,9 +516,11 @@ settings hooks not firing in subagents at all, so recheck after a major Claude C
 ```yaml
 # documenter
 model: opus
+effort: high
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch]
 # reviewer
 model: opus
+effort: high
 tools: [Read, Grep, Glob]
 ```
 
@@ -513,7 +532,7 @@ side: `Write` and `Edit` outside the quarantine are denied.
 **The reviewer is read-only** for the reason `spec-reviewer` is, with a sharper edge: a screen
 that writes the fix has put its own reading of the source into the handoff.
 
-**`model: opus` for both.** Deciding whether a sentence describes behaviour or paraphrases
+**`model: opus` and `effort: high` for both.** Deciding whether a sentence describes behaviour or paraphrases
 structure, and whether a shared identifier is interface or fingerprint, is judgement. Both run a
 handful of times per clean room.
 

@@ -8,6 +8,7 @@ description: |
   with every criterion and failure item accounted for. Also dispatched by `run-tests` to repair
   a test the triage ruled wrong.
 model: opus
+effort: high
 tools: [Read, Grep, Glob, Write, Edit]
 skills: [implement-tests]
 color: green
