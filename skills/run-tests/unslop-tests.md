@@ -11,8 +11,12 @@ ticket, never fixed in passing.
 
 ```bash
 BASE=origin/<integration>
-git diff --name-only $BASE...HEAD | grep -E '(^|/)(tests?|__tests__)/|(_test|\.test|\.spec|\.e2e-spec)\.(py|ts|tsx|js)$|test_[^/]*\.py$'
+git diff --name-only $BASE...HEAD | grep -E '(^|/)(tests?|__tests__)/|(^|/)(test_[^/]*\.py|[^/]*_test\.py|conftest\.py|[^/]*\.(test|spec|e2e-spec)\.(ts|tsx|js|jsx|mts|cts))$'
 ```
+
+The pattern is the test guards' definition of a test path
+(`../implement-tests/hooks/guard-implementer-tests.py`), written out because a grep cannot load
+it; change both together.
 
 Run the stack profile's lint-on-tests command first (`ruff check --select PT,B011,B017`,
 `eslint` with the jest or vitest plugin). This pass starts where those stop.

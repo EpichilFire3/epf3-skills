@@ -15,6 +15,7 @@ focus and skip markers, expected failures, sleeps standing in for waits,
 suppressions, and swallowing handlers around assertions.
 """
 import ast
+import importlib.util
 import json
 import os
 import re
@@ -39,10 +40,8 @@ BANNED = [
     (r"\bassert True\b|expect\(true\)\.toBe\(true\)", "vacuous assertion"),
     (r"^\s*(import|from)\s+.*\b(src|app)\b.*\b(_private|internal)\b", "import of a private module"),
 ]
-TEST_FILE = re.compile(
-    r"(^|/)(tests?|__tests__)/.*\.(py|ts|tsx|js|jsx|mts|cts)$|"
-    r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec|e2e-spec)\.(ts|tsx|js|jsx|mts|cts))$"
-)
+TEST_PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-implementer-tests.py")
+CODE_FILE = re.compile(r"\.(py|ts|tsx|js|jsx|mts|cts)$")
 PY_ASSERTS = ("assert", "raises", "fail", "approx", "assertEqual", "assertTrue",
               "assertRaises", "assertIn", "assertIs", "assertAlmostEqual", "assertDictEqual")
 
@@ -89,7 +88,26 @@ def check(path: str) -> list:
     return findings
 
 
-def changed_test_files(cwd: str) -> list:
+def load_module(path, name):
+    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def is_test_source(name: str, rules) -> bool:
+    """A test path by the guards' rules that is also code: fixtures and snapshots under a test
+    directory are not scanned."""
+    parts = name.split("/")
+    return bool(CODE_FILE.search(name)) and (
+        any(p in rules.TEST_DIRS for p in parts[:-1]) or bool(rules.TEST_BASENAME.match(parts[-1])))
+
+
+def changed_test_files(cwd: str, rules) -> list:
     try:
         status = subprocess.run(
             ["git", "status", "--porcelain", "--untracked-files=all"],
@@ -102,7 +120,7 @@ def changed_test_files(cwd: str) -> list:
         if not line or line[0] == "D":
             continue
         name = line[3:].split(" -> ")[-1]
-        if TEST_FILE.search(name):
+        if is_test_source(name, rules):
             files.append(os.path.join(cwd, name))
     return files
 
@@ -118,7 +136,7 @@ def main() -> None:
         except json.JSONDecodeError:
             event = {}
         cwd = event.get("cwd") or os.getcwd()
-        files = changed_test_files(cwd)
+        files = changed_test_files(cwd, load_module(TEST_PATHS, "guard_implementer_tests"))
         as_hook = True
 
     findings = [f for path in files for f in check(path)]
