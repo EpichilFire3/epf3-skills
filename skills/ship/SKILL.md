@@ -120,9 +120,9 @@ Skip the ticket and say why when any of these holds:
 ## Ledger
 
 `.ship/<n>.md`, gitignored, one per ticket, beside the review package `.ship/<n>.diff`, which a
-target move rewrites (step 6), keeping the old one as `.ship/<n>.prev.diff`. Header:
-ticket, branch, target, base SHA (`origin/<target>` at the start), mode, skill directory. Then
-the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
+target move rewrites (step 6), keeping the old one as `.ship/<n>.prev.diff`. Header and
+line formats per `../implement/ledger.md`, plus `Target:` and `Mode:`; `Base:` is `origin/<target>`
+at the start, and `Status:` takes the report's status. Then the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
 covers, if any: the reviewers read the ticket here and nowhere else, and stop without it. Then
 the check results, the hook run, every verification command with its summary line, the size, the
 CI readiness table, the reviewed head and patch-id, both review blocks verbatim, each
@@ -135,8 +135,12 @@ the post-merge build and the report.
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
 
-**Resume.** A ledger on disk means a previous run. Read it, `git log` the branch, and continue
-from the last line.
+A fact another ledger owns is cited, never restated: quote run-tests' `green at <sha>` status line
+and implement's `Escalation:` line and name the ledger. The reviewed head is written once, beside
+its patch-id; every later mention points to that line.
+
+**Resume.** A ledger on disk means a previous run (an old layout is read as `../implement/ledger.md`
+says). Read it, `git log` the branch, and continue from the last line.
 
 **After the merge.** Whenever `/ship <n>` starts, first `git fetch origin` and look for the
 ticket's merge on the target:

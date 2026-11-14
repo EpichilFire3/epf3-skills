@@ -72,15 +72,16 @@ product. See `test-author-prompt.md`.
 ## Ledger
 
 `.implement-tests/<n>.md`, gitignored, one per ticket. It is also the surface bundle's home,
-because it is the one path outside the test directory the author may read. Header: ticket,
-branch, base SHA, spec path, profile, skill directory. Then the ticket text, the narrowed spec
+because it is the one path outside the test directory the author may read. Header and
+line formats per `../implement/ledger.md`, plus `Profile:`. Then the ticket text, verbatim (the
+author's only view of it), the narrowed spec
 items, the surface bundle, the author's plan and matrix, the gate output, and the report.
 
 If `.implement-tests/` is not ignored, say so in the report. Do not edit `.gitignore`; commit
 by path so the ledger never lands.
 
 **Resume.** A ledger on disk means a previous run. Read it, then `git log` on the branch, and
-continue from the last progress line. The earlier session's author agent is gone, so a new
+continue from the last progress line (an old layout is read as `../implement/ledger.md` says). The earlier session's author agent is gone, so a new
 author is dispatched on the same ledger; the ledger is the memory. Within one run the author is
 resumed, never re-dispatched (`test-author-prompt.md`, Resume payloads).
 

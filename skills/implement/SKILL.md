@@ -87,8 +87,8 @@ the main checkout, like the spec.
 
 ## Ledger
 
-`.implement/<n>.md`, gitignored, one per ticket. Header: ticket, branch, base SHA, spec path (none for an `origin=minidiff` ticket),
-skill directory. Then the plan, the rulings, one progress line per step, the commands run
+`.implement/<n>.md`, gitignored, one per ticket. Header and line formats per `ledger.md`, next to
+this file (`Spec:` is `none` for an `origin=minidiff` ticket). Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report. When the implementer escalation row is used, one
 line `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
 limit.
@@ -96,7 +96,8 @@ limit.
 If `.implement/` is not ignored, say so in the report. Do not edit `.gitignore`; it belongs to
 `setup-skills`. Commit by path (below), so an unignored ledger never lands in a commit.
 
-**Resume.** A ledger for this ticket already on disk means a previous run. Read it, then
+**Resume.** A ledger for this ticket already on disk means a previous run (an old layout is read as
+`ledger.md` says). Read it, then
 `git log origin/<integration>..<branch>`, and continue from the last progress line. Trust the
 ledger and the log over memory.
 
