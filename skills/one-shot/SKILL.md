@@ -103,8 +103,9 @@ design question. The design stage handles them (see Stage 1).
 - **The user's `/one-shot` authorised the chain.** The `(you type)` marks and the lanes' "recommend
   the command and stop" do not apply inside a run. Read each skill at
   `.claude/skills/<name>/SKILL.md` and follow it with the arguments named on this page.
-- **Pipeline roles still run only in their own agents**, and every dispatch names its model, as
-  each skill already says. A missing agent is a prereq failure.
+- **Pipeline roles still run only in their own agents**, on the models the session brief's MODELS
+  block sets: a pipeline dispatch names a model only by a row of the model table, as its prompt
+  file quotes, and an ad hoc dispatch names one by the rubric. A missing agent is a prereq failure.
 - **Background work is fine.** While dispatched agents or shells run, the turn may end; their
   results start the next one.
 - **The ledger before the next action.** After every stage and every ticket step, update `Stage:`,
