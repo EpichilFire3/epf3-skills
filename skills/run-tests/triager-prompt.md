@@ -50,8 +50,18 @@ Agent(
 )
 ```
 
-Round 1 and 2: no model named; the agent pins `sonnet`. Round 3 and 4, or any round after a
-hash check failed: `model: opus`.
+Round 1 and 2: no model named; the agent pins `sonnet`. Round 3 and 4, or the round after a
+failed hash check: `model: opus`, on this row of the model table, quoted:
+
+| Row | Role | Named model | Licensed when |
+|---|---|---|---|
+| run-tests escalation | implementer or test-author as a run-tests worker | Opus | run-tests round 3 or later, or the round after a failed hash check |
+
+The machine-readable table is `MODEL_TABLE` in `skills/setup-skills/hooks/guard-dispatch.py`.
+The round after a failed hash check escalates every worker of that round, not only the failing
+domain. The payload of that dispatch carries the line `Model row: run-tests escalation`. It is a fresh
+dispatch, never a resume of the earlier worker, and it names no effort. No once-per-stage limit
+applies to this row; the breaker after round 4 is the limit.
 
 ```
 Fix these failures. The ticket is implemented; this is round <k> of 4.
@@ -77,11 +87,12 @@ You do not edit test files; a hook denies it and the orchestrator re-hashes them
 you believe is the test's fault is a divergence report quoting the spec line.
 ```
 
-Round 3 and 4 add, after `Rounds:`:
+Round 3 and 4, and the round after a failed hash check, add `Model row: run-tests escalation`
+after `Skill dir:`, and, after `Rounds:`:
 
 ```
-History:      rounds 1-2 by a prior implementer did not clear these; its commits and rulings
-              are in the ledgers. Read them before reading the code. You own this now.
+History:      rounds <list of the rounds that ran> by prior workers did not clear these; their
+              commits and rulings are in the ledgers. Read them before reading the code. You own this now.
 ```
 
 ## TEST and HARNESS fix
@@ -99,6 +110,23 @@ Agent(
 )
 ```
 
+The model is set by the round, from these rows of the model table, quoted:
+
+| Row | Role | Named model | Licensed when |
+|---|---|---|---|
+| repair step-down | test-author | Sonnet | a repair of a test ruled wrong, in run-tests rounds 1 and 2 |
+| run-tests escalation | implementer or test-author as a run-tests worker | Opus | run-tests round 3 or later, or the round after a failed hash check |
+
+The machine-readable table is `MODEL_TABLE` in `skills/setup-skills/hooks/guard-dispatch.py`.
+
+A repair dispatch in round 1 or 2 whose findings are all `TEST`: `model: sonnet` and the payload
+line `Model row: repair step-down`. A repair in round 3 or later, or the round after a failed
+hash check (every worker of that round): `model: opus` and
+`Model row: run-tests escalation`, never the step-down row, with the round history in the
+payload as for a CODE fix. Both are fresh dispatches that name no effort. A dispatch carrying any
+`HARNESS` finding in round 1 or 2 names no model (the agent pins `opus`); from round 3 it takes
+the escalation row like any other repair.
+
 ```
 Repair the tests named in the findings.
 
@@ -115,6 +143,11 @@ Findings:
     message    <one line>
     authority  L<level>: "<the spec, ticket or bundle line, quoted>"
     change     <one line from the triage: what must change on the test side>
+
+Round 3 and later, or the round after a failed hash check: add `Model row: run-tests escalation`
+after `Skill dir:` and, after `Ledger:`, the `History:` line of the CODE fix payload, naming the
+rounds that ran. Round 1 and 2 repair with only `TEST` findings: add `Model row: repair step-down`
+after `Skill dir:`.
 
 Repair only what is named. Re-derive every expected value from the quoted line. Record each
 change as a Repair: line in the ledger. A finding whose quoted line supports no assertion is
