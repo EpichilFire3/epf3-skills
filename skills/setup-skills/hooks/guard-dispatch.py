@@ -20,7 +20,14 @@ mechanical, for five cases:
    frontmatter hooks for an agent defined in an untrusted folder, and says so
    only in the debug log (checked 2026-09-17: trust is per exact folder, not
    inherited from a parent, and a linked agent is judged by the repo folder).
-4. implementer below its model floor (implement D13: sonnet, upward only).
+4. A model the model table does not license. A pipeline role runs on its pin
+   (the model: in its frontmatter). A dispatch naming another model needs a
+   `Model row: <row>` line naming a row of MODEL_TABLE for that role and that
+   model; the implementer never runs below sonnet (implement D13). An ad hoc
+   dispatch naming a model above sonnet needs `Work: reasoning` or
+   `Work: design`, the two kinds of work the rubric puts on Opus. The guard
+   checks that label and model agree, never whether the label is true, and
+   ignores a label nothing needs. Every other model is allowed.
 5. A build-lane agent dispatched from a clean room's dirty session. A session
    that ran `: cleanroom-open <slug>` has read the original, and the clean-room
    quarantine guard lets it through; the build lane has to run from a new
@@ -56,8 +63,20 @@ GUARD_SCRIPTS = {
 }
 BUILD_LANE = {"implementer", "test-author", "test-triager", "ship-reviewer", "debugger"}
 CLEANROOM = os.environ.get("EPF3_CLEANROOM_HOME") or os.path.join(os.path.expanduser("~"), ".cleanroom")
+# The pipeline roles: the one copy, which recover's journal loads too.
+PIPELINE = {"implementer", "test-author", "test-triager", "ship-reviewer", "spec-reviewer",
+            "debugger", "experimenter", "clean-room-documenter", "clean-room-reviewer"}
+# The model table: the only dispatch kinds that name a model. Row -> (roles, named model).
+MODEL_TABLE = {
+    "implementer escalation": ({"implementer"}, "opus"),
+    "run-tests escalation": ({"implementer", "test-author"}, "opus"),
+    "review step-down": ({"ship-reviewer"}, "sonnet"),
+    "repair step-down": ({"test-author"}, "sonnet"),
+}
 FLOOR = {"implementer": "sonnet"}
 RANK = {"haiku": 0, "sonnet": 1, "opus": 2, "fable": 3}
+ROW_LINE = re.compile(r"^[ \t>*-]*Model row:[ \t]*(.+?)[ \t]*$", re.M | re.I)
+WORK_LINE = re.compile(r"^[ \t>*-]*Work:[ \t]*(reasoning|design)[ \t]*$", re.M | re.I)
 FIX = "Run setup-skills for this repo (python3 <epf3-skills>/skills/setup-skills/setup.py)."
 
 
@@ -116,6 +135,55 @@ def dirty_in(session):
     return None
 
 
+def family(model):
+    """The model family a name or ID belongs to (haiku, sonnet, opus, fable), or None."""
+    model = (model or "").lower()
+    return next((f for f in RANK if f in model), None)
+
+
+def pin(kind, root):
+    """The family in the role's frontmatter model:, from the repo's agents, then the user's.
+    None when no definition is found or it names no family (inherit, or nothing)."""
+    for d in (os.path.join(root, ".claude", "agents"), os.path.join(get_user_dir(), "agents")):
+        try:
+            with open(os.path.join(d, kind + ".md"), encoding="utf-8") as f:
+                text = f.read(8000)
+        except OSError:
+            continue
+        front = text.split("\n---", 1)[0] if text.startswith("---") else ""
+        m = re.search(r"^model:[ \t]*(\S+)", front, re.M)
+        return family(m.group(1)) if m else None
+    return None
+
+
+def model_check(kind, named, prompt, root):
+    """The deny reason for a model the table does not license, or None."""
+    if kind in PIPELINE:
+        floor = FLOOR.get(kind)
+        if floor and RANK[named] < RANK[floor]:
+            return f"{kind} never runs below {floor} (implement D13). Dispatch with {floor} or higher."
+        own = pin(kind, root)
+        if own is None or named == own:
+            return None  # an unknown pin is not refused on a guess; naming the pin is not leaving it
+        cited = ROW_LINE.search(prompt)
+        row = cited.group(1).strip() if cited else None
+        roles, licensed = MODEL_TABLE.get((row or "").lower(), (set(), None))
+        if kind in roles and licensed == named:
+            return None
+        valid = ", ".join(f"'{r}' ({model})" for r, (rs, model) in MODEL_TABLE.items()
+                          if kind in rs) or "none"
+        cited = f"cites 'Model row: {row}', which does not license it" if cited else \
+            "has no 'Model row:' line"
+        return (f"{kind} is pinned to {own}; this dispatch names {named} and {cited}. Rows for "
+                f"{kind}: {valid}. Dispatch on the pin, or add the 'Model row: <row>' line the "
+                "skill's prompt file quotes when that row's condition holds.")
+    if RANK[named] > RANK["sonnet"] and not WORK_LINE.search(prompt):
+        return (f"This ad hoc dispatch names {named} without a 'Work: reasoning' or 'Work: design' "
+                "line. Only those two kinds of work run above sonnet (the rubric in the session "
+                "brief); add the line that is true, or dispatch on sonnet, which needs none.")
+    return None
+
+
 def named_ledger(prompt, roots):
     """The pipeline of the first ledger the prompt names that exists on disk, read as
     the whole path token around the match, relative paths against each root."""
@@ -141,15 +209,21 @@ def main():
     kind = (ti.get("subagent_type") or "").split(":")[-1]
     prompt = ti.get("prompt") or ""
 
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
+    named = family(ti.get("model"))
+
     if kind in GENERAL:
         pipeline = named_ledger(prompt, (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
         if pipeline:
             deny(f"This dispatch names a .{pipeline}/ ledger, which is pipeline work, and sends it to "
                  f"'{kind or 'the default agent'}'. Dispatch the pipeline agent the skill names "
                  f"({OWNER[pipeline]}). If it is not installed, stop and report it. {FIX}")
+        if named:
+            reason = model_check(kind, named, prompt, root)
+            if reason:
+                deny(reason)
         return
 
-    root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
     scripts = GUARD_SCRIPTS.get(kind)
     if scripts:
         skills = os.path.join(root, ".claude", "skills")
@@ -173,12 +247,10 @@ def main():
                  f"dispatch {kind}. Start a new session in this repo and run the build lane there; "
                  "the quarantine guard keeps that one clean.")
 
-    floor = FLOOR.get(kind)
-    model = (ti.get("model") or "").lower()
-    if floor and model:
-        family = next((f for f in RANK if f in model), None)
-        if family is not None and RANK[family] < RANK[floor]:
-            deny(f"{kind} never runs below {floor} (implement D13). Dispatch with {floor} or higher.")
+    if named:
+        reason = model_check(kind, named, prompt, root)
+        if reason:
+            deny(reason)
 
 
 if __name__ == "__main__":
