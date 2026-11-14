@@ -231,25 +231,9 @@ Rules for every write:
   (`<<'EOF'`) so backticks and `$` survive.
 - Take a new issue's number from the URL `gh issue create` prints, and check the URL's repo is the
   one you resolved. Stop on a mismatch rather than pass a wrong number on.
-- Confirm a write by reading it back, never by exit code.
+- Confirm a write by reading it back, never by exit code. A call's last line is that read-back.
 - On a rate-limit error (403 or 429 naming a rate limit), stop and report what was written. Every
   write is keyed by marker or label, so running the same step again resumes it.
-
-## One call per operation
-
-Each operation in `SKILL.md`, and each skill's bookkeeping step, is one Bash call: its `gh` and
-ledger writes chained under `set -eu`, writes still in sequence, `>/dev/null` on every write so
-only a summary is echoed, and the read-back inside the same call. The blocks in `SKILL.md` are
-the pattern:
-
-- The prelude is `set -eu; W=; trap 'echo "<op> FAILED. written before the failure:${W:- nothing}"' ERR`
-  and `note() { W="$W $*;"; }`. Each write is followed by `note <what>`, so a failure prints what
-  was written. Re-running resumes from the markers and labels already on the issues.
-- The last line is the read-back, printing one summary line.
-- A comment or body is a heredoc into a `mktemp` file, passed by `--body-file`.
-
-This is not a wrapper script: the blocks are `gh` commands written out. `gh` stays the whole
-interface.
 
 | Action | Command |
 | --- | --- |
@@ -278,3 +262,22 @@ gh issue list --state open --limit 1000 --json id,number,title,labels,parent,blo
           | select([.labels[].name] | (index("in-progress") or index("done")) | not)
           | {number, title}]'
 ```
+
+## One call per operation
+
+An operation in `manage-tickets/SKILL.md` is one Bash call: its `gh` writes chained under
+`set -Eeuo pipefail` (`-E` so the `ERR` trap reaches the helper functions), writes still in
+sequence, `>/dev/null` on every write so only a summary is echoed, and the read-back inside the
+same call. The blocks in `SKILL.md` are the pattern:
+
+- The prelude is `set -Eeuo pipefail; W=; trap 'echo "<op> FAILED. written before the failure:${W:- nothing}"' ERR`
+  and `note() { W="$W $*;"; }`. Each write is followed by `note <what>`, so a failure prints what
+  was recorded as written. Exit code 0 only feeds that list; the read-back is the confirmation.
+- A re-run checks the marker or label before each write, so it resumes: a comment is skipped when
+  the issue carries its `kind`, a ticket is found by its key marker before it is created.
+- The last line is the read-back, printing one summary line.
+- A comment or body is a quoted heredoc into a `mktemp` file, passed by `--body-file`; a block
+  that needs a variable inside it says so and keeps the text free of backticks.
+
+This is not a wrapper script: the blocks are `gh` commands written out. `gh` stays the whole
+interface.

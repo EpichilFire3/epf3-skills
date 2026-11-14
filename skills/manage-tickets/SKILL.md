@@ -51,35 +51,38 @@ once per session before the first write.
 ## Operations
 
 Each operation is one command block, run as one Bash call (`github.md`, One call per operation).
-Every block opens with the same prelude lines, so it runs on its own. Placeholders in angle
-brackets are filled before the call; a comment body is the heredoc beside its `cm` line.
+Every block opens with the same prelude lines, so it runs on its own. `-E` makes the `ERR` trap
+reach into `mk` and `cm`; `cm <n> [<kind>]` posts the comment on stdin and, given a kind, skips
+it when the issue already carries one, which is how a re-run avoids a second comment. Placeholders
+in angle brackets are filled before the call; a comment body is the heredoc beside its `cm` line.
 
 ### claim `<n>`
 
-Refuses when the ticket is closed, `done`, has a blocker that is open and not `done`, or already
-has a claim comment. `in-progress` with no claim comment is a half-finished claim: the block
-finishes it.
+Refuses when the ticket is closed, `done`, already `in-progress`, or has a blocker that is open
+and not `done`. A claim that stops after its label leaves `in-progress` and no comment: the
+`FAILED` line says so, and the orchestrator posts the comment with the `cm` line alone.
 
 ```bash
-set -eu; W=; trap 'echo "claim #<n> FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
-s=$(gh issue view <n> --json state,labels,blockedBy,comments)
-echo "$s" | jq -e '.state=="OPEN" and ([.labels[].name] | index("done") | not)' >/dev/null \
-  || { echo "claim #<n> refused: closed or done"; exit 1; }
-has=$(echo "$s" | jq '[.comments[].body | select(contains("epf3:comment kind=claim"))] | length')
-[ "$has" = 0 ] || { echo "claim #<n> refused: already claimed"; exit 1; }
-for b in $(echo "$s" | jq -r '.blockedBy.nodes[] | select(.state=="OPEN") | .number'); do
-  gh issue view "$b" --json labels --jq '[.labels[].name] | index("done")' | grep -qv null \
-    || { echo "claim #<n> refused: blocked by open #$b"; exit 1; }
+set -Eeuo pipefail; W=; trap 'echo "claim #<n> FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+s=$(gh issue view <n> --json state,labels,blockedBy)
+echo "$s" | jq -e '.state=="OPEN" and ([.labels[].name] | map(select(. == "done" or . == "in-progress")) | length == 0)' >/dev/null \
+  || { echo "claim #<n> refused: closed, done or already in-progress"; exit 1; }
+open=$(echo "$s" | jq -r '.blockedBy.nodes[] | select(.state=="OPEN") | .number')
+for b in $open; do
+  d=$(gh issue view "$b" --json labels --jq '[.labels[].name] | index("done")')
+  [ "$d" != null ] || { echo "claim #<n> refused: blocked by open #$b"; exit 1; }
 done
 gh issue edit <n> --add-label in-progress >/dev/null; note label in-progress
-cm <n> <<'EOF'
+cm <n> claim <<'EOF'
 <!-- epf3:comment kind=claim -->
 > *AI agent: <role> | <KEY> | <branch>*
 
 Claimed. Branch `<branch>`.
 EOF
-note claim comment
 gh issue view <n> --json labels,comments --jq '"claim #<n> ok: labels " + ([.labels[].name] | join(",")) + ", claim comments " + ([.comments[] | select(.body | contains("kind=claim"))] | length | tostring)'
 ```
 
@@ -88,32 +91,35 @@ gh issue view <n> --json labels,comments --jq '"claim #<n> ok: labels " + ([.lab
 The criteria are ticked only with evidence, and the done comment carries it.
 
 ```bash
-set -eu; W=; trap 'echo "done #<n> FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
+set -Eeuo pipefail; W=; trap 'echo "done #<n> FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
 git fetch -q origin
-git merge-base --is-ancestor <sha> origin/<integration>
-git log origin/<integration> --format=%B | grep -q '^Closes: #<n>$' \
-  || { echo "done #<n> refused: no Closes: #<n> commit on the integration branch"; exit 1; }
+git merge-base --is-ancestor <sha> origin/<integration> \
+  || { echo "done #<n> refused: <sha> is not on origin/<integration>"; exit 1; }
+[ -n "$(git log origin/<integration> -1 --format=%h --grep='^Closes: #<n>$')" ] \
+  || { echo "done #<n> refused: no Closes: #<n> commit on origin/<integration>; make the closing commit on the ticket branch before going on"; exit 1; }
 b=$(mktemp); gh issue view <n> --json body --jq .body >"$b"
 for t in "<opening words of a verified criterion>"; do          # one entry per criterion with evidence
   awk -v t="$t" 'index($0,t) && /^- \[ \]/ {sub(/\[ \]/,"[x]")} 1' "$b" >"$b.new"; mv "$b.new" "$b"
 done
 gh issue edit <n> --body-file "$b" --remove-label in-progress --add-label done >/dev/null; note "criteria ticked, label done"
-cm <n> <<'EOF'
+cm <n> done <<'EOF'
 <!-- epf3:comment kind=done -->
-> *AI agent: implement worker | CR-03 | feat/412-report-preview*
+> *AI agent: <skill> <role> | <KEY> | <branch>*
 
-On `development` in 3 commits: a1b2c3d, e4f5a6b, 0c9d8e7.
+On `<integration>` in <k> commits: <short shas>.
 
-- [x] Given ..., then ... Evidence: `npm test -- report-preview`, 6 passed.
-- [ ] Given ..., then ... Not verified: needs a real upload. See Demo.
+- [x] <criterion> Evidence: <command run>, <what it showed>.
+- [ ] <criterion> Not verified: <why>. See Demo.
 EOF
-note done comment
 gh issue view <n> --json labels,body --jq '"done #<n> ok: labels " + ([.labels[].name] | join(",")) + ", ticked " + ([.body | scan("- \\[x\\]")] | length | tostring)'
 ```
 
-A re-run repeats the tick and label edit, which are idempotent. It adds a second done comment only
-if the first run got past that step, which the `FAILED` line shows.
+A re-run repeats the tick and label edit, which are idempotent, and skips the done comment when
+one exists.
 
 ### file
 
@@ -132,10 +138,10 @@ Before the first commit of untracked work.
   `--reason "not planned"`.
 
 ```bash
-set -eu; W=; trap 'echo "file FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }
+set -Eeuo pipefail; W=; trap 'echo "file FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-f=$(mktemp); cat >"$f" <<'EOF'
+mk <<'EOF'
 <!-- epf3:ticket origin=discovered -->
 > *AI agent: <skill> <role> | #<c> | <branch>*
 
@@ -168,10 +174,10 @@ bug. When there is none (the code predates the tracker), the `Follow-up to` line
 fix commit carries `Refs: #<orig>` and `Closes: #<bug>`.
 
 ```bash
-set -eu; W=; trap 'echo "bug FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }
+set -Eeuo pipefail; W=; trap 'echo "bug FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-f=$(mktemp); cat >"$f" <<'EOF'
+mk <<'EOF'
 <!-- epf3:ticket origin=bug -->
 > *AI agent: <skill> <role> | #<orig> | <branch>*
 
@@ -198,15 +204,17 @@ symbols and module names in place of paths, the outcome, and the next step. Labe
 are.
 
 ```bash
-set -eu; W=; trap 'echo "diagnosis #<n> FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
-cm <n> <<'EOF'
+set -Eeuo pipefail; W=; trap 'echo "diagnosis #<n> FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm <n> diagnosis <<'EOF'
 <!-- epf3:comment kind=diagnosis -->
 > *AI agent: diagnose | #<n> | <branch>*
 
 <diagnosis block, outcome, next step>
 EOF
-note diagnosis comment
 gh issue view <n> --json comments --jq '"diagnosis #<n> ok: " + ([.comments[] | select(.body | contains("kind=diagnosis"))] | length | tostring) + " diagnosis comment(s)"'
 ```
 
@@ -216,15 +224,17 @@ Comment `kind=blocked`: what stops the work and what would unblock it. When anot
 cause, add the blocking link. Leave `in-progress` on; the orchestrator decides what happens next.
 
 ```bash
-set -eu; W=; trap 'echo "blocked #<n> FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
+set -Eeuo pipefail; W=; trap 'echo "blocked #<n> FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
 cm <n> <<'EOF'
 <!-- epf3:comment kind=blocked -->
 > *AI agent: <role> | <KEY> | <branch>*
 
 <what stops the work; what would unblock it>
 EOF
-note blocked comment
 gh issue edit <n> --add-blocked-by <m> >/dev/null; note "blocked by #<m>"   # only when issue <m> is the cause
 gh issue view <n> --json labels,blockedBy --jq '"blocked #<n> ok: labels " + ([.labels[].name] | join(",")) + ", blockers " + ([.blockedBy.nodes[].number] | map(tostring) | join(","))'
 ```
@@ -236,15 +246,17 @@ treat the ticket as blocked. Never reword the ticket and never edit the spec. A 
 with an addendum or a superseding spec.
 
 ```bash
-set -eu; W=; trap 'echo "divergence #<n> FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
+set -Eeuo pipefail; W=; trap 'echo "divergence #<n> FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
 cm <n> <<'EOF'
 <!-- epf3:comment kind=divergence -->
 > *AI agent: <role> | <KEY> | <branch>*
 
 <the criterion or spec item; what is actually true; the evidence>
 EOF
-note divergence comment
 gh issue view <n> --json labels,comments --jq '"divergence #<n> ok: labels " + ([.labels[].name] | join(",")) + ", " + ([.comments[] | select(.body | contains("kind=divergence"))] | length | tostring) + " divergence comment(s)"'
 ```
 
@@ -252,7 +264,8 @@ gh issue view <n> --json labels,comments --jq '"divergence #<n> ok: labels " + (
 
 After a merge to the default branch. Three checks, each with its repair, one block. A re-run skips
 what an earlier one finished: a closed ticket drops out of check 1, a SHA already in a `retro`
-ticket drops out of check 2, a closed epic out of check 3.
+ticket drops out of check 2 (a `retro` ticket left open by a failed close is closed first), a
+closed epic out of check 3, and a `closed` comment already on an issue is not posted twice.
 
 1. **Missed closes.** Every open ticket labelled `done` whose `Closes: #<n>` commit is on
    `origin/<default>` should have been closed by GitHub. Comment `kind=closed` naming the SHA, then
@@ -265,33 +278,45 @@ ticket drops out of check 2, a closed epic out of check 3.
 3. **Finished epics.** An `Epic` whose `subIssuesSummary` shows every ticket closed: comment, then
    close with `--reason completed`.
 
+The two comment heredocs are unquoted so `$n`, `$e`, `$sha` and `$D` expand; their text carries no
+backtick or other `$`.
+
 ```bash
-set -eu; W=; trap 'echo "sweep FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
+set -Eeuo pipefail; W=; trap 'echo "sweep FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
 D=<default>; git fetch -q origin
-for n in $(gh issue list --state open --label done --limit 1000 --json number --jq '.[].number'); do   # check 1
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+for n in $(gh issue list --state open --label done --limit 1000 --json number --jq '.[].number'); do
   sha=$(git log origin/$D --format=%h -1 --grep="^Closes: #$n\$")
   [ -n "$sha" ] || continue
-  cm "$n" <<EOF
+  cm "$n" closed <<EOF
 <!-- epf3:comment kind=closed -->
 > *AI agent: manage-tickets | #$n | $D*
 
-Closing: the closing commit $sha is on \`$D\`.
+Closing: the closing commit $sha is on $D.
 EOF
   gh issue close "$n" --reason completed >/dev/null; note "closed #$n"
 done
-first=$(gh issue list --state all --limit 1000 --json createdAt,body --jq '[.[] | select(.body | startswith("<!-- epf3:")) | .createdAt] | min')   # check 2
+for r in $(gh issue list --state open --label retro --limit 1000 --json number --jq '.[].number'); do
+  gh issue close "$r" --reason completed >/dev/null; note "closed retro #$r"
+done
+first=$(gh issue list --state all --limit 1000 --json createdAt,body --jq '[.[] | select(.body | startswith("<!-- epf3:")) | .createdAt] | min')
 known=$(gh issue list --state all --label retro --limit 1000 --json body --jq '.[].body')
 r=$(mktemp)
 git log origin/$D --since="$first" --no-merges --format='%H%x09%s%x09%(trailers:key=Refs,key=Closes,valueonly,separator=%x2C)' \
   | awk -F'\t' '$3 == ""' | while IFS=$'\t' read -r h s _; do grep -qF "$h" <<<"$known" || echo "- $h $s"; done >"$r"
 if [ -s "$r" ]; then
-  f=$(mktemp); { printf '<!-- epf3:ticket origin=retro -->\n> *AI agent: manage-tickets | sweep | %s*\n\nCommits on `%s` with no `Refs:` or `Closes:` trailer:\n\n' "$D" "$D"; cat "$r"; } >"$f"
+  mk < <(printf '<!-- epf3:ticket origin=retro -->\n> *AI agent: manage-tickets | sweep | %s*\n\nCommits on `%s` with no `Refs:` or `Closes:` trailer:\n\n' "$D" "$D"; cat "$r")
   url=$(gh issue create --title "Retro: unreferenced commits on $D" --label retro --body-file "$f")
-  gh issue close "${url##*/}" --reason completed >/dev/null; note "retro #${url##*/}"
+  case "$url" in https://github.com/$repo/issues/*) ;; *) echo "sweep stopped: wrong repo $url"; exit 1;; esac
+  note "retro #${url##*/} created"
+  gh issue close "${url##*/}" --reason completed >/dev/null; note "closed retro #${url##*/}"
 fi
-for e in $(gh issue list --state open --label Epic --json number,subIssuesSummary --jq '.[] | select(.subIssuesSummary.total > 0 and .subIssuesSummary.total == .subIssuesSummary.completed) | .number'); do   # check 3
-  cm "$e" <<EOF
+for e in $(gh issue list --state open --label Epic --limit 1000 --json number,subIssuesSummary --jq '.[] | select(.subIssuesSummary.total > 0 and .subIssuesSummary.total == .subIssuesSummary.completed) | .number'); do
+  cm "$e" closed <<EOF
 <!-- epf3:comment kind=closed -->
 > *AI agent: manage-tickets | #$e | $D*
 
@@ -312,23 +337,38 @@ tickets. Then one edit to the epic body: append the new tickets under `Tickets`,
 
 One call, shaped like the `to-tickets` Publish block without the epic: each new ticket created with
 `--parent <epic>` and its number kept, the blocking links added, then the epic body edited, all in
-the same call. The block shows one ticket; repeat its create and link lines per ticket.
+the same call. The block shows one ticket; repeat its lookup, create and link lines per ticket. A
+re-run finds each ticket by its key marker before creating it, adds only the links that are
+missing, and edits the epic body only while it lacks the `Addendum <n> (` heading.
 
 ```bash
-set -eu; W=; trap 'echo "amend FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }
+set -Eeuo pipefail; W=; trap 'echo "amend FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+all=$(gh issue list --state all --limit 1000 --json number,body)
+lookup() { echo "$all" | jq -r --arg k "$1" 'first(.[] | select(.body | contains($k)) | .number) // empty'; }
+link() { gh issue view "$1" --json blockedBy --jq "[.blockedBy.nodes[].number] | index($2)" | grep -qv null \
+  || { gh issue edit "$1" --add-blocked-by "$2" >/dev/null; note "link #$1 blocked by #$2"; }; }
 epic=<epic>; e=$(mktemp); gh issue view $epic --json body --jq .body >"$e"
-if ! grep -q 'Addendum <n> (' "$e"; then                        # a re-run finds the epic already edited
-  t1=$(gh issue create --title "<KEY> · <title>" --label <labels> --parent $epic --body-file <body1>); t1=${t1##*/}; note "created #$t1"
-  gh issue edit $t1 --add-blocked-by <blocker> >/dev/null; note "link #$t1 blocked by #<blocker>"   # per blocking link
-  printf '\nAddendum <n> (<YYYY-MM-DD>)\n- <KEY> · <title> #%s\n' "$t1" >>"$e"
+t1=$(lookup "epf3:ticket spec=<slug> key=<KEY> ")
+if [ -z "$t1" ]; then
+  mk <<'EOF'
+<!-- epf3:ticket spec=<slug> key=<KEY> -->
+> *AI agent: to-tickets | spec <slug>*
+
+<ticket body per the to-tickets template>
+EOF
+  url=$(gh issue create --title "<KEY> · <title>" --label <labels> --parent $epic --body-file "$f")
+  case "$url" in https://github.com/$repo/issues/*) ;; *) echo "amend stopped: wrong repo $url"; exit 1;; esac
+  t1=${url##*/}; note "created #$t1"
+fi
+link $t1 <blocker>                                              # per blocking link
+if ! grep -q 'Addendum <n> (' "$e"; then
+  printf '\nAddendum <n> (<YYYY-MM-DD>)\n- <KEY> · <title> #%s\n' "$t1" >>"$e"   # one line per ticket
   gh issue edit $epic --body-file "$e" >/dev/null; note "epic body"
 fi
 gh issue view $epic --json subIssuesSummary --jq '"amend ok: epic #'"$epic"' has " + (.subIssuesSummary.total | tostring) + " tickets"'
 ```
-
-A re-run after a failure finds already-created tickets by marker (`github.md`, Markers) and skips
-their create; the `FAILED` line names what exists.
 
 ### supersede `<old> <new>`
 
@@ -339,13 +379,19 @@ The new spec's epic is published. For each ticket under the old epic:
 - **`in-progress`:** comment only. The orchestrator stops or finishes it, and it closes normally.
 - **`done` or closed:** untouched. That work exists.
 
-Then the old epic: comment, then close with `--reason "not planned"`.
+Then the old epic: comment, then close with `--reason "not planned"`. A re-run skips the comment
+on any issue that already has one, and closed tickets drop out of the list.
+
+The `sup` heredoc is unquoted so `$1` and `$new` expand; its text carries no backtick or other `$`.
 
 ```bash
-set -eu; W=; trap 'echo "supersede FAILED. written before the failure:${W:- nothing}"' ERR
-note() { W="$W $*;"; }; cm() { f=$(mktemp); cat >"$f"; gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; }
+set -Eeuo pipefail; W=; trap 'echo "supersede FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
 old=<old>; new=<new>
-sup() { cm "$1" <<EOF
+sup() { cm "$1" superseded <<EOF
 <!-- epf3:comment kind=superseded -->
 > *AI agent: manage-tickets | #$1 | supersede*
 
@@ -354,8 +400,8 @@ EOF
 }
 while read -r n labels; do
   case ",$labels," in
-    *,done,*) ;;                                                    # that work exists
-    *,in-progress,*) sup "$n"; note "commented #$n" ;;              # the orchestrator stops or finishes it
+    *,done,*) ;;
+    *,in-progress,*) sup "$n" ;;
     *) sup "$n"; gh issue close "$n" --reason "not planned" >/dev/null; note "closed #$n" ;;
   esac
 done < <(gh issue list --state open --limit 1000 --json number,labels,parent \

@@ -65,15 +65,16 @@ Two cases that proceed:
 4. **Run the sweep** in `## Before it publishes`. Fix and re-run until it passes. A failing sweep is
    fixed, never published around.
 5. **Publish** as one Bash call, per `../manage-tickets/github.md`, One call per operation: the
-   `set -eu` prelude, bodies written as heredocs into `mktemp` files, `>/dev/null` on every write,
-   and the numbers kept in shell variables. In this order:
+   `set -Eeuo pipefail` prelude, bodies written as heredocs into `mktemp` files, `>/dev/null` on
+   every write, and the numbers kept in shell variables. In this order:
    1. Any of the five labels the repo lacks.
    2. The epic. Its body carries the whole plan: every key and title.
    3. The tickets in key order, each with `--parent <epic>`. Key order is dependency order, so
       blockers exist before anything that waits on them.
    4. A second pass adding every blocking link.
-   5. A read-back of every ticket, repairing any missing parent or link. A link that still fails
-      is reported, never fatal.
+   5. A read-back of every ticket, repairing any missing parent or link. A repair link is written
+      `... || echo "link #<a> blocked by #<b> FAILED"`, so a link that still fails is reported,
+      never fatal.
 
    The call echoes one summary line: the epic number, the tickets created, the links added. A
    failure mid-way prints what was written, and a re-run finds the epic and tickets by marker and
