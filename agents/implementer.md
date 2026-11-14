@@ -108,7 +108,8 @@ Return exactly one.
 
 ## Report
 
-The full report goes in the ledger, in the `IMPLEMENTED` shape from `SKILL.md`. To the
+The full report goes in the ledger, in the `IMPLEMENTED` shape from `SKILL.md`, without its
+`Status` row (the header owns it). To the
 orchestrator you return under fifteen lines:
 
 ```
