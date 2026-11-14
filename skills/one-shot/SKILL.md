@@ -161,17 +161,21 @@ epic number, every ticket and its blocking links into the ledger's ticket table.
 
 Waves in blocking order. A wave is every ticket whose blockers are all `done`, or that has none.
 
-1. **`implement`** the wave's tickets, by its own dispatch rule.
-2. **`implement-tests <n>`, then `run-tests <n>`**, for each ticket `implement` reported `done` or
-   `done with concerns`.
-3. **`ship <n> merge`**, one ticket at a time in blocking order, for each ticket `run-tests` left
-   `green`: `run-tests` carries on into it in the same run (its step 12), as `ship <n> merge`, so
-   it is not called a second time. That merges into `development`, pushes it, and runs the
-   after-merge steps that mark the ticket `done`. The push is what lets the next wave start: `implement` and `ship` both refuse
-   a ticket whose blocker is not `done`.
-4. **Update the table**, then the next wave. No ticket left that can start: stage 5.
+1. **`implement <n>`** for the wave's tickets, by its own dispatch rule and without `only`. The
+   chain does the rest: `implement` carries each `done` or `done with concerns` ticket through
+   `implement-tests`, `run-tests` and `ship <n> merge` (`../implement/SKILL.md`, Chain). The build
+   stage calls none of those three itself for a ticket the chain carries, so each stage runs once
+   per ticket. The merge goes into `development`, is pushed, and runs the after-merge steps that
+   mark the ticket `done`. The push is what lets the next wave start: `implement` and `ship` both
+   refuse a ticket whose blocker is not `done`.
+2. **Read each chain's end.** The last report of a ticket's chain is its outcome: merged with the
+   short sha, or the stop and its reason. Write it into the table's Stage and Result columns as
+   each chain ends, not at the end of the wave.
+3. **Stops are the chain's.** A ticket that stops (the table below) stops only itself. Its
+   dependents are skipped and nothing is retried past the skills' own caps.
+4. **Next wave** once every ticket of this one has merged or stopped. No ticket left that can start: stage 5.
 
-| A skill reports | In a run |
+| A chain stage reports | In a run |
 |---|---|
 | `implement`: divergence or blocked | ticket blocked; its dependents skipped |
 | `implement-tests`: `ambiguous` rows | carry on; the rows go in the report |
