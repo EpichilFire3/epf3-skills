@@ -347,7 +347,7 @@ one dispatch per ticket, small input.
   is why this is not a plugin.
 - **It loads `CLAUDE.md`.** Harmless; the target repo's `CLAUDE.md` should not describe
   implementation behaviour, and if it does that is a `CLAUDE.md` problem to fix.
-- **Blocking dispatch below three tickets, background at three or more.** Same as `implement`.
+- **Blocking dispatch below three tickets, background at three or more.** `implement-tests` sets this itself.
 
 ## `test-triager.md` - new agent, dispatched by `run-tests`
 
