@@ -8,6 +8,8 @@ catches those after the fact and fails the round.
 
 Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
+from __future__ import annotations
+
 import json
 import os
 import re
@@ -19,9 +21,36 @@ TEST_BASENAME = re.compile(
 )
 
 
+def find_checkout_root(path: str) -> str | None:
+    """The nearest directory at or above path holding .git (a worktree's is a file)."""
+    while not os.path.exists(os.path.join(path, ".git")):
+        if os.path.dirname(path) == path:
+            return None
+        path = os.path.dirname(path)
+    return path
+
+
+def split_below_root(full: str, cwd: str) -> list[str]:
+    """The components of full below the checkout the agent works in, so a checkout under
+    a folder named test is not all test path. Inside the cwd's checkout, below it, which
+    keeps a submodule under tests/ a test path; elsewhere, below the checkout holding
+    full, as for a worktree kept outside. Empty for a directory holding the cwd's
+    checkout. Outside every checkout, every component: this guard keeps tests locked
+    when it cannot tell, where the test author's guard treats nothing there as a test."""
+    work = find_checkout_root(os.path.realpath(cwd))
+    if work and (full + os.sep).startswith(work + os.sep):
+        return os.path.relpath(full, work).split(os.sep)
+    if work and (work + os.sep).startswith(full + os.sep):
+        return []
+    root = find_checkout_root(full)
+    return os.path.relpath(full, root).split(os.sep) if root else full.split(os.sep)
+
+
 def is_test_path(path: str, cwd: str) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
-    parts = full.split(os.sep)
+    parts = split_below_root(full, cwd)
+    if not parts:
+        return False
     return any(p in TEST_DIRS for p in parts[:-1]) or bool(TEST_BASENAME.match(parts[-1]))
 
 

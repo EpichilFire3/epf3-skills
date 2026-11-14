@@ -307,9 +307,9 @@ bypass of path deny rules in one move. The author cannot commit; the orchestrato
 path after the gate.
 
 **`PreToolUse` hook.** Denies any of the five tools on a path without a `tests`, `test`,
-`__tests__` or `.implement-tests` directory component or a test-file basename, resolves `..`
-and symlinks first, denies `Grep` or `Glob` with no `path`, and denies a `Glob` pattern that
-is absolute, starts at `~` or has a `..` segment. The deny reason tells the
+`__tests__` or `.implement-tests` directory component below the checkout root or a test-file
+basename, resolves `..` and symlinks first, denies `Grep` or `Glob` with no `path`, and denies a
+`Glob` pattern that is absolute, starts at `~` or has a `..` segment. The deny reason tells the
 agent to write a `needs surface` line instead. `Bash` is in the matcher as a second lock.
 
 **`Stop` hook.** Scans every added or modified test file in the working tree and blocks
