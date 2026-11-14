@@ -61,7 +61,7 @@ Two kinds of thing do the work, and every diagram below keeps them apart.
 
 | In the diagrams | Means |
 | --- | --- |
-| solid blue box, `/name` | a skill **you type**. Claude cannot start it; it names the command and stops |
+| solid blue box, `/name` | a skill **you type**. Claude cannot start it from what you say; it names the command and stops. `/ship` is the one exception: a green `/run-tests` starts it |
 | outlined blue box | a skill **Claude starts** from what you say |
 | purple hexagon | an **agent** |
 | thick arrow | a **handoff** to the next step |

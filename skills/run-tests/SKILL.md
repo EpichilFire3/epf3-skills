@@ -1,6 +1,6 @@
 ---
 name: run-tests
-description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the hygiene sensors and the suite itself, groups failures into independent domains, triages each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away."
+description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the hygiene sensors and the suite itself, groups failures into independent domains, triages each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
 disable-model-invocation: true
 ---
 
@@ -37,9 +37,9 @@ first write.
 - **Not a test author.** `TEST` and `HARNESS` fixes are a `test-author` dispatch with a
   findings block. The orchestrator never opens a test file to edit it.
 - **Not an implementer.** `CODE` fixes are an `implementer` dispatch with a findings block.
-- **Not a merger.** It ends at a committed local branch and a report. On `green` it carries on
-  into `ship` in the same run (step 12); `ship` reviews the branch, merges it when its merge gate
-  holds, and writes the done comment.
+- **Not a merger.** It commits locally and reports; it merges nothing itself. On `green` it
+  carries on into `ship` in the same run (step 12); `ship` reviews the branch, merges it when its
+  merge gate holds, and writes the done comment.
 - **Not a spec editor.** A `SPEC` verdict is a divergence on the ticket, and the user
   resolves it with an addendum or a superseding spec.
 - **Not a flake hunter.** A test that flips is bucketed by which side is non-deterministic
@@ -189,17 +189,17 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
     pushed: the branch stays local until `ship` merges it.
 
 11. **Report.** Below. A `green` report has no `Next:` line and goes on to step 12; every other
-    report ends the run.
+    report ends that ticket's run-tests, and a ticket that stops does not stop the others.
 
 12. **Carry on into ship.** For each ticket that ended `green`, read `../ship/SKILL.md` and follow
     it as `/ship <n>` with no word, in this run, after every ticket of this run has its run-tests
-    report. Inside a `/one-shot` run it is `/ship <n> merge`, as one-shot's stage 4 says. Its ledger is `.ship/<n>.md`, apart from this one. Several green tickets go one at a
-    time in blocking order, as `ship`'s multi-ticket input does, because each merge moves the
-    target the next one syncs with. A ticket that ends held, deploy-stopped, `ready`-stopped or
-    back to run-tests does not stop the others; a ticket whose blocker did not merge is skipped
-    by `ship`'s input gate, and its report says why. A `parked` or `blocked` ticket never carries
-    on. When `ship` sends a ticket back with a red suite, the run ends with `ship`'s report and
-    its `Next: /run-tests <n>`: this skill does not start again on its own.
+    report. Inside a `/one-shot` run the word is `merge`, as one-shot's stage 4 says. Its ledger is
+    `.ship/<n>.md`, apart from this one. Several green tickets go one at a time in blocking order,
+    per `ship`'s multi-ticket input. A ticket that ends held, deploy-stopped, `ready`-stopped or
+    back to run-tests does not stop the others; `ship`'s input gate skips a ticket whose blocker
+    did not merge. A `parked` or `blocked` ticket never carries on. When `ship` sends a ticket
+    back with a red suite, the run ends with `ship`'s report and its `Next: /run-tests <n>`: this
+    skill does not start again on its own.
 
 ## Report
 

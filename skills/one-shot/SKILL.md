@@ -165,9 +165,9 @@ Waves in blocking order. A wave is every ticket whose blockers are all `done`, o
 2. **`implement-tests <n>`, then `run-tests <n>`**, for each ticket `implement` reported `done` or
    `done with concerns`.
 3. **`ship <n> merge`**, one ticket at a time in blocking order, for each ticket `run-tests` left
-   `green`: `run-tests` carries on into it in the same run (its step 12), as `ship <n> merge`
-   inside a run, so it is not called a second time. That merges into `development`, pushes it, and runs the after-merge steps that mark
-   the ticket `done`. The push is what lets the next wave start: `implement` and `ship` both refuse
+   `green`: `run-tests` carries on into it in the same run (its step 12), as `ship <n> merge`, so
+   it is not called a second time. That merges into `development`, pushes it, and runs the
+   after-merge steps that mark the ticket `done`. The push is what lets the next wave start: `implement` and `ship` both refuse
    a ticket whose blocker is not `done`.
 4. **Update the table**, then the next wave. No ticket left that can start: stage 5.
 
@@ -176,7 +176,7 @@ Waves in blocking order. A wave is every ticket whose blockers are all `done`, o
 | `implement`: divergence or blocked | ticket blocked; its dependents skipped |
 | `implement-tests`: `ambiguous` rows | carry on; the rows go in the report |
 | `run-tests`: the breaker parks failures | ticket blocked with the parked failures; dependents skipped |
-| `ship`: red suite, `Next: /run-tests <n>` | `run-tests <n>` once more, then `ship <n> merge`; red again: blocked |
+| `ship`: red suite, `Next: /run-tests <n>` | `run-tests <n>` once more, which carries on into `ship <n> merge` itself when green; red again: blocked |
 | `ship`: held (a `SPEC` finding, a blocking finding after the fix wave, CI readiness needs the user) | ticket held with the reasons verbatim; dependents skipped |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
 | any skill: "tell the user" | written into the report instead |
