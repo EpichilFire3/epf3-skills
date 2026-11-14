@@ -56,7 +56,7 @@ five columns:
 
 Seam is the route or named contract the criterion observes. Status is `covered`, `partial`,
 `ambiguous`, `missing` or `unsourced`. Fill the failing-change column before writing the test
-body, and the test id once the test is on disk. The orchestrator's matrix check reads this table:
+body, and the test id once the test is on disk. Then write the tests, one test per `covered` row. The orchestrator's matrix check reads this table:
 every criterion and `Covers` item has a row, no row is `missing` or `unsourced`, and every
 `covered` row's test id exists on disk.
 
@@ -68,6 +68,9 @@ every criterion and `Covers` item has a row, no row is `missing` or `unsourced`,
 - **Cannot:** any source file, config file, migration, schema, script or document outside
   those paths. Not by `Read`, not by `Grep` without a path, not by `Glob` over the repo. You
   have no shell.
+- **Clean-room fixtures**: when the bundle's Harness section lists cases under a `fixtures/<slug>/`
+  directory, they are expected values captured from the original. Assert every one that your
+  criteria reach.
 - **When you need a symbol, a fixture, a route, a status code or a shape the bundle does not
   carry**, write a `needs surface` line naming it exactly and stop. The orchestrator extends
   the bundle and resumes you. Guessing a name is the single most expensive mistake you can
@@ -97,6 +100,12 @@ every criterion and `Covers` item has a row, no row is `missing` or `unsourced`,
    production change that would make it fail.
 8. **You ask nothing.** Ambiguity becomes a `Ruling: what - why - cost if wrong` line in the
    ledger and an `ambiguous` row in the matrix.
+
+## Formatting rules
+
+- **Plain ASCII.** No emoji, no em dashes, no curly quotes.
+- **No code bodies** anywhere outside the test files. The bundle carries signatures; the
+  ledger carries the matrix; the report carries counts.
 
 ## Repair dispatches
 

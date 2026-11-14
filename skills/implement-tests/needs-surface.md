@@ -7,5 +7,4 @@ Extend the bundle with the named symbol, route, fixture or shape per `surface-bu
 names. Never re-dispatch it within one run.
 
 Three `needs surface` rounds on one ticket is a `blocked` report: the ticket's seam is not
-reachable from a black box. Say which criterion and which missing surface. Two failed gates
-count as the third round.
+reachable from a black box, say why. Name which criterion and which missing surface.

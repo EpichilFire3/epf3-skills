@@ -1,6 +1,6 @@
 ---
 name: implement-tests
-description: "Write the black-box test suite for implemented GitHub tickets. Builds a surface bundle of signatures, docstrings and contracts with no bodies, dispatches a test-author that can read only the test directory, gates the result on collection and hygiene, commits the tests on the ticket branch and reports an evidence matrix. Runs no test. Tests are derived from the ticket and spec, never from what was built."
+description: "Write the black-box test suite for implemented GitHub tickets. Builds a surface bundle of signatures, docstrings and contracts with no bodies, dispatches a test-author that can read only the test directory, gates the result on collection, and on hygiene when the author's Stop hook did not run it, commits the tests on the ticket branch and reports an evidence matrix. Runs no test. Tests are derived from the ticket and spec, never from what was built."
 disable-model-invocation: true
 ---
 
@@ -147,8 +147,9 @@ Resume payloads).
    - `divergence`: `manage-tickets` divergence with both quotes. Stop on this ticket.
 
 7. **Gate.** Two mechanical checks, by the orchestrator, in the checkout:
-   - **Hygiene**: run only when the author's Stop hook is not registered or hooks are switched
-     off; otherwise the Stop hook already ran it and the gate does not run it a second time.
+   - **Hygiene**: the Stop hook already ran it when the installed `test-author.md` lists
+     `check-test-hygiene.py` under `Stop` in its frontmatter and `EPF3_HOOKS` is not `off`
+     (`echo "$EPF3_HOOKS"`); then the gate does not run it a second time. Otherwise run
      `python3 <skill dir>/hooks/check-test-hygiene.py <new and changed test files>`. Findings go
      back to the author as a `needs surface`-style resume with the lines.
    - **Collect**: the stack profile's collect command (`pytest --collect-only -q <files>`, or
@@ -156,7 +157,8 @@ Resume payloads).
      modules under test and executes no test. An import error, a missing fixture or a type
      error is a surface fact: paste the error lines, and only those, into the ledger under
      `Gate`, and resume the author with them. Never paste runner output that includes a test
-     result. Two failed gates is the third `needs surface` round.
+     result. Two failed gates is the third `needs surface` round: read `needs-surface.md`, next to this
+     file, now, and follow it.
 
 8. **Matrix check.** Reads the author's one plan-and-matrix table. Every acceptance criterion and every `Covers` item appears as a row; no
    row is `missing` or `unsourced`; every `covered` row names a test that exists on disk

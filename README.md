@@ -597,7 +597,7 @@ flowchart LR
     experimenter{{"experimenter<br/>sonnet, writes only in a throwaway subrepo"}}
     specrev{{"spec-reviewer<br/>opus, read-only"}}
     implementer{{"implementer<br/>sonnet, own worktree, preloads implement<br/>hook: cannot edit tests"}}
-    testauthor{{"test-author<br/>opus, blind: reads only test paths<br/>preloads implement-tests<br/>hooks: path guard, test hygiene"}}
+    testauthor{{"test-author<br/>opus, blind: reads only test paths<br/>hooks: path guard, test hygiene"}}
     triager{{"test-triager<br/>opus, read-only"}}
     shiprev{{"ship-reviewer<br/>opus, read-only<br/>axes: Standards, Spec, Fix"}}
     debugger{{"debugger<br/>opus, own worktree<br/>hook: no debug tags left behind"}}

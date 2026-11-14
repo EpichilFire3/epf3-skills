@@ -31,8 +31,7 @@ from types import ModuleType
 TEST_PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-implementer-tests.py")
 LEDGER_DIR = ".implement-tests"
 PATH_FIELDS = ("file_path", "notebook_path", "path")
-# This skill's own directory: the author reads SKILL.md, the profiles and edge-cases.md
-# from it. Reads only; it holds no application code.
+# This skill's own directory: the author reads the profiles and edge-cases.md from it. Reads only; it holds no application code.
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 READ_TOOLS = ("Read", "Grep", "Glob")
 # A .. segment in a Glob pattern climbs out of its path. Either slash, a brace or a comma
