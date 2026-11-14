@@ -21,8 +21,8 @@ No `isolation: worktree`: the orchestrator has already checked the ticket branch
 payload names that path. The author writes only test files there and cannot commit; the
 orchestrator commits by path after the gate.
 
-Do not name a model. `agents/test-author.md` pins `opus`; a dispatch never names anything
-cheaper. There is nothing above it to escalate to.
+The first-suite dispatch names no model. `agents/test-author.md` pins `opus`. A repair dispatched
+by `run-tests` may name one; that rule is in `../run-tests/triager-prompt.md`.
 
 ## Payload
 
@@ -80,6 +80,9 @@ Findings:
     authority  <level>: <the spec, ticket or bundle line, quoted>
     change     <what the triage says must change on the test side>
 ```
+
+The model of a repair dispatch is set by `run-tests`, by a row of the model table, and the rule
+lives in `../run-tests/triager-prompt.md`, not here.
 
 The author repairs only what is named, re-derives every expected value from the quoted line,
 and records each change as a `Repair:` ledger line.
