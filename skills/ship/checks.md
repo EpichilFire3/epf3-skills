@@ -143,6 +143,16 @@ grep -n -iE "branch|when|pollSCM|githubPush" Jenkinsfile 2>/dev/null | head -20
 
 `ship`'s own run is the only gate before that merge, which is why it is run fresh.
 
+### Deploy stop
+
+The target alone decides it. When the target is `main` (a main-only repo) and a pipeline the
+push of `main` triggers has a deploy step (an image push, a `deploy`, `ssh` or `kubectl` step, a
+Jenkins deploy stage), the merge is a deploy stop: `ship` stops at `ready, awaiting review` with
+`Stopped  merge triggers a deploy: <pipeline and step>`, and only the user's `merge` passes it.
+A deploy that a push of `development` triggers is not a deploy stop: the dev stack exists to take
+merges, and production is reached through `devops` Release, which has its own gate. No pipeline,
+or one with no deploy step: no deploy stop.
+
 ### Run the triggered pipeline here first
 
 For each pipeline a step will trigger, run every `run:` or `sh` step that can run on this machine,
@@ -162,8 +172,9 @@ Before a merge into a branch that deploys:
 | Infra files | the diff touches a Dockerfile, compose file, Jenkinsfile or workflow | `devops` Author's rules hold. A changed Jenkinsfile goes through the validate endpoint in `../devops/jenkins.md` when the controller is reachable; a changed workflow through `actionlint` when installed |
 | Generated files | the diff touches a generated path | the regeneration command is in the implement ledger (unslop sensor 16) |
 
-Any row that needs a human step before the deploy can work holds the merge. The report names the
-step and the user decides.
+Any row that needs a human step before the deploy can work holds the merge. The merge gate fails and
+the status is `held`: the report names the step, `merge` does not pass it, and it has to be done
+first.
 
 ### Before the merge
 
@@ -177,12 +188,12 @@ git merge-tree --write-tree origin/$TARGET HEAD >/dev/null   # predicts a clean 
 git ls-remote --heads origin $BRANCH                 # still empty, or check 6's repair
 ```
 
-Report the branch ready only when all three hold. The target moving since the sync means step 2
+Merge, or report the branch ready, only when all three hold. The target moving since the sync means step 2
 again, and every check after it.
 
 ### After the merge
 
-Run by `/ship <n>` right after it merges on the user's word, or once the branch was merged another
+Run by `/ship <n>` right after it merges, or once the branch was merged another
 way (`SKILL.md`, Resume).
 
 - **Actions**: `gh run list --branch $TARGET --limit 3 --json databaseId,headSha,status,conclusion,workflowName`,

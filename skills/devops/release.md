@@ -11,8 +11,10 @@ long-lived branches, tags, GitHub releases, hotfixes and branch cleanup.
   ticket branches. There is no staging branch or environment: `development` is the last check
   before `main`. Under the default deploy path (`SKILL.md`) Jenkins deploys `development` and
   `main` when they move, so every merge into either is a deploy.
-- **Who merges.** Only on the user's word, promotions included. Release opens the PR and stops;
-  it merges when the user says so (`../manage-tickets/github.md`, Branch flow).
+- **Who merges.** A promotion only on the user's word. Release opens the PR and stops; it merges
+  when the user says so (`../manage-tickets/github.md`, Branch flow). Ticket branches merge into
+  `development` through `ship`'s merge gate, which is why a dev-stack deploy follows a merge
+  nobody typed.
 - **Any other long-lived branch** has no known purpose. Leave it alone and ask.
 - **Stale branches** pile up when merged branches are not deleted. Branch cleanup (below) lists
   them.
