@@ -48,11 +48,13 @@ gives them. A later run diffs from that head.
 
 ## Re-review
 
-Commit the fix wave first, then write the fix diff, the only part of the branch that is new to the
-reviewer (after a target move, the variant below):
+Commit the fix wave first. Run the unslop command (`../implement/unslop-code.md`, One command over
+the range) with `R='<reviewed sha>..HEAD'`, which writes `.ship/<n>.sensors`. Then write the fix
+diff, the only part of the branch that is new to the reviewer, with those hits at its end under
+`Unslop sensor hits`, unmarked as in the package (after a target move, the variant below):
 
 ```bash
-git diff <reviewed sha> HEAD > .ship/<n>.fix.diff
+{ git diff <reviewed sha> HEAD; echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.fix.diff
 ```
 
 Dispatch one fresh `ship-reviewer` per axis that had blocking findings (the target-moved
@@ -79,10 +81,13 @@ Findings:     <the blocking findings sent to the fix wave, verbatim, one per lin
 
 **The target-moved variant** (`SKILL.md` step 6, When the target moved, ticket diff `Different`)
 differs in three things: the fix diff, the `Fix range:` line and the axes sent. The fix diff is
-the difference between the two ticket diffs, never a range that carries the target's merge:
+the difference between the two ticket diffs, never a range that carries the target's merge, with
+each package's sensor section left out of the difference and the new package's hits (step 6 runs
+the unslop command over the synced range before writing it) at the end under the same heading:
 
 ```bash
-diff -u .ship/<n>.prev.diff .ship/<n>.diff > .ship/<n>.fix.diff
+{ diff -u <(sed '/^## Unslop sensor hits$/,$d' .ship/<n>.prev.diff) <(sed '/^## Unslop sensor hits$/,$d' .ship/<n>.diff)
+  echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.fix.diff
 ```
 
 `Fix range:` reads `ticket diff only: .ship/<n>.prev.diff -> .ship/<n>.diff (the target's merged

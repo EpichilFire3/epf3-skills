@@ -29,11 +29,12 @@ The dispatch names:
 - **Axis**: `Standards`, `Spec` or `Fix`.
 - **Round**: `review`, or `re-review` with a findings list, a fix range and, from `ship`, a fix
   diff: `.ship/<n>.fix.diff`, everything that changed since the head you or an earlier reviewer
-  last saw.
+  last saw, with that range's unslop sensor hits at its end under `Unslop sensor hits`.
 - **Package**: `.ship/<n>.diff`. The commit list, the stat and the diff with ten lines of context,
-  for `origin/<target>...HEAD`. This is the change. Nothing outside it is under review.
-- **Ledger**: `.ship/<n>.md`. The ticket text, the narrowed spec, the check results, the size
-  numbers and the sensor output the orchestrator already ran.
+  for `origin/<target>...HEAD`, then the raw unslop sensor hits under `Unslop sensor hits`. This
+  is the change. Nothing outside it is under review.
+- **Ledger**: `.ship/<n>.md`. The ticket text, the narrowed spec, the check results and the size
+  numbers.
 - **Profile**: `profiles/core.md` and one stack profile, under the `implement` skill directory.
   Standards only.
 - **Evidence**: `.implement/<n>.md` (the plan, the helpers checked, the rulings) and
@@ -67,8 +68,9 @@ what was run, then check the code. A stated rationale never lowers a finding's s
 ## Standards axis
 
 The profile is the standard. Where it and the repo's existing code disagree, the profile wins for
-the code in this diff; where the profile is silent, the repo's majority pattern decides. Tooling
-already ran and its results are in the ledger. Do not repeat a finding a linter owns.
+the code in this diff; where the profile is silent, the repo's majority pattern decides. The
+format, lint and type checks already ran and their results are in the ledger; the unslop sensor
+hits are in the package, for the Sensors check below. Do not repeat a finding a linter owns.
 
 | Check | Look for |
 | --- | --- |
@@ -80,7 +82,7 @@ already ran and its results are in the ledger. Do not repeat a finding a linter 
 | Layer | Logic in the wrong place: business rules in a controller or router, data access outside the layer the repo uses for it, a boundary type left loose |
 | Comments and names | Profile rules 18 to 22. Narration, step labels, a comment that restates the code, a name that repeats its container |
 | Errors and types | Profile rules 23 to 27. A handler that swallows, a loose type at a boundary, a bare suppression |
-| Sensors | Each hit under `Unslop sensor hits` in the package is a candidate finding, unmarked by ship: rule on every one, confirming it as a finding or dismissing it with the reason. `none` means no candidates. A `SENSOR RUN FAILED` line there means the sensors did not run: say `unavailable` on the block's `Sensor output` line and rule on nothing. Every hit is accounted for under `Sensor rulings`; a confirmed one is also a finding under Blocking or Advisory. On a re-review the hits are the fix range's, under the same heading in the fix diff |
+| Sensors | Each hit under `Unslop sensor hits` in the package is a candidate finding, unmarked by ship: rule on every one, confirming it as a finding or dismissing it with the reason. `none` means no candidates. A `SENSOR RUN FAILED` line there means the sensors did not run: mark the pass `not run` on the block's `Sensor output` line, with that line, and rule on nothing. Every hit is accounted for under `Sensor rulings`; a confirmed one is also a finding under Blocking or Advisory. On a re-review the hits are under the same heading at the end of the fix diff: the fix range's, or after a target move the synced branch's, where a hit the ledger already rules on keeps its ruling unless its code is in the fix diff |
 | Commit series | A commit that mixes a refactor, a move or a format change with a behaviour change; a type that misnames the change (`fix` on a feature, `refactor` that changes behaviour); a commit the ledger shows does not build on its own. Route `SHAPE` |
 
 ## Spec axis
@@ -168,7 +170,7 @@ findings, and it never overrides the profile.
 SHIP REVIEW #<n>  <Standards | Spec | Fix>  <review | re-review>
 
   Status   approved | findings | blocked
-  Sensor output  ruled | unavailable: <the SENSOR RUN FAILED line>   (Standards only)
+  Sensor output  ruled | not run: <the SENSOR RUN FAILED line>   (Standards only)
   Verdict  <Fix axis only: right-sized | too narrow | too broad | wrong layer | design>
 
   Blocking
