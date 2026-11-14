@@ -95,9 +95,9 @@ MODELS. A dispatch's model follows its kind of work: what it delivers, never how
   information gathering  facts, search results, a digest to reason over     -> sonnet
   implementation         edits that carry out a settled design or finding   -> sonnet
 Difficulty is not a kind of work: a hard implementation stays on sonnet. When it is hard because
-the design is unsettled, that is a design gap: the ticket stops, the user is told, and the design
-is settled upstream, never by escalating the implementer. Pipeline roles run on their pin and
-name a model only by a row of the model table (MODEL_TABLE in guard-dispatch.py).
+the design is unsettled (what would unblock it is a decision the ticket and spec do not make),
+that is a design gap: the ticket stops, the user is told, and the design is settled upstream as
+implementation design work on opus, never by escalating the implementer.
 
 SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
 shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""
