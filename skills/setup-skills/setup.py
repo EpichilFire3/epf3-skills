@@ -203,7 +203,9 @@ def enabled_plugins(path):
 
 
 def user_settings():
-    return Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude" / "settings.json"
+    """CLAUDE_CONFIG_DIR stands in for the user's .claude directory itself."""
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
+    return Path(config_dir or Path.home() / ".claude") / "settings.json"
 
 
 def scope_path(repo, scope):
