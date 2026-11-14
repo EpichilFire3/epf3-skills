@@ -52,14 +52,16 @@ Failed report: <the blocked report, or the failed wave's re-review report, verba
 In `implement` the rest of the payload is the one above. In `ship` it is the fix-round `Findings`
 payload; the escalation hashes the test files before and checks them after, as the first fix
 dispatch does. A failed fix wave is a `CODE` finding the scoped re-review reports `not addressed`
-or `disputed`. Working-tree mode has no escalation: its fix wave is not an implementer's, and a
-failed one goes to the breaker.
+or `disputed`. Working-tree mode has no escalation: its fix waves are not an implementer's, so the second
+review fix wave is made in place too (`../ship/SKILL.md` step 8).
 
 At most once per ticket per stage (implement, ship). Before escalating, read the stage's ledger
 for `Escalation: implementer escalation, <stage>, <date>`; when it is there, do not escalate.
 Otherwise write that line (`.implement/<n>.md` for implement, `.ship/<n>.md` for ship) and
-dispatch. When the Opus attempt also fails, the ticket stays `blocked` with both reports on it, no
-third attempt is dispatched, and the user is told in the stage's report.
+dispatch. When the Opus attempt also fails in `implement`, the ticket stays `blocked` with both
+reports on it, no third attempt is dispatched, and the user is told in the stage's report. In
+`ship` the escalation is the second review fix wave, and when it fails the outcome is `ship`'s
+breaker (`../ship/SKILL.md` step 9), not a `blocked` ticket: no third attempt is dispatched there either.
 
 ## Payload
 
