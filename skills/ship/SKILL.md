@@ -229,11 +229,8 @@ Either one changed means the run starts from the beginning: every check, then st
    Escalation.
 
 8. **Re-verify, then re-review.** Step 5 again in full, because the fix changed the tree. A red
-   suite now goes to `run-tests`. Then one re-review per axis that had blocking findings, scoped to
-   those findings and the fix range, once the fix wave is committed and the fix diff written:
-   always a fresh dispatch carrying the handover, never a resume, per `reviewer-prompt.md`,
-   Re-review. The ledger then records `Re-review: <axis> fresh | not needed` per axis and the new
-   `Reviewed:` head and `Reviewed patch-id:`.
+   suite now goes to `run-tests`. Then one re-review per axis that had blocking findings, per
+   `reviewer-prompt.md`, Re-review, which owns the dispatch, the handover and the ledger lines.
 
    **A failed fix wave** (a `CODE` finding the re-review reports `not addressed` or `disputed`)
    is handled per `../implement/implementer-prompt.md`, Escalation: one escalated fix dispatch,

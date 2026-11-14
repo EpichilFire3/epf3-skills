@@ -8,7 +8,7 @@ description: |
   cause rather than the symptom, the right layer and size, everything that depended on what
   changed, every variant disposed of). Dispatched by `ship`, two at once, one per axis, and by
   `diagnose`, once, on the Fix axis. For ship's scoped re-review after a fix wave, dispatched
-  fresh on Sonnet over the fix diff only; diagnose resumes it once for its re-review. Reads only;
+  fresh on Sonnet over the fix diff, with the first review block and the rulings handed over; diagnose resumes it once for its re-review. Reads only;
   never fixes, never runs code, never dispatches.
 model: opus
 effort: high
@@ -54,7 +54,7 @@ names only what changed (from `ship`, the fix diff and the range; on the Fix axi
 previous packages) and the findings: you did not write the fix, and the package and ledger
 are there for context. From `ship` you are a fresh agent, so it also hands over your axis's first
 review block, verbatim, and the rulings on its findings: judge each named finding against them
-and the fix diff, and do not re-open what a ruling dismissed.
+and the fix diff, under the ruling rule in Re-review below.
 
 Read the package once. To go back to a hunk, Grep the package for its path or a distinctive line
 instead of reading it whole again. The trail map describes the last commit of the checkout it was

@@ -43,8 +43,8 @@ Profile:   <absolute path to skills/implement/profiles/core.md>, <stack profile 
 Evidence:  <absolute path to .implement/<n>.md or absent>, <absolute path to .run-tests/<n>.md or absent>, <absolute path to .diagnose/<n>.md or absent>
 ```
 
-Write the head the review saw into the ledger: `Reviewed: <head sha>`. A later run diffs from
-that head.
+Write the head the review saw and the branch's patch-id into the ledger, as `SKILL.md` step 6
+gives them. A later run diffs from that head.
 
 ## Re-review
 
@@ -88,14 +88,15 @@ review. It did not write the fix, so it is still not reviewing its own work. Fin
 with a ruling are not sent: the ruling is in the ledger, and a reviewer asked about a finding
 nobody fixed could only answer `not addressed`.
 
-After the re-review, record in the ledger, per axis, `Re-review: <axis> fresh` or
-`Re-review: <axis> not needed` (it approved and was not dispatched), then one `Reviewed: <head
-sha>` and one `Reviewed patch-id: <id>` for the branch, as `SKILL.md` step 6 writes them. The next
+After the re-review, record in the ledger, per axis, `Re-review: fresh (<axis>)` or
+`Re-review: not needed (<axis>)` (it approved and was not dispatched), then the new `Reviewed:`
+and `Reviewed patch-id:` lines for the branch, as `SKILL.md` step 6 writes them. The next
 re-check, the next re-review and the next run all start from that one head and patch-id.
 
 **A later run** (`SKILL.md` step 6) is a review of new code, so it names no model and runs on the
 pin, not the step-down row, which is for a scoped re-review over a fix diff with named findings.
-It sends the same re-review payload without the `Model row:` line, with the fix range
+It sends the same re-review payload without the `Model row:` line, with the latest review block
+of that axis as `First review:`, the rulings still standing as `Rulings:`, the fix range
 `<reviewed sha>..HEAD` and, as `Findings`, the blocking findings still open, or `none`. A finding
 parked by the breaker stays open until the user resolves it. Resolved by a code change, it is
 sent, and the reviewer judges it against the fix range. Resolved by a decision (the divergence
