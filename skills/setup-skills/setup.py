@@ -370,7 +370,7 @@ def ensure_prek(check_only):
 
 
 def load_module(path, name):
-    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
+    """A script in this checkout, loaded by path as a module; no __pycache__ is written beside it."""
     sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:

@@ -10,8 +10,9 @@ Allowed: a path with a directory component named tests, test, __tests__ or
 basename that is a test file or conftest; and reads
 (never writes) inside this skill's own directory, where the author's profiles
 and checklist live. Everything
-else, and any Grep or Glob without a path inside those, is denied with a
-reason that tells the agent what to do instead. Bash is denied outright; the
+else, any Grep or Glob without a path inside those, and any Glob pattern
+that could match outside its path, is denied with a reason that tells the
+agent what to do instead. Bash is denied outright; the
 agent has no Bash tool, this is the second lock.
 """
 import json
@@ -28,6 +29,10 @@ PATH_FIELDS = ("file_path", "notebook_path", "path")
 # from it. Reads only; it holds no application code.
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 READ_TOOLS = ("Read", "Grep", "Glob")
+# A .. segment in a Glob pattern climbs out of its path. Either slash, a brace or a comma
+# bounds a segment: ..\src and {..,x}/src climb out too. Absolute patterns, ~ included,
+# are caught by os.path.isabs, as in the clean-room guard.
+PARENT_SEGMENT = re.compile(r"(^|[/\\{,])\.\.($|[/\\},])")
 
 
 def deny(reason: str) -> None:
@@ -72,6 +77,13 @@ def main() -> None:
     if tool in ("Grep", "Glob") and not target:
         deny(f"{tool} needs a path inside the test directory. Pass "
              f"path: <tests dir> or read the surface bundle instead.")
+
+    pattern = tool_input.get("pattern") or ""
+    if tool == "Glob" and (os.path.isabs(os.path.expanduser(pattern))
+                           or PARENT_SEGMENT.search(pattern)):
+        deny(f"Glob pattern {pattern} reaches outside its path. Keep the pattern "
+             "relative to the test directory: no '..' segment, not absolute, not "
+             "starting at '~'.")
 
     if target is None:
         return  # a tool with no path argument; nothing to scope
