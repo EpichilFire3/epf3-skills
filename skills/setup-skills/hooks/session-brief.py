@@ -108,6 +108,22 @@ gathering), claude-code-guide haiku, general-purpose by its task. Above sonnet i
 session's model, so use one only when the job needs this conversation's history; a leaf job, one
 a self-contained prompt can state, goes to a named agent with a named model.
 
+MAIN THREAD. This session reasons, designs, rules and talks to the user. Leaf work
+(implementation, gathering, bookkeeping) expected to take more than about five tool calls goes
+to a named agent: implementation to an implementer on a ticket, gathering to Explore or
+general-purpose on sonnet, returning a digest of 300 words or less unless a document is asked
+for. Gathering counts whoever reasons over it, this session included; reading the specific thing
+a decision is about stays inline. "Where are we" is gathering: one Explore digest, judgement
+here. Inline work that passes five calls stops and hands the rest off; nothing downgrades. A
+dispatch this calls for that fails is reported, never run here. Commands whose output a ruling
+rests on (a suite run, a check) stay here: they are evidence. The user's word on where work
+runs wins.
+READING. Read a file whole once, then Grep or Read by offset. A ledger: its last progress line
+or the section you need. Long command output goes to a scratchpad file; tail or grep it.
+WebFetch always with a narrowing prompt.
+BOOKKEEPING. One operation, one Bash call: chain its gh and ledger writes (set -e, quiet
+flags) and echo only a summary.
+
 SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
 shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""
 
