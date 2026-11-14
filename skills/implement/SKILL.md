@@ -61,7 +61,7 @@ say why when any of these holds:
 - The body has no `epf3:ticket` marker. Not ours; never written to.
 - It is closed, or labelled `done`.
 - It is labelled `in-progress` and its claim comment names a branch you do not hold. Someone
-  else has it. Your own claim with a ledger on disk is a resume, not a conflict.
+  else has it. Your own claim with a ledger on disk is a resume, not a conflict: no new claim, and the worker is dispatched to resume (`worker.md`).
 - A blocker that is open and not labelled `done`. `blockedBy` carries no labels; read each open
   blocker's labels (`manage-tickets/github.md`, blocker state).
 - Its `Covers` line names a spec that is missing or has no `Tickets:` header line. The spec is
@@ -96,12 +96,15 @@ limit.
 
 Claiming (Dispatch step 3) is the orchestrator's. Everything from the read to the report is the
 `implementer` worker's, in `worker.md`: the worker reads it first, the orchestrator does not load
-it. A reference named in this skill that cannot be found is an install gap: stop and report it as
+it. A branch reference named in this skill (`escalation.md`, `batch.md`) that
+cannot be found is an install gap: stop and report it as
 one, the way a missing agent is reported, and do not improvise the branch.
 
 ## Report
 
-The worker's report is the `IMPLEMENTED` block in `worker.md`, printed as it arrives.
+The worker writes the `IMPLEMENTED` block into the ledger (`worker.md`, Report). The orchestrator
+prints that block from the ledger, with the `Status` row from the ledger's line 3 and the `Next:`
+line by the rule below.
 
 In the Chain a `done` or `done with concerns` report has no `Next:` line and the next stage
 follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed (a minidiff ticket lists `Next: /ship <n>` instead, as it has no tests stage). A
@@ -118,8 +121,12 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
    touch the same files. Two tickets whose `Covers` lines share a Behaviour item, or that name
    the same entity in `What to build`, run one after the other, not at once. Small same-shape
    tickets (the same field added in four places) are a batch: read `batch.md` now.
-3. **Claim each ticket first**, per `manage-tickets`. Workers never claim. The claim comment
-   names the branch the worker will create.
+3. **Claim each ticket first**, per `manage-tickets`: it checks state, adds `in-progress`, and
+   comments with the role (`implement worker`), the key and the branch. Branch
+   `<type>/<n>-<slug>` from `origin/<integration>`. Record the base SHA. Create the ledger.
+   Workers never claim. The claim comment names the branch the worker will create. A ticket whose
+   ledger is already on disk under your own claim is not claimed again: dispatch the worker to
+   resume.
 4. **Dispatch**, one per ticket, background, worktree-isolated, the payload from
    `implementer-prompt.md`. The payload is the ticket number, the repo, the branch, the
    integration branch, the spec path (none for an `origin=minidiff` ticket), the skill directory and the ledger path. Never a summary
@@ -132,11 +139,12 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
      concern named. Observations stay in `.implement/<n>.md`, which ship's review package carries
      (Chain), and the ticket enters the Chain like `done`.
    - `needs context`: supply it and resume the same agent.
-   - `blocked`: the worker already commented on the ticket. Classify and escalate: read
-     `escalation.md` now.
+   - `blocked`: the worker already commented on the ticket, unless its report says it could not
+     (a missing tracker section): then the orchestrator writes the `blocked` comment, per
+     `manage-tickets`, before anything else. Classify and escalate: read `escalation.md` now.
    - `divergence`: the worker already commented. Stop that ticket. Tell the user.
 7. **No fix loop here.** Review findings arrive from `ship`, which re-dispatches or bounces.
-8. **Report** one block per ticket, in the shape above, plus a summary line:
+8. **Report** one block per ticket, as the Report section prints it, plus a summary line:
    `<n> done, <n> with concerns, <n> blocked, <n> divergence`. Under `only` each block ends with
    its `Next:` line; in the Chain it does not. In the Chain each ticket's implement block prints
    when its report arrives, and the summary line prints once, when every ticket has stopped or

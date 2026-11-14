@@ -1,9 +1,16 @@
 # Implementer worker document
 
 The working instructions of the `implementer` agent, one ticket per worker. The orchestrator
-(`SKILL.md`, which the worker does not read) has already claimed the ticket and dispatched it;
-this document is the process from the read to the report. The worker never claims, so step 1 is
-not the worker's.
+(`SKILL.md`, which the worker does not read) has already claimed the ticket, created the branch
+and the ledger, and dispatched it; this document is the process from the read to the report.
+The worker never claims.
+
+No file is read twice: each one named here is read once, at the step that names it. The profiles
+are read at step 3, `unslop-code.md` at step 7 and not before, and the tracker reference only for
+a tracker write (Discovered work, divergence, blocked, below). A branch reference
+document (a profile the tables select, `unslop-code.md`) that cannot be found is an install gap:
+stop and report it as one, the way a missing agent is reported, and do not improvise the branch.
+A missing tracker section is `blocked`, below, not an install gap.
 
 ## Ledger
 
@@ -21,12 +28,8 @@ ledger and the log over memory.
 
 ## Process
 
-The worker runs these steps, one ticket per worker. Step 1 is done by the orchestrator before the
-dispatch.
-
-1. **Claim.** `manage-tickets` claim: it checks state, adds `in-progress`, and comments with the
-   role (`implement worker`), the key and the branch. Branch
-   `<type>/<n>-<slug>` from `origin/<integration>`. Record the base SHA. Create the ledger.
+The worker runs these steps, one ticket per worker. Step 1, the claim, the branch, the base SHA
+and the ledger, was the orchestrator's, done before the dispatch.
 
 2. **Read**, in this order, and write what was found to the ledger.
    - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
@@ -104,8 +107,8 @@ dispatch.
    never after every edit. Summarise output into the ledger. A wrong test is a divergence, not an
    edit. "Not verifiable" is a legal line in the report, with the reason.
 
-7. **Unslop.** `unslop-code.md`, next to this file, over `git diff <base>...HEAD` and the
-   working tree. Fix what the diff introduced. Report what it did not.
+7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
+   `git diff <base>...HEAD` and the working tree. Fix what the diff introduced. Report what it did not.
 
 8. **Commit.** Shaped per `../ship/commits.md`: one logical change per commit, a
    refactor before the behaviour it enables, each commit building on its own. Subject in the
@@ -128,12 +131,18 @@ dispatch.
 - **Cannot continue**: `manage-tickets` blocked, with what would unblock it. Stop on this
   ticket. Other tickets continue.
 
+**The tracker read, only for these writes.** Before the first write, and not earlier, read the
+section for that one operation in `../manage-tickets/SKILL.md` (`### file`, `### divergence <n>`
+or `### blocked <n>`), and from `../manage-tickets/github.md` only the sections that operation
+section names. Nothing else from either file, and nothing at all when the run makes no tracker
+write. When the operation's section cannot be found, report `blocked` with that reason and run no
+guessed command; the report says no comment was written, and the orchestrator writes it.
+
 ## Report
 
 ```
 IMPLEMENTED #<n>  <KEY> · <title>
 
-  Status     done | done with concerns | blocked | divergence
   Branch     <branch>, local. <k> commits: <sha> <subject> ...
   Base       <sha>
   Criteria
@@ -144,9 +153,11 @@ IMPLEMENTED #<n>  <KEY> · <title>
   Unslop     fixed <n> in the diff. pre-existing, filed: #<m> ...
   Discovered #<m> <title> ...
   Ledger     .implement/<n>.md
-
-Next: /implement-tests <n>
 ```
+
+The block goes into the ledger, with no `Status` row (the ledger header owns it, per `ledger.md`)
+and no `Next:` line (the orchestrator adds both when it prints). The worker chooses the status
+and writes it to the header: `done`, `done with concerns`, `blocked` or `divergence`.
 
 `done with concerns` when every criterion holds but something in the diff or the ticket deserves
 a second look, named. Never `done` with an unticked criterion and no reason.

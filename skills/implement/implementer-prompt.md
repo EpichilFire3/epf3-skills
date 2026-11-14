@@ -24,11 +24,6 @@ it. The one way up is the row in `escalation.md`. The rubric is in the session b
 `MODEL_TABLE` in `skills/setup-skills/hooks/guard-dispatch.py`; this file does not restate
 them. Never a cheaper model.
 
-## Escalation
-
-The one way up is the implementer escalation row, in `escalation.md`, read when a `blocked`
-report is handled.
-
 ## Payload
 
 ```

@@ -9,7 +9,6 @@ description: |
   claims a ticket, never pushes, never touches the default branch.
 model: sonnet
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
-skills: [implement]
 color: blue
 hooks:
   PreToolUse:
@@ -34,14 +33,13 @@ and the invariants below are not yours to trade away.
 2. `<skill dir>/profiles/core.md`, whole, then the goal profile and the one stack profile the
    two detection tables in `worker.md` step 3 select. The goal profile follows from what the
    ticket's change runs on, so read the ticket first when the two orders conflict.
-3. `<skill dir>/unslop-code.md`.
-4. `../manage-tickets/github.md` and `../manage-tickets/SKILL.md`, relative to the skill
-   directory, for every ticket write you make (`blocked`, `divergence`, `file`).
-5. The ticket, by `gh issue view <n>`, then the spec items it covers, per `worker.md` step 2.
+3. The ticket, by `gh issue view <n>`, then the spec items it covers, per `worker.md` step 2.
 
-Do not start editing before all five are read. Reading the neighbours and searching for the
+Do not start editing before all three are read. Reading the neighbours and searching for the
 helpers (step 2) is the part of this job that most often gets skipped, and it is the part that
 prevents most of the findings the unslop pass would otherwise catch.
+
+Everything else is read where `worker.md` says, not before the first edit.
 
 ## Invariants
 
