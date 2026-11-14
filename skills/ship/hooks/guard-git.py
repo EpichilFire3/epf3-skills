@@ -36,6 +36,7 @@ import os
 import re
 import subprocess
 import sys
+from typing import NoReturn
 
 SEPARATORS = ("&&", "||", "|&", ";", "|", "&", "\n")
 REDIRECT = re.compile(r"&>>?|<<<|<<-|<<|<>|<&|>&|>>|>\||<|>")
@@ -55,7 +56,7 @@ PUSH_OPTS_WITH_VALUE = {"--repo", "-o", "--push-option", "--receive-pack", "--ex
 WORKTREE_ADD_WITH_VALUE = {"-b", "-B", "--reason"}
 
 
-def deny(reason: str) -> None:
+def deny(reason: str) -> NoReturn:
     print(json.dumps({
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -355,7 +356,7 @@ def check_gh(args: list[str]) -> None:
                      "at. Merge with --merge (manage-tickets/github.md).")
 
 
-def check_segment(words: list[str], cwd: str, new_worktrees: dict[str, str]) -> None:
+def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, str]) -> None:
     toks = list(words)
     while toks and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[0]):
         name = toks.pop(0).split("=", 1)[0]
