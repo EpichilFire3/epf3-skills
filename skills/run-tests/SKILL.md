@@ -161,8 +161,8 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
 8. **Verify the round.** For every `CODE` dispatch, re-hash the test files. A changed hash
    is `hash check CHANGED`: revert that file to the recorded blob with `git checkout
    <recorded sha> -- <file>` (the blob is in the object store), write the round as failed in
-   the ledger, and the domain's next round goes to `opus` with the violation named in the
-   payload. Then run again, step 4, and write `result`.
+   the ledger, and the domain's next round goes to `opus` on the `run-tests escalation`
+   row (`triager-prompt.md`) with the violation named in the payload. Then run again, step 4, and write `result`.
 
 9. **Next round, or stop.** The loop is per ticket, rounds are numbered across all domains.
    - Failing set empty: green. Step 10.
@@ -174,9 +174,12 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
      (divergence); or park as `HARNESS` with the missing piece named for `setup-skills`.
      Nothing is edited, nothing is skipped, no marker is added. The ticket stays
      `in-progress` with a `blocked` comment naming the parked failures.
-   - Otherwise round `k+1`. Round 3 and later dispatch the worker on `opus` with the ledger's
-     round history as part of the payload. Round 1 and 2 resume the same worker agent when
-     the harness allows it; the ledger is the memory either way.
+   - Otherwise round `k+1`. Round 3 and later dispatch each worker (implementer or test-author) fresh on
+     `opus` with `Model row: run-tests escalation` and the ledger's round history in the
+     payload; a `TEST` repair in round 1 or 2 is a fresh test-author on `sonnet` with
+     `Model row: repair step-down`. Neither row has a once-per-stage limit: the breaker above
+     is the limit. Round 1 and 2 resume the same implementer when the harness allows it; the
+     ledger is the memory either way.
 
 10. **Commit state.** Workers commit their own fixes on the branch with `Refs: #<n>`. The
     orchestrator commits nothing except a reverted test file from step 8, and that as
