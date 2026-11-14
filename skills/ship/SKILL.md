@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with up to two review fix waves, static fix waves for lint and type failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification over the whole range (the suite fresh, or reused from `run-tests`' green line on an unchanged tree), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with up to two review fix waves, static fix waves for lint and type failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -39,8 +39,9 @@ the first write.
 
 ## Goals
 
-1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run.
-   A worker's "green" is a claim; the runner's summary line from this run is evidence.
+1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` on the same tree.
+   A worker's "green" is a claim; the runner's summary line is evidence, from this run or, for the
+   reused suite, the runner's own output recorded by `run-tests` on this tree.
 2. **The judgement on the diff comes from eyes that did not write it.**
 3. **History stays revertible.** One merge per ticket, commits shaped per `commits.md`, nothing
    on origin is rewritten.
@@ -205,13 +206,17 @@ run; a moved target goes through step 6, When the target moved.
    - each commit stands alone, for a series (`commits.md`, step 5).
 
    **The suite stands on `run-tests`' result** when a pipeline ticket's `.run-tests/<n>.md`
-   status reads `green at <sha>` and `git diff --name-only <sha> HEAD` succeeds and lists no
-   file, or only `docs/ARCHITECTURE.md`, the file step 4's refresh commits. Then no suite runs;
+   status reads `green at <sha>`, `<sha>` is a hex commit id (as `run-tests` writes it) and passes
+   `git merge-base --is-ancestor <sha> HEAD`, and `git rev-list <sha>..HEAD` lists no commit, or
+   exactly one: the refresh commit this run made in step 4 (ship knows its sha), which touches only
+   `docs/ARCHITECTURE.md` (`git diff-tree --no-commit-id --name-only -r <refresh sha>`). Then no suite runs;
    the ledger quotes the green line and names the ledger. That round is the suite source for the
    merge gate. Every other case runs the suite: a target sync that merged new commits, any other
    commit after `<sha>`, a standalone ticket, a green line with no head, and a head that is
-   missing from the repository, rewritten away or malformed (the command fails, or `<sha>` is not
-   a commit). A failed comparison is never read as no changed files. A fix wave's re-check
+   missing, rewritten away (not an ancestor of HEAD) or malformed (not hex, or a name such as
+   `HEAD` or a branch that merely resolves), and any commit in `<sha>..HEAD` other than that
+   refresh commit: an empty commit, a docs-only commit, a sync merge. A failed command is never
+   read as no changes. A fix wave's re-check
    (step 8) runs the suite regardless.
 
    A red suite stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
@@ -434,7 +439,7 @@ SHIPPED #<n>  <KEY> · <title>
   Git        branch ok; local only; synced by merging <target> at <sha> | already level; tags none
   Messages   <k> checked, pass | <sha> <what>, reworded
   Hooks      prek over the range, both stages: pass | <hook>: <what>
-  Verified   <command>  ->  <summary line>   (this run)
+  Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md, green at <sha>)
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
   Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>
