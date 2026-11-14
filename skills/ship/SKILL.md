@@ -118,7 +118,7 @@ ticket, branch, target, base SHA (`origin/<target>` at the start), mode, skill d
 the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
 covers, if any: the reviewers read the ticket here and nowhere else, and stop without it. Then
 the check results, the hook run, every verification command with its summary line, the size, the
-CI readiness table, the reviewed head, both review blocks verbatim, the fix
+CI readiness table, the reviewed head and patch-id, both review blocks verbatim, the fix
 wave, the fix diff `.ship/<n>.fix.diff`, the re-review, the rulings, the line
 `Escalation: implementer escalation, ship, <date>` when the row was used (the record of the
 once-per-stage limit), the commits, the hand-over (the head SHA, and the stop reasons when the run stopped), the merge SHA,
@@ -192,7 +192,13 @@ Either one changed means the run starts from the beginning: every check, then st
    ```
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
-   The ledger also takes the head they reviewed.
+   The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of
+   each for the branch:
+
+   ```bash
+   echo "Reviewed: $(git rev-parse --short HEAD)"
+   echo "Reviewed patch-id: $(git diff origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1)"
+   ```
 
    **A later run** reviews only what changed. When the ledger holds a `Reviewed:` head from an
    earlier run (a hold the user resolved, or a review that asked for changes), this step is a
@@ -224,8 +230,10 @@ Either one changed means the run starts from the beginning: every check, then st
 
 8. **Re-verify, then re-review.** Step 5 again in full, because the fix changed the tree. A red
    suite now goes to `run-tests`. Then one re-review per axis that had blocking findings, scoped to
-   those findings and the fix range, per `reviewer-prompt.md`, Re-review: the fix wave committed
-   and the fix diff written.
+   those findings and the fix range, once the fix wave is committed and the fix diff written:
+   always a fresh dispatch carrying the handover, never a resume, per `reviewer-prompt.md`,
+   Re-review. The ledger then records `Re-review: <axis> fresh | not needed` per axis and the new
+   `Reviewed:` head and `Reviewed patch-id:`.
 
    **A failed fix wave** (a `CODE` finding the re-review reports `not addressed` or `disputed`)
    is handled per `../implement/implementer-prompt.md`, Escalation: one escalated fix dispatch,

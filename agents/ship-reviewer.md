@@ -52,7 +52,9 @@ anything else. On a `re-review`, read the fix diff and the ledger's newest secti
 package and the code only where the fix diff needs context. A re-review dispatched to you
 names only what changed (from `ship`, the fix diff and the range; on the Fix axis, the new and
 previous packages) and the findings: you did not write the fix, and the package and ledger
-are there for context.
+are there for context. From `ship` you are a fresh agent, so it also hands over your axis's first
+review block, verbatim, and the rulings on its findings: judge each named finding against them
+and the fix diff, and do not re-open what a ruling dismissed.
 
 Read the package once. To go back to a hunk, Grep the package for its path or a distinctive line
 instead of reading it whole again. The trail map describes the last commit of the checkout it was

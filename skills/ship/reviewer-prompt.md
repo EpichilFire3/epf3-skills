@@ -69,11 +69,18 @@ Agent(
 ```
 
 ```
-Model row: review step-down
-Fix diff:  <absolute path to .ship/<n>.fix.diff>
-Fix range: <reviewed sha>..<head sha>
-Findings:  <the blocking findings sent to the fix wave, verbatim, one per line | none>
+Model row:    review step-down
+First review: <that axis's SHIP REVIEW block from the first review, verbatim>
+Rulings:      <the rulings on that axis's findings, verbatim, one per line | none>
+Fix diff:     <absolute path to .ship/<n>.fix.diff>
+Fix range:    <reviewed sha>..<head sha>
+Findings:     <the blocking findings sent to the fix wave, verbatim, one per line | none>
 ```
+
+This is the handover: it stands in for the first reviewer's context, which a fresh agent does not
+have. The package goes by its path in the payload above, for context only, and is never pasted
+into it. Only an axis that had blocking findings is dispatched; an axis that approved is not
+dispatched again.
 
 The agent reads the fix diff first and the package only for context, so the re-review is scoped:
 it checks that each named finding is addressed, which is information gathering, not a second
@@ -81,7 +88,10 @@ review. It did not write the fix, so it is still not reviewing its own work. Fin
 with a ruling are not sent: the ruling is in the ledger, and a reviewer asked about a finding
 nobody fixed could only answer `not addressed`.
 
-After the re-review, record `Reviewed: <head sha>` again: the next run diffs from there.
+After the re-review, record in the ledger, per axis, `Re-review: <axis> fresh` or
+`Re-review: <axis> not needed` (it approved and was not dispatched), then one `Reviewed: <head
+sha>` and one `Reviewed patch-id: <id>` for the branch, as `SKILL.md` step 6 writes them. The next
+re-check, the next re-review and the next run all start from that one head and patch-id.
 
 **A later run** (`SKILL.md` step 6) is a review of new code, so it names no model and runs on the
 pin, not the step-down row, which is for a scoped re-review over a fix diff with named findings.
