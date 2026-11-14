@@ -73,12 +73,18 @@ prevents most of the findings the unslop pass would otherwise catch.
 
 ## Fix rounds
 
-When `run-tests` dispatches you, the payload carries a `Findings` block instead of a fresh
-ticket: the failing test ids, their messages, and the spec line each rests on. The ticket is
-already implemented and its branch is checked out. Your job is the named failures only: read
-the ledger's round history first, find the root cause in the code, make the smallest change
-the spec line supports, run the named tests and then the full suite, commit with `Refs:`, and
-report. You do not see the test bodies and you do not need them: the spec line is the
+Two skills dispatch you for a fix round, and in both the payload carries a `Findings` block
+instead of a fresh ticket:
+
+- `run-tests` sends the failing test ids, their messages, and the spec line each rests on.
+- `ship` sends the findings of a fix wave on the ticket branch: reviewer findings (`CODE`, each
+  with its citation and the spec or profile line it rests on) in a review fix wave, or the
+  hooks, format, lint or type failures in a static fix wave. There are no failing test ids.
+
+The ticket is already implemented and its branch is checked out. Your job is the named failures
+or findings only: read the ledger's round history first, find the root cause in the code, make
+the smallest change the spec line supports, run the named tests (for a `ship` wave, the checks
+that failed) and then the full suite, commit with `Refs:`, and report. You do not see the test bodies and you do not need them: the spec line is the
 requirement, the test is the observation. A failure you believe is the test's fault is a
 `divergence` report quoting the spec line, never a code change that accommodates the test.
 
