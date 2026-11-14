@@ -1,8 +1,8 @@
 # Implementer worker document
 
 The working instructions of the `implementer` agent, one ticket per worker. The orchestrator
-(`SKILL.md`, which the worker does not read) has already claimed the ticket, created the branch
-and the ledger, and dispatched it; this document is the process from the read to the report.
+(`SKILL.md`, which the worker does not read) has already claimed the ticket (naming the branch), recorded the base SHA, created the ledger
+and dispatched it; the worker creates the branch itself, in its own worktree from `origin/<integration>`; this document is the process from the read to the report.
 The worker never claims.
 
 No file is read twice: each one named here is read once, at the step that names it. The profiles
@@ -28,8 +28,10 @@ ledger and the log over memory.
 
 ## Process
 
-The worker runs these steps, one ticket per worker. Step 1, the claim, the branch, the base SHA
-and the ledger, was the orchestrator's, done before the dispatch.
+The worker runs these steps, one ticket per worker. Step 1, the claim, the branch name, the base SHA
+and the ledger, was the orchestrator's, done before the dispatch. The branch itself is not: the
+worker's first act is to create it in its worktree, `git switch -c <branch> origin/<integration>`
+(on resume it already exists; check it out).
 
 2. **Read**, in this order, and write what was found to the ledger.
    - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.

@@ -122,9 +122,10 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
    the same entity in `What to build`, run one after the other, not at once. Small same-shape
    tickets (the same field added in four places) are a batch: read `batch.md` now.
 3. **Claim each ticket first**, per `manage-tickets`: it checks state, adds `in-progress`, and
-   comments with the role (`implement worker`), the key and the branch. Branch
-   `<type>/<n>-<slug>` from `origin/<integration>`. Record the base SHA. Create the ledger.
-   Workers never claim. The claim comment names the branch the worker will create. A ticket whose
+   comments with the role (`implement worker`), the key and the branch name
+   `<type>/<n>-<slug>`. Record the base SHA (`origin/<integration>` at the claim) and create the
+   ledger. Workers never claim. The orchestrator does not create the branch: the worker creates it
+   in its own worktree from `origin/<integration>`. A ticket whose
    ledger is already on disk under your own claim is not claimed again: dispatch the worker to
    resume.
 4. **Dispatch**, one per ticket, background, worktree-isolated, the payload from
