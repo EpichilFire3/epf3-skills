@@ -117,7 +117,8 @@ to a named agent: implementation to an implementer on a ticket, gathering to Exp
 general-purpose on sonnet, returning a digest of 300 words or less unless a document is asked
 for. Gathering counts whoever reasons over it, this session included; reading the specific thing
 a decision is about stays inline. "Where are we" is gathering: one Explore digest, judgement
-here. Inline leaf work that passes five calls stops and hands the rest off; nothing downgrades. A
+here. Inline leaf work that passes five calls stops and hands the rest off, except a minidiff that passed its scope test (see
+minidiff); nothing downgrades. A
 dispatch this calls for that fails is reported, never run here. Commands whose output a ruling
 rests on (a suite run, a check) stay here: they are evidence. The user's word on where work
 runs wins.
