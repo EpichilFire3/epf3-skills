@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. At three or more ready tickets it dispatches one implementer per ticket."
+description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. It dispatches one implementer per ticket, a single ticket included."
 disable-model-invocation: true
 ---
 
@@ -66,19 +66,15 @@ say why when any of these holds:
 - A spec `## Open questions` entry blocks one of the Behaviour items it covers. The ticket
   should not exist yet; report it.
 
-## Modes
+## Mode
 
-**Inline.** One or two tickets. This process, in the main thread, one ticket at a time.
+**Dispatched, always.** One `implementer` per ticket, a single ticket included, in the
+background, each in its own worktree. See Dispatch. The orchestrator claims, dispatches and reads
+reports, and edits nothing itself. There is no inline mode.
 
-**Dispatched.** Three or more ready tickets. One `implementer` per ticket, in the background,
-each in its own worktree. See Dispatch. The orchestrator claims, dispatches and reads reports,
-and edits nothing itself.
-
-Same ticket, same profile, same steps in both modes.
-
-**A ticket cut from a clean-room spec** (a `Clean room: clean` header) is always dispatched,
-even alone. `guard-dispatch.py` refuses the dispatch from a session that ran `clean-room`, which
-is the check that this session never read the original; an inline run has no such check. The
+**A ticket cut from a clean-room spec** (a `Clean room: clean` header) is dispatched like any
+other. `guard-dispatch.py` refuses the dispatch from a session that ran `clean-room`, which is
+the check that this session never read the original. The
 spec's `Fixtures:` directory is part of the spec: the implementer reads it by absolute path in
 the main checkout, like the spec.
 
@@ -100,7 +96,7 @@ ledger and the log over memory.
 ## Process
 
 1. **Claim.** `manage-tickets` claim: it checks state, adds `in-progress`, and comments with the
-   role (`implement` inline, `implement worker` dispatched), the key and the branch. Branch
+   role (`implement worker`), the key and the branch. Branch
    `<type>/<n>-<slug>` from `origin/<integration>`. Record the base SHA. Create the ledger.
 
 2. **Read**, in this order, and write what was found to the ledger.
@@ -230,7 +226,7 @@ The report ends with the one line that applies: `Next: /implement-tests <n>` for
 
 ## Dispatch
 
-Three or more ready tickets, from the frontier query in `github.md` or from the numbers given.
+Every ready ticket, one included, from the frontier query in `github.md` or from the numbers given.
 
 1. **Check the install.** `implementer` must be in `.claude/agents/` or `~/.claude/agents/`. If
    not, say so and stop. Do not fall back to `general-purpose` and do not run three tickets in

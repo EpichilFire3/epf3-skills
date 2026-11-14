@@ -70,8 +70,7 @@ Skip the ticket and say why when any of these holds:
 
 Before the first dispatch: `implementer` and `test-author` in `.claude/agents/`, the
 `implement-tests` skill linked at `.claude/skills/implement-tests/` (its `hooks/` holds the
-three scripts their frontmatter runs), the repo folder trusted by Claude Code (otherwise it skips the agent's frontmatter hooks), and `test-triager` in `.claude/agents/`
-when three or more domains will be dispatched. Missing pieces are named and the run stops before the first
+three scripts their frontmatter runs), the repo folder trusted by Claude Code (otherwise it skips the agent's frontmatter hooks), and `test-triager` in `.claude/agents/`. Missing pieces are named and the run stops before the first
 round. Never fall back to `general-purpose` for any of the three roles: the implementer's
 no-test-edit hook, the author's blindness and the triager's read-only tool list are the
 mechanisms this loop is built on.
@@ -131,10 +130,9 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
    domain: fixing related failures apart wastes rounds; fixing unrelated ones together only
    loses parallelism.
 
-6. **Triage** each domain. Two or fewer domains: inline, in this context, from the spec, the
-   test file and the code, per the bucket table and authority order in
-   `../../agents/test-triager.md`. Three or more: one `test-triager` dispatch per domain, in
-   parallel, per `triager-prompt.md`. Every verdict is written to the ledger with its
+6. **Triage** each domain. One `test-triager` dispatch per domain, one or two
+   domains included, in parallel, per `triager-prompt.md`; the main thread does not triage.
+   The bucket table and authority order are in `../../agents/test-triager.md`. Every verdict is written to the ledger with its
    authority level and the quoted line. A verdict at level 5 is `SPEC`.
 
    The orchestrator's own rule for the two buckets that get confused: **a `CODE` verdict

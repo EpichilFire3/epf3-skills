@@ -609,11 +609,11 @@ flowchart LR
   minidiff -.->|"locate code"| explore
   experiment -.->|"one per card"| experimenter
   tospec -.->|"one per spec"| specrev
-  implement -.->|"3+ tickets: one per ticket"| implementer
+  implement -.->|"one per ticket"| implementer
   implementtests -.->|"one per ticket"| testauthor
   runtests -.->|"CODE fix"| implementer
   runtests -.->|"TEST fix"| testauthor
-  runtests -.->|"3+ failure domains"| triager
+  runtests -.->|"every failure domain"| triager
   ship -.->|"CODE fix"| implementer
   ship -.->|"TEST fix"| testauthor
   ship -.->|"Standards + Spec"| shiprev
@@ -637,9 +637,9 @@ flowchart LR
 | `Explore` | `brainstorm`, `minidiff`, `experiment`, `implement`, `implement-tests`, `wizard`, or any session | replaces the built-in `Explore`; reads the recon map first |
 | `spec-reviewer` | `to-spec` | once per spec, then one scoped re-review after fixes, blocking |
 | `experimenter` | `experiment` | one per approved card, background, several at once |
-| `implementer` | `implement` at 3+ tickets; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
+| `implementer` | `implement`, every ticket; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
 | `test-author` | `implement-tests`; `run-tests` and `ship` for `TEST` fixes | one per ticket; blocking below 3 tickets, background at 3+ |
-| `test-triager` | `run-tests` at 3+ failure domains | one per domain, in parallel, blocking |
+| `test-triager` | `run-tests`, every failure domain | one per domain, in parallel, blocking |
 | `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then a scoped re-review after each review fix wave |
 | `debugger` | `diagnose` | one per bug, blocking; resumed after your gate to apply the fix |
 | `clean-room-documenter` | `clean-room` | one per slug, blocking; resumed for review findings, gaps and the held-out run |

@@ -16,9 +16,9 @@ case.
 | `Explore.md` | yes, replaces `Explore` | the `recon` skill is discoverable, or its `skills: [recon]` frontmatter dangles |
 | `spec-reviewer.md` | no, new agent | before the first `to-spec` run, or that skill's review dispatch fails |
 | `experimenter.md` | no, new agent | before the first `experiment` run, or that skill's dispatch fails |
-| `implementer.md` | no, new agent | before the first `implement` run with three or more ready tickets, or that skill's dispatch fails |
+| `implementer.md` | no, new agent | before the first `implement` run, or that skill's dispatch fails |
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
-| `test-triager.md` | no, new agent | before the first `run-tests` run that has three or more failure domains |
+| `test-triager.md` | no, new agent | before the first `run-tests` run that has a failure domain |
 | `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
 | `clean-room-documenter.md` | no, new agent | before the first `clean-room` run; the skill stops without it. Its barrier is the settings-level `guard-quarantine.py`, not a frontmatter hook |
@@ -351,8 +351,8 @@ one dispatch per ticket, small input.
 
 ## `test-triager.md` - new agent, dispatched by `run-tests`
 
-Not an override. `run-tests` names it at three or more independent failure domains, one per
-domain, in parallel, blocking. Below that the orchestrator triages inline.
+Not an override. `run-tests` names it at every count of independent failure domains, one per
+domain, in parallel, blocking. The orchestrator never triages.
 
 ### Why an agent and not a prompt template
 
@@ -370,8 +370,8 @@ effort: high
 tools: [Read, Grep, Glob]
 ```
 
-**`model: opus`.** A wrong bucket costs a round; the input is small; the call happens only
-when three or more domains fail at once.
+**`model: opus`.** A wrong bucket costs a round; the input is small; the call happens once
+per failing domain.
 
 ### Known wiring caveats
 

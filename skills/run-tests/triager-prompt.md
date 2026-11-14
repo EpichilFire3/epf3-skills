@@ -7,7 +7,7 @@ test body, no code body, no runner log.
 
 ## Triage
 
-At three or more independent domains. One per domain, all in one response so they run in
+At every count of independent domains, one or two included. One per domain, all in one response so they run in
 parallel, blocking: nothing useful happens until the verdicts are in.
 
 ```

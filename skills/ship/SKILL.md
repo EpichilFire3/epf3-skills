@@ -52,7 +52,7 @@ the first write.
 ## Non-goals
 
 - **Not an implementer or a test author.** Fixes go to `implementer` and `test-author` on their
-  fix-round contracts. The one exception is working-tree mode, below.
+  fix-round contracts, in every mode, working-tree mode included.
 - **Not a test loop.** A red suite goes back to `run-tests`. `ship` never triages a failure.
 - **Not a merger past a person's judgement.** It merges only when the merge gate holds, and a
   deploy stop waits for the user's `merge`. A held ticket waits for the user to resolve it.
@@ -85,8 +85,8 @@ and merges them.
 **Working tree.** Uncommitted changes: `minidiff`'s output, the user's edits, or changes sitting on
 a ticket branch. `ship` puts them on the ticket branch, commits them per `commits.md`, then goes
 on as branch mode. With no ticket, `manage-tickets` file comes first: no ticket, no commit. The
-author of these changes is usually this session, so a fix wave is made here and the re-review is
-what keeps it honest.
+changes are committed first, so a fix wave is an `implementer` dispatch on that branch, as in
+branch mode; the main thread makes no fix itself.
 
 ## Input gate, per ticket
 
@@ -253,7 +253,7 @@ run; a moved target goes through step 6, When the target moved.
    hypothesis until its citation is read. Then route every surviving finding:
    - `CODE`: one `implementer` dispatch with all of them as its `Findings` block, on the ticket
      branch, per its fix-round contract. Hash the test files first and check them after, as
-     `run-tests` step 7 does. Working-tree mode: fixed here instead.
+     `run-tests` step 7 does.
    - `TEST`: one `test-author` dispatch with the findings appended to its ledger, as `run-tests`
      routes `TEST`.
    - `SPEC`: `manage-tickets` divergence quoting both readings. It parks, and the ticket does not
@@ -276,7 +276,7 @@ run; a moved target goes through step 6, When the target moved.
    - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
      finding. After a review fix wave it waits for that wave's re-review. If a second review fix
      wave goes out, the failure rides in it; only otherwise does it go out alone as a **static fix
-     wave**: one `implementer` dispatch on the pin (working-tree mode: fixed here), with the test
+     wave**: one `implementer` dispatch on the pin, with the test
      files hashed before and checked after as in step 7, then this re-check again, and no
      re-review, since no axis raised it. Static fix waves do not count toward the two review fix
      waves, and waves past the second review fix wave carry only static failures.
