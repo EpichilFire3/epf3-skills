@@ -369,8 +369,25 @@ def ensure_prek(check_only):
                        "on this machine")
 
 
+def load_module(path, name):
+    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def get_config_path():
+    """Claude Code's config file, by guard-dispatch.py's get_config_path, the one copy."""
+    path = SKILLS_ROOT / "skills/setup-skills/hooks/guard-dispatch.py"
+    return Path(load_module(path, "guard_dispatch").get_config_path())
+
+
 def trusted(repo):
-    config = read_json(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json")
+    config = read_json(get_config_path())
     if config is None:
         return None
     projects = config.get("projects", {})
@@ -478,7 +495,7 @@ def trail_plan(repo, common, manifest):
     `replace` (ours, out of date) or `clash` (the repo's or the user's own, left alone)."""
     if not trail_ready():
         return {"ready": False}
-    config = read_json(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home()) / ".claude.json") or {}
+    config = read_json(get_config_path()) or {}
     projects = config.get("projects", {})
     entry = next((projects[p].get("mcpServers", {}).get("trail")
                   for p in (str(repo), os.path.realpath(repo)) if p in projects), None)
@@ -740,12 +757,8 @@ def contradictions(repo):
 
 def main_only(repo):
     """Whether the repo takes work straight on main, by guard-git.py's list, the one copy."""
-    sys.dont_write_bytecode = True  # no __pycache__ beside the linked hooks
-    spec = importlib.util.spec_from_file_location("guard_git",
-                                                  SKILLS_ROOT / "skills/ship/hooks/guard-git.py")
-    guard = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(guard)
-    return guard.main_only(str(repo))
+    path = SKILLS_ROOT / "skills/ship/hooks/guard-git.py"
+    return load_module(path, "guard_git").main_only(str(repo))
 
 
 def onboard_items(repo):

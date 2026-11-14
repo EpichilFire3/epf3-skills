@@ -102,6 +102,17 @@ def read_json(path):
         return None
 
 
+def load_module(path, name):
+    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 @functools.lru_cache(maxsize=None)
 def main_only(root):
     """Whether the repo takes work straight on main, by guard-git.py's list. False when the
@@ -109,13 +120,19 @@ def main_only(root):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ship", "hooks",
                         "guard-git.py")
     try:
-        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
-        spec = importlib.util.spec_from_file_location("guard_git", path)
-        guard = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(guard)
-        return guard.main_only(root)
+        return load_module(path, "guard_git").main_only(root)
     except Exception:
         return False
+
+
+def get_config_path():
+    """Claude Code's config file, by guard-dispatch.py's get_config_path, the one copy. None
+    when it cannot be loaded."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-dispatch.py")
+    try:
+        return load_module(path, "guard_dispatch").get_config_path()
+    except Exception:
+        return None
 
 
 def gaps(root):
@@ -132,8 +149,8 @@ def gaps(root):
     if missing:
         out.append("skills not installed: " + ", ".join(missing) + f" ({SETUP})")
 
-    config = read_json(os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~"),
-                                    ".claude.json"))
+    path = get_config_path()
+    config = read_json(path) if path else None
     if config is not None and not any(config.get("projects", {}).get(p, {}).get("hasTrustDialogAccepted")
                                       for p in {root, os.path.realpath(root)}):
         out.append("this folder is not trusted, so Claude Code skips the agents' guard hooks here. "
