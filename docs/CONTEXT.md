@@ -102,5 +102,4 @@ session's model and carries the whole conversation in its context.
 
 **Leaf work.** Work that carries out a settled decision or gathers material someone reasons
 over, the main thread included: implementation, information gathering, and bookkeeping (ledger writes, ticket,
-label and PR writes). Not reasoning or implementation design. Leaf work over a handful of tool
-calls belongs in a named agent, not the main thread.
+label and PR writes). Not reasoning or implementation design.

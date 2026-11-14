@@ -2,7 +2,7 @@
 """SessionStart hook (startup, resume, clear, compact): the lanes, what the
 install or the repo is missing, and the ledgers in flight, injected as context.
 
-Six failures it exists to prevent:
+Seven failures it exists to prevent:
 
 1. The wrong lane. Sixteen skills are user-invoked only, so the model cannot
    start them; it can only tell the user which command to type. The lane table
@@ -25,6 +25,9 @@ Six failures it exists to prevent:
    model asked "is this hard" says yes. The brief carries the
    rubric that picks a model by what the dispatch delivers, and names the
    default-subagent-model setting when it is missing.
+7. Leaf work on the session's model. Every main-thread turn re-reads the whole
+   context, so implementation and gathering done inline cost the most; the
+   MAIN THREAD block sends them to named agents past about five tool calls.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -105,16 +108,16 @@ guard-dispatch.py), which each prompt file that uses a row quotes. An ad hoc dis
 model by the rubric: Plan opus (implementation design), research and Explore sonnet (information
 gathering), claude-code-guide haiku, general-purpose by its task. Above sonnet it carries a line
 `Work: reasoning` or `Work: design`; sonnet and haiku need none. A fork always runs on the
-session's model, so use one only when the job needs this conversation's history; a leaf job, one
-a self-contained prompt can state, goes to a named agent with a named model.
+session's model, so use one only when the job needs this conversation's history; once a leaf job leaves
+this thread (see MAIN THREAD), one a self-contained prompt can state goes to a named agent with a named model.
 
-MAIN THREAD. This session reasons, designs, rules and talks to the user. Leaf work
+MAIN THREAD (this session only; subagents are the leaf workers). This session reasons, designs, rules and talks to the user. Leaf work
 (implementation, gathering, bookkeeping) expected to take more than about five tool calls goes
 to a named agent: implementation to an implementer on a ticket, gathering to Explore or
 general-purpose on sonnet, returning a digest of 300 words or less unless a document is asked
 for. Gathering counts whoever reasons over it, this session included; reading the specific thing
 a decision is about stays inline. "Where are we" is gathering: one Explore digest, judgement
-here. Inline work that passes five calls stops and hands the rest off; nothing downgrades. A
+here. Inline leaf work that passes five calls stops and hands the rest off; nothing downgrades. A
 dispatch this calls for that fails is reported, never run here. Commands whose output a ruling
 rests on (a suite run, a check) stay here: they are evidence. The user's word on where work
 runs wins.
