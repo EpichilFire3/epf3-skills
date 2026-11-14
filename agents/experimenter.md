@@ -7,7 +7,7 @@ description: |
   support and complexity against the current code, judges maintainability as a tiebreak, and
   returns a verdict. Writes only inside the subrepo. Never edits the card, never merges, never
   decides.
-model: opus
+model: sonnet
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebSearch, WebFetch]
 color: green
 ---
