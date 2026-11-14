@@ -11,20 +11,6 @@ folder and says so only in its debug log; checked 2026-09-17).
 `skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in either
 case.
 
-## Models and effort
-
-Each role's pin is the `model:` line in its definition. A role that guards a judgement call also
-pins `effort: high`, so the session's effort setting does not reach it. `implementer`,
-`experimenter` and `Explore` pin Sonnet and carry no effort pin.
-
-| Role | Pin | Effort pin |
-|---|---|---|
-| `implementer`, `experimenter` | Sonnet | none |
-| `test-author`, `ship-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
-
-A dispatch that names a model other than the pin does it by a row of `MODEL_TABLE` in
-`skills/setup-skills/hooks/guard-dispatch.py`. The rows are not listed here.
-
 | File | Overrides a built-in? | Activate when |
 |---|---|---|
 | `Explore.md` | yes, replaces `Explore` | the `recon` skill is discoverable, or its `skills: [recon]` frontmatter dangles |
@@ -37,6 +23,19 @@ A dispatch that names a model other than the pin does it by a row of `MODEL_TABL
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
 | `clean-room-documenter.md` | no, new agent | before the first `clean-room` run; the skill stops without it. Its barrier is the settings-level `guard-quarantine.py`, not a frontmatter hook |
 | `clean-room-reviewer.md` | no, new agent | with the documenter; the skill stops before release without it |
+
+## Models and effort
+
+Each role's pin is the `model:` line in its definition. A role that guards a judgement call also
+pins `effort: high`, so the session's effort setting does not reach it.
+
+| Role | Pin | Effort pin |
+|---|---|---|
+| `implementer`, `experimenter` | Sonnet | none |
+| `test-author`, `ship-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
+
+A dispatch that names a model other than the pin does it by a row of `MODEL_TABLE` in
+`skills/setup-skills/hooks/guard-dispatch.py`. The rows are not listed here.
 
 ---
 
@@ -332,8 +331,7 @@ suppression, cast, vacuous assertion, broad except, or a Python test function wi
 assertion. The same script is `run-tests`'s sensor 1 and 2.
 
 **`model: opus`.** Enumerating edge cases from a spec with no code to lean on is judgement,
-one dispatch per ticket, small input. Downgrade to `sonnet` once a few matrices have been
-audited.
+one dispatch per ticket, small input.
 
 ### Known wiring caveats
 
