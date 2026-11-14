@@ -7,5 +7,4 @@ hash check, and not before. Rounds 1 and 2 with every hash intact never read it.
   `run-tests escalation` row (`triager-prompt.md`) with the violation named in the payload.
 - **Round 3 and later, and the round after a failed hash check (step 8),** dispatch every worker of
   that round (implementer or test-author) fresh on `opus` with `Model row: run-tests escalation` and
-  the ledger's round history in the payload. The row has no once-per-stage limit: the breaker (step
-  9) is the limit.
+  the ledger's round history in the payload.

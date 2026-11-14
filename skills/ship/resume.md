@@ -1,6 +1,7 @@
 # Ship, resume
 
-Read from `SKILL.md` (Ledger, After the merge, step 6) when a ledger for this ticket is already on
+Read from `SKILL.md` (Ledger, After the merge, step 6, step 9), `deploy-stop.md`, `reviewer-prompt.md`
+and `moved-target.md` when a ledger for this ticket is already on
 disk, and not before. A fresh run has no ledger and never reads it.
 
 **Resume.** A ledger on disk means a previous run (an old layout is read as `../implement/ledger.md`

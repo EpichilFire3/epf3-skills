@@ -197,7 +197,7 @@ it happens at the push), never by a second pass of its own.
 ### After the merge
 
 Run by `/ship <n>` right after it merges, or once the branch was merged another
-way (`resume.md`).
+way (`SKILL.md`, After the merge).
 
 - **Actions**: `gh run list --branch $TARGET --limit 3 --json databaseId,headSha,status,conclusion,workflowName`,
   then `gh run watch <id> --exit-status` in the background with a timeout.

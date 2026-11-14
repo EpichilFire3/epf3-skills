@@ -1,6 +1,7 @@
 # Ship, a moved target
 
-Read from `SKILL.md` (step 6, step 12) when the target moved since the review, and not before: a
+Read from `SKILL.md` (step 6, step 12), `checks.md`, `reviewer-prompt.md`, `deploy-stop.md` and
+`resume.md` when the target moved since the review, and not before: a
 re-sync before the merge, a later run that finds the target ahead, or a refused push. A run whose
 target has not moved never reads it.
 

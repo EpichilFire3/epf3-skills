@@ -1,4 +1,4 @@
-# Ship, the ready stop
+# Ship, the deploy and ready stop
 
 Read from `SKILL.md` step 12 when a deploy stop applies and the user has not said `merge`, or the
 user gave `ready`, and not before. A run that merges never reads it. What makes a merge a deploy

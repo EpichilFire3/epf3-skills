@@ -23,7 +23,7 @@ It asks nothing, and it merges on its own when the **merge gate** holds: both ax
 every blocking finding addressed on the re-review (a Standards finding given a ruling at the
 breaker, step 9, counts as addressed), the suite and every other check passed on
 this tree (in this run, in the ship run that recorded this head at a stop with the target
-unchanged since (Resume), or in the `run-tests` round that recorded this tree green, step 5), no `SPEC` finding open, no CI readiness row that needs the user, and
+unchanged since (`resume.md`), or in the `run-tests` round that recorded this tree green, step 5), no `SPEC` finding open, no CI readiness row that needs the user, and
 `checks.md`, Before the merge, passed. This is the one definition; other files point here.
 Three things stop it at `ready, awaiting review` with the gate held: a **deploy stop**, when the
 push of `main` would run a deploy step (step 10), `/ship <n> ready`, and a target that moved
@@ -73,7 +73,7 @@ and runs step 13 in the same run. Two words change that, for this run only:
   merge gate holds. A later `/ship <n>` with no word merges it when the gate holds.
 - **`/ship <n> merge`**, or the user saying merge in the session, merges past a deploy stop. On a
   branch already reported ready it merges without re-running the checks when the head and the
-  target are unchanged and the stop was not `moved` (Resume, After the merge).
+  target are unchanged and the stop was not `moved` (`resume.md`, After the merge, a stopped run).
 
 Several tickets ship one at a time, in blocking order, because each merge moves the target the
 next one syncs with.
@@ -327,7 +327,7 @@ missing agent is reported, and do not improvise the branch.
     handle. A refused push means the target moved: read `moved-target.md` now. Once pushed, step 13
     in this run.
 
-13. **After the merge** (the after-merge run, see Resume). `git fetch origin`, then
+13. **After the merge** (the after-merge run, started by the After the merge paragraph above). `git fetch origin`, then
     `git merge-base --is-ancestor <head> origin/<target>`, the head read from the hand-over (Ledger,
     above): the branch's head must be on the target, or stop. Then `checks.md`, After the merge: the
     build the merge triggered, read to its result. `manage-tickets` done, ticking each criterion
