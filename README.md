@@ -122,7 +122,7 @@ their findings addressed, every check green in its run, nothing that needs you. 
 for your review only when the merge would deploy from `main`, or when you ran `/ship <n> ready`;
 then you say merge (`/ship <n> merge`). Each merge report carries its `git revert -m 1` line.
 Ticket branches never leave your machine: only `main` and
-`development` live on origin, and the merge commit is what reaches GitHub. `devops` Release takes `development` to `main` the same way, then runs the production
+`development` live on origin, and the merge commit is what reaches GitHub. `devops` Release takes `development` to `main` through a promotion PR, then runs the production
 deploy, each on your explicit yes to its gate block.
 
 ```mermaid
@@ -148,7 +148,7 @@ flowchart TB
 
   subgraph LAND["LAND"]
     direction LR
-    ship(["/ship"]) ==>|"merge gate holds"| after(["merge into development, push it,<br/>then after-merge steps"])
+    ship(["/ship"]) ==>|"merge gate holds"| after(["merge into the target, push it,<br/>then after-merge steps"])
     ship -->|"deploy stop or /ship n ready"| review(("you review,<br/>say merge"))
     review -->|"/ship n merge"| after
     after ==> release(["devops: Release"])
@@ -354,10 +354,11 @@ sequenceDiagram
     H->>H: merge --no-ff, push development, then build, done ticket, branch cleanup
     H->>U: done after merge, with the revert line. Next: devops promotes to main
   else merge gate holds, but a deploy from main, or you ran /ship <n> ready
-    H->>U: ready, awaiting review. Merging deploys: <what>
+    H->>U: ready, awaiting review. Stopped: <deploy or ready>. Merging deploys: <what>
     Note over U: GATE: you review the branch.
     U->>H: /ship <n> merge
     H->>H: merge --no-ff, push the target, then after-merge steps
+    H->>U: done after merge, with the revert line
   else suite red
     H->>U: Next: /run-tests <n>
   else held: a blocking finding or SPEC divergence survived

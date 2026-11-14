@@ -49,7 +49,8 @@ Every ticket write goes through `../manage-tickets/SKILL.md`. Commit shape is
   closed work.
 - **Not a merger.** It ends at a committed local branch. `ship` reviews Standards and Spec,
   merges it into the integration branch when its merge gate holds, and marks the
-  ticket done.
+  ticket done. It stops for the user's `merge` instead when the push of `main` would deploy (a
+  deploy stop), or when the user ran `/ship <n> ready`.
 - **Not a spec editor.** A spec that does not decide becomes a divergence the user resolves.
 - **Not a design session.** A bug that cannot be fixed inside the current design goes to
   `brainstorm` with the diagnosis.

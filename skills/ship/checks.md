@@ -172,8 +172,9 @@ Before a merge into a branch that deploys:
 | Infra files | the diff touches a Dockerfile, compose file, Jenkinsfile or workflow | `devops` Author's rules hold. A changed Jenkinsfile goes through the validate endpoint in `../devops/jenkins.md` when the controller is reachable; a changed workflow through `actionlint` when installed |
 | Generated files | the diff touches a generated path | the regeneration command is in the implement ledger (unslop sensor 16) |
 
-Any row that needs a human step before the deploy can work holds the merge. The report names the
-step and the user decides.
+Any row that needs a human step before the deploy can work holds the merge. The merge gate fails and
+the status is `held`: the report names the step, `merge` does not pass it, and it has to be done
+first.
 
 ### Before the merge
 
@@ -187,7 +188,7 @@ git merge-tree --write-tree origin/$TARGET HEAD >/dev/null   # predicts a clean 
 git ls-remote --heads origin $BRANCH                 # still empty, or check 6's repair
 ```
 
-Report the branch ready only when all three hold. The target moving since the sync means step 2
+Merge, or report the branch ready, only when all three hold. The target moving since the sync means step 2
 again, and every check after it.
 
 ### After the merge

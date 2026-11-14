@@ -20,9 +20,10 @@ git hooks check each commit as it is made (`hooks.md`); `ship` checks what the c
 with the same hook config run over the whole range so the two never disagree.
 
 It asks nothing, and it merges on its own when the **merge gate** holds: both axes approved or
-every blocking finding addressed on the re-review, every check in this run passed (the suite
-included), no `SPEC` finding open, no CI readiness row that needs the user, and `checks.md`,
-Before the merge, passed. Two things stop it at `ready, awaiting review` with the gate held: a
+every blocking finding addressed on the re-review, the suite and every other check passed on
+this tree (in this run, or in the ship run that recorded this head at a stop, with the target
+unchanged since: Resume), no `SPEC` finding open, no CI readiness row that needs the user, and
+`checks.md`, Before the merge, passed. This is the one definition; other files point here. Two things stop it at `ready, awaiting review` with the gate held: a
 **deploy stop**, when the push of `main` would run a deploy step (step 10), and `/ship <n> ready`.
 Review can then come after the merge, so the report carries the revert command
 (`../manage-tickets/github.md`, Branch flow). Its target is `development`, except in a
@@ -64,8 +65,8 @@ report is `green`, or `/ship` alone for the current checkout: its branch's ticke
 uncommitted work. With no word, it merges when the merge gate holds and no deploy stop applies,
 and runs step 13 in the same run. Two words change that, for this run only:
 
-- **`/ship <n> ready`** takes the ticket to `ready, awaiting review` and stops, whatever the
-  merge gate says. A later `/ship <n>` with no word merges it when the gate holds.
+- **`/ship <n> ready`** takes the ticket to `ready, awaiting review` and stops, when the
+  merge gate holds. A later `/ship <n>` with no word merges it when the gate holds.
 - **`/ship <n> merge`**, or the user saying merge in the session, merges past a deploy stop. On a
   branch already reported ready it merges without re-running the checks when the head and the
   target are unchanged (Resume, After the merge).
@@ -120,7 +121,7 @@ the check results, the hook run, every verification command with its summary lin
 CI readiness table, the reviewed head, both review blocks verbatim, the fix
 wave, the fix diff `.ship/<n>.fix.diff`, the re-review, the rulings, the line
 `Escalation: implementer escalation, ship, <date>` when the row was used (the record of the
-once-per-stage limit), the commits, the hand-over (the head SHA reported ready), the merge SHA,
+once-per-stage limit), the commits, the hand-over (the head SHA, and the stop reasons when the run stopped), the merge SHA,
 the post-merge build and the report.
 
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
@@ -133,15 +134,16 @@ from the last line.
 ticket's merge on the target:
 `git log origin/<target> --merges --format='%H %s' --grep='^Refs: #<n>$'`, or, for a branch
 merged some other way, `git merge-base --is-ancestor <head> origin/<target>` with the head SHA the
-ledger reported ready, which holds commits the ledger's base lacks. A branch with no commits of
+ledger recorded at the hand-over, which holds commits the ledger's base lacks. A branch with no commits of
 its own is an ancestor of its base and never counts. Merged means skip steps 1 to 12 and run step 13 only, ledger or not; the merge commit's body carries the
-criteria evidence. A ledger whose last hand-over names the branch's current head means a run
-stopped at `ready, awaiting review`. When the head is still the one reported ready and
+criteria evidence. A ledger whose last hand-over records stop reasons and names the branch's current head means a
+run stopped at `ready, awaiting review`. When the head is still the one reported ready and
 `origin/<target>` has not moved since, the checks of that run stand for this exact tree, and:
 
 - with `merge`, merge per step 12 without re-running them;
-- with no word, merge per step 12 when that stop was a `ready` stop; report `ready, awaiting
-  review` again and stop when it was a deploy stop, which only `merge` passes;
+- with no word, merge per step 12 when the recorded reason is `ready` alone; report `ready,
+  awaiting review` again and stop when it includes `deploy`, which only `merge` passes (a run
+  where both applied records both);
 - with `ready`, report `ready, awaiting review` again and stop.
 
 Either one changed means the run starts from the beginning: every check, then step 6, A later run.
@@ -252,12 +254,15 @@ Either one changed means the run starts from the beginning: every check, then st
     acceptance criterion with the command that showed it, both review statuses and the rulings,
     what could not run here, and the deploy steps left for the user. `Refs: #<n>` is the last
     line, never `Closes`: the commits carry it, and it fires only on the default branch. Then
-    `checks.md`, Before the merge. Record the head SHA as reported ready in the ledger.
+    `checks.md`, Before the merge. Record the head SHA in the ledger.
 
 12. **Merge on the gate, or stop.** The merge gate holds (see the intro) and:
     - a deploy stop applies and the user has not said `merge`, or the user gave `ready`: do not
-      merge. The ticket stays `in-progress`. Report `ready, awaiting review`, with the reason line
-      (`Stopped  merge triggers a deploy: <pipeline and step>`, or `Stopped  ready, as asked`),
+      merge. Record the stop reasons beside the head SHA in the ledger's hand-over: `deploy`,
+      `ready`, or both, since `ready` on a deploying push is still a deploy stop for the later
+      bare `/ship <n>`. The ticket stays `in-progress`. Report `ready, awaiting review`, with the reason line
+      (`Stopped  merge triggers a deploy: <pipeline and step>`, or `Stopped  ready, as asked`; when
+      both apply, write the deploy line),
       the review command (`git diff origin/<target>...<branch>`, or `.ship/<n>.diff`) and what
       merging deploys, and stop. The worktree and the branch stay in case review asks for
       changes; a commit made after this needs a fresh `/ship <n>`, which re-runs every check and

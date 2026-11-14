@@ -80,8 +80,8 @@ branches. The guard denies any other branch push for agents (`../ship/hooks/guar
 the commit gate's pre-push hook does for everyone (`../ship/hooks.md`).
 
 **Who decides a merge.** A ticket branch merges when `ship`'s merge gate holds: both review axes
-approved or every blocking finding addressed, every check in the run passed, no `SPEC` finding
-open, and no CI readiness row that needs the user. The user decides where a merge would deploy
+approved or every blocking finding addressed and the rest of the gate holds, as `../ship/SKILL.md`
+defines it (the one definition). The user decides where a merge would deploy
 from `main` (a deploy stop) and wherever they asked `ship` to stop at ready: they say merge, in
 the session or as `/ship <n> merge`. Every promotion PR is the user's to merge. No other skill
 merges: it takes a branch as far as checked and mergeable, then stops and says so. This is a
