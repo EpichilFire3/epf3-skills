@@ -118,7 +118,7 @@ Dispatch. Step 1 is done by the orchestrator before the dispatch.
      behaviour must hold and what was already thrown away. Never re-slice it.
    - **`docs/CONTEXT.md`** for names, when it exists. Glossary terms exactly.
    - **The map.** `docs/ARCHITECTURE.md` and `.recon/index.md` per `recon`'s read rules: narrow, then
-     read the real files. Dispatch `Explore` when locating takes more than a couple of reads.
+     read the real files. When locating takes more than a couple of reads, search with your own tools (the trail map tools, Grep, Glob); a fact the repo does not reveal is a `needs context` report.
    - **The neighbours.** For every kind of file the change will touch, the two nearest siblings,
      in full. This is the rule the profile emphasises and it happens before any planning.
    - **The helpers.** Search by name and in the shared folders for anything you are about to
