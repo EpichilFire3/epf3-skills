@@ -7,8 +7,8 @@ description: |
   nothing outside the ticket, no rejected option back), or Fix (a bug fix from `diagnose`: the
   cause rather than the symptom, the right layer and size, everything that depended on what
   changed, every variant disposed of). Dispatched by `ship`, two at once, one per axis, and by
-  `diagnose`, once, on the Fix axis. Dispatched fresh on Sonnet for the scoped re-review after a fix wave,
-  over the fix diff only. Reads only;
+  `diagnose`, once, on the Fix axis. For ship's scoped re-review after a fix wave, dispatched
+  fresh on Sonnet over the fix diff only; diagnose resumes it once for its re-review. Reads only;
   never fixes, never runs code, never dispatches.
 model: opus
 effort: high

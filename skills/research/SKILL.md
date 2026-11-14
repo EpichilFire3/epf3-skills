@@ -418,7 +418,9 @@ finishing half an hour later out of view.
   phase 2 search. Give each agent an ecosystem, the technique, the synonym list, the rubric and the
   output shape. Vague task descriptions are what makes parallel agents duplicate each other's work.
 
-Name the model on every dispatch. An omitted model inherits the session's most expensive one.
+A research dispatch is information gathering, so it names `sonnet` (the rubric in the session
+brief's MODELS block). Unnamed, it falls to the default subagent model, or to the session's model
+when that is unset.
 
 ## Formatting rules
 

@@ -98,6 +98,13 @@ Difficulty is not a kind of work: a hard implementation stays on sonnet. When it
 the design is unsettled (what would unblock it is a decision the ticket and spec do not make),
 that is a design gap: the ticket stops, the user is told, and the design is settled upstream as
 implementation design work on opus, never by escalating the implementer.
+Pipeline roles run on their pin and name a model only by a row of the model table (MODEL_TABLE in
+guard-dispatch.py), which each prompt file that uses a row quotes. An ad hoc dispatch names its
+model by the rubric: Plan opus (implementation design), research and Explore sonnet (information
+gathering), claude-code-guide haiku, general-purpose by its task. Above sonnet it carries a line
+`Work: reasoning` or `Work: design`; sonnet and haiku need none. A fork always runs on the
+session's model, so use one only when the job needs this conversation's history; a leaf job, one
+a self-contained prompt can state, goes to a named agent with a named model.
 
 SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
 shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""

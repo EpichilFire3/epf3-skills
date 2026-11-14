@@ -386,9 +386,9 @@ when three or more domains fail at once.
 Not an override. `ship` names it twice per branch, one dispatch per axis (Standards, Spec), in
 parallel and blocking, and dispatches a fresh Sonnet agent (the review step-down row) for the
 scoped re-review of each axis that had findings, over the fix diff alone. `diagnose` names it
-once per bug fix on the Fix axis, before the commit, and resumes it for one scoped re-review. Resuming depends on the
-harness: when `SendMessage` cannot reach the agent, a fresh dispatch carries the first payload plus
-the re-review lines, and reads the fix diff first. Research: `.research/ship.md`,
+once per bug fix on the Fix axis, before the commit, and resumes it for one scoped re-review.
+Resuming depends on the harness: when `SendMessage` cannot reach the agent, a fresh dispatch
+carries the first payload plus the re-review lines, and reads the fix diff first. Research: `.research/ship.md`,
 `.research/diagnose.md`.
 
 ### Why an agent and not a prompt template
