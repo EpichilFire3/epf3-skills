@@ -77,6 +77,9 @@ Ledger:       <absolute path to .implement/<n>.md>
 Claimed:      yes, by the orchestrator. Do not claim.
 ```
 
+An `origin=minidiff` ticket has no spec: the `Spec:` line reads `none, the ticket body is the
+authority`, and the worker builds from the four design parts in the body.
+
 For a batch, list every ticket under `Ticket:` and one branch. Nothing else goes in the payload.
 No summary of the conversation, no other ticket's history, no hint about the approach. The
 ticket and the spec carry everything the build needs. If the worker needs a fact that is in
