@@ -196,8 +196,11 @@ run; a moved target goes through step 6, When the target moved.
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/SKILL.md` step 3;
    - the full suite, once;
-   - `../implement/unslop-code.md` over the range, each result marked `fixed`, `finding` or
-     `needs judgement` for the Standards reviewer;
+   - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
+     to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
+     (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
+     hits is `none`. A run that fails prints one `SENSOR RUN FAILED` line, which is recorded there
+     as it is; ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
 
@@ -212,8 +215,10 @@ run; a moved target goes through step 6, When the target moved.
 
    ```bash
    { git log --oneline origin/<target>..HEAD; echo; git diff --stat origin/<target>...HEAD; echo;
-     git diff -U10 origin/<target>...HEAD; } > .ship/<n>.diff
+     git diff -U10 origin/<target>...HEAD; echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.diff
    ```
+
+   `.ship/<n>.sensors` holds step 5's sensor output, or `none`, or the `SENSOR RUN FAILED` line.
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
    The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of
@@ -237,9 +242,11 @@ run; a moved target goes through step 6, When the target moved.
    - **Identical:** no re-review; the earlier review stands. The step 8 re-check runs over the
      files changed between the reviewed head and HEAD, the suite in full, because the target's
      new code can still interact with the ticket and the suite is what catches that.
-   - **Different:** keep the old package as `.ship/<n>.prev.diff`, write the new package, and send
-     the target-moved re-review per `reviewer-prompt.md`, Re-review, which owns the fix diff (the
-     difference between the two ticket diffs), the fix range and which axes go. It is a full first
+   - **Different:** keep the old package as `.ship/<n>.prev.diff`, write the new package after
+     the unslop command has run over the synced range (step 5 did, in a later run; the
+     refused-push retry runs it here), and send the target-moved re-review per
+     `reviewer-prompt.md`, Re-review, which owns the fix diff (the difference between the two
+     ticket diffs), the fix range and which axes go. It is a full first
      review instead when the change to the ticket's own diff is over half the branch: the count
      `diff .ship/<n>.prev.diff .ship/<n>.diff | grep -c '^[<>]'` over half the added plus deleted
      lines of `git diff --shortstat origin/<target>...HEAD`, the ticket's own diff after the sync,
@@ -283,9 +290,12 @@ run; a moved target goes through step 6, When the target moved.
 
    - **Re-check.** The full suite again, because this run is the last check before a merge nobody
      asked for. The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
-     the format check, lint, type check and unslop over the files changed in that range, and the
-     size over the whole branch. Code that was checked and has not changed is not checked again.
-     A red suite goes to `run-tests`, or for a standalone ticket stops `blocked` as in step 5.
+     the format check, lint and type check over the files changed in that range, and the size
+     over the whole branch. The unslop command over that range runs when the re-review's fix diff
+     is written (`reviewer-prompt.md`, Re-review), which carries its hits, unmarked as in step 5; a
+     static fix wave has no re-review to read them, and ship judges none itself. Code that was
+     checked and has not changed is not checked again. A red suite goes to `run-tests`, or for a
+     standalone ticket stops `blocked` as in step 5.
    - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
      finding. After a review fix wave it waits for that wave's re-review. If a second review fix
      wave goes out, the failure rides in it; only otherwise does it go out alone as a **static fix
