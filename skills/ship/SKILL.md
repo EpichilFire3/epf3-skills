@@ -189,8 +189,10 @@ run; a moved target goes through step 6, When the target moved.
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/SKILL.md` step 3;
    - the full suite, once;
-   - `../implement/unslop-code.md` over the range, each result marked `fixed`, `finding` or
-     `needs judgement` for the Standards reviewer;
+   - `../implement/unslop-code.md`, One command over the range, run once. Its raw output goes into
+     the review package (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or
+     judges a hit. No hits is `none`. A command that fails to run is recorded there as it failed;
+     ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
 
@@ -202,8 +204,10 @@ run; a moved target goes through step 6, When the target moved.
 
    ```bash
    { git log --oneline origin/<target>..HEAD; echo; git diff --stat origin/<target>...HEAD; echo;
-     git diff -U10 origin/<target>...HEAD; } > .ship/<n>.diff
+     git diff -U10 origin/<target>...HEAD; echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.diff
    ```
+
+   `.ship/<n>.sensors` holds step 5's sensor output, or `none`, or the failure.
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
    The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of

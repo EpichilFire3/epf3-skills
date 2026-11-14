@@ -80,7 +80,7 @@ already ran and its results are in the ledger. Do not repeat a finding a linter 
 | Layer | Logic in the wrong place: business rules in a controller or router, data access outside the layer the repo uses for it, a boundary type left loose |
 | Comments and names | Profile rules 18 to 22. Narration, step labels, a comment that restates the code, a name that repeats its container |
 | Errors and types | Profile rules 23 to 27. A handler that swallows, a loose type at a boundary, a bare suppression |
-| Sensors | Each sensor line the ledger marks `needs judgement`: confirm it as a finding or dismiss it with the reason |
+| Sensors | Each hit under `Unslop sensor hits` in the package is a candidate finding, unmarked by ship: rule on every one, confirming it as a finding or dismissing it with the reason. `none` means no candidates. A failure recorded there means mark the pass `not run` in the block and rule on nothing from it |
 | Commit series | A commit that mixes a refactor, a move or a format change with a behaviour change; a type that misnames the change (`fix` on a feature, `refactor` that changes behaviour); a commit the ledger shows does not build on its own. Route `SHAPE` |
 
 ## Spec axis

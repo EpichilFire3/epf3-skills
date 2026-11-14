@@ -42,6 +42,23 @@ where the tools stop.
 | 17 | Leftovers | `git status --porcelain` | empty except the ledger directory |
 | 18 | Shims | added re-exports, aliases, `deprecated` markers, `legacy` names, wrappers whose body is one call | zero unless a published contract requires it (core rule 9) |
 
+## One command over the range
+
+`ship` runs the pattern sensors (3, 8 to 12, 15) as one command and writes the raw output into
+the review package. It marks nothing. The tool sensors (1, 2) join it only when installed.
+
+```bash
+A=$(mktemp); git diff -U0 origin/<target>...HEAD | grep '^+' | grep -v '^+++' > "$A" || [ $? -eq 1 ]
+for s in 'added\|changed\|updated\|fixed\|removed\|previously\|now we\|this function\|as requested\|per the ticket' \
+  'Base\|Abstract\|Manager\|Helper\|Util\|Generic' '[A-Za-z_][A-Za-z0-9_]\{30,\}' \
+  'eslint-disable\|@ts-ignore\|@ts-expect-error\|noqa\|type: ignore\|as any\|as unknown as' \
+  'console\.\|print(' ': any\|<any>\|Any\b\|Record<string, any>\|Record<string, unknown>' \
+  '[^[:print:][:space:]]'; do echo "== $s"; grep -n -- "$s" "$A" || [ $? -eq 1 ]; done
+```
+
+Exit status 1 from a `grep` is no hits. Any other failure is the command failing to run, and
+`ship` records it under `Unslop sensor hits` as it is.
+
 ## Reporting
 
 Two lists in the ledger and the report.
