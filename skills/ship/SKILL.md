@@ -85,8 +85,11 @@ and merges them.
 **Working tree.** Uncommitted changes: `minidiff`'s output, the user's edits, or changes sitting on
 a ticket branch. `ship` puts them on the ticket branch, commits them per `commits.md`, then goes
 on as branch mode. With no ticket, `manage-tickets` file comes first: no ticket, no commit. The
-changes are committed first, so a fix wave is an `implementer` dispatch on that branch, as in
-branch mode; the main thread makes no fix itself.
+changes are committed first, then the main checkout is released (`git switch --detach`) and the
+branch gets its own worktree `.worktrees/<branch>`, as in branch mode. A fix wave is an
+`implementer` dispatch in that worktree, with a stub `.implement/<n>.md` (ticket, branch, base
+SHA, spec path, skill directory) that `ship` writes in the main checkout first; the main thread
+makes no fix itself.
 
 ## Input gate, per ticket
 
@@ -162,7 +165,7 @@ run; a moved target goes through step 6, When the target moved.
 
 1. **Resolve and check out.** `checks.md` Setup. Branch mode: the ticket's worktree when `git
    worktree list` shows one, otherwise `git worktree add .worktrees/<branch> <branch>` after
-   its dependencies per `checks.md`, Worktree dependencies. Working-tree mode: in place. `manage-tickets` file when there is no ticket,
+   its dependencies per `checks.md`, Worktree dependencies. Working-tree mode: in place until the commit, then released to its own worktree (Modes). `manage-tickets` file when there is no ticket,
    then the ticket branch: `git switch -c <type>/<n>-<slug> origin/<target>` carries the changes
    when they apply to the target; when git refuses, `git switch -c <branch>` from HEAD, and step
    2's sync merges the target in. Record the base.

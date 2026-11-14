@@ -1,6 +1,6 @@
 ---
 name: run-tests
-description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the hygiene sensors and the suite itself, groups failures into independent domains, triages each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
+description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the hygiene sensors and the suite itself, groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
 disable-model-invocation: true
 ---
 

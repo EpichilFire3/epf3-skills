@@ -93,8 +93,7 @@ Dispatch section.
 The dispatch fails when `implementer` is not in `.claude/agents/` or `~/.claude/agents/`. Say so
 and stop.
 
-Do not fall back to a `general-purpose` dispatch, and do not run three tickets in the main
+Do not fall back to a `general-purpose` dispatch, and do not run any ticket in the main
 thread. A general-purpose agent carries none of the build contract, can dispatch agents of its
-own, can push to the default branch, and will claim tickets. A main-thread run of several tickets
-mixes their diffs and their ledgers and defeats the fresh context per ticket that the profile
+own, can push to the default branch, and will claim tickets. A main-thread run mixes their diffs and their ledgers and defeats the fresh context per ticket that the profile
 depends on.

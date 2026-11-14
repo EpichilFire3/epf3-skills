@@ -81,7 +81,7 @@ the main checkout, like the spec.
 ## Ledger
 
 `.implement/<n>.md`, gitignored, one per ticket. Header: ticket, branch, base SHA, spec path,
-mode, skill directory. Then the plan, the rulings, one progress line per step, the commands run
+skill directory. Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report. When the implementer escalation row is used, one
 line `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
 limit.
@@ -94,6 +94,9 @@ If `.implement/` is not ignored, say so in the report. Do not edit `.gitignore`;
 ledger and the log over memory.
 
 ## Process
+
+The `implementer` worker runs these steps, one ticket per worker; the orchestrator runs only
+Dispatch. Step 1 is done by the orchestrator before the dispatch.
 
 1. **Claim.** `manage-tickets` claim: it checks state, adds `in-progress`, and comments with the
    role (`implement worker`), the key and the branch. Branch
@@ -229,7 +232,7 @@ The report ends with the one line that applies: `Next: /implement-tests <n>` for
 Every ready ticket, one included, from the frontier query in `github.md` or from the numbers given.
 
 1. **Check the install.** `implementer` must be in `.claude/agents/` or `~/.claude/agents/`. If
-   not, say so and stop. Do not fall back to `general-purpose` and do not run three tickets in
+   not, say so and stop. Do not fall back to `general-purpose` and do not run any ticket in
    the main thread. See `implementer-prompt.md` for why.
 2. **Sequence the overlaps.** Frontier tickets wait on no blocker, but two of them can still
    touch the same files. Two tickets whose `Covers` lines share a Behaviour item, or that name

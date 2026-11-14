@@ -239,8 +239,7 @@ per batch of small same-shape tickets, each with `isolation: worktree`. Several 
 
 1. **A fresh context per ticket is the point.** The evidence behind the profile says adherence
    decays with every function generated in a session, not with the length of the rules. One
-   ticket per context is the mechanism that keeps the profile working; a main-thread run of three
-   tickets throws it away.
+   ticket per context is the mechanism that keeps the profile working; a main-thread run throws it away.
 2. **No re-delegation, no claiming, no default branch.** The tool list has no `Agent`, so a
    worker cannot spawn a reviewer (review is `ship`'s and would be duplicated at full cost) or an
    explorer. The prompt forbids claiming, because GitHub has no atomic claim and two workers
@@ -359,8 +358,8 @@ domain, in parallel, blocking. The orchestrator never triages.
 The triager is the one role that sees everything: the spec, the ticket, the bundle, the
 failing test and the code. It must not fix anything, because a triager that fixes grades its
 own routing and the round loses its hash check. `tools: [Read, Grep, Glob]` makes that a
-property of the dispatch, as it is for `spec-reviewer`. The second reason is context: three
-domains' worth of tracebacks and code reads do not belong in the orchestrator.
+property of the dispatch, as it is for `spec-reviewer`. The second reason is context: the
+tracebacks and code reads of every domain do not belong in the orchestrator.
 
 ### Frontmatter
 
@@ -379,7 +378,7 @@ per failing domain.
   failure block in the payload is the evidence. A triager that re-runs is retrying.
 - **It loads `CLAUDE.md`.** Useful for the glossary; never a source of verdicts.
 - **A missing install fails the dispatch**, and `run-tests` stops before the round rather
-  than triaging three domains in the main thread.
+  than triaging any domain in the main thread.
 
 ## `ship-reviewer.md` - new agent, dispatched by `ship` and `diagnose`
 
