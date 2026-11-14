@@ -2,7 +2,7 @@
 name: test-triager
 description: |
   Diagnoses one independent domain of test failures for a ticket and says where the fix
-  belongs. Dispatched by the `run-tests` skill at three or more independent failure domains,
+  belongs. Dispatched by the `run-tests` skill at every count of independent failure domains,
   one dispatch per domain. Reads the failure output, the failing tests, the spec items the
   ticket covers and the code under test, and returns one verdict per failure from a fixed set:
   CODE, TEST, SPEC, HARNESS or FLAKY, each with the spec line it rests on. Reviews and

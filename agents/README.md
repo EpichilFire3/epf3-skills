@@ -16,9 +16,9 @@ case.
 | `Explore.md` | yes, replaces `Explore` | the `recon` skill is discoverable, or its `skills: [recon]` frontmatter dangles |
 | `spec-reviewer.md` | no, new agent | before the first `to-spec` run, or that skill's review dispatch fails |
 | `experimenter.md` | no, new agent | before the first `experiment` run, or that skill's dispatch fails |
-| `implementer.md` | no, new agent | before the first `implement` run with three or more ready tickets, or that skill's dispatch fails |
+| `implementer.md` | no, new agent | before the first `implement` run, or that skill's dispatch fails |
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
-| `test-triager.md` | no, new agent | before the first `run-tests` run that has three or more failure domains |
+| `test-triager.md` | no, new agent | before the first `run-tests` run that has a failure domain |
 | `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
 | `clean-room-documenter.md` | no, new agent | before the first `clean-room` run; the skill stops without it. Its barrier is the settings-level `guard-quarantine.py`, not a frontmatter hook |
@@ -239,8 +239,7 @@ per batch of small same-shape tickets, each with `isolation: worktree`. Several 
 
 1. **A fresh context per ticket is the point.** The evidence behind the profile says adherence
    decays with every function generated in a session, not with the length of the rules. One
-   ticket per context is the mechanism that keeps the profile working; a main-thread run of three
-   tickets throws it away.
+   ticket per context is the mechanism that keeps the profile working; a main-thread run throws it away.
 2. **No re-delegation, no claiming, no default branch.** The tool list has no `Agent`, so a
    worker cannot spawn a reviewer (review is `ship`'s and would be duplicated at full cost) or an
    explorer. The prompt forbids claiming, because GitHub has no atomic claim and two workers
@@ -347,20 +346,20 @@ one dispatch per ticket, small input.
   is why this is not a plugin.
 - **It loads `CLAUDE.md`.** Harmless; the target repo's `CLAUDE.md` should not describe
   implementation behaviour, and if it does that is a `CLAUDE.md` problem to fix.
-- **Blocking dispatch below three tickets, background at three or more.** Same as `implement`.
+- **Blocking dispatch below three tickets, background at three or more.** `implement-tests` sets this itself.
 
 ## `test-triager.md` - new agent, dispatched by `run-tests`
 
-Not an override. `run-tests` names it at three or more independent failure domains, one per
-domain, in parallel, blocking. Below that the orchestrator triages inline.
+Not an override. `run-tests` names it at every count of independent failure domains, one per
+domain, in parallel, blocking. The orchestrator never triages.
 
 ### Why an agent and not a prompt template
 
 The triager is the one role that sees everything: the spec, the ticket, the bundle, the
 failing test and the code. It must not fix anything, because a triager that fixes grades its
 own routing and the round loses its hash check. `tools: [Read, Grep, Glob]` makes that a
-property of the dispatch, as it is for `spec-reviewer`. The second reason is context: three
-domains' worth of tracebacks and code reads do not belong in the orchestrator.
+property of the dispatch, as it is for `spec-reviewer`. The second reason is context: the
+tracebacks and code reads of every domain do not belong in the orchestrator.
 
 ### Frontmatter
 
@@ -370,8 +369,8 @@ effort: high
 tools: [Read, Grep, Glob]
 ```
 
-**`model: opus`.** A wrong bucket costs a round; the input is small; the call happens only
-when three or more domains fail at once.
+**`model: opus`.** A wrong bucket costs a round; the input is small; the call happens once
+per failing domain.
 
 ### Known wiring caveats
 
@@ -379,7 +378,7 @@ when three or more domains fail at once.
   failure block in the payload is the evidence. A triager that re-runs is retrying.
 - **It loads `CLAUDE.md`.** Useful for the glossary; never a source of verdicts.
 - **A missing install fails the dispatch**, and `run-tests` stops before the round rather
-  than triaging three domains in the main thread.
+  than triaging any domain in the main thread.
 
 ## `ship-reviewer.md` - new agent, dispatched by `ship` and `diagnose`
 
