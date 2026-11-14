@@ -20,9 +20,9 @@ One dispatch per ticket, or one per batch of small same-shape tickets. Backgroun
 orchestrator has other tickets to claim and reports to read.
 
 Name no model. `agents/implementer.md` pins `sonnet`, and difficulty is not a reason to leave
-it. The one way up is the row below. The rubric and the model table are in the session brief and
-`skills/setup-skills/hooks/guard-dispatch.py`; this file does not restate them. Never a cheaper
-model.
+it. The one way up is the row below. The rubric is in the session brief and the model table is
+`MODEL_TABLE` in `skills/setup-skills/hooks/guard-dispatch.py`; this file does not restate
+them. Never a cheaper model.
 
 ## Escalation
 
@@ -32,7 +32,8 @@ The row, quoted from the model table:
 |---|---|---|---|
 | implementer escalation | implementer | Opus | the same ticket, in the same stage, got a `blocked` report or a failed fix wave |
 
-Read each `blocked` report for what would unblock the ticket.
+Read each `blocked` report for what would unblock the ticket. This holds for `implement` and for
+a fix-wave implementer in `ship` that returns `blocked`.
 
 - **A decision** (a design choice the ticket and the spec do not make): the design is unsettled.
   The ticket stops, the user is told, and the design is settled upstream by an addendum or a
@@ -41,16 +42,24 @@ Read each `blocked` report for what would unblock the ticket.
   not get past): dispatch once on the row.
 
 The escalation is a fresh dispatch, never a resume, because a resumed agent cannot change model.
-It names `model: opus`, no effort, and carries these two things added to the payload:
+It names `model: opus`, no effort, and adds two lines to the stage's payload:
 
 ```
 Model row: implementer escalation
-Failed report: <the blocked report, verbatim, with its ledger path>
+Failed report: <the blocked report, or the failed wave's re-review report, verbatim, with its ledger path>
 ```
 
-At most once per ticket per stage (implement, ship). When the Opus attempt is also `blocked`,
-the ticket stays `blocked` with both reports on it, no third attempt is dispatched, and the user
-is told in the stage's report.
+In `implement` the rest of the payload is the one above. In `ship` it is the fix-round `Findings`
+payload; the escalation hashes the test files before and checks them after, as the first fix
+dispatch does. A failed fix wave is a `CODE` finding the scoped re-review reports `not addressed`
+or `disputed`. Working-tree mode has no escalation: its fix wave is not an implementer's, and a
+failed one goes to the breaker.
+
+At most once per ticket per stage (implement, ship). Before escalating, read the stage's ledger
+for `Escalation: implementer escalation, <stage>, <date>`; when it is there, do not escalate.
+Otherwise write that line (`.implement/<n>.md` for implement, `.ship/<n>.md` for ship) and
+dispatch. When the Opus attempt also fails, the ticket stays `blocked` with both reports on it, no
+third attempt is dispatched, and the user is told in the stage's report.
 
 ## Payload
 
@@ -68,8 +77,7 @@ Claimed:      yes, by the orchestrator. Do not claim.
 ```
 
 For a batch, list every ticket under `Ticket:` and one branch. Nothing else goes in the payload.
-No summary of the conversation, no other ticket's history, no hint about the approach. An
-escalation adds only the two lines above. The
+No summary of the conversation, no other ticket's history, no hint about the approach. The
 ticket and the spec carry everything the build needs. If the worker needs a fact that is in
 neither, the right outcome is a `needs context` report, not a fuller payload.
 

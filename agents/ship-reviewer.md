@@ -7,8 +7,8 @@ description: |
   nothing outside the ticket, no rejected option back), or Fix (a bug fix from `diagnose`: the
   cause rather than the symptom, the right layer and size, everything that depended on what
   changed, every variant disposed of). Dispatched by `ship`, two at once, one per axis, and by
-  `diagnose`, once, on the Fix axis. Resumed for the scoped re-review after a fix wave, over the
-  fix diff only. Reads only;
+  `diagnose`, once, on the Fix axis. Dispatched fresh on Sonnet for the scoped re-review after a fix wave,
+  over the fix diff only. Reads only;
   never fixes, never runs code, never dispatches.
 model: opus
 effort: high
@@ -49,10 +49,10 @@ The dispatch names:
 Read every named file before checking anything. A missing package or ledger, or a ledger with no
 ticket text, is `blocked`: return the reason and check nothing. Do not rebuild an input from
 anything else. On a `re-review`, read the fix diff and the ledger's newest sections first, and the
-package and the code only where the fix diff needs context. A re-review sent to you by resume
+package and the code only where the fix diff needs context. A re-review dispatched to you
 names only what changed (from `ship`, the fix diff and the range; on the Fix axis, the new and
-previous packages) and the findings: you read the rest in your first review, and only the ledger
-has changed since.
+previous packages) and the findings: you did not write the fix, and the package and ledger
+are there for context.
 
 Read the package once. To go back to a hunk, Grep the package for its path or a distinctive line
 instead of reading it whole again. The trail map describes the last commit of the checkout it was
@@ -133,9 +133,8 @@ this round. A later `ship` run also arrives as a re-review: its range is everyth
 review, and its findings list holds what the ledger still has open, or `none`.
 
 A finding the ledger already rules on, dismissed or parked, is not raised again unless the code it
-cites is in the fix range. If you were resumed, judge the code in the fix range, not your memory of
-the code before it. Code reviewed once and unchanged is never reviewed again, so say everything the
-first time.
+cites is in the fix range. On a re-review, judge the code in the fix range. Code reviewed once
+and unchanged is never reviewed again, so say everything the first time.
 
 ## Calibration
 

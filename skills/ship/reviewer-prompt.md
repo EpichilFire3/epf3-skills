@@ -83,7 +83,9 @@ nobody fixed could only answer `not addressed`.
 
 After the re-review, record `Reviewed: <head sha>` again: the next run diffs from there.
 
-**A later run** (`SKILL.md` step 6) sends the same re-review payload, on the same row, with the fix range
+**A later run** (`SKILL.md` step 6) is a review of new code, so it names no model and runs on the
+pin, not the step-down row, which is for a scoped re-review over a fix diff with named findings.
+It sends the same re-review payload without the `Model row:` line, with the fix range
 `<reviewed sha>..HEAD` and, as `Findings`, the blocking findings still open, or `none`. A finding
 parked by the breaker stays open until the user resolves it. Resolved by a code change, it is
 sent, and the reviewer judges it against the fix range. Resolved by a decision (the divergence
