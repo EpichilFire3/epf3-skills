@@ -47,8 +47,9 @@ Every ticket write goes through `../manage-tickets/SKILL.md`. Commit shape is
 - **Not the fix loop for work in flight.** A defect in a ticket still being built is part of that
   ticket (`manage-tickets`, bug), and `run-tests` owns it. This skill takes defects in done or
   closed work.
-- **Not a merger.** It ends at a committed local branch. `ship` reviews Standards and Spec, the
-  user says merge, and `ship` merges it into the integration branch and marks the ticket done.
+- **Not a merger.** It ends at a committed local branch. `ship` reviews Standards and Spec,
+  merges it into the integration branch when its merge gate holds, and marks the
+  ticket done.
 - **Not a spec editor.** A spec that does not decide becomes a divergence the user resolves.
 - **Not a design session.** A bug that cannot be fixed inside the current design goes to
   `brainstorm` with the diagnosis.

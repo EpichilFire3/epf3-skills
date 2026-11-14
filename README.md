@@ -117,8 +117,11 @@ the model where they end.
 ### 2. The build lane
 
 New work, from idea to merged. Each thick arrow is the next command you type; the report of each
-step ends with it. No skill merges on its own: `/ship` reports the branch ready, you review it
-and say merge (`/ship <n> merge`). Ticket branches never leave your machine: only `main` and
+step ends with it. `/ship` merges the branch when its merge gate holds: both reviews approved or
+their findings addressed, every check green in its run, nothing that needs you. It stops at ready
+for your review only when the merge would deploy from `main`, or when you ran `/ship <n> ready`;
+then you say merge (`/ship <n> merge`). Each merge report carries its `git revert -m 1` line.
+Ticket branches never leave your machine: only `main` and
 `development` live on origin, and the merge commit is what reaches GitHub. `devops` Release takes `development` to `main` the same way, then runs the production
 deploy, each on your explicit yes to its gate block.
 
@@ -145,8 +148,9 @@ flowchart TB
 
   subgraph LAND["LAND"]
     direction LR
-    ship(["/ship"]) ==>|"branch ready, local"| review(("you review,<br/>say merge"))
-    review ==>|"/ship n merge"| after(["merge into development, push it,<br/>then after-merge steps"])
+    ship(["/ship"]) ==>|"merge gate holds"| after(["merge into development, push it,<br/>then after-merge steps"])
+    ship -->|"deploy stop or /ship n ready"| review(("you review,<br/>say merge"))
+    review -->|"/ship n merge"| after
     after ==> release(["devops: Release"])
     release -->|"promotion PR and deploy, on your yes"| prod[("main, production")]
   end
@@ -245,7 +249,7 @@ At a glance:
 | `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
 | `/one-shot` | the prereqs only: a login, a key, a dirty tree that holds your work | the whole pipeline, brainstorm waves on autopilot, ticket waves in blocking order | every ticket is merged into `development` or blocked; the report |
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
-| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your review and word to merge | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` stops at a branch ready to merge; `/ship <n> merge` merges and cleans up |
+| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge |
 | `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
 | `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, or bounce to `/brainstorm` |
 | `devops` | a `yes` for every production command, promotion merges included | health gate and automatic rollback, without you | report |
@@ -346,19 +350,21 @@ sequenceDiagram
   end
   U->>H: /ship <n>
   H->>H: checks, review, one fix wave, re-review
-  alt checked and reviewed
-    H->>U: ready, awaiting review. Merging deploys: <what>
-    Note over U: GATE: you review the branch.<br/>No skill merges on its own.
-    U->>H: /ship <n> merge
+  alt merge gate holds
     H->>H: merge --no-ff, push development, then build, done ticket, branch cleanup
-    H->>U: done. Next: devops promotes to main
+    H->>U: done after merge, with the revert line. Next: devops promotes to main
+  else merge gate holds, but a deploy from main, or you ran /ship <n> ready
+    H->>U: ready, awaiting review. Merging deploys: <what>
+    Note over U: GATE: you review the branch.
+    U->>H: /ship <n> merge
+    H->>H: merge --no-ff, push the target, then after-merge steps
   else suite red
     H->>U: Next: /run-tests <n>
   else held: a blocking finding or SPEC divergence survived
     H->>U: held, what is parked and why
     Note over U: resolve it, then /ship <n> again, reviews the change since
   else a deploy step only you can do
-    H->>U: ready, the step named, to do before merging
+    H->>U: held, the step named, to do before merging
   end
   Note over U,S: a divergence is yours in every case: choose an addendum<br/>or a superseding spec, then rerun to-spec
 ```

@@ -64,10 +64,12 @@ longer holds.
 3. Before merging, bring the target in: `git fetch origin && git merge origin/<target>`. Resolve
    conflicts on the ticket branch, never on the target.
 4. **The ticket branch stays on this machine.** It is never pushed to origin, so there is no PR
-   for it. `ship` checks and reviews it locally and reports it ready; the user reviews the branch
-   (`git diff origin/<target>...<branch>`). When they say merge, `ship` merges it into the target
-   with `git merge --no-ff` and pushes the target. The merge commit is the first time the
-   ticket's commits reach GitHub.
+   for it. `ship` checks and reviews it locally and, when its merge gate holds, merges it into
+   the target with `git merge --no-ff` and pushes the target. It stops at ready for the user
+   instead on a deploy stop (the push of `main` would deploy) or when the user ran
+   `/ship <n> ready`; the user reviews the branch (`git diff origin/<target>...<branch>`) and says
+   merge. The merge commit is the first time the ticket's commits reach GitHub, and
+   `git revert -m 1 <merge sha>` undoes it.
 5. Promotion from `development` to `main` is a PR, since both are long-lived and on origin: merge
    the higher branch into the lower first, resolve there, then a PR the user says merge on.
 
@@ -77,11 +79,13 @@ only on this machine is lost with it; that is the accepted cost of keeping origi
 branches. The guard denies any other branch push for agents (`../ship/hooks/guard-git.py`), and
 the commit gate's pre-push hook does for everyone (`../ship/hooks.md`).
 
-**Only the user decides a merge.** The user reviews every ticket branch and every promotion PR;
-that review is the gate, and where a pipeline deploys a branch, the merge itself is a deploy. No
-skill merges on its own initiative: a skill takes a branch as far as checked and mergeable, then
-stops and says so. When the user says merge, in the session or as `/ship <n> merge`, Claude
-merges with a merge commit and runs the after-merge steps. This is a working rule, not a hook.
+**Who decides a merge.** A ticket branch merges when `ship`'s merge gate holds: both review axes
+approved or every blocking finding addressed, every check in the run passed, no `SPEC` finding
+open, and no CI readiness row that needs the user. The user decides where a merge would deploy
+from `main` (a deploy stop) and wherever they asked `ship` to stop at ready: they say merge, in
+the session or as `/ship <n> merge`. Every promotion PR is the user's to merge. No other skill
+merges: it takes a branch as far as checked and mergeable, then stops and says so. This is a
+working rule, not a hook.
 
 **Never push to the default branch.** Everything reaches it through a promotion PR.
 

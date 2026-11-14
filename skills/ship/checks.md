@@ -143,6 +143,16 @@ grep -n -iE "branch|when|pollSCM|githubPush" Jenkinsfile 2>/dev/null | head -20
 
 `ship`'s own run is the only gate before that merge, which is why it is run fresh.
 
+### Deploy stop
+
+The target alone decides it. When the target is `main` (a main-only repo) and a pipeline the
+push of `main` triggers has a deploy step (an image push, a `deploy`, `ssh` or `kubectl` step, a
+Jenkins deploy stage), the merge is a deploy stop: `ship` stops at `ready, awaiting review` with
+`Stopped  merge triggers a deploy: <pipeline and step>`, and only the user's `merge` passes it.
+A deploy that a push of `development` triggers is not a deploy stop: the dev stack exists to take
+merges, and production is reached through `devops` Release, which has its own gate. No pipeline,
+or one with no deploy step: no deploy stop.
+
 ### Run the triggered pipeline here first
 
 For each pipeline a step will trigger, run every `run:` or `sh` step that can run on this machine,
@@ -182,7 +192,7 @@ again, and every check after it.
 
 ### After the merge
 
-Run by `/ship <n>` right after it merges on the user's word, or once the branch was merged another
+Run by `/ship <n>` right after it merges, or once the branch was merged another
 way (`SKILL.md`, Resume).
 
 - **Actions**: `gh run list --branch $TARGET --limit 3 --json databaseId,headSha,status,conclusion,workflowName`,
