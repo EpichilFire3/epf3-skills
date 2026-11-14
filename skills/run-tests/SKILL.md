@@ -97,12 +97,13 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
 Ruling: <what> - <why> - <cost if wrong>
 ```
 
-**Resume.** A ledger on disk means a previous run. Read it, `git log` the branch, continue from the
-last complete round (an old layout is read as `../implement/ledger.md` says). A round whose last
-line is a dispatch with no status is mid-round: check `git log` for the worker's commit and either
-read its ledger or re-dispatch.
+**Resume.** A ledger on disk means a previous run: read `resume.md` now.
 
 ## Process
+
+A branch reference named in this skill (`resume.md`, `escalation.md`) that cannot be found is an
+install gap: stop and report it as one, the way a missing agent is reported, and do not improvise
+the branch.
 
 1. **Check out the branch** as `implement-tests` does: an existing worktree if there is one,
    else `git worktree add .worktrees/<branch> <branch>` after `git fetch origin`. `git pull
@@ -162,8 +163,8 @@ read its ledger or re-dispatch.
 8. **Verify the round.** For every `CODE` dispatch, re-hash the test files. A changed hash
    is `hash check CHANGED`: revert that file to the recorded blob with `git checkout
    <recorded sha> -- <file>` (the blob is in the object store), write the round as failed in
-   the ledger, and the domain's next round goes to `opus` on the `run-tests escalation`
-   row (`triager-prompt.md`) with the violation named in the payload. Then run again, step 4, and write `result`.
+   the ledger, and the domain's next round is an escalation round: read `escalation.md` now.
+   Then run again, step 4, and write `result`.
 
 9. **Next round, or stop.** The loop is per ticket, rounds are numbered across all domains.
    - Failing set empty: green. Step 10.
@@ -176,12 +177,10 @@ read its ledger or re-dispatch.
      Nothing is edited, nothing is skipped, no marker is added. The ticket stays
      `in-progress` with a `blocked` comment naming the parked failures.
    - Otherwise round `k+1`. Round 3 and later, and the round after a failed hash
-     check (step 8), dispatch every worker of that round (implementer or test-author) fresh on
-     `opus` with `Model row: run-tests escalation` and the ledger's round history in the
-     payload. Otherwise a round 1 or 2 `TEST` repair is a fresh test-author on `sonnet` with
-     `Model row: repair step-down`, per `triager-prompt.md`. Neither row has a once-per-stage
-     limit: the breaker above is the limit. In any other round 1 or 2 dispatch the same
-     implementer is resumed when the harness allows it; the ledger is the memory either way.
+     check (step 8): read `escalation.md` now. Otherwise a round 1 or 2 `TEST` repair is a fresh
+     test-author on `sonnet` with `Model row: repair step-down`, per `triager-prompt.md`. Neither row
+     has a once-per-stage limit: the breaker above is the limit. In any other round 1 or 2 dispatch
+     the same implementer is resumed when the harness allows it; the ledger is the memory either way.
 
 10. **Commit state.** Workers commit their own fixes on the branch with `Refs: #<n>`. The
     orchestrator commits nothing except a reverted test file from step 8, and that as

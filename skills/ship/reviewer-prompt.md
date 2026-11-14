@@ -79,7 +79,7 @@ Fix range:    <reviewed sha>..<head sha>
 Findings:     <the blocking findings sent to the fix wave, verbatim, one per line | none>
 ```
 
-**The target-moved variant** (`SKILL.md` step 6, When the target moved, ticket diff `Different`)
+**The target-moved variant** (`moved-target.md`, When the target moved, ticket diff `Different`)
 differs in three things: the fix diff, the `Fix range:` line and the axes sent. The fix diff is
 the difference between the two ticket diffs, never a range that carries the target's merge, with
 each package's sensor section left out of the difference and the new package's hits (step 6 runs
@@ -112,7 +112,7 @@ After the re-review, record in the ledger, per axis, `Re-review: fresh (<axis>)`
 and `Reviewed patch-id:` lines for the branch, as `SKILL.md` step 6 writes them. The next
 re-check, the next re-review and the next run all start from that one head and patch-id.
 
-**A later run** with the target unmoved (`SKILL.md` step 6) is a review of new code, so it names
+**A later run** with the target unmoved (`resume.md`) is a review of new code, so it names
 no model and runs on the pin, not the step-down row, which is for a scoped re-review over a fix
 diff with named findings.
 It sends the same re-review payload without the `Model row:` line, with the latest review block
