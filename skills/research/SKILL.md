@@ -412,7 +412,12 @@ finishing half an hour later out of view.
 
 - `brainstorm` dispatches a deep run in the background, non-blocking, and folds the finding into a
   later round.
-- A user asking directly runs inline, usually shallow.
+- A user asking directly runs shallow inline. When the mode inference rules it deep, the main
+  thread does not run it: it dispatches one general-purpose agent named `sonnet`, in the
+  background, told to follow this skill in deep mode and to return the document's path and a
+  summary of at most five lines. The main thread makes no search or WebFetch call of its own for
+  that run, passes the path and summary to the user, and reasons on them if asked. A dispatch that
+  returns no document is reported to the user; the main thread never redoes the run inline.
 - A deep run that genuinely fans out may dispatch one agent per ecosystem, from the main thread of
   the run, and only in phase 2. Phase 1 is not parallelisable: its output is the input to every
   phase 2 search. Give each agent an ecosystem, the technique, the synonym list, the rubric and the
