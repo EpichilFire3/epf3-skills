@@ -1,13 +1,13 @@
 ---
 name: ship
-description: "Land a ticket on the integration branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with one fix wave and one scoped re-review, shapes uncommitted work into revertible commits, runs what CI will run, and stops for the user's review with the ticket branch still local: ticket branches are never pushed and there is no PR. `/ship <n> merge`, or the user saying merge, merges the branch into development with a --no-ff merge commit, pushes development and runs the after-merge steps: the build, the done ticket, the branch cleanup. Never merges on its own initiative, never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with one fix wave and one scoped re-review, shapes uncommitted work into revertible commits, runs what CI will run, and stops for the user's review with the ticket branch still local: ticket branches are never pushed and there is no PR. `/ship <n> merge`, or the user saying merge, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Never merges on its own initiative, never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
 # Ship
 
 A branch that `run-tests` left green, or a working tree that `minidiff` or the user left, comes
-in. A checked, reviewed ticket branch, ready to merge into the integration branch, and a report
+in. A checked, reviewed ticket branch, ready to merge into the target, and a report
 with evidence go out, for the user to review. Or, when something is wrong, a held ticket with
 every reason written down and nothing to merge. The ticket branch never leaves this machine:
 only `development` and `main` live on origin, and the merge is what reaches GitHub
@@ -19,8 +19,9 @@ git hooks check each commit as it is made (`hooks.md`); `ship` checks what the c
 with the same hook config run over the whole range so the two never disagree.
 
 It asks nothing and it never merges on its own: the user reviews every ticket branch and decides
-the merge (`../manage-tickets/github.md`, Branch flow). Its target is only ever `development`, and
-everything is a check with a pass condition, a repair, or a stop.
+the merge (`../manage-tickets/github.md`, Branch flow). Its target is `development`, except in a
+main-only repo, which has no integration branch and targets `main` (`../manage-tickets/github.md`,
+Integration branch). Everything is a check with a pass condition, a repair, or a stop.
 
 Every `gh` command, label, marker, trailer and branch rule is in `../manage-tickets/github.md`.
 Every ticket write goes through `../manage-tickets/SKILL.md`. Read both once per session before
@@ -76,7 +77,7 @@ Skip the ticket and say why when any of these holds:
 
 - No `epf3:` marker; closed; labelled `done`.
 - A blocker that is open and not labelled `done`. A ticket merging ahead of its blocker breaks the
-  order the tickets were cut in. A `done` blocker is already merged into the integration branch.
+  order the tickets were cut in. A `done` blocker is already merged into the target.
 - An unresolved `divergence` comment.
 - Branch mode, pipeline ticket: not `in-progress`; the claim comment names no branch or a branch
   that does not exist in this clone; `.run-tests/<n>.md` is missing or its status is not
