@@ -63,10 +63,10 @@ GUARD_SCRIPTS = {
 }
 BUILD_LANE = {"implementer", "test-author", "test-triager", "ship-reviewer", "debugger"}
 CLEANROOM = os.environ.get("EPF3_CLEANROOM_HOME") or os.path.join(os.path.expanduser("~"), ".cleanroom")
+# The pipeline roles: the one copy, which recover's journal loads too.
 PIPELINE = {"implementer", "test-author", "test-triager", "ship-reviewer", "spec-reviewer",
             "debugger", "experimenter", "clean-room-documenter", "clean-room-reviewer"}
 # The model table: the only dispatch kinds that name a model. Row -> (roles, named model).
-# agents/README.md points here; each prompt file that uses a row quotes it.
 MODEL_TABLE = {
     "implementer escalation": ({"implementer"}, "opus"),
     "run-tests escalation": ({"implementer", "test-author"}, "opus"),
@@ -144,16 +144,14 @@ def family(model):
 def pin(kind, root):
     """The family in the role's frontmatter model:, from the repo's agents, then the user's.
     None when no definition is found or it names no family (inherit, or nothing)."""
-    user = get_user_dir()
-    for d in (os.path.join(root, ".claude", "agents"), os.path.join(user, "agents") if user else None):
-        if not d:
-            continue
+    for d in (os.path.join(root, ".claude", "agents"), os.path.join(get_user_dir(), "agents")):
         try:
             with open(os.path.join(d, kind + ".md"), encoding="utf-8") as f:
-                head = f.read(4000)
+                text = f.read(8000)
         except OSError:
             continue
-        m = re.search(r"^model:[ \t]*(\S+)", head, re.M)
+        front = text.split("\n---", 1)[0] if text.startswith("---") else ""
+        m = re.search(r"^model:[ \t]*(\S+)", front, re.M)
         return family(m.group(1)) if m else None
     return None
 
@@ -167,13 +165,14 @@ def model_check(kind, named, prompt, root):
         own = pin(kind, root)
         if own is None or named == own:
             return None  # an unknown pin is not refused on a guess; naming the pin is not leaving it
-        m = ROW_LINE.search(prompt)
-        row = m.group(1).strip().lower() if m else None
-        roles, model = MODEL_TABLE.get(row, (set(), None))
-        if kind in roles and model == named:
+        cited = ROW_LINE.search(prompt)
+        row = cited.group(1).strip() if cited else None
+        roles, licensed = MODEL_TABLE.get((row or "").lower(), (set(), None))
+        if kind in roles and licensed == named:
             return None
-        valid = ", ".join(f"'{r}' ({m})" for r, (rs, m) in MODEL_TABLE.items() if kind in rs) or "none"
-        cited = f"cites 'Model row: {m.group(1).strip()}', which does not license it" if m else \
+        valid = ", ".join(f"'{r}' ({model})" for r, (rs, model) in MODEL_TABLE.items()
+                          if kind in rs) or "none"
+        cited = f"cites 'Model row: {row}', which does not license it" if cited else \
             "has no 'Model row:' line"
         return (f"{kind} is pinned to {own}; this dispatch names {named} and {cited}. Rows for "
                 f"{kind}: {valid}. Dispatch on the pin, or add the 'Model row: <row>' line the "
