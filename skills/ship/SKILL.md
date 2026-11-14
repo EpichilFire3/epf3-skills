@@ -83,7 +83,7 @@ and merges them.
 **Working tree.** Uncommitted changes: `minidiff`'s output, the user's edits, or changes sitting on
 a ticket branch. `ship` puts them on the ticket branch, commits them per `commits.md`, then goes
 on as branch mode. With no ticket, `manage-tickets` file comes first: no ticket, no commit. The
-author of these changes is usually this session, so the fix wave is made here and the re-review is
+author of these changes is usually this session, so a fix wave is made here and the re-review is
 what keeps it honest.
 
 ## Input gate, per ticket
@@ -109,7 +109,7 @@ Skip the ticket and say why when any of these holds:
 - **`guard-git.py`** wired in `.claude/settings.json`. Missing: continue, and the report names it
   as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
   else.
-- **`implementer`** and **`test-author`** only when the fix wave needs them. A missing one stops
+- **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
 
 ## Ledger
@@ -183,8 +183,9 @@ Either one changed means the run starts from the beginning: every check, then st
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
 
-   A red suite stops here: `Next: /run-tests <n>`, and the ticket stays `in-progress`. A lint or
-   type failure in the diff is a `CODE` finding for the fix wave.
+   A red suite stops here: `Next: /run-tests <n>`, and the ticket stays `in-progress`. A hooks,
+   format, lint or type failure in the diff is a `CODE` finding for the first fix wave; a first
+   wave carrying only such failures is a static fix wave (step 8).
 
 6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`:
 
@@ -240,15 +241,18 @@ Either one changed means the run starts from the beginning: every check, then st
      size over the whole branch. Code that was checked and has not changed is not checked again.
      A red suite goes to `run-tests`.
    - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
-     finding. It rides in the next review fix wave when one is going out; otherwise it goes out
-     alone as a **static fix wave**: one `implementer` dispatch on the pin (working-tree mode:
-     fixed here), then this re-check again, and no re-review, since no axis raised it. Static fix
-     waves do not count toward the two review fix waves.
+     finding. After a review fix wave it waits for that wave's re-review. If a second review fix
+     wave goes out, the failure rides in it; only otherwise does it go out alone as a **static fix
+     wave**: one `implementer` dispatch on the pin (working-tree mode: fixed here), with the test
+     files hashed before and checked after as in step 7, then this re-check again, and no
+     re-review, since no axis raised it. Static fix waves do not count toward the two review fix
+     waves, and waves past the second review fix wave carry only static failures.
    - **Re-review,** after a review fix wave only: one per axis that had blocking findings, per
      `reviewer-prompt.md`, Re-review, which owns the dispatch, the handover and the ledger lines.
    - **The second review fix wave.** When the first re-review leaves a blocking finding `not
      addressed` or `disputed`, or raises one inside the first fix range, those findings, and only
-     those, go out as the second review fix wave, routed as step 7 routes them, then the re-check
+     those, go out as the second review fix wave, routed as step 7 routes them (their citations are opened first, and a finding whose evidence
+     does not hold is dismissed with a ruling), then the re-check
      and a re-review scoped to the second fix range and the findings sent to it. When it carries a
      `CODE` finding the first re-review reported `not addressed` or `disputed`, that is a failed
      fix wave: its dispatch is the escalation per `../implement/implementer-prompt.md`,
@@ -258,7 +262,7 @@ Either one changed means the run starts from the beginning: every check, then st
      when the five are spent goes to step 9.
 
 9. **The breaker.** After the last re-review, each blocking finding still open (`not addressed`
-   or `disputed`) is decided by its axis:
+   or `disputed`, or raised new by that re-review inside the last fix range) is decided by its axis:
    - **Spec axis**, or any open `SPEC` finding: held. The finding is parked with a `bug` or
      `discovered` ticket, or it is a divergence. A wrong call here would mark a ticket `done` with
      a criterion it does not meet, so a person decides.

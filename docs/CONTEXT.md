@@ -91,6 +91,6 @@ the breaker.
 looping. Spec-axis findings hold there; Standards findings get a ruling.
 
 **Held.** A ship status: the merge stopped on something a person must resolve before it can go
-ahead: a Spec-axis finding or `SPEC` divergence at the breaker, a review axis `not run`, or a CI
+ahead: a Spec-axis finding or `SPEC` divergence at the breaker, a review axis `not run`, a static failure still open after five fix waves, or a CI
 readiness row that needs the user. Not the same as a deploy stop, which is `ready, awaiting review`
 and is passed by the user's `merge` alone.
