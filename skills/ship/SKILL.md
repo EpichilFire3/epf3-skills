@@ -24,8 +24,9 @@ every blocking finding addressed on the re-review (a Standards finding given a r
 breaker, step 9, counts as addressed), the suite and every other check passed on
 this tree (in this run, or in the ship run that recorded this head at a stop, with the target
 unchanged since: Resume), no `SPEC` finding open, no CI readiness row that needs the user, and
-`checks.md`, Before the merge, passed. This is the one definition; other files point here. Two things stop it at `ready, awaiting review` with the gate held: a
-**deploy stop**, when the push of `main` would run a deploy step (step 10), and `/ship <n> ready`.
+`checks.md`, Before the merge, passed. This is the one definition; other files point here. Three things stop it at `ready, awaiting review` with the gate held: a
+**deploy stop**, when the push of `main` would run a deploy step (step 10), `/ship <n> ready`, and
+a target that moved again on the retry after a refused push (step 12, reason `moved`).
 Review can then come after the merge, so the report carries the revert command
 (`../manage-tickets/github.md`, Branch flow). Its target is `development`, except in a
 main-only repo, which has no integration branch and targets `main` (`../manage-tickets/github.md`,
@@ -114,7 +115,8 @@ Skip the ticket and say why when any of these holds:
 
 ## Ledger
 
-`.ship/<n>.md`, gitignored, one per ticket, beside the review package `.ship/<n>.diff`. Header:
+`.ship/<n>.md`, gitignored, one per ticket, beside the review package `.ship/<n>.diff`, which a
+target move rewrites (step 6), keeping the old one as `.ship/<n>.prev.diff`. Header:
 ticket, branch, target, base SHA (`origin/<target>` at the start), mode, skill directory. Then
 the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
 covers, if any: the reviewers read the ticket here and nowhere else, and stop without it. Then
@@ -143,8 +145,7 @@ run stopped at `ready, awaiting review`. When the head is still the one reported
 `origin/<target>` has not moved since, the checks of that run stand for this exact tree, and:
 
 - with `merge`, merge per step 12 without re-running them;
-- with no word, merge per step 12 when the recorded reason is `ready` or `moved` alone (a
-  `moved` stop only lost the push race, and the gate held); report `ready,
+- with no word, merge per step 12 when the recorded reason is `ready` alone; report `ready,
   awaiting review` again and stop when it includes `deploy`, which only `merge` passes (a run
   where both applied records both);
 - with `ready`, report `ready, awaiting review` again and stop.
@@ -205,34 +206,39 @@ run; a moved target goes through step 6, When the target moved.
    echo "Reviewed patch-id: $(git diff origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1)"
    ```
 
-   **A later run** reviews only what changed. When the ledger holds a `Reviewed:` head from an
-   earlier run (a hold the user resolved, or a review that asked for changes), this step is a
-   re-review per axis over `<reviewed sha>..HEAD` with the findings still open, per
-   `reviewer-prompt.md`, Re-review, and each axis stands or falls on it. Code reviewed once and
-   unchanged since is not reviewed again. It is a full first review instead when that review was
-   `blocked` or `not run`, or when the change since is over half the branch, by
-   `git diff --shortstat`. Steps 7 to 9 follow as usual: up to two review fix waves and five fix
-   waves in all, then the breaker.
-
    **When the target moved** since the review (a later run, a re-sync before the merge, or a
-   refused push in step 12), the sync merges it in, and the ticket's own diff decides what is
-   reviewed again, never the target's changes:
+   refused push in step 12), this governs, a later run included. The sync merges the target in,
+   and the ticket's own diff decides what is reviewed again, never the target's changes:
 
    ```bash
    git diff origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1   # against Reviewed patch-id
    ```
 
+   - **A review that was `blocked` or `not run`** on either axis is a full first review of that
+     axis, whatever the patch-id says; an `Identical` result never carries a `not run` axis across.
    - **Identical:** no re-review; the earlier review stands. The step 8 re-check runs over the
      files changed between the reviewed head and HEAD, the suite in full, because the target's
      new code can still interact with the ticket and the suite is what catches that.
    - **Different:** keep the old package as `.ship/<n>.prev.diff`, write the new package, and send
-     a scoped re-review per axis whose fix diff is the difference between the two ticket diffs,
-     `diff -u .ship/<n>.prev.diff .ship/<n>.diff > .ship/<n>.fix.diff`, with the findings still
-     open, per `reviewer-prompt.md`, Re-review. This re-review is not itself a fix wave. Its
-     blocking findings go to the run's next review fix wave when one of the two is left, and to
-     the breaker (step 9) when both are spent.
+     the target-moved re-review per `reviewer-prompt.md`, Re-review, which owns the fix diff (the
+     difference between the two ticket diffs), the fix range and which axes go. It is a full first
+     review instead when the change to the ticket's own diff is over half the branch, measured
+     on `.ship/<n>.prev.diff` against `.ship/<n>.diff` (`git diff --shortstat` over the ticket
+     diff, never over a range that carries the target's merge). The re-review is not itself a fix
+     wave. Its blocking findings go to the run's next review fix wave when one of the two is
+     left, and to the breaker (step 9) when both are spent.
 
-   Either way the ledger records the new `Reviewed:` head and `Reviewed patch-id:`.
+   Either way the ledger records the new `Reviewed:` head and `Reviewed patch-id:`, and steps 7 to
+   11 follow as they apply.
+
+   **A later run** with the target unmoved reviews only what changed. When the ledger holds a
+   `Reviewed:` head from an earlier run (a hold the user resolved, or a review that asked for
+   changes), this step is a re-review per axis over `<reviewed sha>..HEAD` with the findings still
+   open, per `reviewer-prompt.md`, Re-review, and each axis stands or falls on it. Code reviewed
+   once and unchanged since is not reviewed again. It is a full first review instead when that
+   review was `blocked` or `not run`, or when the change since is over half the branch, by
+   `git diff --shortstat`. When the target moved, the section above decides instead. Steps 7 to 9
+   follow as usual: up to two review fix waves and five fix waves in all, then the breaker.
 
 7. **Act on the findings: the first review fix wave.** Before acting on a blocking finding, open
    what it cites: the
@@ -318,9 +324,9 @@ run; a moved target goes through step 6, When the target moved.
 
 12. **Merge on the gate, or stop.** The merge gate holds (see the intro) and:
     - a deploy stop applies and the user has not said `merge`, or the user gave `ready`: do not
-      merge. Record the stop reasons beside the head SHA in the ledger's hand-over: `deploy`,
-      `ready`, or both, since `ready` on a deploying push is still a deploy stop for the later
-      bare `/ship <n>`. The ticket stays `in-progress`. Report `ready, awaiting review`, with the reason line
+      merge. Record the stop reasons beside the head SHA in the ledger's hand-over: `deploy`
+      or `ready`, or both, since `ready` on a deploying push is still a deploy stop for the later
+      bare `/ship <n>`; the refused-push retry below records `moved`, the third reason. The ticket stays `in-progress`. Report `ready, awaiting review`, with the reason line
       (`Stopped  merge triggers a deploy: <pipeline and step>`, or `Stopped  ready, as asked`; when
       both apply, write the deploy line),
       the review command (`git diff origin/<target>...<branch>`, or `.ship/<n>.diff`) and what
@@ -338,10 +344,11 @@ run; a moved target goes through step 6, When the target moved.
 
     Never squash, never rebase, never fast-forward: one merge commit per ticket is its revert
     handle. A refused push means the target moved. Retry once, in this run:
-    `git worktree remove .worktrees/merge-<n>`, sync the ticket branch (step 2), the comparison in
-    step 6, When the target moved, the step 8 re-check, `checks.md`, Before the merge, then the
-    block above again. A second refused push stops the run: remove the merge worktree, record the
-    stop reason `moved` beside the head in the hand-over, and report `ready, awaiting review` with
+    `git worktree remove .worktrees/merge-<n>`, sync the ticket branch (step 2), then step 6, When
+    the target moved, and on through steps 7 to 11 as they apply (fix waves and the breaker
+    included, the step 8 re-check, the merge message and head rewritten for the synced tree), the
+    merge gate checked again, `checks.md`, Before the merge, then the block above again. A second refused push stops the run: remove the merge worktree, record the
+    stop reason `moved` beside the current head in the hand-over, and report `ready, awaiting review` with
     `Stopped  target kept moving`. Once pushed, step 13 in this run.
 
 13. **After the merge** (the after-merge run, see Resume). `git fetch origin`, then
@@ -399,8 +406,8 @@ Next: <none, merged | devops promotes development to main | review the branch, t
 
 The report ends with the one that applies.
 
-`ready, awaiting review` needs the merge gate to hold and a deploy stop or a `ready` word to
-stop the merge. Never with a parked finding. `done after merge` needs the merge gate to have held,
+`ready, awaiting review` needs the merge gate to hold and a deploy stop, a `ready` word or a
+`moved` stop to stop the merge. Never with a parked finding. `done after merge` needs the merge gate to have held,
 the merge SHA on `origin/<target>` and the done comment written. A merge gate that fails ends
 `held`, `blocked` or `back to run-tests`, never merged.
 
