@@ -77,10 +77,10 @@ mechanisms this loop is built on.
 
 ## Ledger
 
-`.run-tests/<n>.md`, gitignored, one per ticket. Header and line
-formats per `../implement/ledger.md`, plus `Profile:` and `Tests ledger:` (the `implement-tests`
-ledger path). Its `Status:` ends as `green at <sha>`, the head the last suite run tested. Then one
-block per round in the grammar below, and the report. The `implement-tests` ledger is appended to, never rewritten:
+`.run-tests/<n>.md`, gitignored, one per ticket. Header and line formats per
+`../implement/ledger.md`, plus `Profile:` and `Tests ledger:` (the `implement-tests` ledger path).
+Then one block per round in the grammar below, and the report. The `implement-tests` ledger is
+appended to, never rewritten:
 every round's findings for the author go there under `## Round <k>`, because that ledger is
 the one file the author may read.
 
@@ -97,9 +97,10 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
 Ruling: <what> - <why> - <cost if wrong>
 ```
 
-**Resume.** A ledger on disk means a previous run. Read it, `git log` the branch, continue
-from the last complete round (an old layout is read as `../implement/ledger.md` says). A round whose last line is a dispatch with no status is
-mid-round: check `git log` for the worker's commit and either read its ledger or re-dispatch.
+**Resume.** A ledger on disk means a previous run. Read it, `git log` the branch, continue from the
+last complete round (an old layout is read as `../implement/ledger.md` says). A round whose last
+line is a dispatch with no status is mid-round: check `git log` for the worker's commit and either
+read its ledger or re-dispatch.
 
 ## Process
 

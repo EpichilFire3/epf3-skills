@@ -24,8 +24,9 @@ Skill dir: <absolute path>
   it, and nothing is written above it.
 - Status values are the stage's own report statuses, no new words. A run-tests ledger that ends
   green reads `Status: green at <sha>`, the head the last suite run tested.
-- Stage keys follow the five: implement-tests adds `Profile:`; run-tests adds `Profile:` and
-  `Tests ledger:` (the implement-tests ledger path); ship adds `Target:` and `Mode:`.
+- A stage's own keys follow the five; each stage's `Ledger` section names them.
+- The report copied into a ledger has no `Status` row, since the header owns it. The printed
+  report keeps the row.
 
 ## Body
 
@@ -34,8 +35,9 @@ Skill dir: <absolute path>
 - **A fact another ledger owns is cited**: quote the line and name the ledger
   (`implement ledger: "Escalation: ..."`), never restate it. Two copies stay because each is its
   reader's only input: the ticket body in the implement-tests ledger and in the ship ledger.
-- **A head or patch-id is written once**, in the line that owns it; later mentions point to that
-  line.
+- **A head or patch-id is written once**, in the line that owns it; a later mention of the same
+  value points to that line (`head: the Reviewed: line`) and is read from it. A head that
+  differs, a commit made after the review, is a different value and is written.
 
 ## Resume
 

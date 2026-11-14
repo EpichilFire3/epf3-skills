@@ -64,7 +64,7 @@ the first write.
 ## Input
 
 `/ship <n>`, `/ship <n> <m> ...`, `/ship epic <e>` for the epic's tickets whose `run-tests`
-report is `green`, or `/ship` alone for the current checkout: its branch's ticket, or its
+status starts with `green`, or `/ship` alone for the current checkout: its branch's ticket, or its
 uncommitted work. With no word, it merges when the merge gate holds and no deploy stop applies,
 and runs step 13 in the same run. Two words change that, for this run only:
 
@@ -87,8 +87,9 @@ a ticket branch. `ship` puts them on the ticket branch, commits them per `commit
 on as branch mode. With no ticket, `manage-tickets` file comes first: no ticket, no commit. The
 changes are committed first, then the main checkout is released (`git switch --detach`) and the
 branch gets its own worktree `.worktrees/<branch>`, as in branch mode. A fix wave is an
-`implementer` dispatch in that worktree, with a stub `.implement/<n>.md` (ticket, branch, base
-SHA, spec path, skill directory) that `ship` writes in the main checkout first; the main thread
+`implementer` dispatch in that worktree, with a stub `.implement/<n>.md` in the grammar of
+`../implement/ledger.md` (`# implement #<n>`, `Status:`, the five header keys) that `ship` writes
+in the main checkout first; the main thread
 makes no fix itself.
 
 ## Input gate, per ticket
@@ -101,10 +102,11 @@ Skip the ticket and say why when any of these holds:
   order the tickets were cut in. A `done` blocker is already merged into the target.
 - An unresolved `divergence` comment.
 - Branch mode, pipeline ticket: not `in-progress`; the claim comment names no branch or a branch
-  that does not exist in this clone; `.run-tests/<n>.md` is missing or its status is not
-  `green`. `parked` and `blocked` do not ship. Standalone tickets (`origin=minidiff`, `discovered`, `bug`) have no
-  `run-tests` ledger, and `ship` runs the suite itself. A `bug` ticket fixed by `diagnose` has
-  `.diagnose/<n>.md` instead, which goes to both reviewers as evidence.
+  that does not exist in this clone; `.run-tests/<n>.md` is missing or its status does not start
+  with `green` (`green at <sha>`). `parked` and `blocked` do not ship. Standalone tickets
+  (`origin=minidiff`, `discovered`, `bug`) have no `run-tests` ledger, and `ship` runs the suite
+  itself. A `bug` ticket fixed by `diagnose` has `.diagnose/<n>.md` instead, which goes to both
+  reviewers as evidence.
 
 ## Install check
 
@@ -120,41 +122,42 @@ Skip the ticket and say why when any of these holds:
 ## Ledger
 
 `.ship/<n>.md`, gitignored, one per ticket, beside the review package `.ship/<n>.diff`, which a
-target move rewrites (step 6), keeping the old one as `.ship/<n>.prev.diff`. Header and
-line formats per `../implement/ledger.md`, plus `Target:` and `Mode:`; `Base:` is `origin/<target>`
-at the start, and `Status:` takes the report's status. Then the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
-covers, if any: the reviewers read the ticket here and nowhere else, and stop without it. Then
-the check results, the hook run, every verification command with its summary line, the size, the
-CI readiness table, the reviewed head and patch-id, both review blocks verbatim, each
-fix wave numbered with its kind, each fix diff `.ship/<n>.fix.diff`, each re-review, the rulings
-(the breaker's included), the line
-`Escalation: implementer escalation, ship, <date>` when the row was used (the record of the
-once-per-stage limit), the commits, the hand-over (the head SHA, and the stop reasons when the run stopped), the merge SHA,
-the post-merge build and the report.
+target move rewrites (step 6), keeping the old one as `.ship/<n>.prev.diff`. Header and line formats
+per `../implement/ledger.md`, plus `Target:` and `Mode:`; `Base:` is `origin/<target>` at the start,
+and `Status:` takes the report's status. Then the ticket text, verbatim from `gh issue view <n>
+--json title,body`, and the spec items it covers, if any: the reviewers read the ticket here and
+nowhere else, and stop without it. Then the check results, the hook run, every verification command
+with its summary line, the size, the CI readiness table, the reviewed head and patch-id, both review
+blocks verbatim, each fix wave numbered with its kind, each fix diff `.ship/<n>.fix.diff`, each
+re-review, the rulings (the breaker's included), the line `Escalation: implementer escalation, ship,
+<date>` when the row was used (the record of the once-per-stage limit), the commits, the hand-over
+(the head, and the stop reasons when the run stopped), the merge SHA, the post-merge build and the
+report.
 
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
 
-A fact another ledger owns is cited, never restated: quote run-tests' `green at <sha>` status line
-and implement's `Escalation:` line and name the ledger. The reviewed head is written once, beside
-its patch-id; every later mention points to that line.
+The reviewed head is written once, beside its patch-id. The hand-over's head is that same value
+when no commit followed the review, and then it points to the `Reviewed:` line; after a later
+commit it is a different head and is written. Any step that needs the head reads it from the
+hand-over, or from the `Reviewed:` line the hand-over points to.
 
 **Resume.** A ledger on disk means a previous run (an old layout is read as `../implement/ledger.md`
 says). Read it, `git log` the branch, and continue from the last line.
 
-**After the merge.** Whenever `/ship <n>` starts, first `git fetch origin` and look for the
-ticket's merge on the target:
-`git log origin/<target> --merges --format='%H %s' --grep='^Refs: #<n>$'`, or, for a branch
-merged some other way, `git merge-base --is-ancestor <head> origin/<target>` with the head SHA the
-ledger recorded at the hand-over, which holds commits the ledger's base lacks. A branch with no commits of
-its own is an ancestor of its base and never counts. Merged means skip steps 1 to 12 and run step 13 only, ledger or not; the merge commit's body carries the
-criteria evidence. A ledger whose last hand-over records stop reasons and names the branch's current head means a
-run stopped at `ready, awaiting review`. A recorded `moved` stop never merges on that run's
-checks, whatever the word (`merge`, `ready` or none) and even with the target unchanged since the
-stop: the target had already moved past the tree those checks saw. The run starts from the
-beginning: the sync and every check, then step 6, When the target moved. For any other stop,
-when the head is still the one reported ready and `origin/<target>` has not moved since, the
-checks of that run stand for this exact tree, and:
+**After the merge.** Whenever `/ship <n>` starts, first `git fetch origin` and look for the ticket's
+merge on the target: `git log origin/<target> --merges --format='%H %s' --grep='^Refs: #<n>$'`, or,
+for a branch merged some other way, `git merge-base --is-ancestor <head> origin/<target>` with the
+head the ledger's hand-over gives (read through its pointer to `Reviewed:` when it has one), which
+holds commits the ledger's base lacks. A branch with no commits of its own is an ancestor of its
+base and never counts. Merged means skip steps 1 to 12 and run step 13 only, ledger or not; the
+merge commit's body carries the criteria evidence. A ledger whose last hand-over records stop
+reasons and gives the branch's current head means a run stopped at `ready, awaiting review`. A
+recorded `moved` stop never merges on that run's checks, whatever the word (`merge`, `ready` or
+none) and even with the target unchanged since the stop: the target had already moved past the tree
+those checks saw. The run starts from the beginning: the sync and every check, then step 6, When the
+target moved. For any other stop, when the head is still the one reported ready and
+`origin/<target>` has not moved since, the checks of that run stand for this exact tree, and:
 
 - with `merge`, merge per step 12 without re-running them;
 - with no word, merge per step 12 when the recorded reason is `ready` alone; report `ready,
@@ -333,11 +336,11 @@ run; a moved target goes through step 6, When the target moved.
     ruling (so it stays in the target's history after the ledger is gone), what could not run
     here, and the deploy steps left for the user. `Refs: #<n>` is the last
     line, never `Closes`: the commits carry it, and it fires only on the default branch. Then
-    `checks.md`, Before the merge. Record the head SHA in the ledger.
+    `checks.md`, Before the merge. The hand-over takes the head (Ledger, above).
 
 12. **Merge on the gate, or stop.** The merge gate holds (see the intro) and:
     - a deploy stop applies and the user has not said `merge`, or the user gave `ready`: do not
-      merge. Record the stop reasons beside the head SHA in the ledger's hand-over: `deploy`
+      merge. Record the stop reasons beside the head in the ledger's hand-over: `deploy`
       or `ready`, or both, since `ready` on a deploying push is still a deploy stop for the later
       bare `/ship <n>`; the refused-push retry below records `moved`, the third reason. The
       ticket stays `in-progress`. Report `ready, awaiting review`, with the reason line
@@ -367,12 +370,13 @@ run; a moved target goes through step 6, When the target moved.
     `Stopped  target kept moving`. Once pushed, step 13 in this run.
 
 13. **After the merge** (the after-merge run, see Resume). `git fetch origin`, then
-    `git merge-base --is-ancestor <head sha> origin/<target>`: the branch's head must be on the
-    target, or stop. Then `checks.md`, After the merge: the build the merge triggered, read to its
-    result. `manage-tickets` done, ticking each criterion with the evidence in the merge commit's
-    body, as one Bash call. Then the local cleanup, one Bash call too, under the prelude of
-    `manage-tickets/github.md`, One call per operation, with `cleanup` as its name and a one-line
-    summary. Each item is skipped when absent, never `--force` and never `-D`:
+    `git merge-base --is-ancestor <head> origin/<target>`, the head read from the hand-over (Ledger,
+    above): the branch's head must be on the target, or stop. Then `checks.md`, After the merge: the
+    build the merge triggered, read to its result. `manage-tickets` done, ticking each criterion
+    with the evidence in the merge commit's body, as one Bash call. Then the local cleanup, one Bash
+    call too, under the prelude of `manage-tickets/github.md`, One call per operation, with
+    `cleanup` as its name and a one-line summary. Each item is skipped when absent, never `--force`
+    and never `-D`:
 
     ```bash
     if [ -d .worktrees/<branch> ]; then git worktree remove .worktrees/<branch>; fi
