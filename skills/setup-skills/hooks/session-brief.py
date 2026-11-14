@@ -2,7 +2,7 @@
 """SessionStart hook (startup, resume, clear, compact): the lanes, what the
 install or the repo is missing, and the ledgers in flight, injected as context.
 
-Five failures it exists to prevent:
+Six failures it exists to prevent:
 
 1. The wrong lane. Sixteen skills are user-invoked only, so the model cannot
    start them; it can only tell the user which command to type. The lane table
@@ -20,6 +20,10 @@ Five failures it exists to prevent:
    session's process; the dispatch journal (recover/hooks/journal.py) keeps
    what was running, and the brief names the sessions with unfinished work so
    the user types /recover instead of forgetting it.
+6. The wrong model. A dispatch that names no model inherits the session's
+   Opus, and a model asked "is this hard" says yes. The brief carries the
+   rubric that picks a model by what the dispatch delivers, and names the
+   default-subagent-model setting when it is missing.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -84,6 +88,16 @@ that command too: run the commands in the order given, each after the one before
 When the Skill tool will not start a (you type) skill named on a later line, read its
 .claude/skills/<name>/SKILL.md and follow it with that line's arguments. When one stops on a
 question, a gate or a failure, stop there and name the commands that did not run.
+
+MODELS. A dispatch's model follows its kind of work: what it delivers, never how hard it looks.
+  reasoning              a decision, ruling, review or root cause           -> opus
+  implementation design  a plan, interfaces, a test design from a spec      -> opus
+  information gathering  facts, search results, a digest to reason over     -> sonnet
+  implementation         edits that carry out a settled design or finding   -> sonnet
+Difficulty is not a kind of work: a hard implementation stays on sonnet. When it is hard because
+the design is unsettled (what would unblock it is a decision the ticket and spec do not make),
+that is a design gap: the ticket stops, the user is told, and the design is settled upstream as
+implementation design work on opus, never by escalating the implementer.
 
 SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
 shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""
@@ -160,6 +174,12 @@ def gaps(root):
                           for d in dirs)]
     if missing:
         out.append("skills not installed: " + ", ".join(missing) + f" ({SETUP})")
+
+    if not os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL"):
+        out.append("no default subagent model: set CLAUDE_CODE_SUBAGENT_MODEL=sonnet in the env block "
+                   "of your user-level Claude Code settings, so a dispatch that names no model runs "
+                   "on sonnet instead of the session's model. Never set "
+                   "CLAUDE_CODE_SUBAGENT_MODEL_FORCE: it overrides every pin and the model table")
 
     path = get_config_path()
     config = read_json(path) if path else None
