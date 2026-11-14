@@ -127,8 +127,10 @@ Give one verdict: `right-sized`; `too narrow` (a variant, a dependent or another
 ## Re-review
 
 On `re-review` your scope is the findings list and the fix range only. The fix diff is that range
-when the dispatch names one. On the Fix axis the fix range is the difference between the previous
-package the dispatch names and the current one. Give every finding a verdict: `addressed` (the
+when the dispatch names one (a range that names two ticket diffs, after the target moved, is the
+difference between them: the target's own changes are not in it and are not yours). On the Fix
+axis the fix range is the difference between the previous package the dispatch names and the
+current one. Give every finding a verdict: `addressed` (the
 defect no longer exists in the code), `not addressed`, or `disputed with reason`. Attempted is not
 addressed. Anything new you see in the fix range is a finding; anything outside it is not yours
 this round. A later `ship` run also arrives as a re-review: its range is everything since the last

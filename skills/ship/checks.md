@@ -75,8 +75,10 @@ generated files are regenerated, never hand-merged. Where the two intents cannot
 Never resolve a whole file with `--ours` or `--theirs`. (mattpocock `resolving-merge-conflicts`,
 with a stop where it says never abort.)
 
-The merge changed the tree, so everything verified before it is stale: the hook run, the checks
-from 5 on, and the suite run again.
+The merge changed the tree, so what was verified before it is stale. When a review already
+stands, the `SKILL.md` step 8 re-check runs (the suite in full), and `SKILL.md` step 6, When the
+target moved, decides whether anything is reviewed again. When no review stands yet, `SKILL.md`
+step 5 runs in full.
 
 ## Commit messages
 
@@ -188,8 +190,9 @@ git merge-tree --write-tree origin/$TARGET HEAD >/dev/null   # predicts a clean 
 git ls-remote --heads origin $BRANCH                 # still empty, or check 6's repair
 ```
 
-Merge, or report the branch ready, only when all three hold. The target moving since the sync means step 2
-again, and every check after it.
+Merge, or report the branch ready, only when all three hold. The target moving since the sync
+is handled once, by `SKILL.md` step 6, When the target moved (and by step 12's single retry when
+it happens at the push), never by a second pass of its own.
 
 ### After the merge
 

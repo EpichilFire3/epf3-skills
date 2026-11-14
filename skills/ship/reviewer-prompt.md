@@ -49,15 +49,15 @@ gives them. A later run diffs from that head.
 ## Re-review
 
 Commit the fix wave first, then write the fix diff, the only part of the branch that is new to the
-reviewer:
+reviewer (after a target move, the variant below):
 
 ```bash
 git diff <reviewed sha> HEAD > .ship/<n>.fix.diff
 ```
 
-Dispatch one fresh `ship-reviewer` per axis that had blocking findings, on Sonnet by the review
-step-down row. It is never a resume of the first reviewer, because a resumed agent cannot change
-model.
+Dispatch one fresh `ship-reviewer` per axis that had blocking findings (the target-moved
+variant below sends both axes), on Sonnet by the review step-down row. It is never a resume of
+the first reviewer, because a resumed agent cannot change model.
 
 ```
 Agent(
@@ -77,10 +77,24 @@ Fix range:    <reviewed sha>..<head sha>
 Findings:     <the blocking findings sent to the fix wave, verbatim, one per line | none>
 ```
 
+**The target-moved variant** (`SKILL.md` step 6, When the target moved, ticket diff `Different`)
+differs in three things: the fix diff, the `Fix range:` line and the axes sent. The fix diff is
+the difference between the two ticket diffs, never a range that carries the target's merge:
+
+```bash
+diff -u .ship/<n>.prev.diff .ship/<n>.diff > .ship/<n>.fix.diff
+```
+
+`Fix range:` reads `ticket diff only: .ship/<n>.prev.diff -> .ship/<n>.diff (the target's merged
+changes are not in it)`, and both axes that had a review standing are dispatched, whether or not
+they had blocking findings, because the target's changes can alter how the ticket reads. The
+rest is the dispatch above: it is a scoped re-review over a fix diff, so it runs on Sonnet by the
+review step-down row, with the `Model row:` line, in a later run too.
+
 This is the handover: it stands in for the first reviewer's context, which a fresh agent does not
 have. The package goes by its path in the payload above, for context only, and is never pasted
-into it. Only an axis that had blocking findings is dispatched; an axis that approved is not
-dispatched again.
+into it. After a fix wave, only an axis that had blocking findings is dispatched; an axis that
+approved is not dispatched again. The target-moved variant above is the exception.
 
 The agent reads the fix diff first and the package only for context, so the re-review is scoped:
 it checks that each named finding is addressed, which is information gathering, not a second
@@ -93,8 +107,9 @@ After the re-review, record in the ledger, per axis, `Re-review: fresh (<axis>)`
 and `Reviewed patch-id:` lines for the branch, as `SKILL.md` step 6 writes them. The next
 re-check, the next re-review and the next run all start from that one head and patch-id.
 
-**A later run** (`SKILL.md` step 6) is a review of new code, so it names no model and runs on the
-pin, not the step-down row, which is for a scoped re-review over a fix diff with named findings.
+**A later run** with the target unmoved (`SKILL.md` step 6) is a review of new code, so it names
+no model and runs on the pin, not the step-down row, which is for a scoped re-review over a fix
+diff with named findings.
 It sends the same re-review payload without the `Model row:` line, with the latest review block
 of that axis as `First review:`, the rulings still standing as `Rulings:`, the fix range
 `<reviewed sha>..HEAD` and, as `Findings`, the blocking findings still open, or `none`. A finding
