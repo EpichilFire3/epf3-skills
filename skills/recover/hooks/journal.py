@@ -28,6 +28,8 @@ Command mode, called by the pause and recover skills:
 Nothing here reads a transcript. A hook never blocks a dispatch except the paused refusal, and
 every failure exits 0. Installed by setup-skills.
 """
+import functools
+import importlib.util
 import json
 import os
 import re
@@ -39,8 +41,6 @@ import time
 JOURNAL_DIR = ".dispatch"
 RETENTION_DAYS = 30
 REPORT_CAP = 20000
-PIPELINE_ROLES = {"implementer", "test-author", "test-triager", "ship-reviewer", "spec-reviewer",
-                  "experimenter", "debugger", "clean-room-documenter", "clean-room-reviewer"}
 LEDGER = re.compile(r"(?<![\w.])\.(implement-tests|implement|run-tests|ship|diagnose|experiment)"
                     r"/([A-Za-z0-9_-]+)")
 QUARANTINE = re.compile(r"\.cleanroom/([A-Za-z0-9_-]+)")
@@ -250,13 +250,29 @@ def classify(item, me):
     return "orphan" if alive(item.get("pid"), item.get("pstart")) else "dead"
 
 
+@functools.lru_cache(maxsize=None)
+def pipeline_roles():
+    """The pipeline roles, from guard-dispatch.py's PIPELINE, the one copy. Empty when it
+    cannot be loaded: every cut-off agent is then offered as ad hoc, never lost."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "setup-skills",
+                        "hooks", "guard-dispatch.py")
+    try:
+        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+        spec = importlib.util.spec_from_file_location("guard_dispatch", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return frozenset(module.PIPELINE)
+    except Exception:
+        return frozenset()
+
+
 def summary(path, me):
     events, skipped = read(path)
     agents, runs, paused, proc, marker = state(events, me)
     unfinished = []
     for a in agents.values():
         if a.get("open"):
-            role = "pipeline" if a.get("type") in PIPELINE_ROLES else "ad hoc"
+            role = "pipeline" if a.get("type") in pipeline_roles() else "ad hoc"
             unfinished.append({**a, "role": role, "status": classify(a, me)})
     workflows = []
     for r in runs.values():
