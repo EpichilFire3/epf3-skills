@@ -22,8 +22,7 @@ payload names that path. The author writes only test files there and cannot comm
 orchestrator commits by path after the gate.
 
 The first-suite dispatch names no model. `agents/test-author.md` pins `opus`. A repair dispatched
-by `run-tests` is the only dispatch that names one, by a row of the model table (see Repair
-payloads).
+by `run-tests` may name one; that rule is in `../run-tests/triager-prompt.md`.
 
 ## Payload
 
@@ -82,16 +81,8 @@ Findings:
     change     <what the triage says must change on the test side>
 ```
 
-The repair dispatch names its model by the round, from these rows of the model table, quoted:
-
-| Row | Role | Named model | Licensed when |
-|---|---|---|---|
-| repair step-down | test-author | Sonnet | a repair of a test ruled wrong, in run-tests rounds 1 and 2 |
-| run-tests escalation | implementer or test-author as a run-tests worker | Opus | run-tests round 3 or later, or the round after a failed hash check |
-
-Round 1 or 2: `model: sonnet` and the line `Model row: repair step-down`. Round 3 or later, or the
-round after a failed hash check: `model: opus` and `Model row: run-tests escalation`. Either is a
-fresh dispatch, names no effort, and `run-tests` sets it (`../run-tests/triager-prompt.md`).
+The model of a repair dispatch is set by `run-tests`, by a row of the model table, and the rule
+lives in `../run-tests/triager-prompt.md`, not here.
 
 The author repairs only what is named, re-derives every expected value from the quoted line,
 and records each change as a `Repair:` ledger line.

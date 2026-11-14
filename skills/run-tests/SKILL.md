@@ -174,12 +174,13 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
      (divergence); or park as `HARNESS` with the missing piece named for `setup-skills`.
      Nothing is edited, nothing is skipped, no marker is added. The ticket stays
      `in-progress` with a `blocked` comment naming the parked failures.
-   - Otherwise round `k+1`. Round 3 and later dispatch each worker (implementer or test-author) fresh on
+   - Otherwise round `k+1`. Round 3 and later, and the round after a failed hash
+     check (step 8), dispatch every worker of that round (implementer or test-author) fresh on
      `opus` with `Model row: run-tests escalation` and the ledger's round history in the
-     payload; a `TEST` repair in round 1 or 2 is a fresh test-author on `sonnet` with
-     `Model row: repair step-down`. Neither row has a once-per-stage limit: the breaker above
-     is the limit. Round 1 and 2 resume the same implementer when the harness allows it; the
-     ledger is the memory either way.
+     payload. Otherwise a round 1 or 2 `TEST` repair is a fresh test-author on `sonnet` with
+     `Model row: repair step-down`, per `triager-prompt.md`. Neither row has a once-per-stage
+     limit: the breaker above is the limit. In any other round 1 or 2 dispatch the same
+     implementer is resumed when the harness allows it; the ledger is the memory either way.
 
 10. **Commit state.** Workers commit their own fixes on the branch with `Refs: #<n>`. The
     orchestrator commits nothing except a reverted test file from step 8, and that as
