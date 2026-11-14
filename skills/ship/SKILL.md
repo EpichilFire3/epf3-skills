@@ -22,8 +22,8 @@ with the same hook config run over the whole range so the two never disagree.
 It asks nothing, and it merges on its own when the **merge gate** holds: both axes approved or
 every blocking finding addressed on the re-review (a Standards finding given a ruling at the
 breaker, step 9, counts as addressed), the suite and every other check passed on
-this tree (in this run, or in the ship run that recorded this head at a stop, with the target
-unchanged since: Resume), no `SPEC` finding open, no CI readiness row that needs the user, and
+this tree (in this run, in the ship run that recorded this head at a stop with the target
+unchanged since (Resume), or in the `run-tests` round that recorded this tree green, step 5), no `SPEC` finding open, no CI readiness row that needs the user, and
 `checks.md`, Before the merge, passed. This is the one definition; other files point here.
 Three things stop it at `ready, awaiting review` with the gate held: a **deploy stop**, when the
 push of `main` would run a deploy step (step 10), `/ship <n> ready`, and a target that moved
@@ -195,7 +195,7 @@ run; a moved target goes through step 6, When the target moved.
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/SKILL.md` step 3;
-   - the full suite, once;
+   - the full suite, once, unless it stands on `run-tests`' result (below);
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
@@ -203,6 +203,16 @@ run; a moved target goes through step 6, When the target moved.
      as it is; ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
+
+   **The suite stands on `run-tests`' result** when a pipeline ticket's `.run-tests/<n>.md`
+   status reads `green at <sha>` and `git diff --name-only <sha> HEAD` succeeds and lists no
+   file, or only `docs/ARCHITECTURE.md`, the file step 4's refresh commits. Then no suite runs;
+   the ledger quotes the green line and names the ledger. That round is the suite source for the
+   merge gate. Every other case runs the suite: a target sync that merged new commits, any other
+   commit after `<sha>`, a standalone ticket, a green line with no head, and a head that is
+   missing from the repository, rewritten away or malformed (the command fails, or `<sha>` is not
+   a commit). A failed comparison is never read as no changed files. A fix wave's re-check
+   (step 8) runs the suite regardless.
 
    A red suite stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
    `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
