@@ -6,8 +6,8 @@ agent's own frontmatter (agents/test-author.md), so it fires only inside that
 agent. Reads the hook JSON on stdin; prints a deny decision or nothing.
 
 Allowed: a path with a directory component named tests, test, __tests__ or
-.implement-tests, one of those directories itself (a Grep or Glob path), or a
-basename that is a test file or conftest; and reads
+.implement-tests below its checkout root, one of those directories itself (a
+Grep or Glob path), or a basename that is a test file or conftest; and reads
 (never writes) inside this skill's own directory, where the author's profiles
 and checklist live. Everything
 else, any Grep or Glob without a path inside those, and any Glob pattern
@@ -15,6 +15,8 @@ that could match outside its path, is denied with a reason that tells the
 agent what to do instead. Bash is denied outright; the
 agent has no Bash tool, this is the second lock.
 """
+from __future__ import annotations
+
 import json
 import os
 import re
@@ -46,9 +48,35 @@ def deny(reason: str) -> None:
     sys.exit(0)
 
 
+def find_checkout_root(path: str) -> str | None:
+    """The nearest directory at or above path holding .git (a worktree's is a file)."""
+    while not os.path.exists(os.path.join(path, ".git")):
+        if os.path.dirname(path) == path:
+            return None
+        path = os.path.dirname(path)
+    return path
+
+
+def split_below_root(full: str, cwd: str) -> list[str]:
+    """The components of full below the checkout the agent works in, so a checkout under
+    a folder named test is not all test path. Inside the cwd's checkout, below it, which
+    keeps a submodule under tests/ a test path; elsewhere, below the checkout holding
+    full, as for a worktree kept outside. Empty for a directory holding the cwd's
+    checkout, which a Grep would recurse into, and for a path outside every checkout."""
+    work = find_checkout_root(os.path.realpath(cwd))
+    if work and (full + os.sep).startswith(work + os.sep):
+        return os.path.relpath(full, work).split(os.sep)
+    if work and (work + os.sep).startswith(full + os.sep):
+        return []
+    root = find_checkout_root(full)
+    return os.path.relpath(full, root).split(os.sep) if root else []
+
+
 def allowed(path: str, cwd: str) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
-    parts = full.split(os.sep)
+    parts = split_below_root(full, cwd)
+    if not parts:
+        return False
     if os.path.isdir(full) and parts[-1] in ALLOWED_DIRS:
         # isdir gate: a file named "tests" or "test" (src/tests) must stay
         # denied for Read and Write. Do not widen to `parts` without it.
