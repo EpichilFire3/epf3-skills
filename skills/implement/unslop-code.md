@@ -1,7 +1,8 @@
 # The code-unslop pass
 
-Run by `implement` on its own diff before it reports (step 7), and again by `ship` with fresh
-eyes. Every sensor is an existing command plus `grep`; there is no wrapper script. Findings in
+Run by `implement` on its own diff before it reports (step 7). `ship` runs the same sensors as one
+command over the range (below) and hands the raw hits to the Standards reviewer; it fixes and marks
+nothing. Every sensor is an existing command plus `grep`; there is no wrapper script. Findings in
 the diff are fixed. Findings outside the diff are reported and filed as discovered tickets, never
 fixed in passing (core rule 8).
 
@@ -44,20 +45,85 @@ where the tools stop.
 
 ## One command over the range
 
-`ship` runs the pattern sensors (3, 8 to 12, 15) as one command and writes the raw output into
-the review package. It marks nothing. The tool sensors (1, 2) join it only when installed.
+`ship` runs every sensor in the table, each as its row defines it, as the one command below. It
+writes the raw output into the review package and marks nothing: rows whose How needs judgement (4,
+5, 6, 7, 13, 18) contribute their raw material (the added comment lines, the counts, the new
+functions with their caller counts, the `catch` and `except` lines, the re-export and shim lines),
+and the Standards reviewer rules on every hit. Rows 1 and 2 run the tool when it is installed and
+the row's own fallback when it is not. Every hit carries `path:line` in the new file, so a row's
+scope (`scripts/`, comment lines, code and log strings) can be applied. A row with no hits prints
+nothing, and a run with no hits at all prints `none`.
 
 ```bash
-A=$(mktemp); git diff -U0 origin/<target>...HEAD | grep '^+' | grep -v '^+++' > "$A" || [ $? -eq 1 ]
-for s in 'added\|changed\|updated\|fixed\|removed\|previously\|now we\|this function\|as requested\|per the ticket' \
-  'Base\|Abstract\|Manager\|Helper\|Util\|Generic' '[A-Za-z_][A-Za-z0-9_]\{30,\}' \
-  'eslint-disable\|@ts-ignore\|@ts-expect-error\|noqa\|type: ignore\|as any\|as unknown as' \
-  'console\.\|print(' ': any\|<any>\|Any\b\|Record<string, any>\|Record<string, unknown>' \
-  '[^[:print:][:space:]]'; do echo "== $s"; grep -n -- "$s" "$A" || [ $? -eq 1 ]; done
+R='origin/<target>...HEAD'   # the range: ship's step 8 passes <reviewed sha>..HEAD
+set -eEuo pipefail; shopt -s inherit_errexit
+trap 'echo "SENSOR RUN FAILED (exit $?, line $LINENO)"; exit 1' ERR
+ADDED=$(git diff -U0 "$R" | awk '/^\+\+\+ /{f=substr($0,7);next} /^@@/{match($0,/\+[0-9]+/);n=substr($0,RSTART+1,RLENGTH-1);next} /^\+/{print f":"n":"substr($0,2);n++}')
+FILES=$(git diff --name-only --diff-filter=d "$R")
+P='^[^:]+:[0-9]+:'; C="$P[[:space:]]*(//|#|/\*|\*|<!--)"
+OUT=''
+hit()  { printf '%s\n' "$ADDED" | grep -E -- "$1" || [ $? -eq 1 ]; }
+drop() { grep -Ev -- "$1" || [ $? -eq 1 ]; }
+cnt()  { awk 'NF{n++} END{print n+0}'; }
+row()  { [ -z "$2" ] || OUT+="== $1"$'\n'"${2%$'\n'}"$'\n'; }
+
+FNS=$(hit "$P[[:space:]]*(export )?(async )?(function|def) |$P.*(const|let) [A-Za-z0-9_]+ = (async )?\(")
+EXPS=$(hit "$P(export (default )?(async )?(function|class|const|let|var|type|interface|enum) |def [A-Za-z]|class [A-Za-z])")
+o1=''; o2=''; o7=''
+if [ -x node_modules/.bin/knip ]; then o1=$(node_modules/.bin/knip || [ $? -eq 1 ])
+elif PY=$(grep -E '\.py$' <<<"$FILES" || [ $? -eq 1 ]); [ -n "$PY" ] && command -v vulture >/dev/null; then
+  o1=$(vulture $PY --min-confidence 80 || [ $? -eq 3 ])
+else
+  while IFS= read -r rec; do [ -n "$rec" ] || continue
+    [[ ${rec#*:*:} =~ (function|class|const|let|var|type|interface|enum|def)[[:space:]]+([A-Za-z0-9_]+) ]] || continue
+    n=$({ git grep -nwF -e "${BASH_REMATCH[2]}" || [ $? -eq 1 ]; } | wc -l)
+    o1+="${rec%%:*}:$(cut -d: -f2 <<<"$rec") ${BASH_REMATCH[2]}: $n references in the repo, the definition included"$'\n'
+  done <<<"$EXPS"
+fi
+row '1 unused exports, params, files' "$o1"
+if [ -x node_modules/.bin/jscpd ]; then o2=$(node_modules/.bin/jscpd --min-lines 5 --silent $FILES)
+else
+  while IFS= read -r rec; do [ -n "$rec" ] || continue
+    p=${rec%%:*}; t=${rec#*:*:}; t=${t#"${t%%[![:space:]]*}"}
+    [ ${#t} -ge 12 ] || continue
+    d=$({ git grep -nF -e "$t" -- . ":(exclude)$p" || [ $? -eq 1 ]; } | head -3)
+    [ -z "$d" ] || o2+="${rec%%:*}:$(cut -d: -f2 <<<"$rec") also elsewhere: $t"$'\n'"$d"$'\n'
+  done <<<"$FNS"
+fi
+row '2 duplicate blocks' "$o2"
+row '3 narration comments' "$(hit "$C.*(added|changed|updated|fixed|removed|previously|now we|this function|as requested|per the ticket)"; hit "$C.*TODO" | drop '#[0-9]')"
+row '4 added comment lines (step labels, banners, restating)' "$(hit "$C")"
+all=$(printf '%s\n' "$ADDED" | cnt); com=$(hit "$C" | cnt)
+[ "$com" -eq 0 ] || row '5 comment density' "$com comment lines, $((all - com)) code lines"
+fn=$(hit "$P[[:space:]]*(export )?(async )?(function|def) " | cnt); doc=$(hit '"""|/\*\*' | cnt)
+[ "$fn" -eq 0 ] || row '6 docstring delta' "$fn new functions, $doc docstring openers"
+while IFS= read -r rec; do [ -n "$rec" ] || continue
+  t=${rec#*:*:}
+  [[ $t =~ (function|def)[[:space:]]+([A-Za-z0-9_]+) || $t =~ ([A-Za-z0-9_]+)[[:space:]]*=[[:space:]]*(async )?\( ]] || continue
+  nm=${BASH_REMATCH[2]:-}; [[ $t =~ ([A-Za-z0-9_]+)[[:space:]]*=[[:space:]]*(async )?\( ]] && nm=${BASH_REMATCH[1]}
+  n=$({ git grep -nF -e "$nm(" || [ $? -eq 1 ]; } | wc -l)
+  o7+="${rec%%:*}:$(cut -d: -f2 <<<"$rec") $nm: $n lines with '$nm(' in the repo, the definition included"$'\n'
+done <<<"$FNS"
+row '7 new functions with caller counts' "$o7"
+row '8 speculative names' "$(hit "$P.*(class|interface|type|enum|function|def|const|let|var)[[:space:]]+[A-Za-z0-9_]*(Base|Abstract|Manager|Helper|Util|Utils|Generic)")"
+row '9 long identifiers' "$(hit "$P.*[A-Za-z_][A-Za-z0-9_]{30,}")"
+row '10 suppressions' "$(hit "$P.*(eslint-disable|@ts-ignore|@ts-expect-error|noqa|type: ignore|as any|as unknown as)")"
+row '11 debug output outside scripts/' "$(hit "$P.*(console\.|print\()" | drop '^(.*/)?scripts/')"
+row '12 loose types' "$(hit "$P.*(: any|<any>|Any\b|Record<string, any>|Record<string, unknown>|dict\[str, Any\])")"
+row '13 catch and except blocks' "$(hit "$P.*(catch|except)\b")"
+row '14 new files' "$(git diff --name-status "$R" | { grep '^A' || [ $? -eq 1 ]; })"
+row '15 non-ASCII in touched files' "$( [ -z "$FILES" ] || xargs -d '\n' grep -nHP '[^\x00-\x7F]' <<<"$FILES" || [ $? -eq 1 ])"
+row '16 generated files touched' "$({ grep -E '(^|/)(schema\.gql|graphql\.ts|schema/schema\.ts|relations\.ts|openapi\.json)$' <<<"$FILES" || [ $? -eq 1 ]; })"
+row '17 leftovers' "$(git status --porcelain)"
+row '18 shims' "$(hit "$P.*(export \* from|export \{[^}]*\} from|deprecated|legacy)|${P}[[:space:]]*export (const|type) [A-Za-z0-9_]+ = [A-Za-z0-9_.]+;?$")"
+printf '%s' "${OUT:-none}"; echo
 ```
 
-Exit status 1 from a `grep` is no hits. Any other failure is the command failing to run, and
-`ship` records it under `Unslop sensor hits` as it is.
+The first line is the range: `origin/<target>...HEAD` for the branch, and `<reviewed sha>..HEAD`
+in `ship`'s re-check after a fix wave. Output is held until the end and no scratch file is
+written. Any command failing stops the run with one `SENSOR RUN FAILED` line and no hits: a failing
+`git diff` or `grep` is a failed run, never an empty one. `ship` writes the output, or that line,
+to `.ship/<n>.sensors`.
 
 ## Reporting
 

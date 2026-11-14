@@ -189,10 +189,11 @@ run; a moved target goes through step 6, When the target moved.
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/SKILL.md` step 3;
    - the full suite, once;
-   - `../implement/unslop-code.md`, One command over the range, run once. Its raw output goes into
-     the review package (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or
-     judges a hit. No hits is `none`. A command that fails to run is recorded there as it failed;
-     ship judges no sensor output in that case either;
+   - `../implement/unslop-code.md`, One command over the range, run once, with its output written
+     to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
+     (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
+     hits is `none`. A run that fails prints one `SENSOR RUN FAILED` line, which is recorded there
+     as it is; ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
 
@@ -207,7 +208,7 @@ run; a moved target goes through step 6, When the target moved.
      git diff -U10 origin/<target>...HEAD; echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.diff
    ```
 
-   `.ship/<n>.sensors` holds step 5's sensor output, or `none`, or the failure.
+   `.ship/<n>.sensors` holds step 5's sensor output, or `none`, or the `SENSOR RUN FAILED` line.
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
    The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of
@@ -277,8 +278,10 @@ run; a moved target goes through step 6, When the target moved.
 
    - **Re-check.** The full suite again, because this run is the last check before a merge nobody
      asked for. The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
-     the format check, lint, type check and unslop over the files changed in that range, and the
-     size over the whole branch. Code that was checked and has not changed is not checked again.
+     the format check, lint and type check over the files changed in that range, the unslop command
+     over that range (`R=<reviewed sha>..HEAD`) with its output appended to `.ship/<n>.fix.diff`
+     under `## Unslop sensor hits` for the re-review, unmarked as in step 5, and the size over the
+     whole branch. Code that was checked and has not changed is not checked again.
      A red suite goes to `run-tests`.
    - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
      finding. After a review fix wave it waits for that wave's re-review. If a second review fix
