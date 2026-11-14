@@ -210,6 +210,11 @@ the tests assert nothing about it until it is answered.
 The report ends with the one line that applies: `Next: /run-tests <n>` for `done` and
 `done with concerns`, every such ticket listed; `Next: none` for `blocked` and `divergence`.
 
+When `implement`'s chain reached this stage (`../implement/SKILL.md`, Chain), a `done` or
+`done with concerns` report has no `Next:` line and `run-tests <n>` follows in the same run, as
+`run-tests` does for its handoff into `ship`. `blocked` and `divergence` still end the ticket's
+chain with their report.
+
 ## Formatting rules
 
 - **Paths yes** in the ledger and the report. **Paths never** in ticket comments.
