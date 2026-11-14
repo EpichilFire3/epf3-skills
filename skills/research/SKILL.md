@@ -39,7 +39,8 @@ It has two modes, shallow and deep. The caller may name one. If nobody names one
 - **Not a decision.** It recommends. The caller decides, and for anything expensive the user does.
 - **Not a licence filter.** See Licence below.
 - **Not committed.** Everything it writes is gitignored.
-- **Not a dispatcher.** It never spawns a copy of itself. See Dispatch.
+- **Not a dispatcher of its own work.** A deep run asked from the main thread is handed to one
+  background agent, and an agent running it never spawns another. See Dispatch.
 
 ## Shallow and deep
 
@@ -66,7 +67,10 @@ Say which mode you picked and why, in one line, before starting.
 
 **The ratchet.** Shallow upgrades to deep the moment the ground shifts: the candidates multiply,
 the obvious answer turns out to be unmaintained, or it becomes clear there is a technique choice
-underneath the library choice. Say so and continue. Deep never downgrades. A deep run that finds
+underneath the library choice. Say so and continue, in the same context if that is a subagent. On the main thread a shallow run
+that upgrades stops reading there and hands the question to the Dispatch below: no deep reading
+lands in the main context, and what shallow already read is not repeated in the handoff. Deep never
+downgrades. A deep run that finds
 one candidate in four tool calls still writes the document, because the document is what the caller
 is waiting for.
 
@@ -350,14 +354,17 @@ durable trace of a shallow run.
 
 Then report to the caller: the technique, the verdict, the candidates one line each, and the path.
 Not the document. The caller reads it if it needs the detail. Last line `Next: none`: a
-`/clean-room` command in the verdict is the caller's to choose, not the next step.
+`/clean-room` command in the verdict is the caller's to choose, not the next step. Under the
+main-thread dispatch (see Dispatch) the summary cap of five lines wins over this shape: the
+document holds the candidate lines.
 
 ### Suggestions
 
 Some questions ask for ideas rather than a technique: what do comparable projects do that this
 one does not? Run them deep. The comparable projects are the candidates, and the document is
 written as usual. The report to the caller ends with a suggestion list instead of the candidate
-lines, at most eight, best first.
+lines, at most eight, best first. Under the main-thread dispatch the five-line summary cap wins
+and the full list stays in the document.
 
 ```
 SUGGESTIONS  <the question, one line>
@@ -402,21 +409,25 @@ you refreshed it.
 
 **Model-invocable.** Any skill or agent may reach for this.
 
-**It never dispatches itself.** If you are already running as a subagent, do the work yourself. Do
-not spawn a background agent to do the research you were asked to do. This is not a style
-preference: the upstream version of this skill omits the rule, and a single research task has been
-measured spawning three overlapping runs and burning roughly 450k tokens, with the duplicate
-finishing half an hour later out of view.
+**It never dispatches itself from a subagent.** If you are already running as a subagent, do the
+work yourself. Do not spawn a background agent to do the research you were asked to do. This is
+not a style preference: the upstream version of this skill omits the rule, and a single research
+task has been measured spawning three overlapping runs and burning roughly 450k tokens, with the
+duplicate finishing half an hour later out of view. A subagent may not spawn, so a deep run never
+fans out per ecosystem: one agent reads every ecosystem.
 
 **The caller chooses the dispatch.** The skill runs in whatever context invokes it.
 
 - `brainstorm` dispatches a deep run in the background, non-blocking, and folds the finding into a
   later round.
-- A user asking directly runs inline, usually shallow.
-- A deep run that genuinely fans out may dispatch one agent per ecosystem, from the main thread of
-  the run, and only in phase 2. Phase 1 is not parallelisable: its output is the input to every
-  phase 2 search. Give each agent an ecosystem, the technique, the synonym list, the rubric and the
-  output shape. Vague task descriptions are what makes parallel agents duplicate each other's work.
+- Any other main-thread caller, a user asking directly or a skill handing a question over
+  (`experiment`, for one), runs shallow inline. When the mode inference rules it deep, or a shallow
+  run upgrades, the main thread does not run it: it dispatches one general-purpose agent named
+  `sonnet`, in the background, told to follow this skill in deep mode and to return the document's
+  path and a summary of at most five lines. That cap overrides the report shapes under Output. The
+  main thread makes no search or WebFetch call of its own for that run, passes the path and summary
+  on, and reasons on them if asked. A dispatch that returns no document is reported to the caller;
+  the main thread never redoes the run inline.
 
 A research dispatch is information gathering, so it names `sonnet` (the rubric in the session
 brief's MODELS block). It is never a pipeline role, so no row of the model table (MODEL_TABLE in
