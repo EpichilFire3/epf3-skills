@@ -221,7 +221,7 @@ IMPLEMENTED #<n>  <KEY> · <title>
   Discovered #<m> <title> ...
   Ledger     .implement/<n>.md
 
-Next: /implement-tests <n>      (only under `only`; the Chain omits it)
+Next: /implement-tests <n>
 ```
 
 `done with concerns` when every criterion holds but something in the diff or the ticket deserves
@@ -262,7 +262,9 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 7. **No fix loop here.** Review findings arrive from `ship`, which re-dispatches or bounces.
 8. **Report** one block per ticket, in the shape above, plus a summary line:
    `<n> done, <n> with concerns, <n> blocked, <n> divergence`. Under `only` each block ends with
-   its `Next:` line; in the Chain it does not.
+   its `Next:` line; in the Chain it does not. In the Chain each ticket's implement block prints
+   when its report arrives, and the summary line prints once, when every ticket has stopped or
+   merged.
 
 ## Chain
 
@@ -270,27 +272,22 @@ A ticket whose implement report is `done` or `done with concerns` carries on in 
 no `Next:` stop and no wait for the user:
 
 1. **`implement-tests <n>`**, per `../implement-tests/SKILL.md`.
-2. **`run-tests <n>`**, per `../run-tests/SKILL.md`, which carries on into ship as its step 12
-   says.
-3. **`ship <n>`**, per `../ship/SKILL.md`, with no word: it merges when its merge gate holds.
-   Ship's reviewers read `.implement/<n>.md` through the `Evidence` line of their payload, so the
-   implement report's concerns are in the review package they work from.
+2. **`run-tests <n>`**, per `../run-tests/SKILL.md`, which carries on into `ship` as its step 12
+   says; ordering, gates and the word are that step's. Each chained ticket's run-tests is its
+   own run for step 12, so a green ticket does not wait for the slowest.
+
+Ship's reviewers read `.implement/<n>.md` through the `Evidence` line of their payload, so the
+   implement report's concerns reach them there and nowhere else.
 
 Every stage's report is printed as it arrives, and a passing stage's `Next:` line is dropped: the
 next stage is the next step, not a suggestion. A merged ticket ends with all four reports
 printed (implement, implement-tests, run-tests, ship).
 
 **A ticket stops at a real stop**: `blocked`, a divergence, red after run-tests' breaker
-(`parked`), `held`, a deploy stop, or `ready, awaiting review`. The run ends for that ticket with
-the report of the stage that stopped, and that report's own `Next:` line.
+(`parked`), `held`, a deploy stop, `back to run-tests`, or `ready, awaiting review`. The run ends for that
+ticket with the report of the stage that stopped, and that report's own `Next:` line.
 
-**Several tickets chain independently.** Each ticket enters implement-tests when its own
-implementer reports, not when the slowest does. A ticket that stops stops only itself. Merges
-into one target go one at a time, in blocking order, through ship's own target sync, never in
-parallel. Ship's input gate skips a ticket whose blocker did not merge.
-
-A ticket handed over by minidiff has no spec: its chain skips implement-tests and run-tests
-(LO-05 owns that chain).
+**Several tickets chain independently.** A ticket that stops stops only itself.
 
 Worktrees: the `Agent` tool's `isolation: worktree`, or, without it,
 `git worktree add .worktrees/<branch> -b <branch> origin/<integration>`. Worktrees are removed

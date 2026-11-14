@@ -205,10 +205,6 @@ run; a moved target goes through step 6, When the target moved.
      git diff -U10 origin/<target>...HEAD; } > .ship/<n>.diff
    ```
 
-   When the ticket has a `done with concerns` implement report, its concerns (from
-   `.implement/<n>.md`) are written into the ledger beside the ticket text, the section the
-   reviewers read, so they are part of the review package.
-
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
    The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of
    each for the branch:
