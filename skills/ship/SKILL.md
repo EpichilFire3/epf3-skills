@@ -363,7 +363,8 @@ run; a moved target goes through step 6, When the target moved.
     `git merge-base --is-ancestor <head sha> origin/<target>`: the branch's head must be on the
     target, or stop. Then `checks.md`, After the merge: the build the merge triggered, read to its
     result. `manage-tickets` done, ticking each criterion with the evidence in the merge commit's
-    body. Then the local cleanup, where each exists on this machine, never `--force` and never
+    body, as one Bash call. The local cleanup that follows is one Bash call too, its commands
+    chained under `set -e` with a one-line summary. Then the local cleanup, where each exists on this machine, never `--force` and never
     `-D`: `git worktree remove .worktrees/<branch>`; when the main checkout has the branch checked
     out (working-tree mode), `git switch <target>` there (git creates it from `origin/<target>`
     when absent) and `git merge --ff-only origin/<target>`;

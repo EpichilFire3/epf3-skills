@@ -235,6 +235,22 @@ Rules for every write:
 - On a rate-limit error (403 or 429 naming a rate limit), stop and report what was written. Every
   write is keyed by marker or label, so running the same step again resumes it.
 
+## One call per operation
+
+Each operation in `SKILL.md`, and each skill's bookkeeping step, is one Bash call: its `gh` and
+ledger writes chained under `set -eu`, writes still in sequence, `>/dev/null` on every write so
+only a summary is echoed, and the read-back inside the same call. The blocks in `SKILL.md` are
+the pattern:
+
+- The prelude is `set -eu; W=; trap 'echo "<op> FAILED. written before the failure:${W:- nothing}"' ERR`
+  and `note() { W="$W $*;"; }`. Each write is followed by `note <what>`, so a failure prints what
+  was written. Re-running resumes from the markers and labels already on the issues.
+- The last line is the read-back, printing one summary line.
+- A comment or body is a heredoc into a `mktemp` file, passed by `--body-file`.
+
+This is not a wrapper script: the blocks are `gh` commands written out. `gh` stays the whole
+interface.
+
 | Action | Command |
 | --- | --- |
 | create epic | `gh issue create --title "Epic: <title>" --label Epic --body-file <f>` |
