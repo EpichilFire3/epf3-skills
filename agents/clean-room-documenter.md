@@ -8,6 +8,7 @@ description: |
   cases against the new implementation. Writes only inside the quarantine; never touches the
   target repo, a ticket or the released spec.
 model: opus
+effort: high
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, WebSearch]
 color: orange
 ---

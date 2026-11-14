@@ -587,7 +587,7 @@ flowchart LR
   subgraph SUB["SUBAGENTS: each in its own context"]
     direction TB
     explore{{"Explore<br/>sonnet, read-only<br/>preloads recon, trail"}}
-    experimenter{{"experimenter<br/>opus, writes only in a throwaway subrepo"}}
+    experimenter{{"experimenter<br/>sonnet, writes only in a throwaway subrepo"}}
     specrev{{"spec-reviewer<br/>opus, read-only"}}
     implementer{{"implementer<br/>sonnet, own worktree, preloads implement<br/>hook: cannot edit tests"}}
     testauthor{{"test-author<br/>opus, blind: reads only test paths<br/>preloads implement-tests<br/>hooks: path guard, test hygiene"}}
