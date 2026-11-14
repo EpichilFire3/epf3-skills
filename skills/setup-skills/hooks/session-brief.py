@@ -58,7 +58,8 @@ user-invoked only: recommend the exact command and stop; do not do the skill's w
   anything else to build                       -> /brainstorm (you type) -> to-spec
                                                   -> /to-tickets -> /implement <n>
                                                   -> /implement-tests <n> -> /run-tests <n>
-                                                  -> /ship <n>                (all you type)
+                                                  -> /ship <n>  (a green /run-tests carries on
+                                                     into it; you can type it too)
   an idea to hand over and come back to built  -> /one-shot <idea|ledger|spec|epic> (you type)
   two options, decidable by measurement        -> experiment
   unfamiliar ground, "does this exist"         -> research
