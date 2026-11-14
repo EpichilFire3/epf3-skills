@@ -168,14 +168,18 @@ ledger and the log over memory.
    as a ruling before it is made. Nothing outside the plan.
 
 6. **Verify.** The stack profile's commands: format, lint, type check, focused tests for what
-   changed, the regeneration command for any generated file. The full suite once at the end,
+   changed, the regeneration command for any generated file. With no stack profile, only the
+   format, lint and type commands the repo defines itself (its `package.json` scripts, the tool
+   config in `pyproject.toml`, a Makefile), run as written; none defined, none run, and the
+   report says so. Never add a rule flag the repo's config does not set (`--select`, `--ignore`,
+   `--max-line-length`). The full suite once at the end,
    never after every edit. Summarise output into the ledger. A wrong test is a divergence, not an
    edit. "Not verifiable" is a legal line in the report, with the reason.
 
 7. **Unslop.** `unslop-code.md`, next to this file, over `git diff <base>...HEAD` and the
    working tree. Fix what the diff introduced. Report what it did not.
 
-8. **Commit and push.** Shaped per `../ship/commits.md`: one logical change per commit, a
+8. **Commit.** Shaped per `../ship/commits.md`: one logical change per commit, a
    refactor before the behaviour it enables, each commit building on its own. Subject in the
    repo's style; a body that says why;
    `Refs: #<n>` on every commit and `Closes: #<n>` on the one that finishes the ticket; the

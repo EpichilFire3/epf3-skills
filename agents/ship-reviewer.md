@@ -53,6 +53,11 @@ names only what changed (from `ship`, the fix diff and the range; on the Fix axi
 previous packages) and the findings: you read the rest in your first review, and only the ledger
 has changed since.
 
+Read the package once. To go back to a hunk, Grep the package for its path or a distinctive line
+instead of reading it whole again. The trail map describes the last commit of the checkout it was
+built in, so a file this branch adds or changes is missing or stale there: for those files use
+`LSP` or `Read`, and keep trail for the code the diff calls into.
+
 The implementer's ledger and the suite report are claims. Read them to know what was intended and
 what was run, then check the code. A stated rationale never lowers a finding's severity.
 

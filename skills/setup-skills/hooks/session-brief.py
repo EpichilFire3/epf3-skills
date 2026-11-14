@@ -83,7 +83,10 @@ for that command, not arguments. A later line that starts with /<command> is the
 that command too: run the commands in the order given, each after the one before it finishes.
 When the Skill tool will not start a (you type) skill named on a later line, read its
 .claude/skills/<name>/SKILL.md and follow it with that line's arguments. When one stops on a
-question, a gate or a failure, stop there and name the commands that did not run."""
+question, a gate or a failure, stop there and name the commands that did not run.
+
+SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
+shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""
 
 
 def git(cwd, *args):
