@@ -682,7 +682,9 @@ def hook_settings(py):
         "SubagentStart": [{"hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
         "SubagentStop": [{"hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
         "PostToolUse": [{"matcher": "Agent|Task|Workflow", "hooks": [
-            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]},
+            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)},
+            # A dispatch that ran empties the edit window; a denied one never reaches here.
+            {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]},
             # Advisory only: counts the main thread's inline edits, never denies.
             {"matcher": "Edit|Write|NotebookEdit", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]}],
@@ -696,8 +698,6 @@ def hook_settings(py):
             # No new dispatch or workflow run while a usage window is nearly spent.
             {"matcher": "Agent|Task|Workflow", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-limits.py")}]},
-            {"matcher": "Agent|Task|Workflow", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]},
             {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
             {"matcher": "Agent|Task|SubagentHandback", "hooks": [
