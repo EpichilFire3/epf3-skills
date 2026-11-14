@@ -40,3 +40,57 @@ the user it is safe to restart.
 dispatch, after a pause or after a restart nobody planned.
 
 **Orphan process.** The Claude process from before a restart that is still running after it.
+
+## Models
+
+**Pin.** The `model:` (and `effort:`) in an agent's frontmatter. What a dispatch runs on when it
+names no model.
+
+**Named model.** The `model` passed on one Agent call. It beats the pin.
+
+**Model table.** The one list of dispatch kinds that name a model, each row a role, a dispatch
+kind and the model it names. A pipeline dispatch names a model only by a row.
+
+**Escalation.** A dispatch named a stronger model than the work would otherwise get, licensed by
+evidence from a failed attempt on the same work (a `blocked` report, a failed fix wave, run-tests round 3), never by a
+prediction about the work.
+
+**Step-down.** A dispatch named one model below the pin for narrow re-work over work a pinned run
+already did: a scoped re-review, a test repair.
+
+**Kind of work.** What a dispatch delivers, which decides its model: reasoning (a decision,
+ruling, review or root cause) and implementation design (a plan, interfaces, a test design from a
+spec) run on Opus; information gathering (facts, search results, a digest for someone else to
+reason over) and implementation (edits that carry out a settled design or a named finding) run on
+Sonnet. Classified by the deliverable, never by how hard the work looks.
+
+## Shipping
+
+**Merge gate.** The conditions under which `ship` merges a ticket branch without being asked: both
+review axes approved or every blocking finding addressed (a Standards-axis finding given a ruling
+at the breaker counts as addressed), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, or in the ship run that reported this
+head ready with the target unchanged since), and no CI readiness row that needs the user.
+
+**Deploy stop.** `ship` stopping at `ready, awaiting review`, with the merge gate held, because the
+merge would trigger a deploy from a push to `main`. A deploy from a push to `development` is not a
+deploy stop. Passed only by the user's `merge`.
+
+**Fix wave.** One round of fixes sent out together. A review fix wave carries reviewer findings; a
+ship run has at most two. A static fix wave carries only hooks, format, lint or type check
+failures and gets no re-review. A ship run has at most five fix waves in all.
+
+**Handover.** What a fresh re-reviewer is given instead of the first reviewer's context: the first
+review block, the findings sent to the fix wave, the rulings, the fix diff and its range, and the
+path of the review package for context.
+
+**Ruling.** `ship`'s written decision on a finding: `Ruling: what - why - cost if wrong`. Used to
+dismiss a finding whose evidence does not hold, and to overrule a Standards finding left open at
+the breaker.
+
+**Breaker.** The point after the last fix wave and its re-review where open findings stop
+looping. Spec-axis findings hold there; Standards findings get a ruling.
+
+**Held.** A ship status: the merge stopped on something a person must resolve before it can go
+ahead: a Spec-axis finding or `SPEC` divergence at the breaker, a review axis `not run`, or a CI
+readiness row that needs the user. Not the same as a deploy stop, which is `ready, awaiting review`
+and is passed by the user's `merge` alone.
