@@ -131,7 +131,7 @@ to make more commits.
 
 | Ship step | Look in | Typically |
 | --- | --- | --- |
-| merge into the target, the push of `development` | `.github/workflows/*.yml` `on.push.branches`; the Jenkinsfile's branch allowlist | a merge into `development` builds and deploys the dev stack |
+| merge into the target, the push of the target (`development`, or `main` in a main-only repo) | `.github/workflows/*.yml` `on.push.branches`; the Jenkinsfile's branch allowlist | a merge into `development` builds and deploys the dev stack |
 
 The ticket branch is never pushed and there is no PR, so `on.pull_request` workflows never run
 for a ticket. A quality gate that lives only there runs here, in the next section, or nowhere.

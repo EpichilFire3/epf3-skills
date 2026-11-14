@@ -342,8 +342,9 @@ def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str]) -> None
                  "promotion PR merged with --merge (manage-tickets/github.md, Branch flow).")
         if branch not in LONG_LIVED and not branch.startswith(PUSHABLE_PREFIX):
             deny(f"Push of {branch}: ticket branches stay on this machine, and only main and "
-                 "development live on origin. ship merges the branch into development and "
-                 "pushes development (manage-tickets/github.md, Branch flow).")
+                 "development live on origin. ship merges the branch into the target "
+                 "(development, or main in a main-only repo) and pushes that "
+                 "(manage-tickets/github.md, Branch flow).")
 
 
 def check_gh(args: list[str]) -> None:

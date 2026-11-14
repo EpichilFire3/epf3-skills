@@ -84,7 +84,7 @@ repos:
         stages: [pre-push]
 
       # Only main and development live on origin; ticket branches stay on the machine and
-      # reach GitHub through ship's merge into development (manage-tickets/github.md).
+      # reach GitHub through ship's merge into the target (manage-tickets/github.md).
       # A hotfix/ branch is pushed for its PR into main (devops/release.md). Tags pass.
       - id: push-long-lived-only
         name: only main and development go to origin
@@ -92,7 +92,7 @@ repos:
         entry: >-
           bash -c 'b="$PRE_COMMIT_REMOTE_BRANCH"; case "$b" in
           ""|refs/tags/*|refs/heads/main|refs/heads/master|refs/heads/development|refs/heads/hotfix/*) exit 0;; esac;
-          echo "Push of ${b#refs/heads/}: ticket branches stay on this machine. Only main and development live on origin; ship merges the branch into development and pushes that."; exit 1'
+          echo "Push of ${b#refs/heads/}: ticket branches stay on this machine. Only main and development live on origin; ship merges the branch into the target (development, or main in a main-only repo) and pushes that."; exit 1'
         pass_filenames: false
         always_run: true
         stages: [pre-push]
