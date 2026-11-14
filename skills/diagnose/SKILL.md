@@ -199,7 +199,7 @@ memory when it cannot be resumed.
      `git -C <worktree> apply` it back, and run it again: green.
    - The original, unminimised loop is green.
    - The stack profile's format check, lint and type check, picked by the detection table in
-     `../implement/SKILL.md` step 3, and the full suite, once.
+     `../implement/worker.md` step 3, and the full suite, once.
    - `check-debug-tags.py` over the worktree: clean.
 
    A failure goes back to the debugger as a failed fix. The third failed fix is a design signal

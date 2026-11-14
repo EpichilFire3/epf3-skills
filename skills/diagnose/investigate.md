@@ -35,7 +35,7 @@ The map (`docs/ARCHITECTURE.md`, `.recon/index.md`) narrows where to look. The c
 The expected half of the mismatch is quoted, never assumed. Find the ticket whose work built the
 behaviour: from the report, or from the trailers of the commits that last shaped the code
 (`git log -- <path>`). Then read its `Covers` line and the spec items it names, per
-`../implement/SKILL.md` step 2. Stop at the first source that decides, and cite its level:
+`../implement/worker.md` step 2. Stop at the first source that decides, and cite its level:
 
 1. The spec's Behaviour and Failure items, and its Technical constraints.
 2. The ticket's acceptance criteria.

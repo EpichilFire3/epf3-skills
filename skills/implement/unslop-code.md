@@ -1,6 +1,6 @@
 # The code-unslop pass
 
-Run by `implement` on its own diff before it reports (step 7). `ship` runs the same sensors as one
+Run by `implement` on its own diff before it reports (`worker.md` step 7). `ship` runs the same sensors as one
 command over the range (below) and hands the raw hits to the Standards reviewer; it fixes and marks
 nothing. Every sensor is an existing command plus `grep`; there is no wrapper script. Findings in
 the diff are fixed. Findings outside the diff are reported and filed as discovered tickets, never

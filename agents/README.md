@@ -252,7 +252,6 @@ per batch of small same-shape tickets, each with `isolation: worktree`. Several 
 ```yaml
 model: sonnet
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
-skills: [implement]
 ```
 
 **`model: sonnet`, no effort pin.** A ticket from `to-tickets` is sized to one context window
@@ -261,9 +260,9 @@ Superpowers' measurement is that turn count beats token price and that a mid-tie
 floor for implementers working from prose; `sonnet` is that floor. A dispatch names another model
 only by a row of the model table.
 
-**`skills: [implement]`** preloads the skill so the worker holds the process; the payload also
-carries the skill directory as an absolute path, because the profiles and the unslop pass are
-read from there and a preloaded skill does not tell the agent where it lives.
+**No `skills:` preload.** The process is `worker.md` in the skill directory, which the worker reads
+first; the orchestrator skill is not loaded. The payload carries the skill directory as an
+absolute path, because the worker document, the profiles and the unslop pass are read from there.
 
 **`tools`, an allowlist.** `Bash`, `Write` and `Edit` to build, `WebFetch` for the docs-first
 rule. `LSP` and `mcp__trail__*` for the callers and references a change has to keep

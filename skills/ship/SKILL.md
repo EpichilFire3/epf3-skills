@@ -195,7 +195,7 @@ run; a moved target goes through step 6, When the target moved.
    - the hooks over the range, both stages (`checks.md`, Hooks over the range);
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
-     `../implement/SKILL.md` step 3;
+     `../implement/worker.md` step 3;
    - the full suite, once, unless it stands on `run-tests`' result (below);
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
@@ -298,7 +298,7 @@ run; a moved target goes through step 6, When the target moved.
 
    This is the first review fix wave: a fix wave that carries reviewer findings. All of it goes out
    together. Its `implementer` dispatch names no model: the pin is Sonnet. A fix-wave implementer
-   that returns `blocked` is handled per `../implement/implementer-prompt.md`, Escalation. The
+   that returns `blocked` is handled per `../implement/escalation.md`. The
    ledger numbers every fix wave and its kind: `Fix wave <k>: review | static`.
 
 8. **Re-check, re-review, and the waves after the first.** After each fix wave:
@@ -326,8 +326,8 @@ run; a moved target goes through step 6, When the target moved.
      does not hold is dismissed with a ruling), then the re-check
      and a re-review scoped to the second fix range and the findings sent to it. When it carries a
      `CODE` finding the first re-review reported `not addressed` or `disputed`, that is a failed
-     fix wave: its dispatch is the escalation per `../implement/implementer-prompt.md`,
-     Escalation, when the row is unused in this stage; otherwise it runs on the pin. There is no
+     fix wave: its dispatch is the escalation per `../implement/escalation.md`,
+     when the row is unused in this stage; otherwise it runs on the pin. There is no
      third review fix wave.
    - **The cap.** Five fix waves in all, review and static together. A static failure still open
      when the five are spent goes to step 9.
