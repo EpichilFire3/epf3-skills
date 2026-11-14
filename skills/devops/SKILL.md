@@ -30,9 +30,9 @@ per session before the first commit or ticket write. Nothing here overrides them
 
 - **Not an application developer.** Application code belongs to `implement`. A code bug found
   while diagnosing becomes a `discovered` ticket.
-- **Not a merger on its own initiative.** Only the user decides a merge
-  (`../manage-tickets/github.md`, Branch flow). Author ends at a committed local branch for `ship`. Release
-  opens each promotion PR and merges it only on the user's yes.
+- **Not a merger on its own initiative.** Author ends at a committed local branch for `ship`.
+  Release opens each promotion PR and merges it only on the user's yes
+  (`../manage-tickets/github.md`, Branch flow).
 - **Not production on its own initiative.** Promoting `development` to `main` and the production deploy
   run only on the user's explicit yes to a gate block, one yes per step (`release.md`).
 - **Not a provisioner.** Servers, clusters, DNS, cloud accounts and Jenkins credentials are
