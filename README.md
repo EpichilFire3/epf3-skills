@@ -155,7 +155,7 @@ flowchart TB
 
   tospec ==>|"reviewed spec"| totickets
   totickets ==>|"epic and tickets on GitHub"| implement
-  runtests ==>|"green"| ship
+  runtests -->|"green: carries on, same run"| ship
   ship -->|"suite red"| runtests
   runtests -->|"SPEC verdict"| person
   ship -->|"SPEC finding"| person
@@ -338,13 +338,13 @@ sequenceDiagram
     R->>R: run, triage, route fixes, verify
   end
   alt green
-    R->>U: Next: /ship <n>
+    R->>H: carries on into ship in the same run, no Next line
   else breaker: 4 rounds, or 2 without progress
     R->>U: failures parked as bug tickets, for /diagnose once this ships
   else SPEC verdict
     R->>U: divergence on the ticket
   end
-  U->>H: /ship <n>
+  U->>H: /ship <n>, or carried on from a green /run-tests
   H->>H: checks, review, one fix wave, re-review
   alt checked and reviewed
     H->>U: ready, awaiting review. Merging deploys: <what>

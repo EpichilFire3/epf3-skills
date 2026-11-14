@@ -165,7 +165,8 @@ Waves in blocking order. A wave is every ticket whose blockers are all `done`, o
 2. **`implement-tests <n>`, then `run-tests <n>`**, for each ticket `implement` reported `done` or
    `done with concerns`.
 3. **`ship <n> merge`**, one ticket at a time in blocking order, for each ticket `run-tests` left
-   `green`. That merges into `development`, pushes it, and runs the after-merge steps that mark
+   `green`: `run-tests` carries on into it in the same run (its step 12), as `ship <n> merge`
+   inside a run, so it is not called a second time. That merges into `development`, pushes it, and runs the after-merge steps that mark
    the ticket `done`. The push is what lets the next wave start: `implement` and `ship` both refuse
    a ticket whose blocker is not `done`.
 4. **Update the table**, then the next wave. No ticket left that can start: stage 5.

@@ -37,8 +37,9 @@ first write.
 - **Not a test author.** `TEST` and `HARNESS` fixes are a `test-author` dispatch with a
   findings block. The orchestrator never opens a test file to edit it.
 - **Not an implementer.** `CODE` fixes are an `implementer` dispatch with a findings block.
-- **Not a merger.** It ends at a committed local branch and a report. `ship` reviews it, merges
-  it into the integration branch on the user's word, then writes the done comment.
+- **Not a merger.** It ends at a committed local branch and a report. On `green` it carries on
+  into `ship` in the same run (step 12); `ship` reviews the branch, merges it when its merge gate
+  holds, and writes the done comment.
 - **Not a spec editor.** A `SPEC` verdict is a divergence on the ticket, and the user
   resolves it with an addendum or a superseding spec.
 - **Not a flake hunter.** A test that flips is bucketed by which side is non-deterministic
@@ -187,7 +188,18 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
     `test(<scope>): restore <file> weakened in fix round <k>` with `Refs: #<n>`. Nothing is
     pushed: the branch stays local until `ship` merges it.
 
-11. **Report.** Below. Then stop.
+11. **Report.** Below. A `green` report has no `Next:` line and goes on to step 12; every other
+    report ends the run.
+
+12. **Carry on into ship.** For each ticket that ended `green`, read `../ship/SKILL.md` and follow
+    it as `/ship <n>` with no word, in this run, after every ticket of this run has its run-tests
+    report. Inside a `/one-shot` run it is `/ship <n> merge`, as one-shot's stage 4 says. Its ledger is `.ship/<n>.md`, apart from this one. Several green tickets go one at a
+    time in blocking order, as `ship`'s multi-ticket input does, because each merge moves the
+    target the next one syncs with. A ticket that ends held, deploy-stopped, `ready`-stopped or
+    back to run-tests does not stop the others; a ticket whose blocker did not merge is skipped
+    by `ship`'s input gate, and its report says why. A `parked` or `blocked` ticket never carries
+    on. When `ship` sends a ticket back with a red suite, the run ends with `ship`'s report and
+    its `Next: /run-tests <n>`: this skill does not start again on its own.
 
 ## Report
 
@@ -207,12 +219,13 @@ TESTS RUN #<n>  <KEY> · <title>
   Pre-existing  <n> failures outside the ticket, #<m> filed | none
   Ledger     .run-tests/<n>.md
 
-Next: /ship <n>
+Next: none
 ```
 
-The report ends with the one line that applies: `Next: /ship <n>` when `green`, so `ship` reviews
-the branch and stops for the merge; `Next: /clean-room <slug> gap #<n>` for a `SPEC` verdict on a
-clean-room spec; `Next: none` otherwise. A `SPEC` verdict leaves the divergence on #<n> to
+A `green` report ends at the `Ledger` line, with no `Next:` line: `ship` runs next in the same run
+(step 12) and its report follows. Every other report ends with the one line that applies:
+`Next: /clean-room <slug> gap #<n>` for a `SPEC` verdict on a clean-room spec; `Next: none`
+otherwise. A `SPEC` verdict leaves the divergence on #<n> to
 resolve.
 
 `green` needs both runs at zero failures in the last round and every `TEST` fix on disk
