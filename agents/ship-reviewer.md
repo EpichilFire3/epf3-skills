@@ -11,6 +11,7 @@ description: |
   fix diff only. Reads only;
   never fixes, never runs code, never dispatches.
 model: opus
+effort: high
 tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 color: red
 ---

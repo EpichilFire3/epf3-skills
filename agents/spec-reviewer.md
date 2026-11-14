@@ -9,6 +9,7 @@ description: |
   the document only. It does not review the design, it does not review software, and it does not
   edit what it reviews.
 model: opus
+effort: high
 tools: [Read, Grep, Glob]
 color: yellow
 ---

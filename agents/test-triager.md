@@ -8,6 +8,7 @@ description: |
   CODE, TEST, SPEC, HARNESS or FLAKY, each with the spec line it rests on. Reviews and
   reports; it never edits, runs, or dispatches.
 model: opus
+effort: high
 tools: [Read, Grep, Glob]
 color: red
 ---
