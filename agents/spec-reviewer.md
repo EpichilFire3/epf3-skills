@@ -2,7 +2,7 @@
 name: spec-reviewer
 description: |
   Reviews a written spec against the design ledger it was written from. Dispatched by `to-spec`
-  once the spec is drafted and its pre-ship sweep passes, one dispatch per spec. Checks coverage,
+  as soon as the spec is drafted, one dispatch per spec. Checks coverage,
   fidelity and non-resurrection: that every decision arrived, that nothing was invented, and that
   no rejected option came back as a requirement. Paraphrases the spec before reading the ledger, so
   a cold reading is tested too. Also runs the one scoped re-review after the author's fixes. Reviews
@@ -70,6 +70,7 @@ invention gets in; anything outside them is not yours this round. There is one r
 | Contradiction    | Two requirements that cannot both hold                                      |
 | Ambiguity        | A sentence two competent implementers would build differently               |
 | Codebase leak    | File paths, function names, module layout, line numbers                     |
+| Constraints      | A constraint that does not name what it rules out                           |
 | Vocabulary       | A term used where the glossary owns a different word for the same thing     |
 
 Fidelity and non-resurrection are the two that matter most and the two a reviewer without the
