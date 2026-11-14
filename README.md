@@ -61,7 +61,7 @@ Two kinds of thing do the work, and every diagram below keeps them apart.
 
 | In the diagrams | Means |
 | --- | --- |
-| solid blue box, `/name` | a skill **you type**. Claude cannot start it; it names the command and stops |
+| solid blue box, `/name` | a skill **you type**. Claude cannot start it from what you say; it names the command and stops. `/ship` is the one exception: a green `/run-tests` starts it |
 | outlined blue box | a skill **Claude starts** from what you say |
 | purple hexagon | an **agent** |
 | thick arrow | a **handoff** to the next step |
@@ -159,7 +159,7 @@ flowchart TB
 
   tospec ==>|"reviewed spec"| totickets
   totickets ==>|"epic and tickets on GitHub"| implement
-  runtests ==>|"green"| ship
+  runtests -->|"green: carries on, same run"| ship
   ship -->|"suite red"| runtests
   runtests -->|"SPEC verdict"| person
   ship -->|"SPEC finding"| person
@@ -249,7 +249,7 @@ At a glance:
 | `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
 | `/one-shot` | the prereqs only: a login, a key, a dirty tree that holds your work | the whole pipeline, brainstorm waves on autopilot, ticket waves in blocking order | every ticket is merged into `development` or blocked; the report |
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
-| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge |
+| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix wave run without you | each writes a report and stops, except a green `/run-tests`, which carries on into `/ship`; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge |
 | `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
 | `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, or bounce to `/brainstorm` |
 | `devops` | a `yes` for every production command, promotion merges included | health gate and automatic rollback, without you | report |
@@ -342,13 +342,13 @@ sequenceDiagram
     R->>R: run, triage, route fixes, verify
   end
   alt green
-    R->>U: Next: /ship <n>
+    R->>H: carries on into ship in the same run, no Next line
   else breaker: 4 rounds, or 2 without progress
     R->>U: failures parked as bug tickets, for /diagnose once this ships
   else SPEC verdict
     R->>U: divergence on the ticket
   end
-  U->>H: /ship <n>
+  U->>H: /ship <n>, or carried on from a green /run-tests
   H->>H: checks, review, one fix wave, re-review
   alt merge gate holds
     H->>H: merge --no-ff, push development, then build, done ticket, branch cleanup
