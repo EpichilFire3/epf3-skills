@@ -75,8 +75,8 @@ product. See `test-author-prompt.md`.
 it is the one path outside the test directory the author may read. Header and line formats per
 `../implement/ledger.md`, which the orchestrator alone reads (the author's guard denies it, and the
 author's prompt carries the lines it writes), plus `Profile:`. Then the ticket text, verbatim (the
-author's only view of it), the narrowed spec items, the surface bundle, the author's plan and
-matrix, the gate output, and the report.
+author's only view of it), the narrowed spec items, the surface bundle, the author's
+plan-and-matrix table, the gate output, and the report.
 
 If `.implement-tests/` is not ignored, say so in the report. Do not edit `.gitignore`; commit
 by path so the ledger never lands.
@@ -133,23 +133,24 @@ Resume payloads).
    Never a summary, never a hint about the implementation, never the diff.
 
    The author does, in order (its own prompt holds the detail): reads the ledger and the test
-   directory; writes the **plan** (the seam per criterion, the fixtures it will use, the files
-   it will create); writes the **matrix** (one row per criterion, per `Covers` item, per
-   applicable checklist boundary, each with the production change that would fail it and a
-   status); then writes the tests, one test per `covered` row.
+   directory; writes the **plan-and-matrix table**, one table with a row per criterion, per
+   `Covers` item and per applicable checklist boundary and the columns criterion or Covers item,
+   seam, test id, the production change that would fail it, status; then writes the tests, one
+   test per `covered` row.
 
 6. **Handle the status.**
    - `done`, `done with concerns`: continue to step 7.
-   - `needs surface`: extend the bundle with the named symbol per `surface-bundle.md`, re-run
-     the bundle check, resume the same agent. Three `needs surface` rounds on one ticket is a
-     `blocked` report: the ticket's seam is not reachable from a black box, say why.
+   - `needs surface`: read `needs-surface.md`, next to this file, now, and follow it. If it is
+     missing, stop and report the missing reference as an install gap, the way a missing agent is
+     reported; do not improvise the rounds.
    - `blocked`: comment on the ticket through `manage-tickets` blocked. Stop on this ticket.
    - `divergence`: `manage-tickets` divergence with both quotes. Stop on this ticket.
 
 7. **Gate.** Two mechanical checks, by the orchestrator, in the checkout:
-   - **Hygiene**: `python3 <skill dir>/hooks/check-test-hygiene.py <new and changed test
-     files>`. The author's Stop hook already ran this; run it again because hooks can be
-     absent. Findings go back to the author as a `needs surface`-style resume with the lines.
+   - **Hygiene**: run only when the author's Stop hook is not registered or hooks are switched
+     off; otherwise the Stop hook already ran it and the gate does not run it a second time.
+     `python3 <skill dir>/hooks/check-test-hygiene.py <new and changed test files>`. Findings go
+     back to the author as a `needs surface`-style resume with the lines.
    - **Collect**: the stack profile's collect command (`pytest --collect-only -q <files>`, or
      `npx tsc --noEmit -p <test tsconfig>` plus the runner's `--listTests`). This imports the
      modules under test and executes no test. An import error, a missing fixture or a type
@@ -157,7 +158,7 @@ Resume payloads).
      `Gate`, and resume the author with them. Never paste runner output that includes a test
      result. Two failed gates is the third `needs surface` round.
 
-8. **Matrix check.** Every acceptance criterion and every `Covers` item appears as a row; no
+8. **Matrix check.** Reads the author's one plan-and-matrix table. Every acceptance criterion and every `Covers` item appears as a row; no
    row is `missing` or `unsourced`; every `covered` row names a test that exists on disk
    (grep the test id). A failed check resumes the author with the rows named.
 
@@ -200,7 +201,7 @@ TESTS WRITTEN #<n>  <KEY> · <title>
     partial    <row>: <why>
     ambiguous  <row>: <the spec gap, as a question>
   Bundle     <n> symbols, <n> routes, <n> fixtures; rebuilt <n> times
-  Gate       collect ok | <what failed and was fixed>
+  Gate       collect ok, hygiene by Stop hook | collect ok, hygiene ok | <what failed and was fixed>
   Rulings    <n>, in the ledger
   Ledger     .implement-tests/<n>.md
 
