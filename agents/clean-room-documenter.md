@@ -75,12 +75,28 @@ The dispatch names the mode, the quarantine, the target, the scope and the skill
    and a sentence that could only have been written by looking at how it does it is the leak
    the reviewer is looking for. Where the behaviour admits only one implementation, say so
    beside the requirement.
-5. **Self-check** against `leakage.md`, line by line, and against `to-spec`'s sweep. Then grep
+5. **Self-check** against `leakage.md`, line by line, and against the `## Self-check sweep` below. Then grep
    `handoff/` for every internal name you wrote in `notes/`.
 
 In port mode, steps 3 to 5 change: you may port the original's own tests into the fixtures, the
 spec header carries the `Port of:` and `Original:` lines, and the self-check is completeness,
 not leakage.
+
+## Self-check sweep
+
+Run it against the finished `handoff/spec.md`. Partial is a fail.
+
+| Ground              | Passes when                                                       |
+| ------------------- | ----------------------------------------------------------------- |
+| Coverage            | Every ledger decision appears as behaviour, a constraint, or open  |
+| Fidelity            | Nothing is asserted that the ledger does not support               |
+| Non-resurrection    | No rejected option has come back as a requirement                  |
+| Checkability        | Every requirement resolves to something someone could observe      |
+| Failure             | Wrong, absent, duplicate and out-of-order input all have behaviour |
+| Flow                | Every path has a start, an end, and no unexplained gap between     |
+| Constraints         | Each one names what it rules out                                   |
+| Vocabulary          | Glossary terms used exactly, no synonyms introduced                |
+| Codebase silence    | No file paths, function names, or module layout anywhere           |
 
 ## Fix rounds
 

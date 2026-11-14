@@ -74,13 +74,11 @@ reconstruct a ledger from memory.
 
 4. **Write the spec** using the template below.
 
-5. **Self-check** against the sweep in `## Before it ships`.
-
-6. **Dispatch the reviewer.** `subagent_type: spec-reviewer`, payload per
+5. **Dispatch the reviewer.** There is no self-check first: the reviewer is the check. `subagent_type: spec-reviewer`, payload per
    `spec-reviewer-prompt.md`, which is the round, both paths and nothing else. Do not name a model:
    the agent pins one and a model on the dispatch overrides it.
 
-7. **Fix what the reviewer found**, send the one scoped re-review if it found anything, write the
+6. **Fix what the reviewer found**, send the one scoped re-review if it found anything, write the
    `Review:` header line, then report. `to-tickets` refuses a spec without it.
 
 ## The spec
@@ -209,25 +207,9 @@ longer to review than the code it produces has negative value.
 
 Neither number is a gate. The user overrides either one.
 
-## Before it ships
-
-Run this sweep against the finished document. Partial is a fail.
-
-| Ground              | Passes when                                                       |
-| ------------------- | ----------------------------------------------------------------- |
-| Coverage            | Every ledger decision appears as behaviour, a constraint, or open  |
-| Fidelity            | Nothing is asserted that the ledger does not support               |
-| Non-resurrection    | No rejected option has come back as a requirement                  |
-| Checkability        | Every requirement resolves to something someone could observe      |
-| Failure             | Wrong, absent, duplicate and out-of-order input all have behaviour |
-| Flow                | Every path has a start, an end, and no unexplained gap between     |
-| Constraints         | Each one names what it rules out                                   |
-| Vocabulary          | Glossary terms used exactly, no synonyms introduced                |
-| Codebase silence    | No file paths, function names, or module layout anywhere           |
-
 ## Review
 
-One dispatch to the `spec-reviewer` subagent, after the sweep passes and before anyone builds
+One dispatch to the `spec-reviewer` subagent, once the spec is written and before anyone builds
 against the document, and one scoped re-review after the fixes. `spec-reviewer-prompt.md` holds
 the dispatch; the review contract is the agent's own system prompt.
 
