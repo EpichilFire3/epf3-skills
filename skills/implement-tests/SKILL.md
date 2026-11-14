@@ -162,7 +162,9 @@ resumed, never re-dispatched (`test-author-prompt.md`, Resume payloads).
    `test(<scope>): <what the suite covers>`; body one line per seam; `Refs: #<n>`; the
    project's co-author line. Never push: the branch stays local until `ship` merges it.
 
-10. **Report.** Below. Then stop. The ticket stays `in-progress`; `run-tests` is next.
+10. **Report.** Below. Then stop, unless `implement`'s chain reached this stage: then a `done` or
+    `done with concerns` report goes on to `run-tests <n>` in the same run, as `run-tests` step 11
+    sends green on to step 12. Otherwise the ticket stays `in-progress`; `run-tests` is next.
 
 ## Dispatch at three or more tickets
 
@@ -209,6 +211,11 @@ the tests assert nothing about it until it is answered.
 
 The report ends with the one line that applies: `Next: /run-tests <n>` for `done` and
 `done with concerns`, every such ticket listed; `Next: none` for `blocked` and `divergence`.
+
+When `implement`'s chain reached this stage (`../implement/SKILL.md`, Chain), a `done` or
+`done with concerns` report has no `Next:` line and `run-tests <n>` follows in the same run, as
+`run-tests` does for its handoff into `ship`. `blocked` and `divergence` still end the ticket's
+chain with their report.
 
 ## Formatting rules
 

@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. It dispatches one implementer per ticket, a single ticket included."
+description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. It dispatches one implementer per ticket, a single ticket included, and carries each finished ticket on through implement-tests, run-tests and ship in the same run unless told `only`."
 disable-model-invocation: true
 ---
 
@@ -33,8 +33,8 @@ both once per session before the first write. Nothing here overrides them.
 - **Not a test author.** `implement-tests` writes tests. This skill runs the ones that exist and
   never edits, skips or deletes one.
 - **Not a reviewer.** `ship` reviews with fresh eyes. The self-check here is the unslop pass.
-- **Not a merger.** It ends at a committed ticket branch that never leaves the machine. The
-  review, the merge and `manage-tickets` done belong to `ship`.
+- **Not a merger.** The build ends at a committed ticket branch that never leaves the machine. The
+  review, the merge and `manage-tickets` done belong to `ship`, which the Chain runs.
 - **Not a spec or ticket editor.** Titles, criteria and spec text stay as written. The done
   comment, with its ticked boxes, is written by whoever merges.
 - **Not a cleanup crew.** Pre-existing problems become tickets. Two are already parked as
@@ -46,6 +46,9 @@ both once per session before the first write. Nothing here overrides them.
 
 `/implement <n>`, `/implement <n> <m> ...`, or `/implement epic <e>` to take the epic's frontier.
 Ticket numbers on the checkout's repo, and nothing else. Never the conversation.
+
+The word `only` after the numbers (`/implement <n> only`) stops the run after the implement stage,
+for this run only. Without it each ticket runs the Chain.
 
 Resolve the repo, the default branch and the integration branch per `github.md` before reading a
 ticket.
@@ -224,8 +227,9 @@ Next: /implement-tests <n>
 `done with concerns` when every criterion holds but something in the diff or the ticket deserves
 a second look, named. Never `done` with an unticked criterion and no reason.
 
-The report ends with the one line that applies: `Next: /implement-tests <n>` for `done` and
-`done with concerns`, every such ticket listed; `Next: none` for `blocked` and `divergence`.
+In the Chain a `done` or `done with concerns` report has no `Next:` line and the next stage
+follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed. A
+`blocked` or `divergence` report ends with `Next: none`.
 
 ## Dispatch
 
@@ -247,16 +251,43 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 5. **Carry on.** Read reports as they arrive. Waiting is bounded; between waits, list the live
    dispatches and chase any that finished without reporting.
 6. **Handle the status.**
-   - `done`: nothing. `ship` takes the branch from here.
+   - `done`: the ticket enters the Chain, or ends here under `only`.
    - `done with concerns`: read them. Correctness or scope concerns get a re-dispatch with the
-     concern named; observations are passed to the user in the report.
+     concern named. Observations stay in `.implement/<n>.md`, which ship's review package carries
+     (Chain), and the ticket enters the Chain like `done`.
    - `needs context`: supply it and resume the same agent.
    - `blocked`: the worker already commented on the ticket. Classify and escalate per
      `implementer-prompt.md`, Escalation.
    - `divergence`: the worker already commented. Stop that ticket. Tell the user.
 7. **No fix loop here.** Review findings arrive from `ship`, which re-dispatches or bounces.
 8. **Report** one block per ticket, in the shape above, plus a summary line:
-   `<n> done, <n> with concerns, <n> blocked, <n> divergence`.
+   `<n> done, <n> with concerns, <n> blocked, <n> divergence`. Under `only` each block ends with
+   its `Next:` line; in the Chain it does not. In the Chain each ticket's implement block prints
+   when its report arrives, and the summary line prints once, when every ticket has stopped or
+   merged.
+
+## Chain
+
+A ticket whose implement report is `done` or `done with concerns` carries on in the same run, with
+no `Next:` stop and no wait for the user:
+
+1. **`implement-tests <n>`**, per `../implement-tests/SKILL.md`.
+2. **`run-tests <n>`**, per `../run-tests/SKILL.md`, which carries on into `ship` as its step 12
+   says; ordering, gates and the word are that step's. Each chained ticket's run-tests is its
+   own run for step 12, so a green ticket does not wait for the slowest.
+
+Ship's reviewers read `.implement/<n>.md` through the `Evidence` line of their payload, so the
+   implement report's concerns reach them there and nowhere else.
+
+Every stage's report is printed as it arrives, and a passing stage's `Next:` line is dropped: the
+next stage is the next step, not a suggestion. A merged ticket ends with all four reports
+printed (implement, implement-tests, run-tests, ship).
+
+**A ticket stops at a real stop**: `blocked`, a divergence, red after run-tests' breaker
+(`parked`), `held`, a deploy stop, `back to run-tests`, or `ready, awaiting review`. The run ends for that
+ticket with the report of the stage that stopped, and that report's own `Next:` line.
+
+**Several tickets chain independently.** A ticket that stops stops only itself.
 
 Worktrees: the `Agent` tool's `isolation: worktree`, or, without it,
 `git worktree add .worktrees/<branch> -b <branch> origin/<integration>`. Worktrees are removed
