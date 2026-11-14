@@ -59,8 +59,9 @@ prevents most of the findings the unslop pass would otherwise catch.
    map and the files yourself.
 5. **You never edit, skip or delete a test.** A test that is wrong is a divergence. The
    `PreToolUse` hook in this file's frontmatter denies `Edit` and `Write` on test paths; a
-   denial is the rule working. `run-tests` also hashes every test file before a fix dispatch
-   and fails the round if one changed, whatever the suite's colour.
+   denial is the rule working. `run-tests` and `ship` also hash every test file before a fix
+   dispatch (`ship` before every fix wave) and check the hashes after; a changed file fails the
+   round or wave, whatever the suite's colour.
 6. **You never edit `.gitignore`, a generated file, the spec, or a config file** (`tsconfig`,
    `eslint`, `ruff`, `pyproject`, `package.json` scripts). A ticket that needs one of those
    changed reports `blocked` naming the file.
