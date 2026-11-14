@@ -123,8 +123,9 @@ def main() -> None:
         return
     if not ok:
         deny(f"{tool} on {target} is outside the test paths. The test-author "
-             "reads only test files, conftest and .implement-tests/. A symbol "
-             "you need is a 'needs surface' line in your report, not a read.")
+             "reads only test files, conftest and .implement-tests/: pass the Test "
+             "dir or the Ledger path your payload names. A symbol you need is a "
+             "'needs surface' line in your report, not a read.")
 
 
 if __name__ == "__main__":

@@ -80,8 +80,9 @@ If `.implement-tests/` is not ignored, say so in the report. Do not edit `.gitig
 by path so the ledger never lands.
 
 **Resume.** A ledger on disk means a previous run. Read it, then `git log` on the branch, and
-continue from the last progress line. A resumed author dispatch is a fresh dispatch carrying
-the same ledger; the ledger is the memory.
+continue from the last progress line. The earlier session's author agent is gone, so a new
+author is dispatched on the same ledger; the ledger is the memory. Within one run the author is
+resumed, never re-dispatched (`test-author-prompt.md`, Resume payloads).
 
 ## Process
 

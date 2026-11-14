@@ -180,8 +180,8 @@ mid-round: check `git log` for the worker's commit and either read its ledger or
 
 10. **Commit state.** Workers commit their own fixes on the branch with `Refs: #<n>`. The
     orchestrator commits nothing except a reverted test file from step 8, and that as
-    `test(<scope>): restore <file> weakened in fix round <k>` with `Refs: #<n>`. Push the
-    branch.
+    `test(<scope>): restore <file> weakened in fix round <k>` with `Refs: #<n>`. Nothing is
+    pushed: the branch stays local until `ship` merges it.
 
 11. **Report.** Below. Then stop.
 

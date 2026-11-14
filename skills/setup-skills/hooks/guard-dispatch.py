@@ -7,7 +7,8 @@ back to general-purpose or the main thread". That is prose. This makes it
 mechanical, for five cases:
 
 1. A pipeline payload sent to a general agent. A dispatch prompt that names a
-   pipeline ledger (.implement/, .ship/, ...) is pipeline work, and a
+   pipeline ledger (.implement/, .ship/, ...) that exists is pipeline work; a
+   placeholder in prose (.ship/N.diff) is only a mention. And a
    general-purpose agent holds Edit: a reviewer that can write fixes instead of
    reporting, and a test author that can read the code is not blind.
    .brainstorm/ is left out on purpose: brainstorm hands its ledger to
@@ -115,6 +116,20 @@ def dirty_in(session):
     return None
 
 
+def named_ledger(prompt, roots):
+    """The pipeline of the first ledger the prompt names that exists on disk, read as
+    the whole path token around the match, relative paths against each root."""
+    for m in LEDGER.finditer(prompt):
+        start = m.start(2) - 1
+        while start > 0 and prompt[start - 1] not in " \t\n`'\"(":
+            start -= 1
+        path = os.path.expanduser(prompt[start:m.end()])
+        candidates = [path] if os.path.isabs(path) else [os.path.join(r, path) for r in roots if r]
+        if any(os.path.isfile(c) for c in candidates):
+            return m.group(2)
+    return None
+
+
 def main():
     try:
         event = json.load(sys.stdin)
@@ -127,11 +142,11 @@ def main():
     prompt = ti.get("prompt") or ""
 
     if kind in GENERAL:
-        m = LEDGER.search(prompt)
-        if m:
-            deny(f"This dispatch names .{m.group(2)}/, which is pipeline work, and sends it to "
+        pipeline = named_ledger(prompt, (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
+        if pipeline:
+            deny(f"This dispatch names a .{pipeline}/ ledger, which is pipeline work, and sends it to "
                  f"'{kind or 'the default agent'}'. Dispatch the pipeline agent the skill names "
-                 f"({OWNER[m.group(2)]}). If it is not installed, stop and report it. {FIX}")
+                 f"({OWNER[pipeline]}). If it is not installed, stop and report it. {FIX}")
         return
 
     root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()

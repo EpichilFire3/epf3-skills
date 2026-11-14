@@ -54,6 +54,9 @@ LONG_LIVED = {"main", "master", "development"}
 PUSHABLE_PREFIX = "hotfix/"
 PUSH_OPTS_WITH_VALUE = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
 WORKTREE_ADD_WITH_VALUE = {"-b", "-B", "--reason"}
+CONFIG_READS = {"--get", "--get-all", "--get-regexp"}
+CONFIG_WRITES = {"--add", "--replace-all", "--unset", "--unset-all", "-e", "--edit",
+                 "--rename-section", "--remove-section"}
 
 
 def deny(reason: str) -> NoReturn:
@@ -247,6 +250,18 @@ def main_only(cwd: str) -> bool:
     return re.split(r"[/:]", origin)[-1] in MAIN_ONLY_REPOS
 
 
+def config_read(args: list[str]) -> bool:
+    """git config only reading a key: --get and its kin, the `get` subcommand, or a bare key
+    with no value. Anything else that names core.hooksPath may write it."""
+    opts = [a.split("=", 1)[0] for a in args if a.startswith("-")]
+    words = [a for a in args if not a.startswith("-")]
+    if any(o in CONFIG_WRITES for o in opts):
+        return False
+    if words[:1] == ["get"] or any(o in CONFIG_READS for o in opts):
+        return True
+    return len(words) == 1
+
+
 def check_commit(args: list[str]) -> None:
     for tok in args:
         if tok == "--no-verify":
@@ -385,7 +400,7 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
     sub, rest = toks[i], toks[i + 1:]
     if "--no-verify" in rest and sub in ("merge", "rebase", "cherry-pick", "revert", "am"):
         deny(f"git {sub} --no-verify skips the commit-msg hook. Fix what it reported.")
-    if sub == "config" and any(t.lower() == "core.hookspath" for t in rest):
+    if sub == "config" and any(t.lower() == "core.hookspath" for t in rest) and not config_read(rest):
         deny("Changing core.hooksPath disables the installed hooks. Hooks are setup's to change.")
     if sub == "commit":
         check_commit(rest)

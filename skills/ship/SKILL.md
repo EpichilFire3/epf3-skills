@@ -100,6 +100,8 @@ Skip the ticket and say why when any of these holds:
 
 `.ship/<n>.md`, gitignored, one per ticket, beside the review package `.ship/<n>.diff`. Header:
 ticket, branch, target, base SHA (`origin/<target>` at the start), mode, skill directory. Then
+the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
+covers, if any: the reviewers read the ticket here and nowhere else, and stop without it. Then
 the check results, the hook run, every verification command with its summary line, the size, the
 CI readiness table, the reviewer ids and the reviewed head, both review blocks verbatim, the fix
 wave, the fix diff `.ship/<n>.fix.diff`, the re-review, the rulings, the
