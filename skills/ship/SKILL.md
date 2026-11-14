@@ -53,7 +53,7 @@ the first write.
 
 - **Not an implementer or a test author.** Fixes go to `implementer` and `test-author` on their
   fix-round contracts, in every mode, working-tree mode included.
-- **Not a test loop.** A red suite goes back to `run-tests`. `ship` never triages a failure.
+- **Not a test loop.** A red suite goes back to `run-tests`, or stops a standalone ticket `blocked`. `ship` never triages a failure.
 - **Not a merger past a person's judgement.** It merges only when the merge gate holds, and a
   deploy stop waits for the user's `merge`. A held ticket waits for the user to resolve it.
 - **Not a releaser.** Promotion to `main`, tags, releases and the production deploy
@@ -194,7 +194,10 @@ run; a moved target goes through step 6, When the target moved.
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
 
-   A red suite stops here: `Next: /run-tests <n>`, and the ticket stays `in-progress`. A hooks,
+   A red suite stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
+   `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
+   the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
+   <branch>, then /ship <n>`. A hooks,
    format, lint or type failure in the diff is a `CODE` finding for the first fix wave; a first
    wave carrying only such failures is a static fix wave (step 8).
 
@@ -275,7 +278,7 @@ run; a moved target goes through step 6, When the target moved.
      asked for. The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
      the format check, lint, type check and unslop over the files changed in that range, and the
      size over the whole branch. Code that was checked and has not changed is not checked again.
-     A red suite goes to `run-tests`.
+     A red suite goes to `run-tests`, or for a standalone ticket stops `blocked` as in step 5.
    - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
      finding. After a review fix wave it waits for that wave's re-review. If a second review fix
      wave goes out, the failure rides in it; only otherwise does it go out alone as a **static fix
@@ -423,7 +426,7 @@ Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff, or the merg
 Merging    ready only: say merge or run /ship <n> merge (a ready stop also merges on /ship <n>).
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 
-Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | /run-tests <n>>
+Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | /run-tests <n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
 ```
 
 The report ends with the one that applies.
