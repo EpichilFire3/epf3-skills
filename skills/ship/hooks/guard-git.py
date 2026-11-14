@@ -20,7 +20,12 @@ terminal is not, by design: they own their own --no-verify.
 
 Each git command is judged in the repo it runs in: a cd or pushd earlier on the
 line moves it, a ( ) subshell scopes that, and git -C names it. A push after a cd
-the guard cannot resolve is denied.
+the guard cannot resolve is denied. A push into a worktree that a git worktree add
+earlier on the line creates is judged in the repo that added it, since the path does
+not exist yet when the guard runs; any other path that does not exist is judged as
+no repo. At any path that does not exist, a just-added worktree included, the guard
+cannot tell which branch is checked out, so a push that names no branch (a bare push,
+or a push of HEAD) is denied there.
 
 Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
@@ -47,6 +52,7 @@ MAIN_ONLY_REPOS = {"epf3-skills", "epf3-tools"}
 LONG_LIVED = {"main", "master", "development"}
 PUSHABLE_PREFIX = "hotfix/"
 PUSH_OPTS_WITH_VALUE = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
+WORKTREE_ADD_WITH_VALUE = {"-b", "-B", "--reason"}
 
 
 def deny(reason: str) -> None:
@@ -254,7 +260,32 @@ def check_commit(args: list[str]) -> None:
                     break
 
 
-def check_push(args: list[str], cwd: str) -> None:
+def parse_worktree_path(args: list[str]) -> str | None:
+    """The <path> of `git worktree add [options] <path> [<commit-ish>]`."""
+    skip = False
+    for i, tok in enumerate(args):
+        if skip:
+            skip = False
+            continue
+        if tok == "--":
+            return args[i + 1] if i + 1 < len(args) else None
+        if tok in WORKTREE_ADD_WITH_VALUE or re.fullmatch(r"-[A-Za-z]*[bB]", tok):
+            skip = True
+            continue
+        if not tok.startswith("-"):
+            return tok
+    return None
+
+
+def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str]) -> None:
+    # A worktree added earlier on this line does not exist yet: ask its repo about the remote
+    # and the branches. Neither can say which branch the new worktree has checked out.
+    repo = cwd
+    current: str | None = None
+    if os.path.isdir(cwd):
+        current = git_out(cwd, "branch", "--show-current")
+    else:
+        repo = new_worktrees.get(cwd, cwd)
     positional = []
     deleting = False
     skip = False
@@ -279,12 +310,14 @@ def check_push(args: list[str], cwd: str) -> None:
     refspecs = positional[1:]
     if any(r.startswith("+") for r in refspecs):
         deny("A '+' refspec is a force push. Never force.")
-    current = git_out(cwd, "branch", "--show-current")
-    for spec in refspecs or [current]:
+    for spec in refspecs or ["HEAD"]:
         src, colon, dst = spec.partition(":")
         if not colon:
             dst = src
         if dst == "HEAD":
+            if current is None:
+                deny(f"{cwd} does not exist yet, so the guard cannot tell which branch this "
+                     "push sends. Name it: git -C <path> push origin HEAD:refs/heads/<branch>")
             dst = current
         deleting_this = deleting or (colon and src == "")
         # A bare `git push origin <tag>` pushes the tag. With a colon, git matches an
@@ -293,8 +326,8 @@ def check_push(args: list[str], cwd: str) -> None:
         # both a local tag and a local branch counts as the branch.
         if dst.startswith("refs/tags/") or (
                 not colon and src != "HEAD"
-                and git_out(cwd, "rev-parse", "--verify", "--quiet", f"refs/tags/{src}")
-                and not git_out(cwd, "rev-parse", "--verify", "--quiet", f"refs/heads/{src}")):
+                and git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{src}")
+                and not git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{src}")):
             continue
         branch = dst.removeprefix("refs/heads/")
         if not branch:
@@ -304,7 +337,7 @@ def check_push(args: list[str], cwd: str) -> None:
                 deny(f"Deleting {branch} from origin: it is a long-lived branch "
                      "(manage-tickets/github.md, Branch flow).")
             continue
-        if branch in default_branch(cwd) and not main_only(cwd):
+        if branch in default_branch(repo) and not main_only(repo):
             deny(f"Push to {branch}, the default branch. Everything reaches it through a "
                  "promotion PR merged with --merge (manage-tickets/github.md, Branch flow).")
         if branch not in LONG_LIVED and not branch.startswith(PUSHABLE_PREFIX):
@@ -321,7 +354,7 @@ def check_gh(args: list[str]) -> None:
                      "at. Merge with --merge (manage-tickets/github.md).")
 
 
-def check_segment(words: list[str], cwd: str) -> None:
+def check_segment(words: list[str], cwd: str, new_worktrees: dict[str, str]) -> None:
     toks = list(words)
     while toks and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[0]):
         name = toks.pop(0).split("=", 1)[0]
@@ -329,7 +362,7 @@ def check_segment(words: list[str], cwd: str) -> None:
             deny(f"{name}= switches git hooks off. Fix what the hook reported instead.")
     if toks and toks[0] == "env":
         toks.pop(0)
-        return check_segment(toks, cwd)
+        return check_segment(toks, cwd, new_worktrees)
     if not toks:
         return
     if toks[0].endswith("gh"):
@@ -354,11 +387,16 @@ def check_segment(words: list[str], cwd: str) -> None:
         deny("Changing core.hooksPath disables the installed hooks. Hooks are setup's to change.")
     if sub == "commit":
         check_commit(rest)
+    if sub == "worktree" and rest[:1] == ["add"] and cwd is not None:
+        path = parse_worktree_path(rest[1:])
+        target = resolve(cwd, path) if path else None
+        if target:
+            new_worktrees[target] = cwd
     if sub == "push":
         if cwd is None:
             deny("This push follows a cd the guard cannot resolve (a variable, `cd -`, popd), so "
                  "it cannot tell which repo it pushes. Name the repo: git -C <path> push ...")
-        check_push(rest, cwd)
+        check_push(rest, cwd, new_worktrees)
 
 
 def main() -> None:
@@ -373,6 +411,8 @@ def main() -> None:
     # Each git command is judged in the directory it runs in: a cd or pushd moves it for the
     # rest of the line, and a ( ) subshell gives it back. An unresolvable target is None.
     subshells: list[str | None] = []
+    # Worktrees that a git worktree add earlier on the line creates: path -> the repo it ran in.
+    new_worktrees: dict[str, str] = {}
     for words in segments(command):
         if words == ["("]:
             subshells.append(cwd)
@@ -390,7 +430,7 @@ def main() -> None:
         if words[0] == "popd":
             cwd = None
             continue
-        check_segment(words, cwd)
+        check_segment(words, cwd, new_worktrees)
 
 
 if __name__ == "__main__":
