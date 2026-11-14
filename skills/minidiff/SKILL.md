@@ -37,7 +37,7 @@ The scope test runs again continuously, not just at the start. Hidden size disco
 upgrades the path. Nothing downgrades.
 
 Stop, revert what you have written, close the ticket (`manage-tickets`: a bounced minidiff closes
-as not planned), and hand to `brainstorm` the moment any of these appear:
+as not planned; on the hand-off path see Handing off), and hand to `brainstorm` the moment any of these appear:
 
 - You need a word that is not in `docs/CONTEXT.md`.
 - The edit crosses a module boundary.
@@ -68,15 +68,19 @@ word, not yours to assume), the change is built by an implementer, never on this
    main-thread work; an implementer never settles design. If the design cannot be written
    without a second round of questions, stop: the change goes to `/brainstorm` whatever the user
    said, with the `Next:` line above.
-3. **File the ticket** (Process step 5) with the design as its body, in four parts: what changes,
-   which files, the pattern to follow (a path to copy from), and how to verify. The body is the
-   authority the implementer builds from; there is no spec.
-4. **Carry on into `implement <n>`** in the same run, with no `Next:` stop. Its input gate
-   accepts an `origin=minidiff` ticket with no `Covers` line, and its chain goes from implement to
-   `ship`, skipping implement-tests and run-tests. A `blocked` implementer stops there and is
+3. **File the design ticket** with `manage-tickets` file, standalone, `origin=minidiff`, ready: no
+   `in-progress` label, because work filed for later stays ready and `implement` claims it. One
+   body shape: `What to build` carries what changes, which files and the pattern to follow (a path
+   to copy from); `Acceptance criteria` carries how to verify, written Given/When/Then; `Demo` as
+   usual. The body is the authority the implementer builds from; there is no spec. On the ratchet
+   path the ticket filed before the first edit (Process step 5) is a different ticket: close it as
+   not planned, as the ratchet says, and file this fresh one carrying the design.
+4. **Carry on into `implement <n>`** in the same run, with no `Next:` stop: read
+   `../implement/SKILL.md` and follow it for that ticket; its input gate and Chain say how an
+   `origin=minidiff` ticket is accepted and carried. A `blocked` implementer stops there and is
    reported; nothing is built inline.
 
-This thread makes no edit outside its ledger in this path.
+This thread makes no edit of its own in this path.
 
 ## Process
 
@@ -158,8 +162,9 @@ their call stands.
 
 ## Non-goals
 
-- **No commits.** On the inline path, report the change and the trailer, and stop. The user's commit carries
-  `Closes: #<n>`, and the ticket closes when that commit reaches the default branch.
+- **No commits on this thread.** On the inline path, report the change and the trailer, and stop. The user's commit carries
+  `Closes: #<n>`, and the ticket closes when that commit reaches the default branch. On the
+  hand-off path the implementer commits, never this thread.
 - **No ledger, no spec, no design doc.** If the change needs one, it is not a minidiff.
 - **No unrelated cleanup.** Report it, leave it.
 - **No scope negotiation.** The scope test is not a starting position.

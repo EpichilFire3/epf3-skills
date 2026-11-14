@@ -71,8 +71,7 @@ say why when any of these holds:
 
 **An `origin=minidiff` ticket with no `Covers` line is accepted.** It is a change `minidiff` handed
 over on the user's word, and its body (what changes, which files, the pattern, how to verify) is
-the authority. The spec checks above do not apply; the claim, blocker and closed checks do. Any
-other ticket with no `Covers` line is not ours to build and is skipped.
+the authority. The spec checks above do not apply; the claim, blocker and closed checks do.
 
 ## Mode
 
@@ -88,7 +87,7 @@ the main checkout, like the spec.
 
 ## Ledger
 
-`.implement/<n>.md`, gitignored, one per ticket. Header: ticket, branch, base SHA, spec path,
+`.implement/<n>.md`, gitignored, one per ticket. Header: ticket, branch, base SHA, spec path (none for an `origin=minidiff` ticket),
 skill directory. Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report. When the implementer escalation row is used, one
 line `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
@@ -234,7 +233,7 @@ Next: /implement-tests <n>
 a second look, named. Never `done` with an unticked criterion and no reason.
 
 In the Chain a `done` or `done with concerns` report has no `Next:` line and the next stage
-follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed. A
+follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed (a minidiff ticket lists `Next: /ship <n>` instead, as it has no tests stage). A
 `blocked` or `divergence` report ends with `Next: none`.
 
 ## Dispatch
@@ -252,7 +251,7 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
    names the branch the worker will create.
 4. **Dispatch**, one per ticket, background, worktree-isolated, the payload from
    `implementer-prompt.md`. The payload is the ticket number, the repo, the branch, the
-   integration branch, the spec path, the skill directory and the ledger path. Never a summary
+   integration branch, the spec path (none for an `origin=minidiff` ticket), the skill directory and the ledger path. Never a summary
    of the conversation, never the other tickets' history.
 5. **Carry on.** Read reports as they arrive. Waiting is bounded; between waits, list the live
    dispatches and chase any that finished without reporting.
@@ -289,7 +288,7 @@ Ship's reviewers read `.implement/<n>.md` through the `Evidence` line of their p
 
 Every stage's report is printed as it arrives, and a passing stage's `Next:` line is dropped: the
 next stage is the next step, not a suggestion. A merged ticket ends with all four reports
-printed (implement, implement-tests, run-tests, ship).
+printed (implement, implement-tests, run-tests, ship); a minidiff ticket prints two (implement, ship).
 
 **A ticket stops at a real stop**: `blocked`, a divergence, red after run-tests' breaker
 (`parked`), `held`, a deploy stop, `back to run-tests`, or `ready, awaiting review`. The run ends for that
