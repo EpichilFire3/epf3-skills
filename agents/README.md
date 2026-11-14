@@ -307,7 +307,6 @@ its faults, tests written independently catch 25 (arXiv 2607.05139).
 model: opus
 effort: high
 tools: [Read, Grep, Glob, Write, Edit]
-skills: [implement-tests]
 hooks:
   PreToolUse:  guard-test-author.py   on Read|Grep|Glob|Edit|Write|NotebookEdit|Bash
   Stop:        check-test-hygiene.py
