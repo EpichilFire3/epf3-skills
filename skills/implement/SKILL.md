@@ -87,151 +87,21 @@ the main checkout, like the spec.
 
 ## Ledger
 
-`.implement/<n>.md`, gitignored, one per ticket. Header and line formats per `ledger.md`, next to
-this file (`Spec:` is `none` for an `origin=minidiff` ticket). Then the plan, the rulings, one progress line per step, the commands run
-with their output summarised, and the report. When the implementer escalation row is used, one
-line `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
+`.implement/<n>.md`, gitignored, one per ticket, kept by the worker per `worker.md` and
+`ledger.md`. When the implementer escalation row is used, the orchestrator adds one line
+`Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
 limit.
-
-If `.implement/` is not ignored, say so in the report. Do not edit `.gitignore`; it belongs to
-`setup-skills`. Commit by path (below), so an unignored ledger never lands in a commit.
-
-**Resume.** A ledger for this ticket already on disk means a previous run (an old layout is read as
-`ledger.md` says). Read it, then
-`git log origin/<integration>..<branch>`, and continue from the last progress line. Trust the
-ledger and the log over memory.
 
 ## Process
 
-The `implementer` worker runs these steps, one ticket per worker; the orchestrator runs only
-Dispatch. Step 1 is done by the orchestrator before the dispatch.
-
-1. **Claim.** `manage-tickets` claim: it checks state, adds `in-progress`, and comments with the
-   role (`implement worker`), the key and the branch. Branch
-   `<type>/<n>-<slug>` from `origin/<integration>`. Record the base SHA. Create the ledger.
-
-2. **Read**, in this order, and write what was found to the ledger.
-   - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
-   - **The spec, narrowed.** An `origin=minidiff` ticket has none; skip this item, the body is the
-     authority. Otherwise the Behaviour and Failure items named in `Covers`, the Data flow
-     paths that touch them, `Technical constraints` in full, `Rejected options` in full, and
-     `Open questions`. Not the rest. The ticket is what gets built; the spec says how the
-     behaviour must hold and what was already thrown away. Never re-slice it.
-   - **`docs/CONTEXT.md`** for names, when it exists. Glossary terms exactly.
-   - **The map.** `docs/ARCHITECTURE.md` and `.recon/index.md` per `recon`'s read rules: narrow, then
-     read the real files. When locating takes more than a couple of reads, search with your own tools (the trail map tools, Grep, Glob); a fact the repo does not reveal is a `needs context` report.
-   - **The neighbours.** For every kind of file the change will touch, the two nearest siblings,
-     in full. This is the rule the profile emphasises and it happens before any planning.
-   - **The helpers.** Search by name and in the shared folders for anything you are about to
-     write. Record what exists and what you checked.
-
-3. **Load the profiles.** Three layers, in this order, all next to this file.
-
-   `profiles/core.md`, always. How code is written, in any language.
-
-   Then the goal profile, by what the change the ticket asks for runs on:
-
-   | The change runs | Goal profile |
-   | --- | --- |
-   | on a server: request handlers, services, queries, migrations, jobs, auth | `profiles/backend.md` |
-   | in a browser: pages, components, hooks, client state, styles | `profiles/frontend.md` |
-   | both, because the repo holds both halves or the ticket crosses | both, backend first |
-   | neither: a script, a CLI, a library with no caller outside itself | neither, and say so in the report |
-
-   Then exactly one stack profile, by detection:
-
-   | Found | Profile |
-   | --- | --- |
-   | `@nestjs/core` in `package.json` dependencies | `profiles/typescript-nestjs.md` |
-   | `fastapi` in `requirements.txt` or `pyproject.toml` | `profiles/python-fastapi.md` |
-   | `next` in `package.json` dependencies | `profiles/typescript-nextjs.md` |
-   | `vite` in `package.json` and no `next` | `profiles/typescript-react-vite.md` |
-   | none of these | core and the goal profile alone, and say so in the report |
-
-   The goal profile says what backend or frontend work has to get right whatever the framework.
-   The stack profile says how this framework does it, and wins where the two are specific about
-   the same thing. Neither overrides a security or correctness rule in the goal profile.
-
-   Repo-local rules under `.claude/rules/` load on their own when a matching file is read. The
-   ticket says what, the profile says how. Where the profile and the repo's existing code
-   disagree, the profile wins for the code you write, and the disagreement becomes a discovered
-   ticket. The repo decides only where the profile is silent, by its majority pattern.
-
-4. **Plan the diff.** Into the ledger, before the first edit.
-
-   ```
-   PLAN #<n>
-     Touch    <path>   <what changes>
-     Add      <path>   why a method on <existing file> did not do; sibling copied: <path>
-     Reuse    <helper> from <path>
-     Schema   <migration yes/no; generated files to regenerate>
-     Idioms   <framework APIs in the profile's docs-first list, and the version checked>
-     Verify   <commands>
-     Budget   ~<lines>, <files>. Over 500 lines or 10 files: said here, never split silently.
-   ```
-
-   Ambiguity gets a ruling, not a question: `Ruling: <what> - <why> - <cost if wrong>`. The
-   only stops are an irreversible operation, a security-sensitive action, a side effect outside
-   the worktree, and a ticket so broken that every path is a guess. Those become blocked.
-
-5. **Edit.** Follow the plan and the profile. A deviation from the plan is written to the ledger
-   as a ruling before it is made. Nothing outside the plan.
-
-6. **Verify.** The stack profile's commands: format, lint, type check, focused tests for what
-   changed, the regeneration command for any generated file. With no stack profile, only the
-   format, lint and type commands the repo defines itself (its `package.json` scripts, the tool
-   config in `pyproject.toml`, a Makefile), run as written; none defined, none run, and the
-   report says so. Never add a rule flag the repo's config does not set (`--select`, `--ignore`,
-   `--max-line-length`). The full suite once at the end,
-   never after every edit. Summarise output into the ledger. A wrong test is a divergence, not an
-   edit. "Not verifiable" is a legal line in the report, with the reason.
-
-7. **Unslop.** `unslop-code.md`, next to this file, over `git diff <base>...HEAD` and the
-   working tree. Fix what the diff introduced. Report what it did not.
-
-8. **Commit.** Shaped per `../ship/commits.md`: one logical change per commit, a
-   refactor before the behaviour it enables, each commit building on its own. Subject in the
-   repo's style; a body that says why;
-   `Refs: #<n>` on every commit and `Closes: #<n>` on the one that finishes the ticket; the
-   co-author line the project conventions require. Commit by path, never `git add -A` or
-   `git add .`. `git status --porcelain` is empty before the closing commit except for the
-   ledger directory. Never push the branch: it stays local until `ship` merges it into the
-   integration branch (`../manage-tickets/github.md`, Branch flow). Never squash or rebase.
-
-9. **Report.** Below. Then stop. The ticket stays `in-progress` until `ship` merges the branch and its after-merge run marks it done.
-
-## Discovered work, divergence, blocked
-
-- **Something wrong that the ticket did not ask about**: `manage-tickets` file, `discovered`,
-  a sub-issue of the epic. Do not fix it. This includes every place where the code you read
-  disagrees with the profile.
-- **The ticket or the spec says something the code cannot or must not do**: `manage-tickets`
-  divergence. Stop on this ticket. Never reword the ticket, never edit the spec.
-- **Cannot continue**: `manage-tickets` blocked, with what would unblock it. Stop on this
-  ticket. Other tickets continue.
+Claiming (Dispatch step 3) is the orchestrator's. Everything from the read to the report is the
+`implementer` worker's, in `worker.md`: the worker reads it first, the orchestrator does not load
+it. A reference named in this skill that cannot be found is an install gap: stop and report it as
+one, the way a missing agent is reported, and do not improvise the branch.
 
 ## Report
 
-```
-IMPLEMENTED #<n>  <KEY> · <title>
-
-  Status     done | done with concerns | blocked | divergence
-  Branch     <branch>, local. <k> commits: <sha> <subject> ...
-  Base       <sha>
-  Criteria
-    - [x] Given <...>, then <...>.  Evidence: <command>, <what it printed>
-    - [ ] Given <...>, then <...>.  Not verified: <why>
-  Files      touched <n>. added <n>: <path> (sibling <path>; <existing file> checked because <why>)
-  Rulings    <n>. <one line each>
-  Unslop     fixed <n> in the diff. pre-existing, filed: #<m> ...
-  Discovered #<m> <title> ...
-  Ledger     .implement/<n>.md
-
-Next: /implement-tests <n>
-```
-
-`done with concerns` when every criterion holds but something in the diff or the ticket deserves
-a second look, named. Never `done` with an unticked criterion and no reason.
+The worker's report is the `IMPLEMENTED` block in `worker.md`, printed as it arrives.
 
 In the Chain a `done` or `done with concerns` report has no `Next:` line and the next stage
 follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed (a minidiff ticket lists `Next: /ship <n>` instead, as it has no tests stage). A
@@ -247,7 +117,7 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 2. **Sequence the overlaps.** Frontier tickets wait on no blocker, but two of them can still
    touch the same files. Two tickets whose `Covers` lines share a Behaviour item, or that name
    the same entity in `What to build`, run one after the other, not at once. Small same-shape
-   tickets (the same field added in four places) go to one implementer as one batch.
+   tickets (the same field added in four places) are a batch: read `batch.md` now.
 3. **Claim each ticket first**, per `manage-tickets`. Workers never claim. The claim comment
    names the branch the worker will create.
 4. **Dispatch**, one per ticket, background, worktree-isolated, the payload from
@@ -262,8 +132,8 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
      concern named. Observations stay in `.implement/<n>.md`, which ship's review package carries
      (Chain), and the ticket enters the Chain like `done`.
    - `needs context`: supply it and resume the same agent.
-   - `blocked`: the worker already commented on the ticket. Classify and escalate per
-     `implementer-prompt.md`, Escalation.
+   - `blocked`: the worker already commented on the ticket. Classify and escalate: read
+     `escalation.md` now.
    - `divergence`: the worker already commented. Stop that ticket. Tell the user.
 7. **No fix loop here.** Review findings arrive from `ship`, which re-dispatches or bounces.
 8. **Report** one block per ticket, in the shape above, plus a summary line:
