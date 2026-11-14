@@ -143,12 +143,14 @@ run stopped at `ready, awaiting review`. When the head is still the one reported
 `origin/<target>` has not moved since, the checks of that run stand for this exact tree, and:
 
 - with `merge`, merge per step 12 without re-running them;
-- with no word, merge per step 12 when the recorded reason is `ready` alone; report `ready,
+- with no word, merge per step 12 when the recorded reason is `ready` or `moved` alone (a
+  `moved` stop only lost the push race, and the gate held); report `ready,
   awaiting review` again and stop when it includes `deploy`, which only `merge` passes (a run
   where both applied records both);
 - with `ready`, report `ready, awaiting review` again and stop.
 
-Either one changed means the run starts from the beginning: every check, then step 6, A later run.
+Either one changed means the run starts from the beginning: every check, then step 6, A later
+run; a moved target goes through step 6, When the target moved.
 
 ## Process
 
@@ -207,11 +209,30 @@ Either one changed means the run starts from the beginning: every check, then st
    earlier run (a hold the user resolved, or a review that asked for changes), this step is a
    re-review per axis over `<reviewed sha>..HEAD` with the findings still open, per
    `reviewer-prompt.md`, Re-review, and each axis stands or falls on it. Code reviewed once and
-   unchanged since is not reviewed again. It is a full first review instead when the base moved
-   since that review (the diff would carry the target's changes), when that review was `blocked`
-   or `not run`, or when the change since is over half the branch, by `git diff --shortstat`.
-   Steps 7 to 9 follow as usual: up to two review fix waves and five fix waves in all, then the
-   breaker.
+   unchanged since is not reviewed again. It is a full first review instead when that review was
+   `blocked` or `not run`, or when the change since is over half the branch, by
+   `git diff --shortstat`. Steps 7 to 9 follow as usual: up to two review fix waves and five fix
+   waves in all, then the breaker.
+
+   **When the target moved** since the review (a later run, a re-sync before the merge, or a
+   refused push in step 12), the sync merges it in, and the ticket's own diff decides what is
+   reviewed again, never the target's changes:
+
+   ```bash
+   git diff origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1   # against Reviewed patch-id
+   ```
+
+   - **Identical:** no re-review; the earlier review stands. The step 8 re-check runs over the
+     files changed between the reviewed head and HEAD, the suite in full, because the target's
+     new code can still interact with the ticket and the suite is what catches that.
+   - **Different:** keep the old package as `.ship/<n>.prev.diff`, write the new package, and send
+     a scoped re-review per axis whose fix diff is the difference between the two ticket diffs,
+     `diff -u .ship/<n>.prev.diff .ship/<n>.diff > .ship/<n>.fix.diff`, with the findings still
+     open, per `reviewer-prompt.md`, Re-review. This re-review is not itself a fix wave. Its
+     blocking findings go to the run's next review fix wave when one of the two is left, and to
+     the breaker (step 9) when both are spent.
+
+   Either way the ledger records the new `Reviewed:` head and `Reviewed patch-id:`.
 
 7. **Act on the findings: the first review fix wave.** Before acting on a blocking finding, open
    what it cites: the
@@ -316,8 +337,12 @@ Either one changed means the run starts from the beginning: every check, then st
     ```
 
     Never squash, never rebase, never fast-forward: one merge commit per ticket is its revert
-    handle. A refused push means the target moved: `git worktree remove .worktrees/merge-<n>`
-    and run `/ship <n>` again. Then step 13 in this run.
+    handle. A refused push means the target moved. Retry once, in this run:
+    `git worktree remove .worktrees/merge-<n>`, sync the ticket branch (step 2), the comparison in
+    step 6, When the target moved, the step 8 re-check, `checks.md`, Before the merge, then the
+    block above again. A second refused push stops the run: remove the merge worktree, record the
+    stop reason `moved` beside the head in the hand-over, and report `ready, awaiting review` with
+    `Stopped  target kept moving`. Once pushed, step 13 in this run.
 
 13. **After the merge** (the after-merge run, see Resume). `git fetch origin`, then
     `git merge-base --is-ancestor <head sha> origin/<target>`: the branch's head must be on the
@@ -342,7 +367,7 @@ Either one changed means the run starts from the beginning: every check, then st
 SHIPPED #<n>  <KEY> · <title>
 
   Status     done after merge | ready, awaiting review | held | blocked | back to run-tests
-  Stopped    merge triggers a deploy: <pipeline and step> | ready, as asked   (ready only)
+  Stopped    merge triggers a deploy: <pipeline and step> | ready, as asked | target kept moving   (ready only)
   Branch     <branch> (local) -> <target>. head <sha>. merge <sha> | not merged yet
   Revert     git revert -m 1 <merge sha>   (merged only)
   Commits    <k>: <sha> <subject> ...  (<k> made by ship)
@@ -352,7 +377,7 @@ SHIPPED #<n>  <KEY> · <title>
   Verified   <command>  ->  <summary line>   (this run)
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
-  Reviewed   whole branch | change since <sha>, <k> lines | <reason it fell back to whole branch>
+  Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>
   Standards  approved | <k> blocking, <k> advisory | not run
   Spec       approved | <k> blocking, <k> advisory | not run
   Fix waves  <k> review, <k> static (cap 2 and 5). CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> ruled, <k> parked

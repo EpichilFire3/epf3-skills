@@ -75,8 +75,9 @@ generated files are regenerated, never hand-merged. Where the two intents cannot
 Never resolve a whole file with `--ours` or `--theirs`. (mattpocock `resolving-merge-conflicts`,
 with a stop where it says never abort.)
 
-The merge changed the tree, so everything verified before it is stale: the hook run, the checks
-from 5 on, and the suite run again.
+The merge changed the tree, so what was verified before it is stale: the checks from 5 on run
+again. When a review already stands, `SKILL.md` step 6, When the target moved, decides whether
+anything is reviewed again, and the step 8 re-check (the suite in full) is the verification.
 
 ## Commit messages
 
