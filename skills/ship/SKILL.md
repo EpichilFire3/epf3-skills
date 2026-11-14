@@ -366,14 +366,25 @@ run; a moved target goes through step 6, When the target moved.
     `git merge-base --is-ancestor <head sha> origin/<target>`: the branch's head must be on the
     target, or stop. Then `checks.md`, After the merge: the build the merge triggered, read to its
     result. `manage-tickets` done, ticking each criterion with the evidence in the merge commit's
-    body. Then the local cleanup, where each exists on this machine, never `--force` and never
-    `-D`: `git worktree remove .worktrees/<branch>`; when the main checkout has the branch checked
-    out (working-tree mode), `git switch <target>` there (git creates it from `origin/<target>`
-    when absent) and `git merge --ff-only origin/<target>`;
-    `git -C .worktrees/merge-<n> branch -d <branch>` (its HEAD holds the merge, so `-d` sees the
-    branch merged); `git worktree remove .worktrees/merge-<n>`. A branch pushed to origin before
-    this rule (`checks.md`, check 6) is deleted there too, `git push origin --delete <branch>`,
-    and any open PR for it is closed with a comment naming the merge SHA.
+    body, as one Bash call. Then the local cleanup, one Bash call too, under the prelude of
+    `manage-tickets/github.md`, One call per operation, with `cleanup` as its name and a one-line
+    summary. Each item is skipped when absent, never `--force` and never `-D`:
+
+    ```bash
+    if [ -d .worktrees/<branch> ]; then git worktree remove .worktrees/<branch>; fi
+    if [ "$(git branch --show-current)" = <branch> ]; then   # working-tree mode
+      git switch <target>; git merge --ff-only origin/<target>
+    fi
+    if git show-ref -q --verify refs/heads/<branch>; then
+      git -C .worktrees/merge-<n> branch -d <branch>   # its HEAD holds the merge
+    fi
+    if [ -d .worktrees/merge-<n> ]; then git worktree remove .worktrees/merge-<n>; fi
+    if git ls-remote --exit-code --heads origin <branch> >/dev/null; then   # pushed before check 6
+      git push origin --delete <branch>
+    fi
+    ```
+
+    An open PR for a branch pushed before this rule is closed with a comment naming the merge SHA.
 
 14. **Report.** Below. Then stop. Every run ends with the report block, whatever stopped it: a
     merge, a hold, a deploy stop, a `ready` stop, a ticket sent back to `run-tests`, a skipped
