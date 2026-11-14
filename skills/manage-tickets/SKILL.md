@@ -68,10 +68,9 @@ note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
 cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
   if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
   gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
-s=$(gh issue view <n> --json state,labels,blockedBy)
-echo "$s" | jq -e '.state=="OPEN" and ([.labels[].name] | map(select(. == "done" or . == "in-progress")) | length == 0)' >/dev/null \
-  || { echo "claim #<n> refused: closed, done or already in-progress"; exit 1; }
-open=$(echo "$s" | jq -r '.blockedBy.nodes[] | select(.state=="OPEN") | .number')
+ok=$(gh issue view <n> --json state,labels --jq '.state=="OPEN" and ([.labels[].name] | map(select(. == "done" or . == "in-progress")) | length == 0)')
+[ "$ok" = true ] || { echo "claim #<n> refused: closed, done or already in-progress"; exit 1; }
+open=$(gh issue view <n> --json blockedBy --jq '.blockedBy.nodes[] | select(.state=="OPEN") | .number')
 for b in $open; do
   d=$(gh issue view "$b" --json labels --jq '[.labels[].name] | index("done")')
   [ "$d" != null ] || { echo "claim #<n> refused: blocked by open #$b"; exit 1; }
@@ -345,8 +344,8 @@ missing, and edits the epic body only while it lacks the `Addendum <n> (` headin
 set -Eeuo pipefail; W=; trap 'echo "amend FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-all=$(gh issue list --state all --limit 1000 --json number,body)
-lookup() { echo "$all" | jq -r --arg k "$1" 'first(.[] | select(.body | contains($k)) | .number) // empty'; }
+lookup() { gh issue list --state all --limit 1000 --json number,body \
+  --jq "first(.[] | select(.body | contains(\"$1\")) | .number) // empty"; }
 link() { gh issue view "$1" --json blockedBy --jq "[.blockedBy.nodes[].number] | index($2)" | grep -qv null \
   || { gh issue edit "$1" --add-blocked-by "$2" >/dev/null; note "link #$1 blocked by #$2"; }; }
 epic=<epic>; e=$(mktemp); gh issue view $epic --json body --jq .body >"$e"
