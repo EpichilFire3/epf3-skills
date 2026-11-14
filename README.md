@@ -349,7 +349,7 @@ sequenceDiagram
     R->>U: divergence on the ticket
   end
   U->>H: /ship <n>, or carried on from a green /run-tests
-  H->>H: checks, review, one fix wave, re-review
+  H->>H: checks, review, up to two review fix waves (plus static ones), re-reviews
   alt merge gate holds
     H->>H: merge --no-ff, push development, then build, done ticket, branch cleanup
     H->>U: done after merge, with the revert line. Next: devops promotes to main

@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with one fix wave, one scoped re-review and at most one escalated retry, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification fresh over the whole range, refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with up to two review fix waves, static fix waves for lint and type failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -20,7 +20,8 @@ git hooks check each commit as it is made (`hooks.md`); `ship` checks what the c
 with the same hook config run over the whole range so the two never disagree.
 
 It asks nothing, and it merges on its own when the **merge gate** holds: both axes approved or
-every blocking finding addressed on the re-review, the suite and every other check passed on
+every blocking finding addressed on the re-review (a Standards finding given a ruling at the
+breaker, step 9, counts as addressed), the suite and every other check passed on
 this tree (in this run, or in the ship run that recorded this head at a stop, with the target
 unchanged since: Resume), no `SPEC` finding open, no CI readiness row that needs the user, and
 `checks.md`, Before the merge, passed. This is the one definition; other files point here. Two things stop it at `ready, awaiting review` with the gate held: a
@@ -41,8 +42,8 @@ the first write.
 2. **The judgement on the diff comes from eyes that did not write it.**
 3. **History stays revertible.** One merge per ticket, commits shaped per `commits.md`, nothing
    on origin is rewritten.
-4. **The loop ends.** One fix wave, one scoped re-review, at most one escalated retry of a failed
-   wave, then a breaker.
+4. **The loop ends.** At most two review fix waves, each followed by a scoped re-review, and at
+   most five fix waves in all, the rest static; then a breaker.
 5. **The merge does not surprise CI.** What it triggers was run here first, and anything it needs
    from the user was named before it.
 
@@ -118,8 +119,9 @@ ticket, branch, target, base SHA (`origin/<target>` at the start), mode, skill d
 the ticket text, verbatim from `gh issue view <n> --json title,body`, and the spec items it
 covers, if any: the reviewers read the ticket here and nowhere else, and stop without it. Then
 the check results, the hook run, every verification command with its summary line, the size, the
-CI readiness table, the reviewed head and patch-id, both review blocks verbatim, the fix
-wave, the fix diff `.ship/<n>.fix.diff`, the re-review, the rulings, the line
+CI readiness table, the reviewed head and patch-id, both review blocks verbatim, each
+fix wave numbered with its kind, each fix diff `.ship/<n>.fix.diff`, each re-review, the rulings
+(the breaker's included), the line
 `Escalation: implementer escalation, ship, <date>` when the row was used (the record of the
 once-per-stage limit), the commits, the hand-over (the head SHA, and the stop reasons when the run stopped), the merge SHA,
 the post-merge build and the report.
@@ -207,9 +209,11 @@ Either one changed means the run starts from the beginning: every check, then st
    unchanged since is not reviewed again. It is a full first review instead when the base moved
    since that review (the diff would carry the target's changes), when that review was `blocked`
    or `not run`, or when the change since is over half the branch, by `git diff --shortstat`.
-   Steps 7 to 9 follow as usual: one fix wave, one re-review, and the escalation when licensed.
+   Steps 7 to 9 follow as usual: up to two review fix waves and five fix waves in all, then the
+   breaker.
 
-7. **Act on the findings, once.** Before acting on a blocking finding, open what it cites: the
+7. **Act on the findings: the first review fix wave.** Before acting on a blocking finding, open
+   what it cites: the
    existing helper, the sibling, the profile rule, the spec line. A finding whose evidence does not
    hold is dismissed with `Ruling: <what> - <why> - <cost if wrong>`. A reviewer's output is a
    hypothesis until its citation is read. Then route every surviving finding:
@@ -223,26 +227,50 @@ Either one changed means the run starts from the beginning: every check, then st
    - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.
    - Advisory: into the report. Pre-existing: `manage-tickets` file, `discovered`, and left alone.
 
-   This is the fix wave. All of it goes out together, and there is no second one apart from the
-   escalation in step 8. Its `implementer` dispatch names no model: the pin is Sonnet. A fix-wave
-   implementer that returns `blocked` is handled per `../implement/implementer-prompt.md`,
-   Escalation.
+   This is the first review fix wave: a fix wave that carries reviewer findings. All of it goes out
+   together. Its `implementer` dispatch names no model: the pin is Sonnet. A fix-wave implementer
+   that returns `blocked` is handled per `../implement/implementer-prompt.md`, Escalation. The
+   ledger numbers every fix wave and its kind: `Fix wave <k>: review | static`.
 
-8. **Re-verify, then re-review.** Step 5 again in full, because the fix changed the tree. A red
-   suite now goes to `run-tests`. Then one re-review per axis that had blocking findings, per
-   `reviewer-prompt.md`, Re-review, which owns the dispatch, the handover and the ledger lines.
+8. **Re-check, re-review, and the waves after the first.** After each fix wave:
 
-   **A failed fix wave** (a `CODE` finding the re-review reports `not addressed` or `disputed`)
-   is handled per `../implement/implementer-prompt.md`, Escalation: one escalated fix dispatch,
-   once per ticket in this stage, then step 8 runs once more over the new fix range. Already used
-   or working-tree mode: step 9 holds the ticket, and the report tells the user.
+   - **Re-check.** The full suite again, because this run is the last check before a merge nobody
+     asked for. The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
+     the format check, lint, type check and unslop over the files changed in that range, and the
+     size over the whole branch. Code that was checked and has not changed is not checked again.
+     A red suite goes to `run-tests`.
+   - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
+     finding. It rides in the next review fix wave when one is going out; otherwise it goes out
+     alone as a **static fix wave**: one `implementer` dispatch on the pin (working-tree mode:
+     fixed here), then this re-check again, and no re-review, since no axis raised it. Static fix
+     waves do not count toward the two review fix waves.
+   - **Re-review,** after a review fix wave only: one per axis that had blocking findings, per
+     `reviewer-prompt.md`, Re-review, which owns the dispatch, the handover and the ledger lines.
+   - **The second review fix wave.** When the first re-review leaves a blocking finding `not
+     addressed` or `disputed`, or raises one inside the first fix range, those findings, and only
+     those, go out as the second review fix wave, routed as step 7 routes them, then the re-check
+     and a re-review scoped to the second fix range and the findings sent to it. When it carries a
+     `CODE` finding the first re-review reported `not addressed` or `disputed`, that is a failed
+     fix wave: its dispatch is the escalation per `../implement/implementer-prompt.md`,
+     Escalation, when the row is unused in this stage; otherwise it runs on the pin. There is no
+     third review fix wave.
+   - **The cap.** Five fix waves in all, review and static together. A static failure still open
+     when the five are spent goes to step 9.
 
-9. **The breaker.** Any blocking finding `not addressed` or `disputed` after the re-review (and
-   after the escalation, when it was licensed), or any open `SPEC` finding: no merge. Each one
-   gets a ruling in the ledger: parked with a `bug` or `discovered` ticket filed, or a
-   divergence. The branch stays local and is not pushed, the ticket gets a `blocked` comment
-   naming what is parked, and the status is `held`. A later `/ship <n>`, after the user resolves
-   it, reviews the change since, per step 6, A later run.
+9. **The breaker.** After the last re-review, each blocking finding still open (`not addressed`
+   or `disputed`) is decided by its axis:
+   - **Spec axis**, or any open `SPEC` finding: held. The finding is parked with a `bug` or
+     `discovered` ticket, or it is a divergence. A wrong call here would mark a ticket `done` with
+     a criterion it does not meet, so a person decides.
+   - **Standards axis**: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files it
+     through `manage-tickets` as `discovered`, and lists it under `Review first` in the report and
+     in the merge message. It counts as addressed for the merge gate: a wrong Standards call is
+     one revert away.
+   - **A static failure** still open after five fix waves: held, and the report names the check.
+
+   When anything holds, there is no merge: the branch stays local and is not pushed, the ticket
+   gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
+   after the user resolves it, reviews the change since, per step 6, A later run.
 
 10. **CI readiness.** `checks.md`, CI readiness: what the merge, a push of the target, will trigger,
     every step of those pipelines that can run here, and the deploy readiness table. A row that
@@ -257,7 +285,9 @@ Either one changed means the run starts from the beginning: every check, then st
     `Merge branch '<branch>' into <target>`. Its body is what a PR body would have been: the agent
     line `> *AI agent: ship | <KEY or #n> | <branch>*`, what the change is in plain words, each
     acceptance criterion with the command that showed it, both review statuses and the rulings,
-    what could not run here, and the deploy steps left for the user. `Refs: #<n>` is the last
+    a `Review first` section listing each Standards finding overruled at the breaker with its
+    ruling (so it stays in the target's history after the ledger is gone), what could not run
+    here, and the deploy steps left for the user. `Refs: #<n>` is the last
     line, never `Closes`: the commits carry it, and it fires only on the default branch. Then
     `checks.md`, Before the merge. Record the head SHA in the ledger.
 
@@ -321,7 +351,8 @@ SHIPPED #<n>  <KEY> · <title>
   Reviewed   whole branch | change since <sha>, <k> lines | <reason it fell back to whole branch>
   Standards  approved | <k> blocking, <k> advisory | not run
   Spec       approved | <k> blocking, <k> advisory | not run
-  Fix wave   CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> parked
+  Fix waves  <k> review, <k> static (cap 2 and 5). CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> ruled, <k> parked
+  Review first  <Standards finding> - <ruling> ... | none
   CI         triggers <pipelines>. ran here: <steps>. not run here: <steps>
   Deploy     env to add: <names> | none. manual steps: <steps> | none
   Build      <job> #<b> <result> on <sha> | no pipeline | not reachable

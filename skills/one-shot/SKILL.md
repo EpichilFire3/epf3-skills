@@ -177,7 +177,7 @@ Waves in blocking order. A wave is every ticket whose blockers are all `done`, o
 | `implement-tests`: `ambiguous` rows | carry on; the rows go in the report |
 | `run-tests`: the breaker parks failures | ticket blocked with the parked failures; dependents skipped |
 | `ship`: red suite, `Next: /run-tests <n>` | `run-tests <n>` once more, which carries on into `ship <n> merge` itself when green; red again: blocked |
-| `ship`: held (a `SPEC` finding, a blocking finding after the fix wave, CI readiness needs the user) | ticket held with the reasons verbatim; dependents skipped |
+| `ship`: held (a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held with the reasons verbatim; dependents skipped |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
 | any skill: "tell the user" | written into the report instead |
 
