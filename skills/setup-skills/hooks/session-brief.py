@@ -33,7 +33,8 @@ A busy or strained machine adds one busy line (machine.py); a calm one adds noth
 
 Each start also sweeps the repo (sweep.py): worktree registrations whose directory is gone,
 merged-and-clean worktrees no live session works in, dead or stale scratch. It speaks only when it
-freed 100 MB or more, in one line.
+freed 100 MB or more, in one line. The leftover worktrees it did not remove are listed once a day,
+when they total over 2 GB.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -291,13 +292,18 @@ def unfinished_dispatches(root):
 
 
 def sweep_repo(root, session):
-    """Cleanup of what is provably safe to remove; the sweep's line, "" when it freed too little.
-    sweep.py never raises, and a copy that cannot load is skipped like a step that errors."""
+    """Cleanup of what is provably safe to remove, then the leftover listing; the sweep's line and
+    the listing, "" for each when there is nothing to say. Both share one deadline of BUDGET from
+    now and the repo's main_only. sweep.py never raises, and a copy that cannot load is skipped like
+    a step that errors."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep.py")
     try:
-        return load_module(path, "sweep").sweep(root, session)
+        sweep = load_module(path, "sweep")
+        deadline = time.time() + sweep.BUDGET
+        line = sweep.sweep(root, session, main_only=main_only(root), deadline=deadline)
+        return line, sweep.list_leftovers(root, main_only(root), deadline)
     except Exception:
-        return ""
+        return "", ""
 
 
 def get_busy_line():
@@ -323,7 +329,7 @@ def main():
         return
 
     parts = [LANES]
-    swept = sweep_repo(root, event.get("session_id"))
+    swept, leftovers = sweep_repo(root, event.get("session_id"))
     if swept:
         parts.append(swept)
     branch = git(root, "branch", "--show-current")
@@ -345,6 +351,8 @@ def main():
         parts.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
                      "crash or /pause cut off. Tell the user to type /recover; never recover on "
                      "your own.\n" + "\n".join(cut))
+    if leftovers:
+        parts.append(leftovers)
 
     busy = get_busy_line()
     if busy:

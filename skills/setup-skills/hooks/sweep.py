@@ -16,8 +16,14 @@ main-only repo, else development (local or origin). One deadline covers every st
 started once it has passed. Called by session-brief.py; it prints nothing and never raises, and
 returns one line naming what it removed when that freed REPORT_BYTES or more, else "". Sizes are
 the disk a file takes (st_blocks * 512, as du reports) and MB is 10**6 bytes.
+
+list_leftovers then reports what the sweep left: the linked worktrees still registered and not locked,
+when they total over LEFTOVER_GB, at most once a day per repo. It only reads; removing one is the
+user's word. It shares the sweep's deadline, and stops sooner at its own.
 """
+import datetime
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -28,6 +34,8 @@ from typing import NamedTuple
 
 SCRATCH_DAYS = 2
 REPORT_BYTES = 100_000_000  # bytes of disk, 100 MB
+LEFTOVER_GB = 2
+LEFTOVER_BUDGET = 3  # seconds of the brief's deadline the leftover check may use
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 
@@ -78,10 +86,10 @@ def find_root(start, deadline):
 
 
 def list_worktrees(root, deadline):
-    """The linked worktrees; the main checkout is left out."""
+    """The linked worktrees, the main checkout left out; None when git could not list them."""
     code, out = git(root, deadline, "worktree", "list", "--porcelain")
     if code != 0:
-        return []
+        return None
     found = []
     for block in out.split("\n\n")[1:]:
         fields = dict(line.partition(" ")[::2] for line in block.splitlines())
@@ -99,15 +107,9 @@ def load_guard():
         return None
 
 
-def find_integration_refs(root, guard, deadline):
+def find_integration_refs(root, main_only, deadline):
     """The refs that count as the integration branch: main in a main-only repo, else development,
-    local or origin. guard's git call has its own timeout, so it is not started past the deadline."""
-    main_only = False
-    if guard is not None and time.time() < deadline - 5:
-        try:
-            main_only = guard.main_only(root)
-        except Exception:
-            pass
+    local or origin."""
     name = "main" if main_only else "development"
     refs = (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
     return [r for r in refs if git(root, deadline, "rev-parse", "--verify", "--quiet", r)[0] == 0]
@@ -177,9 +179,20 @@ def is_live_cwd(path, live):
     return any(cwd == here or cwd.startswith(here + os.sep) for cwd in live)
 
 
-def remove_merged(root, worktrees, live, deadline, freed):
+def find_live_dirs(proc_root):
+    """The real working directories of the live Claude sessions; None when one cannot be read,
+    which leaves liveness unknown. Raises when the process table cannot be listed. get_sessions
+    makes a git call per live process, so callers start it only with time to spare."""
+    machine = load_module(os.path.join(HOOKS, "machine.py"), "machine")
+    sessions = machine.get_sessions(proc_root)
+    if any(not s.cwd for s in sessions):
+        return None
+    return {os.path.realpath(s.cwd) for s in sessions}
+
+
+def remove_merged(root, main_only, worktrees, live, deadline, freed):
     guard = load_guard()
-    targets = find_integration_refs(root, guard, deadline)
+    targets = find_integration_refs(root, main_only, deadline)
     shipped = {r.rsplit("/", 1)[1] for r in targets} | find_default_branches(root, guard, deadline)
     for wt in worktrees:
         if time.time() > deadline:
@@ -264,30 +277,26 @@ def remove_scratch(journal, root, slugs, current, deadline, freed):
                 freed.append(Freed("scratch" if gone else "", size, True))
 
 
-def sweep(start, current=None, proc_root="/proc"):
+def sweep(start, current=None, proc_root="/proc", main_only=False, deadline=None):
     """Sweep the repo `start` is in. `current` is this session's id, whose scratch is never touched;
-    `proc_root` is the process table that says which worktrees live sessions work in."""
-    deadline = time.time() + BUDGET
+    `proc_root` is the process table that says which worktrees live sessions work in; `main_only`
+    is the caller's answer for the repo; `deadline` is the caller's, BUDGET from now when absent."""
+    deadline = deadline or time.time() + BUDGET
     try:
         root = find_root(start, deadline)
-        worktrees = list_worktrees(root, deadline)
+        worktrees = list_worktrees(root, deadline) or []
         slugs = [re.sub(r"[^A-Za-z0-9]", "-", p) for p in [root, *(wt.path for wt in worktrees)]]
     except Exception:
         return ""
     freed = []
 
     def sweep_worktrees():
-        # Nothing is removed without knowing who is live: get_sessions makes a git call per live
-        # process, so it starts only with time to spare, an unreadable process table raises, and a
-        # session whose cwd cannot be read leaves liveness unknown.
+        # Nothing is removed without knowing who is live, and an unreadable process table raises.
         if time.time() >= deadline - 5:
             return
-        machine = load_module(os.path.join(HOOKS, "machine.py"), "machine")
-        sessions = machine.get_sessions(proc_root)
-        if any(not s.cwd for s in sessions):
-            return
-        live = {os.path.realpath(s.cwd) for s in sessions}
-        remove_merged(root, worktrees, live, deadline, freed)
+        live = find_live_dirs(proc_root)
+        if live is not None:
+            remove_merged(root, main_only, worktrees, live, deadline, freed)
 
     def sweep_scratch():
         journal = load_module(os.path.join(HOOKS, "..", "..", "recover", "hooks", "journal.py"),
@@ -310,3 +319,81 @@ def sweep(start, current=None, proc_root="/proc"):
         names.append(f"{scratch} scratch dir{'s' * (scratch > 1)}")
     atleast = "at least " * (not all(f.exact for f in freed))
     return f"SWEEP: removed {', '.join(names) or 'part of a scratch dir'}; freed {atleast}{total // 10 ** 6} MB."
+
+
+def format_size(size):
+    return f"{size / 1e9:.1f} GB" if size >= 1e9 else f"{size / 1e6:.0f} MB"
+
+
+def describe(wt, targets, size, deadline):
+    """One leftover's line: branch, commits ahead of the integration branch, last commit, size."""
+    ahead = "?"
+    if targets:
+        code, count = git(wt.path, deadline, "rev-list", "--count", f"{targets[0]}..HEAD")
+        ahead = count if code == 0 else "?"
+    code, stamp = git(wt.path, deadline, "log", "-1", "--format=%ct")
+    age = f"{int((time.time() - int(stamp)) // 86400)}d ago" if code == 0 and stamp.isdigit() else "?"
+    name = wt.branch.removeprefix("refs/heads/") or "(detached)"
+    return f"  {name}  {ahead} ahead  last commit {age}  {format_size(size)}  {wt.path}"
+
+
+def read_days(state):
+    try:
+        with open(state, encoding="utf-8") as f:
+            days = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return days if isinstance(days, dict) else {}
+
+
+def write_days(state, days):
+    """Atomically, and only for repos that still exist."""
+    days = {repo: day for repo, day in days.items() if os.path.isdir(repo)}
+    os.makedirs(os.path.dirname(state), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(state), suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(days, f)
+    os.replace(tmp, state)
+
+
+def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
+    """The leftover listing for the brief, "" when there is nothing to say. Never raises. Checked
+    once a day per repo; the day counts as checked when the deadline ends the check early, but not
+    when the process table or the worktree list could not be read. `deadline` is the brief's,
+    shared with the sweep; the check stops at it or after LEFTOVER_BUDGET, the sooner."""
+    deadline = min(deadline or float("inf"), time.time() + LEFTOVER_BUDGET)
+    try:
+        root = find_root(start, deadline)
+        guard_limits = load_module(os.path.join(HOOKS, "guard-limits.py"), "guard_limits")
+        state = os.path.join(guard_limits.get_state_dir(), "leftovers.json")
+        today = datetime.date.today().isoformat()
+        days = read_days(state)
+        if days.get(root) == today or time.time() >= deadline - 1:
+            return ""
+        live = find_live_dirs(proc_root)
+        found = list_worktrees(root, deadline)
+        if live is None or found is None:
+            return ""
+        worktrees = [wt for wt in found if not wt.locked and os.path.isdir(wt.path)
+                     and not is_live_cwd(wt.path, live)]
+        sized, unsized = [], []
+        for wt in worktrees:
+            size, complete = get_size(wt.path, deadline)
+            (sized.append((wt, size)) if complete else unsized.append(wt))
+        days[root] = today
+        write_days(state, days)
+        total = sum(size for _, size in sized)
+        lines = []
+        if total > LEFTOVER_GB * 1e9:
+            targets = find_integration_refs(root, main_only, deadline)
+            lines = [describe(wt, targets, size, deadline) for wt, size in sized]
+            lines.insert(0, f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total)}). Tell the user. "
+                         "Remove one only on the user's word, with `git worktree remove <path>` and "
+                         "no --force. If that fails for uncommitted changes, say what would be lost "
+                         "(`git -C <path> status --short`) and force only after the user confirms "
+                         "a second time.")
+        if unsized:
+            lines.append("Not sized in time: " + ", ".join(wt.path for wt in unsized))
+        return "\n".join(lines)
+    except Exception:
+        return ""
