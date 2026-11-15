@@ -5,13 +5,15 @@ and the others still run):
 
 1. prune the worktree registrations whose directory is gone;
 2. remove, without force, the linked worktrees whose branch was merged into the integration branch
-   by a merge commit, and that hold no uncommitted or untracked change;
+   by a merge commit, and that hold no uncommitted or untracked change, and that are not, and do
+   not contain, the working directory of a live session;
 3. delete the per-session scratch directories of this repo whose session is dead by its dispatch
    journal's process, or, with no process to ask, that nobody touched for SCRATCH_DAYS.
 
 The integration branch is the one the repo ships to, by guard-git.py's main_only: main in a
 main-only repo, else development (local or origin). One deadline covers every step: nothing is
-started once it has passed. Called by session-brief.py; it prints nothing and never raises.
+started once it has passed. Called by session-brief.py; it prints nothing and never raises, and
+returns one line naming what it removed when that freed REPORT_BYTES or more, else "".
 """
 import importlib.util
 import os
@@ -23,6 +25,7 @@ import time
 from typing import NamedTuple
 
 SCRATCH_DAYS = 2
+REPORT_BYTES = 100 * 1024 * 1024
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 
@@ -128,7 +131,27 @@ def is_merged(root, deadline, branch, targets):
     return False
 
 
-def remove_merged(root, worktrees, deadline):
+def get_size(path, deadline):
+    """Bytes under `path`, links not followed; a partial count once the deadline passes."""
+    total = 0
+    for here, dirs, files in os.walk(path):
+        if time.time() > deadline:
+            break
+        for name in [here, *(os.path.join(here, f) for f in files)]:
+            try:
+                total += os.lstat(name).st_size
+            except OSError:
+                continue
+    return total
+
+
+def is_live_cwd(path, live):
+    """Whether a live session works in `path` or below it."""
+    here = os.path.realpath(path)
+    return any(cwd == here or cwd.startswith(here + os.sep) for cwd in live)
+
+
+def remove_merged(root, worktrees, live, deadline, freed):
     guard = load_guard()
     targets = find_integration_refs(root, guard, deadline)
     shipped = {r.rsplit("/", 1)[1] for r in targets} | find_default_branches(root, guard, deadline)
@@ -137,13 +160,15 @@ def remove_merged(root, worktrees, deadline):
             return
         name = wt.branch.removeprefix("refs/heads/")
         if (not targets or not wt.path or wt.locked or name == wt.branch or name in shipped
-                or not is_merged(root, deadline, wt.branch, targets)):
+                or is_live_cwd(wt.path, live) or not is_merged(root, deadline, wt.branch, targets)):
             continue
         code, dirty = git(wt.path, deadline, "status", "--porcelain", "--untracked-files=normal")
         if code != 0 or dirty:
             continue
+        size = get_size(wt.path, deadline)
         # A worktree the other sweep already removed fails here and is skipped.
-        git(root, deadline, "worktree", "remove", wt.path)
+        if git(root, deadline, "worktree", "remove", wt.path)[0] == 0:
+            freed.append((f"worktree {name}", size))
 
 
 def is_recent(path, cutoff, deadline):
@@ -192,7 +217,7 @@ def delete_tree(path, deadline):
             pass
 
 
-def remove_scratch(journal, root, slugs, current, deadline):
+def remove_scratch(journal, root, slugs, current, deadline, freed):
     """Claude Code's per-session scratch is <tmp>/claude-<uid>/<project slug>/<session id>."""
     base = os.path.join(tempfile.gettempdir(), f"claude-{os.getuid()}")
     cutoff = time.time() - SCRATCH_DAYS * 86400
@@ -211,28 +236,47 @@ def remove_scratch(journal, root, slugs, current, deadline):
             # A live process keeps its scratch however long the session sat idle.
             state = read_process_state(journal, root, name)
             if state == "dead" or (state is None and not is_recent(path, cutoff, deadline)):
+                size = get_size(path, deadline)
                 delete_tree(path, deadline)
+                left = get_size(path, deadline) if os.path.exists(path) else 0
+                freed.append(("scratch", max(size - left, 0)))
 
 
-def sweep(start, current=None):
-    """Sweep the repo `start` is in. `current` is this session's id, whose scratch is never touched."""
+def sweep(start, current=None, proc_root="/proc"):
+    """Sweep the repo `start` is in. `current` is this session's id, whose scratch is never touched;
+    `proc_root` is the process table that says which worktrees live sessions work in."""
     deadline = time.time() + BUDGET
     try:
         root = find_root(start, deadline)
         worktrees = list_worktrees(root, deadline)
         slugs = [re.sub(r"[^A-Za-z0-9]", "-", p) for p in [root, *(wt.path for wt in worktrees)]]
     except Exception:
-        return
+        return ""
+    freed = []
+
+    def sweep_worktrees():
+        # An unreadable process table raises, so nothing is removed without knowing who is live.
+        machine = load_module(os.path.join(HOOKS, "machine.py"), "machine")
+        live = {os.path.realpath(s.cwd) for s in machine.get_sessions(proc_root) if s.cwd}
+        remove_merged(root, worktrees, live, deadline, freed)
 
     def sweep_scratch():
         journal = load_module(os.path.join(HOOKS, "..", "..", "recover", "hooks", "journal.py"),
                               "journal")
-        remove_scratch(journal, root, slugs, current, deadline)
+        remove_scratch(journal, root, slugs, current, deadline, freed)
 
     for step in (lambda: git(root, deadline, "worktree", "prune"),
-                 lambda: remove_merged(root, worktrees, deadline),
+                 sweep_worktrees,
                  sweep_scratch):
         try:
             step()
         except Exception:
             pass
+    total = sum(size for _, size in freed)
+    if total < REPORT_BYTES:
+        return ""
+    names = [label for label, _ in freed if label != "scratch"]
+    scratch = sum(1 for label, _ in freed if label == "scratch")
+    if scratch:
+        names.append(f"{scratch} scratch dir{'s' * (scratch > 1)}")
+    return f"SWEEP: removed {', '.join(names)}; freed {total // 1024 ** 2} MB."
