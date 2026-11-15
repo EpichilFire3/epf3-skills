@@ -37,7 +37,7 @@ usually show:
 
 - **A build or clean script that removes every container and image matching the app's name**
   before it builds. On the deploy host that stops every environment and deletes every rollback
-  image. Never run it there. File it.
+  image. Never run it there. Report it as Noticed (`manage-tickets`, Discovered work).
 - **No log rotation.** The default `json-file` driver keeps every line forever under
   `/var/lib/docker/containers/`.
 - **Every deploy has downtime.** A fixed `container_name` with `--force-recreate` stops the old

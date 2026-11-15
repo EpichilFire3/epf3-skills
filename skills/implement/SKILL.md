@@ -37,7 +37,8 @@ both once per session before the first write. Nothing here overrides them.
   review, the merge and `manage-tickets` done belong to `ship`, which the Chain runs.
 - **Not a spec or ticket editor.** Titles, criteria and spec text stay as written. The done
   comment, with its ticked boxes, is written by whoever merges.
-- **Not a cleanup crew.** Pre-existing problems become tickets. Two are already parked as
+- **Not a cleanup crew.** Pre-existing problems are folded in when tiny, otherwise Noticed
+  (`../manage-tickets/SKILL.md`, Discovered work). Two are already parked as
   separate work: the repo-wide sensor run and the cleanup epic it produces.
 - **Not the small-change lane.** Work without a ticket goes through `minidiff`, or through
   `manage-tickets` file first.
@@ -111,8 +112,10 @@ follows. Under `only` it ends with `Next: /implement-tests <n>`, every such tick
 `blocked` or `divergence` report ends with `Next: none`.
 
 A report's `Noticed` items marked `propose ticket` are put to the user in one batched question,
-never filed unasked; `manage-tickets` file runs only for what the user approves (a pauseless
-`/one-shot` run files them itself, per Discovered work).
+asked once, after the run's summary line, and it never pauses a stage. Nothing is filed unasked;
+`manage-tickets` file runs only for what the user approves (a pauseless `/one-shot` run files them
+itself, per Discovered work). A removal ticket the report names (core.md rule 10) is own-job work:
+the orchestrator files it without asking.
 
 ## Dispatch
 

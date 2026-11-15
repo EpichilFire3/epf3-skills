@@ -119,7 +119,7 @@ the design signals.
 | Fixture fit | A literal, branch or special case that matches the regression test's input rather than the rule |
 | Tests | A regression test that does not assert the logged symptom through the seam the diagnosis names; an existing test's expectation changed for anything but a confirmed defect; a test asserting deliberate behaviour, rewritten |
 | Prediction | The ledger shows the diagnosis's prediction came true. A fix that works while the prediction failed is a coincidence: `DESIGN` |
-| Mistakes | A matching class with no sighting appended; a second sighting with neither a mechanism in the diff nor a ticket for one; a new entry that fails the durable bar in `mistakes.md` beside `fixing.md` |
+| Mistakes | A matching class with no sighting appended; a second sighting with neither a mechanism in the diff nor a ticket or `propose ticket` Noticed item for one; a new entry that fails the durable bar in `mistakes.md` beside `fixing.md` |
 
 Give one verdict: `right-sized`; `too narrow` (a variant, a dependent or another path is left);
 `too broad` (hunks the cause does not need); `wrong layer`; or `design` (a design signal from

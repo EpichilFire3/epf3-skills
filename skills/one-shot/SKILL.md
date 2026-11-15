@@ -187,6 +187,7 @@ Waves in blocking order. A wave is every ticket whose blockers are all `done`, o
 | `ship`: blocked | ticket blocked with the reason; dependents skipped |
 | `ship`: held (a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held with the reasons verbatim; dependents skipped |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
+| a `propose ticket` item | filed through `manage-tickets` file and logged (`manage-tickets`, Discovered work, Exceptions) |
 | any skill: "tell the user" | written into the report instead |
 
 A blocked or held ticket keeps every artefact. Nothing is reverted, and nothing is retried past the

@@ -186,9 +186,10 @@ memory when it cannot be resumed.
 
 7. **File what the fix does not cover,** before the commit, so the message can cite the numbers.
    Every variant the plan disposed of as `ticket`: the user approved the plan at the gate, so
-   those tickets stand. `manage-tickets` file, `discovered`, a sub-issue of the introducing ticket's
-   epic when that is open, standalone otherwise. One ticket per independent cause, not one per
-   site. A tactical fix's follow-up is proposed to the user, not filed unasked (`manage-tickets`, Discovered work).
+   those tickets stand. `manage-tickets` file, `discovered`, a sub-issue of the introducing
+   ticket's epic when that is open, standalone otherwise. One ticket per independent cause, not
+   one per site. A tactical fix's follow-up is filed with the variants, approved at the gate
+   (`fixing.md`, A tactical fix).
 
 8. **Verify, here.** Each command with its summary line into the ledger:
    - The test hashes from step 4 are unchanged. A changed hash: restore the recorded blob with
