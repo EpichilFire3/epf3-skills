@@ -65,9 +65,9 @@ and not `done`. A claim that stops after its label leaves `in-progress` and no c
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "claim #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 ok=$(gh issue view <n> --json state,labels --jq '.state=="OPEN" and ([.labels[].name] | map(select(. == "done" or . == "in-progress")) | length == 0)')
 [ "$ok" = true ] || { echo "claim #<n> refused: closed, done or already in-progress"; exit 1; }
 open=$(gh issue view <n> --json blockedBy --jq '.blockedBy.nodes[] | select(.state=="OPEN") | .number')
@@ -92,9 +92,9 @@ The criteria are ticked only with evidence, and the done comment carries it.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "done #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 git fetch -q origin
 git merge-base --is-ancestor <sha> origin/<integration> \
   || { echo "done #<n> refused: <sha> is not on origin/<integration>"; exit 1; }
@@ -102,7 +102,7 @@ git merge-base --is-ancestor <sha> origin/<integration> \
   || { echo "done #<n> refused: no Closes: #<n> commit on origin/<integration>; make the closing commit on the ticket branch before going on"; exit 1; }
 b=$(mktemp); gh issue view <n> --json body --jq .body >"$b"
 for t in "<opening words of a verified criterion>"; do          # one entry per criterion with evidence
-  awk -v t="$t" 'index($0,t) && /^- \[ \]/ {sub(/\[ \]/,"[x]")} 1' "$b" >"$b.new"; mv "$b.new" "$b"
+  awk -v t="$t" 'index($(0),t) && /^- \[ \]/ {sub(/\[ \]/,"[x]")} 1' "$b" >"$b.new"; mv "$b.new" "$b"
 done
 gh issue edit <n> --body-file "$b" --remove-label in-progress --add-label done >/dev/null; note "criteria ticked, label done"
 cm <n> done <<'EOF'
@@ -205,9 +205,9 @@ are.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "diagnosis #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 cm <n> diagnosis <<'EOF'
 <!-- epf3:comment kind=diagnosis -->
 > *AI agent: diagnose | #<n> | <branch>*
@@ -225,9 +225,9 @@ cause, add the blocking link. Leave `in-progress` on; the orchestrator decides w
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "blocked #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 cm <n> <<'EOF'
 <!-- epf3:comment kind=blocked -->
 > *AI agent: <role> | <KEY> | <branch>*
@@ -247,9 +247,9 @@ with an addendum or a superseding spec.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "divergence #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 cm <n> <<'EOF'
 <!-- epf3:comment kind=divergence -->
 > *AI agent: <role> | <KEY> | <branch>*
@@ -283,9 +283,9 @@ backtick or other `$`.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "sweep FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 D=<default>; git fetch -q origin
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 for n in $(gh issue list --state open --label done --limit 1000 --json number --jq '.[].number'); do
@@ -306,7 +306,7 @@ first=$(gh issue list --state all --limit 1000 --json createdAt,body --jq '[.[] 
 known=$(gh issue list --state all --label retro --limit 1000 --json body --jq '.[].body')
 r=$(mktemp)
 git log origin/$D --since="$first" --no-merges --format='%H%x09%s%x09%(trailers:key=Refs,key=Closes,valueonly,separator=%x2C)' \
-  | awk -F'\t' '$3 == ""' | while IFS=$'\t' read -r h s _; do grep -qF "$h" <<<"$known" || echo "- $h $s"; done >"$r"
+  | awk -F'\t' '$(3) == ""' | while IFS=$'\t' read -r h s _; do grep -qF "$h" <<<"$known" || echo "- $h $s"; done >"$r"
 if [ -s "$r" ]; then
   mk < <(printf '<!-- epf3:ticket origin=retro -->\n> *AI agent: manage-tickets | sweep | %s*\n\nCommits on `%s` with no `Refs:` or `Closes:` trailer:\n\n' "$D" "$D"; cat "$r")
   url=$(gh issue create --title "Retro: unreferenced commits on $D" --label retro --body-file "$f")
@@ -345,9 +345,9 @@ set -Eeuo pipefail; W=; trap 'echo "amend FAILED. written before the failure:${W
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 lookup() { gh issue list --state all --limit 1000 --json number,body \
-  --jq "first(.[] | select(.body | contains(\"$1\")) | .number) // empty"; }
-link() { gh issue view "$1" --json blockedBy --jq "[.blockedBy.nodes[].number] | index($2)" | grep -qv null \
-  || { gh issue edit "$1" --add-blocked-by "$2" >/dev/null; note "link #$1 blocked by #$2"; }; }
+  --jq "first(.[] | select(.body | contains(\"${1}\")) | .number) // empty"; }
+link() { gh issue view "${1}" --json blockedBy --jq "[.blockedBy.nodes[].number] | index(${2})" | grep -qv null \
+  || { gh issue edit "${1}" --add-blocked-by "${2}" >/dev/null; note "link #${1} blocked by #${2}"; }; }
 epic=<epic>; e=$(mktemp); gh issue view $epic --json body --jq .body >"$e"
 t1=$(lookup "epf3:ticket spec=<slug> key=<KEY> ")
 if [ -z "$t1" ]; then
@@ -381,18 +381,18 @@ The new spec's epic is published. For each ticket under the old epic:
 Then the old epic: comment, then close with `--reason "not planned"`. A re-run skips the comment
 on any issue that already has one, and closed tickets drop out of the list.
 
-The `sup` heredoc is unquoted so `$1` and `$new` expand; its text carries no backtick or other `$`.
+The `sup` heredoc is unquoted so `${1}` and `$new` expand; its text carries no backtick or other `$`.
 
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "supersede FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "$1" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=$2" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "$1" --body-file "$f" >/dev/null; rm "$f"; note "comment #$1"; }
+cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
+  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 old=<old>; new=<new>
-sup() { cm "$1" superseded <<EOF
+sup() { cm "${1}" superseded <<EOF
 <!-- epf3:comment kind=superseded -->
-> *AI agent: manage-tickets | #$1 | supersede*
+> *AI agent: manage-tickets | #${1} | supersede*
 
 Superseded by #$new.
 EOF

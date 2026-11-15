@@ -203,7 +203,7 @@ grep -rhoE '[A-Za-z_][A-Za-z0-9_]{5,}' "$Q/handoff" | sort -u > "$R/handoff-iden
 comm -12 "$R/source-idents" "$R/handoff-idents" > "$R/shared-idents-$n"
 # runs of eight words the spec shares with the source's comments, strings and docs
 shingles() { tr -cs 'A-Za-z0-9' '\n' | tr 'A-Z' 'a-z' |
-  awk '{w[NR%8]=$0} NR>=8{s=w[(NR-7)%8]; for(i=NR-6;i<=NR;i++) s=s" "w[i%8]; print s}' | sort -u; }
+  awk '{w[NR%8]=$(0)} NR>=8{s=w[(NR-7)%8]; for(i=NR-6;i<=NR;i++) s=s" "w[i%8]; print s}' | sort -u; }
 find "$Q/source" -type f -exec cat {} + | shingles > "$R/source-shingles"
 cat "$Q/handoff/spec.md" | shingles > "$R/spec-shingles"
 comm -12 "$R/source-shingles" "$R/spec-shingles" > "$R/shared-shingles-$n"
