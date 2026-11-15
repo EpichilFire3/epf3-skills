@@ -254,17 +254,7 @@ def gaps(root):
 
 
 def status_of(full):
-    """The first Status: line in a ledger's head, or ''."""
-    with open(full, encoding="utf-8", errors="replace") as f:
-        head = f.read(4000)
-    for line in head.splitlines():
-        if line.lower().startswith(("status:", "**status**")):
-            return line.split(":", 1)[-1].strip()
-    return ""
-
-
-def final_status(full):
-    """The last Status: line in a whole ledger. A ledger from before the header grammar keeps its
+    """The last Status: line in a ledger, or ''. A ledger from before the header grammar keeps its
     status in the report at the end, below any quoted ticket text; a current one has only the
     header line, so the last is also the first."""
     last = ""
@@ -282,7 +272,7 @@ def merged_tickets(root):
         return set()
     return {name[:-3] for name in os.listdir(path)
             if name.endswith(".md") and name[:-3].isdigit()
-            and final_status(os.path.join(path, name)).lower().startswith("done after merge")}
+            and status_of(os.path.join(path, name)).lower().startswith("done after merge")}
 
 
 def ledgers(root):
