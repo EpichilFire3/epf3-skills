@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """What is running on this machine: its level (calm, busy or strained) and its live Claude sessions.
 
-The one live-session view, shared by guard-limits.py and `epf3-slot --status`. Fail-open lives
-in the callers and in read_machine and read_config: a memory read that errors gives None (the
+The one live-session view, shared by guard-limits.py, `epf3-slot --status`, the session brief and
+the Bash hook suite-advice.py. Fail-open lives in the callers, in read_machine and read_config, and
+in build_busy_line (the one busy-line builder):  a memory read that errors gives None (the
 caller treats it as calm), and a malformed machine.json is ignored whole. get_sessions raises
 OSError when the process table cannot be listed; its callers decide what that means.
 
@@ -36,6 +37,7 @@ class Session(NamedTuple):
     pid: int
     repo: Optional[str]   # None when the process's working directory is unreadable
     agents: int           # this session's own running agents
+    cwd: Optional[str]    # None when the process's working directory is unreadable
 
 
 class Holder(NamedTuple):
@@ -154,12 +156,13 @@ def get_sessions(proc_root="/proc"):
         if not journal.is_claude(pid, proc_root) or is_helper(read_argv(pid, proc_root)):
             continue
         try:
-            repo = journal.repo_root(os.readlink(f"{proc_root}/{pid}/cwd"))
+            cwd = os.readlink(f"{proc_root}/{pid}/cwd")
+            repo = journal.repo_root(cwd)
         except OSError:
-            repo = None  # the session still counts, its agents cannot
-        found.append((pid, repo))
-    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r in found if r}}
-    return [Session(pid, repo, running.get(repo, {}).get(pid, 0)) for pid, repo in found]
+            cwd = repo = None  # the session still counts, its agents cannot
+        found.append((pid, repo, cwd))
+    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r, _ in found if r}}
+    return [Session(pid, repo, running.get(repo, {}).get(pid, 0), cwd) for pid, repo, cwd in found]
 
 
 def count_totals(sessions):
@@ -234,27 +237,34 @@ def minutes_running(started, now):
 
 def format_holder(h, now):
     """`repo: command, 3 min`, the one text a holder gets in every line."""
-    return f"{repo_label(h.repo)}: {h.command[:COMMAND_LEN]}, {minutes_running(h.started, now)} min"
+    command = " ".join(h.command.split())  # a multi-line command stays on the one line
+    return f"{repo_label(h.repo)}: {command[:COMMAND_LEN]}, {minutes_running(h.started, now)} min"
 
 
 def format_holders(holders, now):
     return "; ".join(format_holder(h, now) for h in holders) or "none"
 
 
-def format_busy_line(level, reading, sessions, holders, now):
-    """The one line a busy or strained machine says: the level, load over cores, available memory,
-    the other live sessions and the current holders. The caller leaves itself out of both lists."""
+def build_busy_line(level, reading, holders):
+    """The one line a busy or strained machine says, built by the brief, the Bash hook and the
+    wrapper alike: the level, load over cores, available memory, the other live sessions (the
+    caller's own Claude session found and left out here) and the current holders. Fails open: a
+    process table or journal that cannot be read lists no sessions."""
+    try:
+        me, _ = load_journal().claude_process()
+        sessions = [s for s in get_sessions() if s.pid != me]
+    except Exception:
+        sessions = []
     live = ", ".join(f"{repo_label(s.repo)} {s.agents} agents" for s in sessions) or "none"
     return (f"machine {level}: load {reading.load:.1f} on {reading.cores} cores, "
             f"{reading.avail_mb / 1024:.1f} GB available; other sessions: {live}; "
-            f"holders: {format_holders(holders, now)}")
+            f"holders: {format_holders(holders, time.time())}")
 
 
-def read_busy_line(me):
-    """The busy line of the system's present state with the session `me` (a Claude process id, or
-    None) left out of its sessions, or None when the machine is calm or cannot be read. The one
-    reading the session brief and the Bash hook share; it never raises on a process table, holder
-    or config problem: that part is simply left out or counts as calm."""
+def read_busy_line():
+    """The busy line of the system's present state, or None when the machine is calm or cannot be
+    read. The one reading the session brief and the Bash hook share; it never raises on a process
+    table, holder or config problem: that part is simply left out or counts as calm."""
     reading = read_machine()
     if reading is None:
         return None
@@ -262,11 +272,7 @@ def read_busy_line(me):
     if level == "calm":
         return None
     try:
-        sessions = [s for s in get_sessions() if s.pid != me]
-    except OSError:
-        sessions = []
-    try:
         holders = read_holders(get_slots_dir())
     except Exception:
         holders = []
-    return format_busy_line(level, reading, sessions, holders, time.time())
+    return build_busy_line(level, reading, holders)

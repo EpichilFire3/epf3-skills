@@ -16,8 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # A suite or build runner at the start of a command or of a part after ; & | ( or a newline.
 SUITE = re.compile(
     r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*"
-    r"(?:pytest|py\.test|python3?\s+-m\s+pytest|jest|vitest|mocha|tox|"
-    r"(?:npm|yarn|pnpm)\s+(?:run\s+)?(?:test|build)|npx\s+(?:jest|vitest|mocha)|"
+    r"(?:(?:uv\s+run|poetry\s+run|npx)\s+)?"
+    r"(?:pytest|py\.test|python3?\s+-m\s+(?:pytest|unittest)|jest|vitest|mocha|tox|"
+    r"(?:npm|yarn|pnpm)\s+(?:run\s+)?(?:test|build)|bun\s+test|"
     r"go\s+(?:test|build)|cargo\s+(?:test|build)|make\s+(?:test|build)|"
     r"(?:\./)?gradlew?\s+(?:test|build)|mvn\s+(?:test|package|verify))\b")
 
@@ -34,8 +35,7 @@ def main():
         if not is_unwrapped_suite(command):
             return 0
         import machine
-        me, _ = machine.load_journal().claude_process()
-        busy = machine.read_busy_line(me)
+        busy = machine.read_busy_line()
         if busy:
             print(json.dumps({"hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
