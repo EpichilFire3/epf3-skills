@@ -3,8 +3,8 @@
 Run by `implement` on its own diff before it reports (`worker.md` step 7). `ship` runs the same sensors as one
 command over the range (below) and hands the raw hits to the Standards reviewer; it fixes and marks
 nothing. Every sensor is an existing command plus `grep`; there is no wrapper script. Findings in
-the diff are fixed. Findings outside the diff are reported and filed as discovered tickets, never
-fixed in passing (core rule 8).
+the diff are fixed. Findings outside the diff are folded in when tiny, else reported as Noticed
+(`../manage-tickets/SKILL.md`, Discovered work), never filed.
 
 The same table, run over a whole repo instead of a diff, is the cleanup epic generator. That run
 is separate, parked work and is not started from inside a ticket.
@@ -132,7 +132,7 @@ UNSLOP #<n>
   Fixed in the diff
     - <sensor>: <what>, <path>
   Pre-existing, not touched
-    - <sensor>: <what>, <path>  -> discovered #<m>
+    - <sensor>: <what>, <path>  -> folded in | noticed
 ```
 
 A sensor that could not run (tool not installed, no config) is named as not run. Never claim a

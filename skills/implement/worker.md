@@ -7,7 +7,7 @@ The worker never claims.
 
 No file is read twice: each one named here is read once, at the step that names it. The profiles
 are read at step 3, `unslop-code.md` at step 7 and not before, and the tracker reference only for
-a tracker write (Discovered work, divergence, blocked, below). A branch reference
+a tracker write (divergence, blocked, below). A branch reference
 document (a profile the tables select, `unslop-code.md`) that cannot be found is an install gap:
 stop and report it as one, the way a missing agent is reported, and do not improvise the branch.
 A missing tracker section is `blocked`, below, not an install gap.
@@ -77,8 +77,8 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
 
    Repo-local rules under `.claude/rules/` load on their own when a matching file is read. The
    ticket says what, the profile says how. Where the profile and the repo's existing code
-   disagree, the profile wins for the code you write, and the disagreement becomes a discovered
-   ticket. The repo decides only where the profile is silent, by its majority pattern.
+   disagree, the profile wins for the code you write, and the disagreement is a Noticed item
+   (`../manage-tickets/SKILL.md`, Discovered work). The repo decides only where the profile is silent, by its majority pattern.
 
 4. **Plan the diff.** Into the ledger, before the first edit.
 
@@ -125,16 +125,17 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
 
 ## Discovered work, divergence, blocked
 
-- **Something wrong that the ticket did not ask about**: `manage-tickets` file, `discovered`,
-  a sub-issue of the epic. Do not fix it. This includes every place where the code you read
-  disagrees with the profile.
+- **Something wrong that the ticket did not ask about**: the rule in
+  `../manage-tickets/SKILL.md`, Discovered work. Fold it in when tiny, name the open ticket or spec
+  item that covers it, or write a `Noticed` line (`propose ticket` only when important). File
+  nothing. This includes every place where the code you read disagrees with the profile.
 - **The ticket or the spec says something the code cannot or must not do**: `manage-tickets`
   divergence. Stop on this ticket. Never reword the ticket, never edit the spec.
 - **Cannot continue**: `manage-tickets` blocked, with what would unblock it. Stop on this
   ticket. Other tickets continue.
 
 **The tracker read, only for these writes.** Before the first write, and not earlier, read the
-section for that one operation in `../manage-tickets/SKILL.md` (`### file`, `### divergence <n>`
+section for that one operation in `../manage-tickets/SKILL.md` (`### divergence <n>`
 or `### blocked <n>`), and from `../manage-tickets/github.md` only the sections that operation
 section names. Nothing else from either file, and nothing at all when the run makes no tracker
 write. When the operation's section cannot be found, report `blocked` with that reason and run no
@@ -152,8 +153,9 @@ IMPLEMENTED #<n>  <KEY> · <title>
     - [ ] Given <...>, then <...>.  Not verified: <why>
   Files      touched <n>. added <n>: <path> (sibling <path>; <existing file> checked because <why>)
   Rulings    <n>. <one line each>
-  Unslop     fixed <n> in the diff. pre-existing, filed: #<m> ...
-  Discovered #<m> <title> ...
+  Unslop     fixed <n> in the diff. pre-existing: folded in <n>, noticed <n>
+  Folded in  <what, <path>> ... | none
+  Noticed    <line, why it matters> [propose ticket] ... | none
   Ledger     .implement/<n>.md
 ```
 

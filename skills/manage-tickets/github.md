@@ -119,7 +119,7 @@ Five labels belong to these skills. Where a repo already uses a name, the name i
 | `Epic` | the epic issue | the usual name for an "Epic: ..." issue |
 | `in-progress` | a claimed ticket | common |
 | `done` | a ticket on the integration branch | common |
-| `discovered` | a ticket filed for untracked work found mid-task | new |
+| `discovered` | a ticket the user approved for work found mid-task | new |
 | `retro` | a ticket filed after the commits it covers | new |
 
 Create one only when the repo lacks it, and never with `--force`, which overwrites a colour and

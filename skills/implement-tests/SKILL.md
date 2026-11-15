@@ -52,7 +52,7 @@ tests for. Ticket numbers on the checkout's repo, and nothing else. Never the co
 Skip the ticket and say why when any of these holds:
 
 - No `epf3:ticket` marker.
-- Closed, or labelled `done`. Tests for merged work are a `bug` or `discovered` ticket.
+- Closed, or labelled `done`. Tests for merged work are a `bug` ticket the user asks for, or a Noticed item.
 - Not labelled `in-progress`, or its claim comment names no branch. `implement` has not
   committed; there is no surface to bundle.
 - The branch named in the claim comment does not exist in this clone.
@@ -183,8 +183,8 @@ author with the merged file as surface.
 
 ## Discovered work, divergence, blocked
 
-- **A behaviour the spec states that no ticket covers**: `manage-tickets` file, `discovered`.
-  Do not write a test for it here.
+- **A behaviour the spec states that no ticket covers**: a `Noticed` line in the report, per
+  `../manage-tickets/SKILL.md`, Discovered work. File nothing. Do not write a test for it here.
 - **A criterion that contradicts a spec item**: divergence. Never choose.
 - **No way to boot the app or reach a database from the bundle**: blocked, naming what a
   harness would need. That is usually a `setup-skills` gap and is said so.

@@ -29,7 +29,7 @@ per session before the first commit or ticket write. Nothing here overrides them
 ## Non-goals
 
 - **Not an application developer.** Application code belongs to `implement`. A code bug found
-  while diagnosing becomes a `discovered` ticket.
+  while diagnosing is reported as Noticed (`manage-tickets`, Discovered work).
 - **Not a merger on its own initiative.** Author ends at a committed local branch for `ship`.
   Release opens each promotion PR and merges it only on the user's yes
   (`../manage-tickets/github.md`, Branch flow).

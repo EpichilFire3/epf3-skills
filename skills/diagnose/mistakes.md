@@ -86,7 +86,7 @@ copied along with the code; a note does not. Set `Status: encoded: <the mechanis
 and shrink `Instead` to a pointer to it.
 
 When no rung fits inside this fix (for example, a lint rule the repo has no baseline for yet), set
-`Status: recurring` and file a `discovered` ticket for the mechanism.
+`Status: recurring` and propose a ticket for the mechanism and file it on the user's yes.
 
 `ship-reviewer` checks the second-sighting rule on the Fix axis.
 

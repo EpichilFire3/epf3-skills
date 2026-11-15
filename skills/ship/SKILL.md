@@ -239,7 +239,7 @@ missing agent is reported, and do not improvise the branch.
    - `SPEC`: `manage-tickets` divergence quoting both readings. It parks, and the ticket does not
      merge while it is open.
    - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.
-   - Advisory: into the report. Pre-existing: `manage-tickets` file, `discovered`, and left alone.
+   - Advisory: into the report. Pre-existing: a `Noticed` line (`manage-tickets`, Discovered work), and left alone.
 
    This is the first review fix wave: a fix wave that carries reviewer findings. All of it goes out
    together. Its `implementer` dispatch names no model: the pin is Sonnet. A fix-wave implementer
@@ -279,11 +279,11 @@ missing agent is reported, and do not improvise the branch.
 
 9. **The breaker.** After the last re-review, each blocking finding still open (`not addressed`
    or `disputed`, or raised new by that re-review inside the last fix range) is decided by its axis:
-   - **Spec axis**, or any open `SPEC` finding: held. The finding is parked with a `bug` or
-     `discovered` ticket, or it is a divergence. A wrong call here would mark a ticket `done` with
+   - **Spec axis**, or any open `SPEC` finding: held. The finding is parked as a divergence, or
+     as a ticket the user approves. A wrong call here would mark a ticket `done` with
      a criterion it does not meet, so a person decides.
-   - **Standards axis**: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files it
-     through `manage-tickets` as `discovered`, and lists it under `Review first` in the report and
+   - **Standards axis**: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files
+     nothing, and lists it under `Review first` in the report and
      in the merge message. It counts as addressed for the merge gate: a wrong Standards call is
      one revert away.
    - **A static failure** still open after five fix waves: held, and the report names the check.

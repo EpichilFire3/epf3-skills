@@ -26,8 +26,8 @@ The group that matters most. Every rule below it is cheaper to follow once these
 
 6. Only what the ticket asks or clearly needs. A bug fix does not tidy its neighbours; a feature
    does not gain configurability. Prevents: the 400-line fix.
-7. Something else worth fixing becomes a discovered ticket, not an edit. Prevents: diffs nobody
-   can review.
+7. Something else worth fixing is a Noticed item, or a fold-in when tiny (manage-tickets,
+   Discovered work), not an edit. Prevents: diffs nobody can review.
 8. Do not delete code the ticket did not ask you to delete. Prevents: removing a fix you cannot
    see.
 9. When a shape changes, change every caller in the same commit and delete the old one. No
