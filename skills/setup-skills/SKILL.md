@@ -1,6 +1,6 @@
 ---
 name: setup-skills
-description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (context7 and claude-mem everywhere, a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
+description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (claude-mem everywhere, a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
 disable-model-invocation: true
 ---
 
@@ -84,12 +84,11 @@ failure there is a `PROBLEM` line and a non-zero exit.
 
 ### Plugins
 
-Every repo gets the same two, and a repo that ships a UI gets three more. All of it is local
+Every repo gets the same one, and a repo that ships a UI gets three more. All of it is local
 scope, so a repo carries its own set and nothing is decided for the machine.
 
 | Plugin | Where | Why |
 | --- | --- | --- |
-| `context7@claude-plugins-official` | every repo | version-correct library docs in the session, so the agents stop writing against the API a model remembers |
 | `claude-mem@thedotmack` | every repo | carries what a session learned into the next one |
 | `frontend-design@claude-plugins-official` | repos that ship a UI | makes generated UI commit to a design rather than defaulting to the same gradient |
 | `chrome-devtools-mcp@claude-plugins-official` | repos that ship a UI | a real browser to inspect: the console, the network, a rendered page |
@@ -109,6 +108,10 @@ disagreeing inside one session.
   loads in every repo, so leaving it there would defeat the removal in all of them.
 - The repo's tracked `.claude/settings.json`: reported as an Onboard item and left alone. It
   is committed, and Install never edits a tracked file.
+
+`context7` is retired: earlier runs installed it everywhere, but its MCP server kept asking to be
+logged in, and every skill that uses it falls back to the docs site. It is uninstalled at local
+scope, where those runs put it, and left alone at user scope and in a tracked settings file.
 
 A second run installs nothing: the script reads `enabledPlugins` first and acts only on what is
 missing. `--remove` uninstalls exactly what it installed and takes the marketplace declaration
