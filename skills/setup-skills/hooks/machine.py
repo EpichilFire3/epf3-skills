@@ -33,7 +33,7 @@ class Reading(NamedTuple):
 class Session(NamedTuple):
     pid: int
     repo: Optional[str]   # None when the process's working directory is unreadable
-    agents: int           # running agents in the repo's journal, shared by its sessions
+    agents: int           # this session's own running agents
 
 
 def get_config_path():
@@ -106,23 +106,24 @@ def is_helper(argv):
 
 
 def count_running(journal, repo):
-    """Open, unpaused journal entries in the repo whose process is still alive. The agents
-    inside a workflow run have their own start and stop lines, so they count one by one; a
-    run itself has no end line and is not counted."""
+    """{pid: running agents} from the repo's journals: open, unpaused entries whose process is
+    still alive, keyed by the Claude process that runs them, so each session counts its own. The
+    agents inside a workflow run have their own start and stop lines, so they count one by one;
+    a run itself has no end line and is not counted."""
     directory = os.path.join(repo, journal.JOURNAL_DIR)
     names = os.listdir(directory) if os.path.isdir(directory) else []
-    total = 0
+    counts = {}
     for name in (n for n in names if n.endswith(".jsonl")):
         agents = journal.state(journal.read(os.path.join(directory, name))[0])[0]
-        total += sum(1 for a in agents.values()
-                     if a.get("open") and not a.get("paused")
-                     and journal.alive(a.get("pid"), a.get("pstart")))
-    return total
+        for a in agents.values():
+            if a.get("open") and not a.get("paused") and journal.alive(a.get("pid"), a.get("pstart")):
+                counts[a["pid"]] = counts.get(a["pid"], 0) + 1
+    return counts
 
 
 def get_sessions(proc_root="/proc"):
     """Every live Claude process under proc_root, headless `claude -p` runs included and helper
-    runs excluded, with its repo and the running agents in that repo's dispatch journal. Nothing
+    runs excluded, with its repo and the agents of its own still running in that repo's dispatch journals. Nothing
     registers a session: a crashed one is gone with its process. A session in a repo without a
     journal has 0 agents. Raises OSError when the process table cannot be listed."""
     journal = load_journal()
@@ -135,10 +136,10 @@ def get_sessions(proc_root="/proc"):
         except OSError:
             repo = None  # the session still counts, its agents cannot
         found.append((pid, repo))
-    agents = {repo: count_running(journal, repo) for repo in {r for _, r in found if r}}
-    return [Session(pid, repo, agents.get(repo, 0)) for pid, repo in found]
+    running = {repo: count_running(journal, repo) for repo in {r for _, r in found if r}}
+    return [Session(pid, repo, running.get(repo, {}).get(pid, 0)) for pid, repo in found]
 
 
 def count_totals(sessions):
-    """(sessions, agents): a repo's agents counted once, however many sessions work in it."""
-    return len(sessions), sum({s.repo: s.agents for s in sessions if s.repo}.values())
+    """(sessions, agents), the one count the usage guard and `epf3-slot --status` share."""
+    return len(sessions), sum(s.agents for s in sessions)
