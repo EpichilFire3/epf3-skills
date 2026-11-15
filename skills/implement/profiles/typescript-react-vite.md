@@ -23,12 +23,12 @@ that is `setup-skills`'s.
 | lint | `npx eslint --max-warnings 0 <touched files>` | never skipped. A warning fails, as it does in `npm run lint` |
 | type check | `npx tsc -b` | never skipped. Not `npx tsc --noEmit`: in the Vite layout the root `tsconfig.json` has `"files": []` and only references `tsconfig.app.json` and `tsconfig.node.json`, so it exits 0 without reading a file. `-b` checks both projects, the Vite configs included |
 | focused tests | `npx vitest run <covering test file>` | Vitest, with each `*.test.ts` beside the module it covers under `src/`. No covering file: say so in the report |
-| full suite | `npm test`, once, before the closing commit | a repo on this stack without a test script: `npm run build`, which is `tsc -b && vite build`, is the closest gate. Say that is what ran |
+| full suite | `epf3-slot -- npm test`, once, before the closing commit | a repo on this stack without a test script: `epf3-slot -- npm run build`, which is `tsc -b && vite build`, is the closest gate. Say that is what ran |
 | generated files | none, unless the repo has a generator | `src/types/api.ts` is a hand-written mirror of the backend's OpenAPI document. See the contract rule below |
 
 Where no CI runs before the merge, the commit and push hooks and `ship`'s run are the only gates
-before a merge, and nothing else builds the app. So run `npm run build` before the closing commit
-of any ticket that touches `vite.config.ts`, `index.html` or a dependency.
+before a merge, and nothing else builds the app. So run `epf3-slot -- npm run build` before the
+closing commit of any ticket that touches `vite.config.ts`, `index.html` or a dependency.
 
 ## Rules
 

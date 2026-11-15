@@ -29,6 +29,8 @@ Seven failures it exists to prevent:
    context, so implementation and gathering done inline cost the most; the
    MAIN THREAD block sends them to named agents past about five tool calls.
 
+A busy or strained machine adds one busy line (machine.py); a calm one adds nothing.
+
 Each start also sweeps the repo (sweep.py): worktree registrations whose directory is gone,
 merged-and-clean worktrees no live session works in, dead or stale scratch. It speaks only when it
 freed 100 MB or more, in one line. The leftover worktrees it did not remove are listed once a day,
@@ -304,6 +306,16 @@ def sweep_repo(root, session):
         return "", ""
 
 
+def get_busy_line():
+    """The busy line when the machine is busy or strained, else None: a calm machine, or any
+    failure to read it, says nothing."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        return load_module(os.path.join(here, "machine.py"), "machine").read_busy_line()
+    except Exception:
+        return None
+
+
 def main():
     if os.environ.get("EPF3_HOOKS") == "off":
         return
@@ -341,6 +353,10 @@ def main():
                      "your own.\n" + "\n".join(cut))
     if leftovers:
         parts.append(leftovers)
+
+    busy = get_busy_line()
+    if busy:
+        parts.append(busy)
 
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

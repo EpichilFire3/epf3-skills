@@ -81,7 +81,7 @@ def write_holder(slots_dir, journal, command, started, held):
     pid = os.getpid()
     path = holder_path(slots_dir)
     record = machine.Holder(pid, journal.proc_start(pid), journal.repo_root(os.getcwd()),
-                            " ".join(command), len(held), started)
+                            " ".join(" ".join(command).split()), len(held), started)
     with open(f"{path}.tmp", "w", encoding="utf-8") as f:
         json.dump(record._asdict(), f)
     os.replace(f"{path}.tmp", path)  # a reader never sees half a record
@@ -113,15 +113,10 @@ def wait_for_memory():
         time.sleep(POLL_S)
 
 
-def get_busy_line(level, reading, holders, journal, held, wanted):
+def get_busy_line(level, reading, holders, held, wanted):
     """The busy line, with this session left out of its sessions. A start with fewer than the
     wanted slots, none included, says how many it got in the same line."""
-    me, _ = journal.claude_process()
-    try:
-        sessions = [s for s in machine.get_sessions() if s.pid != me]
-    except OSError:
-        sessions = []  # fails open: a process table that cannot be read lists nothing
-    line = machine.format_busy_line(level, reading, sessions, holders, time.time())
+    line = machine.build_busy_line(level, reading, holders)
     return f"{line}; got {len(held)} of {wanted} slots" if len(held) < wanted else line
 
 
@@ -141,7 +136,7 @@ def plan_start(command, wanted, slots_dir, held):
     level = machine.get_level(reading, config) if reading else "calm"
     nice = 10
     if level != "calm":
-        say(get_busy_line(level, reading, holders, journal, held, wanted))
+        say(get_busy_line(level, reading, holders, held, wanted))
         if level == "strained" and not held:
             margin = config["margin_s"]
             say(f"no free slot, waiting up to {margin:g} s; holders: "

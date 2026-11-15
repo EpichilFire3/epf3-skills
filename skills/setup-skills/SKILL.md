@@ -56,7 +56,7 @@ What it writes, all untracked:
 
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
 - Hooks in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py` beside
-  this file, and `PreToolUse` runs `ship/hooks/guard-git.py` on `Bash`,
+  this file, and `PreToolUse` runs `ship/hooks/guard-git.py` and, advisory only, `hooks/suite-advice.py` on `Bash`,
   `hooks/guard-dispatch.py` on `Agent`, `hooks/guard-limits.py` on `Agent` and `Workflow`,
   `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
