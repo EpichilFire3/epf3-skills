@@ -19,7 +19,7 @@ once per session before the first write.
 | --- | --- | --- |
 | claim | the orchestrator (`implement`, `diagnose`) | at dispatch, before a worker starts |
 | done | `ship`, in its after-merge run | once the ticket branch is merged into the integration branch |
-| file | any agent; `minidiff` always | before the first commit of work that has no ticket |
+| file | `minidiff` always; any other caller only for work the user approved | before the first commit of work that has no ticket |
 | bug | any agent; `diagnose` files the ones it diagnoses | a defect in work already done or closed |
 | diagnosis | `diagnose` | a diagnosis ends without a fix commit to carry it |
 | blocked | a worker | it cannot continue |
@@ -120,9 +120,31 @@ gh issue view <n> --json labels,body --jq '"done #<n> ok: labels " + ([.labels[]
 A re-run repeats the tick and label edit, which are idempotent, and skips the done comment when
 one exists.
 
+### Discovered work
+
+No skill or agent files a ticket for something it found on its own. First
+think hard about overlap: is it part of the ticket in hand, an open ticket, a spec item, or a file
+this change already touches? Then:
+
+1. **Tiny and fits this commit** (about 10 changed lines or fewer, in a file this change touches
+   or right beside it, no behaviour that would need its own acceptance criterion): fix it in this
+   commit, under this ticket's trailer, and name it in the report under `Folded in`. No ticket.
+2. **Already covered** by an open ticket or spec item: name that number in the report. No ticket.
+3. **Anything else:** one line in the report under `Noticed`, saying why it matters. Mark it
+   `propose ticket` only when you judge it actually important; most notices are not. A subagent
+   stops there. The main thread puts every proposal to the user in one batched question, and
+   `file` runs only for what the user approves.
+
+Exceptions, because the ticket is the job itself: `to-tickets` cutting tickets from a spec or
+epic, `bug` for a defect in done work, the variant tickets of a `diagnose` plan the user approved
+at the gate, and a minidiff's own ticket all file as before. In a pauseless `/one-shot` run (its
+ledger reads `running`) there is no user to ask, so the main thread files its own `propose ticket`
+items; fold-in and overlap still apply, and plain `Noticed` items stay in the report.
+
 ### file
 
-Before the first commit of untracked work.
+Before the first commit of untracked work the user approved (or a minidiff or bug ticket the user
+asked for). Never for something an agent found on its own: see Discovered work above.
 
 - **During a spec's work** (you hold claimed ticket #c): a sub-issue of #c's epic, labelled
   `discovered`, key the next unused number for that spec, body opening `Discovered during #c.` If

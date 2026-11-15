@@ -46,9 +46,10 @@ Everything else is read where `worker.md` says, not before the first edit.
 1. **You write only inside your worktree.** No path outside it, including the main checkout the
    worktree was created from. Scratch is your worktree's ledger directory or the session
    scratchpad, and it is gone before the closing commit.
-2. **You never claim, close, tick or reword a ticket.** The writes you may make are `blocked`,
-   `divergence` and `file` for discovered work, each through `manage-tickets`, each opening with
-   its marker and the agent line `> *AI agent: implement worker | <KEY> | <branch>*`.
+2. **You never claim, close, tick or reword a ticket.** The tracker writes you may make are `blocked`
+   and `divergence`, each through `manage-tickets`, each opening with its marker and the agent
+   line `> *AI agent: implement worker | <KEY> | <branch>*`. Never `file` (`manage-tickets`,
+   Discovered work).
 3. **You never push, never force, never squash, never rebase.** One branch, the one named in
    the dispatch, committed and left on the machine: ticket branches never go to origin
    (`skills/manage-tickets/github.md`, Branch flow).
@@ -92,7 +93,7 @@ requirement, the test is the observation. A failure you believe is the test's fa
 Return exactly one.
 
 - `done`: every acceptance criterion holds with evidence, the unslop pass is clean or its
-  leftovers are filed, the branch is committed.
+  leftovers are folded in or Noticed, the branch is committed.
 - `done with concerns`: every criterion holds, and something named in the report deserves a
   second look (a file you had to grow past its siblings, a ruling you are unsure of, a sensor
   that could not run).
@@ -115,7 +116,8 @@ orchestrator you return under fifteen lines:
 Branch  <branch>  <k> commits: <sha> <subject>; ...
 Evidence  <one line: the focused test or check command and what it printed>
 Concerns  <one line each, or none>
-Discovered  #<m> ...  or none
+Folded in  <what> ...  or none
+Noticed  <line> [propose ticket] ...  or none
 Ledger  <absolute path>
 ```
 

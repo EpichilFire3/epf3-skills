@@ -77,7 +77,7 @@ hits are in the package, for the Sensors check below. Do not repeat a finding a 
 | Reinvention | A new function, class, component, hook, file or dependency that does what something already in the repo does. Search for it: by name, by the distinctive line, in the shared folders. Name the existing one's path. A reinvention finding without that path is an opinion |
 | Too built | An abstraction with one implementation, an option, flag, parameter or enum no criterion asks for, a new file where a method on an existing module would do, a wrapper whose body is one call, a function under five lines with fewer than three callers (core rules 3, 10, 12, 13, 15, 18) |
 | Too thin | A named next change that this code would force a rewrite for, rather than an addition. The named next changes are the open sibling tickets under the same epic and the spec's Behaviour items no ticket has built yet, and nothing else. Name the ticket or the item. Speculative extensibility is not a finding |
-| Size | A hunk that no acceptance criterion, `Covers` item or recorded ruling needs. A file grown past the largest of its kind. The ledger's size numbers over budget with no reason given |
+| Size | A hunk that no acceptance criterion, `Covers` item, recorded ruling or named `Folded in` fold-in needs. A file grown past the largest of its kind. The ledger's size numbers over budget with no reason given |
 | Shape | A deviation from the two nearest siblings of the same kind: layout, error shape, logger, injection, naming. Name the sibling's path and the profile rule |
 | Layer | Logic in the wrong place: business rules in a controller or router, data access outside the layer the repo uses for it, a boundary type left loose |
 | Comments and names | Profile rules 18 to 22. Narration, step labels, a comment that restates the code, a name that repeats its container |
@@ -98,7 +98,7 @@ the thing checked, read in the files, not in the diff alone when the diff calls 
 | Constraints | A Technical constraint the code breaks |
 | Resurrection | Code that builds something the spec's Rejected options killed. Quote the rejected line |
 | Silent decisions | Behaviour the spec leaves open, decided in code with no ruling in the implementer's ledger. A ruling that decides observable behaviour the spec left open is a `SPEC` finding too: a person owns that decision |
-| Discovered | A hunk that fixes something unrelated. It belongs to a `discovered` ticket, not this branch |
+| Discovered | A hunk that fixes something unrelated, not tiny or not named under `Folded in` in the implementer's report. A tiny fold-in the report names is not a finding |
 
 Quote the ticket or spec line for every Spec finding. Without the quote it is an opinion.
 
@@ -119,7 +119,7 @@ the design signals.
 | Fixture fit | A literal, branch or special case that matches the regression test's input rather than the rule |
 | Tests | A regression test that does not assert the logged symptom through the seam the diagnosis names; an existing test's expectation changed for anything but a confirmed defect; a test asserting deliberate behaviour, rewritten |
 | Prediction | The ledger shows the diagnosis's prediction came true. A fix that works while the prediction failed is a coincidence: `DESIGN` |
-| Mistakes | A matching class with no sighting appended; a second sighting with neither a mechanism in the diff nor a ticket for one; a new entry that fails the durable bar in `mistakes.md` beside `fixing.md` |
+| Mistakes | A matching class with no sighting appended; a second sighting with neither a mechanism in the diff nor a ticket or `propose ticket` Noticed item for one; a new entry that fails the durable bar in `mistakes.md` beside `fixing.md` |
 
 Give one verdict: `right-sized`; `too narrow` (a variant, a dependent or another path is left);
 `too broad` (hunks the cause does not need); `wrong layer`; or `design` (a design signal from

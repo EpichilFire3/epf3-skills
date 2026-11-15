@@ -26,15 +26,16 @@ The group that matters most. Every rule below it is cheaper to follow once these
 
 6. Only what the ticket asks or clearly needs. A bug fix does not tidy its neighbours; a feature
    does not gain configurability. Prevents: the 400-line fix.
-7. Something else worth fixing becomes a discovered ticket, not an edit. Prevents: diffs nobody
-   can review.
+7. Something else worth fixing is a fold-in only when tiny, otherwise a Noticed item
+   (manage-tickets, Discovered work), never a wider edit. Prevents: diffs nobody can review.
 8. Do not delete code the ticket did not ask you to delete. Prevents: removing a fix you cannot
    see.
 9. When a shape changes, change every caller in the same commit and delete the old one. No
    wrapper, re-export or alias unless a published contract requires it. Prevents: compatibility
    shims that never leave.
 10. Add no flag, option, environment variable, parameter, stub or enum the ticket did not ask
-    for. A switch the ticket asks for gets its removal ticket filed. Prevents: the parameter seven
+    for. A switch the ticket asks for gets its removal ticket as a `propose ticket` Noticed
+    item in your report. Prevents: the parameter seven
     endpoints accept and nothing reads.
 
 ## Density

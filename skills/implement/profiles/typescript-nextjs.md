@@ -57,11 +57,11 @@ Server actions and route handlers
 Data
 
 - One data mechanism per kind of data. Where a repo runs Apollo and SWR side by side, new work
-  goes through the generated Apollo hooks, and every SWR call site you meet is a discovered
-  ticket, not a pattern to copy.
+  goes through the generated Apollo hooks, and every SWR call site you meet is a Noticed
+  item, not a pattern to copy.
 - Per-request server loaders are wrapped in React's `cache()` so a page, its children and
   `generateMetadata` share one query.
-- Every query is bounded. A large `limit` that exists to avoid paging is a discovered ticket, and
+- Every query is bounded. A large `limit` that exists to avoid paging is a Noticed item, and
   joining two result sets in the browser is a sign the query was the wrong shape.
 
 Types and imports
@@ -118,7 +118,8 @@ earlier major version.
 ## Kinds and their shapes
 
 The shape of each kind is stated here, and the nearest sibling is the reference. A sibling
-that contradicts a line below is a discovered ticket, not a pattern to copy.
+that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a
+pattern to copy.
 
 **Route page** (`src/app/<segment>/page.tsx`). A re-export of the implementation and nothing else,
 `.tsx` even when the body is one line.

@@ -40,7 +40,7 @@ The API contract
 - Change `src/types/api.ts` only against the current document, name the schema you copied in the
   report, and copy it exactly: field names, optionality and nullability. Never adjust a type to
   make the frontend compile.
-- Adding a generator is a discovered ticket, not part of a feature ticket. File it the first time
+- Adding a generator is a Noticed item, not part of a feature ticket. Report it the first time
   a ticket makes you edit that file.
 
 Data
@@ -62,8 +62,8 @@ State and navigation
 - A draft being edited lives in a hook that owns the clone and its dirty flag, and adjusts state
   during render rather than in an effect.
 - Where navigation is a state switch, not a router, a screen has no URL. Do not add a second
-  navigation mechanism or a router alongside it inside a feature ticket; either is a discovered
-  ticket.
+  navigation mechanism or a router alongside it inside a feature ticket; either is a Noticed
+  item.
 
 Styling
 
@@ -98,7 +98,8 @@ Check the installed version, then that version's own docs, before writing any of
 ## Kinds and their shapes
 
 The shape of each kind is stated here, and the nearest sibling is the reference. A sibling
-that contradicts a line below is a discovered ticket, not a pattern to copy.
+that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a
+pattern to copy.
 
 **Entry** (`src/main.tsx`). Starts mocks conditionally, then mounts the root. Nothing else.
 

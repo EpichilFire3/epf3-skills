@@ -110,7 +110,8 @@ Check the installed version, then the docs, before writing any of these (core ru
 ## Kinds and their shapes
 
 The shape of each kind is stated here, and the nearest sibling is the reference. A sibling
-that contradicts a line below is a discovered ticket, not a pattern to copy.
+that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a
+pattern to copy.
 
 **Router** (`routers/<area>.py`). One `APIRouter` per area, no prefix, tags set. A short comment
 line `# VERB /path - purpose` above each decorator where the repo does that, or a route

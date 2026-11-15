@@ -11,8 +11,8 @@ the spec is the authority it was cut from, the profile is how the code gets writ
 repo's own commands are the proof.
 
 It asks nothing. What the ticket and spec do not settle becomes a ruling, written down. What they
-settle wrongly becomes a divergence, filed. What turns up on the way becomes a discovered ticket,
-filed and left alone.
+settle wrongly becomes a divergence, filed. What turns up on the way is folded in when tiny, and
+otherwise reported as Noticed and not edited, per `../manage-tickets/SKILL.md`, Discovered work.
 
 Every `gh` command, label, marker, title, trailer and branch rule is in
 `../manage-tickets/github.md`. Every ticket write goes through `../manage-tickets/SKILL.md`. Read
@@ -37,7 +37,8 @@ both once per session before the first write. Nothing here overrides them.
   review, the merge and `manage-tickets` done belong to `ship`, which the Chain runs.
 - **Not a spec or ticket editor.** Titles, criteria and spec text stay as written. The done
   comment, with its ticked boxes, is written by whoever merges.
-- **Not a cleanup crew.** Pre-existing problems become tickets. Two are already parked as
+- **Not a cleanup crew.** Pre-existing problems are folded in when tiny, otherwise Noticed
+  (`../manage-tickets/SKILL.md`, Discovered work). Two are already parked as
   separate work: the repo-wide sensor run and the cleanup epic it produces.
 - **Not the small-change lane.** Work without a ticket goes through `minidiff`, or through
   `manage-tickets` file first.
@@ -109,6 +110,12 @@ line by the rule below.
 In the Chain a `done` or `done with concerns` report has no `Next:` line and the next stage
 follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed (a minidiff ticket lists `Next: /ship <n>` instead, as it has no tests stage). A
 `blocked` or `divergence` report ends with `Next: none`.
+
+A report's `Noticed` items marked `propose ticket` are put to the user in one batched question,
+asked once, after the run's summary line, and it never pauses a stage. Nothing is filed unasked;
+`manage-tickets` file runs only for what the user approves (a pauseless `/one-shot` run files them
+itself, per Discovered work). A switch's removal ticket (core.md rule 10) is one of these
+proposals.
 
 ## Dispatch
 
