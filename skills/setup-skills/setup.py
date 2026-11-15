@@ -55,11 +55,13 @@ CONTRADICTIONS = [
     (re.compile(r"code-review-graph", re.I), "recon is the codebase map and trail the call graph"),
 ]
 MARKETPLACES = {"thedotmack": "thedotmack/claude-mem"}
-CORE_PLUGINS = ["context7@claude-plugins-official", "claude-mem@thedotmack"]
+CORE_PLUGINS = ["claude-mem@thedotmack"]
 FRONTEND_PLUGINS = ["frontend-design@claude-plugins-official",
                     "chrome-devtools-mcp@claude-plugins-official",
                     "playwright@claude-plugins-official"]
 UNWANTED_PLUGINS = ["superpowers", "mattpocock-skills"]
+# Installed by earlier runs and no longer wanted; dropped only at local scope, where setup put them.
+RETIRED_PLUGINS = ["context7"]
 FRONTEND_DEP = re.compile(
     r'"(react|react-dom|react-native|vue|svelte|@sveltejs/kit|next|nuxt|astro|@angular/core'
     r'|solid-js|preact|@remix-run/react|lit|ember-source|@builder\.io/qwik|alpinejs|htmx\.org'
@@ -262,8 +264,9 @@ def plugin_plan(repo):
               ("project-tracked" if git(repo, "ls-files", ".claude/settings.json") else "project",
                project)]
     for scope, path in scopes:
+        names = UNWANTED_PLUGINS + (RETIRED_PLUGINS if scope == "local" else [])
         found = sorted(pid for pid in (enabled_plugins(path) or {})
-                       if pid.split("@")[0] in UNWANTED_PLUGINS)
+                       if pid.split("@")[0] in names)
         if found:
             plan["drop"][scope] = found
     return plan
