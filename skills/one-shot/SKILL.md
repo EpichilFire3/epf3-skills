@@ -71,7 +71,7 @@ The only stage that talks to the user. Every command runs from the main checkout
 
 1. **Check.** `python3 .claude/skills/one-shot/preflight.py [--keys ...]`. One row per check,
    `ok`, `WARN` or `FAIL`, each with its fix.
-2. **Fix what you can, then check again.** Fast-forward `development`, prune dead worktrees, run
+2. **Fix what you can, then check again.** Fast-forward `development`, run
    setup for a missing tool. Never fix by weakening: a dirty tree is the user's work, so ask what
    to do with it rather than committing, stashing or discarding it.
 3. **Baseline.** Run the repo's verification commands (the CLAUDE.md `## Agent workflow` block,
