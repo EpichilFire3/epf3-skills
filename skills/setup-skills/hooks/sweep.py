@@ -4,13 +4,14 @@ Three steps, each failing on its own (a step that errors is skipped for this sta
 and the others still run):
 
 1. prune the worktree registrations whose directory is gone;
-2. remove, without force, the linked worktrees whose branch has commits of its own, all merged into
-   the integration branch, and that hold no uncommitted or untracked change;
+2. remove, without force, the linked worktrees whose branch was merged into the integration branch
+   by a merge commit, and that hold no uncommitted or untracked change;
 3. delete the per-session scratch directories of this repo whose session is dead by its dispatch
    journal's process, or, with no process to ask, that nobody touched for SCRATCH_DAYS.
 
-The integration branch is the one the repo ships to: `development` when the repo has one, else the
-default branch. Called by session-brief.py; it prints nothing and never raises.
+The integration branch is the one the repo ships to, by guard-git.py's main_only: main in a
+main-only repo, else development (local or origin). One deadline covers every step: nothing is
+started once it has passed. Called by session-brief.py; it prints nothing and never raises.
 """
 import importlib.util
 import os
@@ -20,87 +21,127 @@ import subprocess
 import sys
 import tempfile
 import time
+from typing import NamedTuple
 
 SCRATCH_DAYS = 2
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
+HOOKS = os.path.dirname(os.path.abspath(__file__))
 
 
-def git(root, *args, timeout=5):
-    """(exit code, stdout); 127 when git could not run or ran out of time."""
+class Worktree(NamedTuple):
+    path: str
+    branch: str
+    locked: bool
+
+
+def git(root, deadline, *args):
+    """(exit code, stdout); 127 when git could not run, or the deadline has passed or runs out
+    during the call."""
+    left = deadline - time.time()
+    if left <= 0:
+        return 127, ""
     try:
         r = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True,
-                           timeout=timeout)
+                           timeout=min(5, left))
         return r.returncode, r.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return 127, ""
 
 
-def load_journal():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover", "hooks",
-                        "journal.py")
-    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
-    spec = importlib.util.spec_from_file_location("journal", path)
+def load_module(path, name):
+    """A sibling skill's script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def worktrees(root):
-    """The linked worktrees as dicts (path, branch, locked); the main checkout is left out."""
-    code, out = git(root, "worktree", "list", "--porcelain")
+def find_root(start, deadline):
+    """The main checkout, so a worktree's sweep covers the same repo; `start` when git cannot say."""
+    code, common = git(start, deadline, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if code == 0 and common and os.path.basename(common) == ".git":
+        return os.path.dirname(common)
+    return start
+
+
+def list_worktrees(root, deadline):
+    """The linked worktrees; the main checkout is left out."""
+    code, out = git(root, deadline, "worktree", "list", "--porcelain")
     if code != 0:
         return []
     found = []
     for block in out.split("\n\n")[1:]:
         fields = dict(line.partition(" ")[::2] for line in block.splitlines())
-        found.append({"path": fields.get("worktree", ""), "branch": fields.get("branch", ""),
-                      "locked": "locked" in fields})
+        found.append(Worktree(fields.get("worktree", ""), fields.get("branch", ""),
+                              "locked" in fields))
     return found
 
 
-def integration_refs(root):
-    """The refs that count as the integration branch: development local and remote, else the
-    default branch."""
-    def existing(*refs):
-        return [r for r in refs if git(root, "rev-parse", "--verify", "--quiet", r)[0] == 0]
-
-    refs = existing("refs/heads/development", "refs/remotes/origin/development")
-    if refs:
-        return refs
-    code, head = git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
-    return existing(head) if code == 0 else existing("refs/heads/main", "refs/heads/master")
+def is_main_only(root):
+    """guard-git.py's main_only, the one rule; False when the guard cannot be loaded."""
+    try:
+        guard = load_module(os.path.join(HOOKS, "..", "..", "ship", "hooks", "guard-git.py"),
+                            "guard_git")
+        return guard.main_only(root)
+    except Exception:
+        return False
 
 
-def has_own_commits(root, branch, targets):
-    """Whether work was ever committed on the branch. A branch cut from the integration branch with
-    nothing committed is an ancestor of it too, but it is work not yet started, not merged work.
-    The branch's reflog says; one that has expired is told by its tip no longer being a target's."""
-    code, log = git(root, "reflog", "show", "--format=%gs", branch)
-    if code == 0 and log:
-        return any(line.startswith("commit") for line in log.splitlines())
-    tip = git(root, "rev-parse", branch)[1]
-    return all(tip != git(root, "rev-parse", t)[1] for t in targets)
+def find_integration_refs(root, deadline):
+    """The refs that count as the integration branch: main in a main-only repo, else development,
+    local or origin."""
+    name = "main" if is_main_only(root) else "development"
+    refs = (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
+    return [r for r in refs if git(root, deadline, "rev-parse", "--verify", "--quiet", r)[0] == 0]
 
 
-def remove_merged(root, deadline):
-    targets = integration_refs(root)
-    for wt in worktrees(root):
+def find_default_branch(root, deadline):
+    code, head = git(root, deadline, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+    return head.split("/", 1)[1] if code == 0 and "/" in head else None
+
+
+def is_merged(root, deadline, branch, targets):
+    """Whether the branch came into a target through a merge commit: its tip is reachable from the
+    target and is not on the target's first-parent history. A branch with no commit of its own, or
+    one fast-forwarded in, sits on that history and reads as unmerged."""
+    tip = git(root, deadline, "rev-parse", "--verify", "--quiet", branch)[1]
+    if not tip:
+        return False
+    for target in targets:
+        if git(root, deadline, "merge-base", "--is-ancestor", tip, target)[0] != 0:
+            continue
+        code, line = git(root, deadline, "rev-list", "--first-parent", target)
+        if code == 0 and tip not in line.split():
+            return True
+    return False
+
+
+def remove_merged(root, worktrees, deadline):
+    targets = find_integration_refs(root, deadline)
+    shipped = {r.rsplit("/", 1)[1] for r in targets} | {find_default_branch(root, deadline)}
+    for wt in worktrees:
         if time.time() > deadline:
             return
-        if not targets or not wt["path"] or wt["locked"] or not wt["branch"].startswith("refs/heads/"):
+        name = wt.branch.removeprefix("refs/heads/")
+        if (not targets or not wt.path or wt.locked or name == wt.branch or name in shipped
+                or not is_merged(root, deadline, wt.branch, targets)):
             continue
-        if not any(git(root, "merge-base", "--is-ancestor", wt["branch"], t)[0] == 0
-                   for t in targets) or not has_own_commits(root, wt["branch"], targets):
-            continue
-        code, dirty = git(wt["path"], "status", "--porcelain", "--untracked-files=normal")
+        code, dirty = git(wt.path, deadline, "status", "--porcelain", "--untracked-files=normal")
         if code != 0 or dirty:
             continue
         # A worktree the other sweep already removed fails here and is skipped.
-        git(root, "worktree", "remove", wt["path"], timeout=max(1, deadline - time.time()))
+        git(root, deadline, "worktree", "remove", wt.path)
 
 
-def is_recent(path, cutoff):
+def is_recent(path, cutoff, deadline):
+    """Whether anything under `path` changed after the cutoff; True when the deadline passes
+    first, so what could not be checked is kept."""
     for here, dirs, files in os.walk(path):
+        if time.time() > deadline:
+            return True
         for name in [here, *(os.path.join(here, f) for f in files)]:
             try:
                 if os.lstat(name).st_mtime > cutoff:
@@ -110,7 +151,7 @@ def is_recent(path, cutoff):
     return False
 
 
-def process_state(journal, root, session):
+def read_process_state(journal, root, session):
     """"alive" or "dead" by the process the session's journal last recorded; None when there is no
     journal or it recorded no process, and the age rule alone decides."""
     if journal.safe(session) != session:
@@ -122,9 +163,8 @@ def process_state(journal, root, session):
     return "alive" if journal.alive(pid, start) else "dead"
 
 
-def remove_scratch(root, slugs, current):
+def remove_scratch(journal, root, slugs, current, deadline):
     """Claude Code's per-session scratch is <tmp>/claude-<uid>/<project slug>/<session id>."""
-    journal = load_journal()
     base = os.path.join(tempfile.gettempdir(), f"claude-{os.getuid()}")
     cutoff = time.time() - SCRATCH_DAYS * 86400
     for slug in slugs:
@@ -134,27 +174,36 @@ def remove_scratch(root, slugs, current):
         except OSError:
             continue
         for name in names:
+            if time.time() > deadline:
+                return
             path = os.path.join(parent, name)
             if name == current or os.path.islink(path) or not os.path.isdir(path):
                 continue
             # A live process keeps its scratch however long the session sat idle.
-            state = process_state(journal, root, name)
-            if state == "dead" or (state is None and not is_recent(path, cutoff)):
-                shutil.rmtree(path, ignore_errors=True)
+            state = read_process_state(journal, root, name)
+            if state == "dead" or (state is None and not is_recent(path, cutoff, deadline)):
+                if time.time() <= deadline:
+                    shutil.rmtree(path, ignore_errors=True)
 
 
 def sweep(start, current=None):
     """Sweep the repo `start` is in. `current` is this session's id, whose scratch is never touched."""
     deadline = time.time() + BUDGET
     try:
-        root = load_journal().repo_root(start)
-        slugs = [re.sub(r"[^A-Za-z0-9]", "-", p) for p in
-                 [root, *(wt["path"] for wt in worktrees(root))]]
+        root = find_root(start, deadline)
+        worktrees = list_worktrees(root, deadline)
+        slugs = [re.sub(r"[^A-Za-z0-9]", "-", p) for p in [root, *(wt.path for wt in worktrees)]]
     except Exception:
         return
-    for step in (lambda: git(root, "worktree", "prune"),
-                 lambda: remove_merged(root, deadline),
-                 lambda: remove_scratch(root, slugs, current)):
+
+    def scratch():
+        journal = load_module(os.path.join(HOOKS, "..", "..", "recover", "hooks", "journal.py"),
+                              "journal")
+        remove_scratch(journal, root, slugs, current, deadline)
+
+    for step in (lambda: git(root, deadline, "worktree", "prune"),
+                 lambda: remove_merged(root, worktrees, deadline),
+                 scratch):
         try:
             step()
         except Exception:
