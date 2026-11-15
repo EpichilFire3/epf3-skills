@@ -353,7 +353,12 @@ def shell_task(response):
         for k in ("backgroundTaskId", "background_task_id", "taskId", "task_id"):
             if isinstance(response.get(k), str) and response[k]:
                 return response[k]
-    m = re.search(r"running in background with ID:\s*([A-Za-z0-9_-]+)", json.dumps(response))
+    if isinstance(response, dict):
+        text = "\n".join(v for k, v in response.items()
+                         if k in ("output", "stdout", "content", "text") and isinstance(v, str))
+    else:
+        text = response if isinstance(response, str) else ""
+    m = re.search(r"^(?:Command )?running in background with ID:\s*([A-Za-z0-9_-]+)", text, re.M)
     return m.group(1) if m else None
 
 
@@ -413,9 +418,10 @@ def hook(data):
                                    f"({error}). It runs, but /recover cannot pick it up after a "
                                    "VS Code restart. Tell the user.")
     elif event == "PostToolUse" and tool == "Bash":
-        task = shell_task(data.get("tool_response"))
+        tool_input = data.get("tool_input") or {}
+        task = shell_task(data.get("tool_response")) if tool_input.get("run_in_background") is True else None
         if task and not data.get("agent_id"):  # a subagent's shells die with it
-            command = (data.get("tool_input") or {}).get("command")
+            command = tool_input.get("command")
             pid, start = claude_process()
             append(path, {"ev": "shell", "task": task, "pid": pid, "pstart": start,
                           "command": command[:200] if isinstance(command, str) else None})

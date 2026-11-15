@@ -26,9 +26,14 @@ The journal script is `.claude/skills/recover/hooks/journal.py`; call it with `p
    ```
 
    This writes the paused line (from now on the session's Agent calls are refused until
-   `/recover`) and prints JSON: `stop_agents` (each with `agent`, `label`, `role`) and
-   `stop_workflows` (each with `run` and `task`) and `stop_shells` (each with `task` and `command`). If the script is missing, say the install is
-   missing `recover` and to run `/setup-skills`, and stop. If it exits non-zero, the paused line
+   `/recover`) and prints JSON:
+
+   - `stop_agents`, each with `agent`, `label`, `role`
+   - `stop_workflows`, each with `run` and `task`
+   - `stop_shells`, each with `task` and `command`
+
+   If the script is missing, say the install is missing `recover` and to run `/setup-skills`,
+   and stop. If it exits non-zero, the paused line
    was not written: report "NOT PAUSED" with its error, say it is not safe to rely on the pause,
    and stop. Any later step whose journal call fails is reported with its error in the report.
 
@@ -46,8 +51,14 @@ The journal script is `.claude/skills/recover/hooks/journal.py`; call it with `p
 4. **Stop this session's background shells.** `TaskStop` on the `task` of each entry in
    `stop_shells`: the main-thread shells the journal recorded as they started, not the model's
    memory of them. A shell the stop reports as not running had already finished: leave it out of
-   the next step and record it handled with `journal.py handled <task> "finished before pause"`. `TaskStop` reaches only this session's own tasks, so another session's shells are
-   never touched. `/recover` does not restart shells.
+   the next step and record it handled:
+
+   ```bash
+   python3 .claude/skills/recover/hooks/journal.py handled <task> "finished before pause"
+   ```
+
+   `TaskStop` reaches only this session's own tasks, so another session's shells are never
+   touched. `/recover` does not restart shells.
 
 5. **Record what was stopped**, agent IDs, run IDs and shell task IDs together:
 
@@ -65,7 +76,10 @@ SAFE TO RESTART
   Stopped    <label>                       one line per agent; "(pipeline)" after a pipeline role
              workflow run <run>            one line per run
              background shell <command>    one line per shell
-             (nothing was running)         the only line, when no agent, run or shell was stopped
+             (no background shells were running)
+                                           the line when no shell was stopped, even if agents or runs were
+             (nothing was running, no background shells either)
+                                           replaces that line when no agent, run or shell was stopped
   New agents blocked until /recover.
 
 Restart or update VS Code now. Afterwards, in this chat (Ctrl+Shift+T or Session history brings
