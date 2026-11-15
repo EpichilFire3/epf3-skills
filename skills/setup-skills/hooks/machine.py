@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""What is running on this machine: its level (calm, busy or strained) and its live Claude sessions.
+"""What is running on this machine: its level (calm, busy or strained), its live Claude sessions
+and the unwrapped command trees loading it.
 
 The one live-session view, shared by guard-limits.py and `epf3-slot --status`. Fail-open lives
 in the callers and in read_machine and read_config: a memory read that errors gives None (the
@@ -36,6 +37,20 @@ class Session(NamedTuple):
     pid: int
     repo: Optional[str]   # None when the process's working directory is unreadable
     agents: int           # this session's own running agents
+
+
+class Proc(NamedTuple):
+    ppid: int
+    ticks: int        # CPU time used so far (user + system), in clock ticks
+    start: int        # start time, in clock ticks since boot
+    is_claude: bool
+
+
+class Tree(NamedTuple):
+    pid: int          # the tree's root process
+    repo: Optional[str]
+    cores: float      # CPU averaged over the sample, unwrapped part only
+    started: float    # epoch seconds
 
 
 class Holder(NamedTuple):
@@ -221,6 +236,82 @@ def read_holders(slots_dir, proc_root="/proc"):
     return sorted(found, key=lambda h: h.started)
 
 
+HEAVY_CORES = 2.0  # an unwrapped tree averaging at least this over the sample is named
+KTHREADD = 2       # the kernel's own threads: not a command tree
+
+
+def read_procs(journal, proc_root="/proc"):
+    """{pid: Proc} for every process under proc_root. A process that vanishes or whose stat line
+    cannot be parsed is left out. Raises OSError when the table cannot be listed."""
+    procs = {}
+    for pid in (int(p) for p in os.listdir(proc_root) if p.isdigit()):
+        try:
+            with open(f"{proc_root}/{pid}/stat") as f:
+                rest = f.read().rsplit(")", 1)[1].split()
+            procs[pid] = Proc(int(rest[1]), int(rest[11]) + int(rest[12]), int(rest[19]),
+                              journal.is_claude(pid, proc_root))
+        except (OSError, IndexError, ValueError):
+            continue
+    return procs
+
+
+def get_tree_cores(before, after, seconds, wrappers, hz):
+    """{root pid: cores} of the unwrapped part of each command tree, from two readings `seconds`
+    apart. A tree is rooted at a direct child of a live Claude process, or at the topmost ancestor
+    below init when there is none. A wrapper (a pid in `wrappers`) and its descendants are a
+    holder: their CPU is left out. Claude processes are sessions and kernel threads are not
+    commands: neither is measured."""
+    used = {}
+    for pid, proc in after.items():
+        if proc.is_claude or pid == 1:
+            continue
+        path = [pid]
+        while True:
+            ppid = after[path[-1]].ppid
+            parent = after.get(ppid)
+            if ppid <= 1 or parent is None or parent.is_claude:
+                break
+            path.append(ppid)
+            if len(path) > len(after):
+                break  # a loop in a damaged table
+        if path[-1] == KTHREADD or wrappers.intersection(path):
+            continue
+        was = before.get(pid)
+        ticks = proc.ticks - was.ticks if was and was.start == proc.start else proc.ticks
+        used[path[-1]] = used.get(path[-1], 0) + max(ticks, 0)
+    return {root: t / hz / seconds for root, t in used.items()}
+
+
+def sample_heavy_trees(wrappers, proc_root="/proc", window_s=1.0):
+    """The unwrapped command trees averaging at least HEAVY_CORES over a window_s CPU sample,
+    busiest first. The sample blocks for the window, so callers take it only when the machine is
+    busy or strained. Raises OSError when the process table cannot be listed."""
+    journal = load_journal()
+    hz = os.sysconf("SC_CLK_TCK")
+    before = read_procs(journal, proc_root)
+    t0 = time.monotonic()
+    time.sleep(window_s)
+    after = read_procs(journal, proc_root)
+    cores = get_tree_cores(before, after, time.monotonic() - t0, set(wrappers), hz)
+    try:
+        with open(f"{proc_root}/uptime") as f:
+            up = float(f.read().split()[0])
+    except (OSError, IndexError, ValueError):
+        up = None  # the tree is still named; its age reads as 0 min
+    now = time.time()
+    trees = []
+    for root, c in sorted(cores.items(), key=lambda kv: -kv[1]):
+        if c < HEAVY_CORES:
+            continue
+        try:
+            repo = journal.repo_root(os.readlink(f"{proc_root}/{root}/cwd"))
+        except OSError:
+            repo = None
+        started = now - (up - after[root].start / hz) if up is not None else now
+        trees.append(Tree(root, repo, c, started))
+    return trees
+
+
 COMMAND_LEN = 60  # the longest command text any line shows
 
 
@@ -241,10 +332,16 @@ def format_holders(holders, now):
     return "; ".join(format_holder(h, now) for h in holders) or "none"
 
 
-def format_busy_line(level, reading, sessions, holders, now):
+def format_busy_line(level, reading, sessions, holders, now, trees=()):
     """The one line a busy or strained machine says: the level, load over cores, available memory,
-    the other live sessions and the current holders. The caller leaves itself out of both lists."""
+    the other live sessions, the current holders and any heavy unwrapped trees. The caller leaves
+    itself out of the first two lists."""
     live = ", ".join(f"{repo_label(s.repo)} {s.agents} agents" for s in sessions) or "none"
-    return (f"machine {level}: load {reading.load:.1f} on {reading.cores} cores, "
+    line = (f"machine {level}: load {reading.load:.1f} on {reading.cores} cores, "
             f"{reading.avail_mb / 1024:.1f} GB available; other sessions: {live}; "
             f"holders: {format_holders(holders, now)}")
+    if not trees:
+        return line
+    unwrapped = "; ".join(f"pid {t.pid} {repo_label(t.repo)}: {t.cores:.1f} cores, "
+                          f"{minutes_running(t.started, now)} min" for t in trees)
+    return f"{line}; unwrapped: {unwrapped}"

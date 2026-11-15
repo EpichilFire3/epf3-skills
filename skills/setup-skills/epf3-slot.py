@@ -121,7 +121,11 @@ def get_busy_line(level, reading, holders, journal, held, wanted):
         sessions = [s for s in machine.get_sessions() if s.pid != me]
     except OSError:
         sessions = []  # fails open: a process table that cannot be read lists nothing
-    line = machine.format_busy_line(level, reading, sessions, holders, time.time())
+    try:
+        trees = machine.sample_heavy_trees({h.pid for h in holders} | {os.getpid()})
+    except OSError:
+        trees = []  # fails open: a process table that cannot be read names nothing
+    line = machine.format_busy_line(level, reading, sessions, holders, time.time(), trees)
     return f"{line}; got {len(held)} of {wanted} slots" if len(held) < wanted else line
 
 
