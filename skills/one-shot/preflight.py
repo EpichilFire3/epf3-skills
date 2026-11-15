@@ -6,7 +6,7 @@ when any row fails. It changes nothing except `git fetch origin`. It never print
 API key row says present or missing, never the value.
 
 Checks: the checkout (GitHub origin over SSH, clean tree, the integration branch and how far
-behind it is, stale worktrees), the install and onboarding gaps the session brief reports, the
+behind it is), the install and onboarding gaps the session brief reports, the
 identity (git user, the SSH login and the gh login agree with the origin's owner), the tools the
 pipeline runs (gh, prek), memory and disk, the API keys the repo declares in an env example file,
 and the session (no /pause, no other one-shot run bound to another session). Credentials inside a
@@ -95,14 +95,6 @@ def check_checkout(root):
             else:
                 row("ok", "integration branch", "development matches origin")
 
-    registered = [line.split()[1] for line in git(root, "worktree", "list", "--porcelain").splitlines()
-                  if line.startswith("worktree ")]
-    missing = [w for w in registered if not os.path.isdir(w)]
-    if missing:
-        row("WARN", "worktrees", f"{len(missing)} registered worktree(s) no longer on disk",
-            "git worktree prune")
-    else:
-        row("ok", "worktrees", f"{len(registered)} registered, all present")
     return owner
 
 
