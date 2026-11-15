@@ -685,6 +685,8 @@ def hook_settings(py):
             {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)},
             # A dispatch that ran empties the edit window; a denied one never reaches here.
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]},
+            # The journal records each background shell, so /pause can stop it after a compaction.
+            {"matcher": "Bash", "hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]},
             # Advisory only: counts the main thread's inline edits, never denies.
             {"matcher": "Edit|Write|NotebookEdit", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]}],

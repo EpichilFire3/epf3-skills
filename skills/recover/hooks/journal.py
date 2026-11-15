@@ -12,13 +12,14 @@ Hook mode (no arguments, hook JSON on stdin), one line appended per event to
   PreToolUse SubagentHandback report    the agent's hand-back message
   SubagentStop                stop      the agent finished
   PostToolUse Workflow        workflow  run ID and task ID
+  PostToolUse Bash            shell     task ID of a main-thread background shell (not a subagent's)
   PreToolUse Agent            (none)    refuses the dispatch while the session is paused
 
 Command mode, called by the pause and recover skills:
 
   journal.py status [--json]          the current session and every other one with unfinished work
-  journal.py pause                    paused line; prints what to stop
-  journal.py stopped <key>...         stopped-by-pause lines (key: an agent ID or a wf_ run ID)
+  journal.py pause                    paused line; prints what to stop (agents, workflows, shells)
+  journal.py stopped <key>...         stopped-by-pause lines (key: an agent ID, a wf_ run ID or a shell task ID)
   journal.py delivered <agent>...     marks an old process's report as handed to the session
   journal.py handled <key> <why>      handled line (key: an agent ID or a wf_ run ID)
   journal.py drop                     handled line for everything unfinished in this session
@@ -191,7 +192,7 @@ def ledger_of(prompt):
 
 def state(events, me=(None, None)):
     """Fold a session's events into its dispatches, workflow runs and pause state."""
-    agents, runs = {}, {}
+    agents, runs, shells = {}, {}, {}
     paused = False
     proc = (None, None)
     marker = None  # index of the first line the current process wrote: where it took over
@@ -237,7 +238,13 @@ def state(events, me=(None, None)):
             paused = True
         elif ev == "recovered":
             paused = False
-    return agents, runs, paused, proc, marker
+        if ev == "shell" and e.get("task"):
+            shells[e["task"]] = {"task": e["task"], "command": e.get("command"), "open": True}
+        elif ev == "stopped-by-pause" and e.get("task") in shells:
+            shells[e["task"]]["open"] = False
+        elif ev == "handled" and e.get("task") in shells:
+            shells[e["task"]]["open"] = False
+    return agents, runs, paused, proc, marker, shells
 
 
 def classify(item, me):
@@ -268,7 +275,7 @@ def pipeline_roles():
 
 def summary(path, me):
     events, skipped = read(path)
-    agents, runs, paused, proc, marker = state(events, me)
+    agents, runs, paused, proc, marker, shells = state(events, me)
     unfinished = []
     for a in agents.values():
         if a.get("open"):
@@ -289,6 +296,7 @@ def summary(path, me):
     return {"session": os.path.basename(path)[:-len(".jsonl")], "last": last, "paused": paused,
             "process_alive": alive(*proc), "process": proc[0], "skipped": skipped,
             "unfinished": unfinished, "workflows": workflows, "undelivered": undelivered,
+            "open_shells": [x for x in shells.values() if x["open"]],
             "running_workflows": [r for r in runs.values() if r["open"] and classify(r, me) == "running"]}
 
 
@@ -336,6 +344,16 @@ def find_task_id(response):
             if isinstance(response.get(k), str):
                 return response[k]
     m = re.search(r"task[_ ]?[Ii][Dd]\W+([A-Za-z0-9_-]+)", json.dumps(response))
+    return m.group(1) if m else None
+
+
+def shell_task(response):
+    """The task ID of a Bash call that ran in the background, or None."""
+    if isinstance(response, dict):
+        for k in ("backgroundTaskId", "background_task_id", "taskId", "task_id"):
+            if isinstance(response.get(k), str) and response[k]:
+                return response[k]
+    m = re.search(r"running in background with ID:\s*([A-Za-z0-9_-]+)", json.dumps(response))
     return m.group(1) if m else None
 
 
@@ -394,6 +412,13 @@ def hook(data):
             context("PostToolUse", f"Dispatch journal: agent {agent} is not in {JOURNAL_DIR}/ "
                                    f"({error}). It runs, but /recover cannot pick it up after a "
                                    "VS Code restart. Tell the user.")
+    elif event == "PostToolUse" and tool == "Bash":
+        task = shell_task(data.get("tool_response"))
+        if task and not data.get("agent_id"):  # a subagent's shells die with it
+            command = (data.get("tool_input") or {}).get("command")
+            pid, start = claude_process()
+            append(path, {"ev": "shell", "task": task, "pid": pid, "pstart": start,
+                          "command": command[:200] if isinstance(command, str) else None})
     elif event == "PostToolUse" and tool == "Workflow":
         text = json.dumps(data.get("tool_response"))
         pid, start = claude_process()
@@ -448,11 +473,15 @@ def command(argv):
         print(json.dumps({"stop_agents": [{"agent": a["agent"], "label": describe(a), "role": a["role"]}
                                           for a in stop],
                           "stop_workflows": [{"run": r["run"], "task": r["task"]}
-                                             for r in own["running_workflows"]]}, indent=2))
+                                             for r in own["running_workflows"]],
+                          "stop_shells": [{"task": x["task"], "command": x["command"]}
+                                          for x in own["open_shells"]]}, indent=2))
         return 0
     if verb == "stopped":
         for key in rest:
-            append(path, {"ev": "stopped-by-pause", ("run" if key.startswith("wf_") else "agent"): key})
+            known = {x["task"] for x in summary(path, me)["open_shells"]}
+            field = "task" if key in known else "run" if key.startswith("wf_") else "agent"
+            append(path, {"ev": "stopped-by-pause", field: key})
         return 0
     if verb == "delivered":
         for agent in rest:
@@ -460,7 +489,8 @@ def command(argv):
         return 0
     if verb == "handled":
         key, why = rest[0], " ".join(rest[1:]) or "handled"
-        field = "run" if key.startswith("wf_") else "agent"
+        known = {x["task"] for x in summary(path, me)["open_shells"]}
+        field = "task" if key in known else "run" if key.startswith("wf_") else "agent"
         append(path, {"ev": "handled", field: key, "why": why})
         return 0
     if verb == "drop":
