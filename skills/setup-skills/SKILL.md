@@ -258,14 +258,36 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
 
    A repo with Python in it (`pyproject.toml`, `requirements.txt`, or any tracked `*.py`) also
    gets this block, because every test run and every `python3 -m` writes bytecode caches beside
-   the source, and an unignored cache fails the clean-tree checks in `implement`, `run-tests` and
-   `ship`. Workers may not edit `.gitignore`, so Onboard is the only place this gets added:
+   the source, pytest, ruff, mypy and coverage write theirs at the root, `uv sync` makes `.venv/`,
+   and an unignored cache fails the clean-tree checks in `implement`, `run-tests` and `ship`.
+   Workers may not edit `.gitignore`, so Onboard is the only place this gets added:
 
    ```gitignore
    # python caches
    __pycache__/
    *.py[cod]
+   .venv/
+   .pytest_cache/
+   .ruff_cache/
+   .mypy_cache/
+   .coverage
+   htmlcov/
+   *.egg-info/
    ```
+
+   A repo with TypeScript or Node in it (`package.json`, `tsconfig.json`, or any tracked `*.ts` or
+   `*.tsx`) gets this block, for the same reason: installs, incremental builds, lint runs and
+   coverage runs write beside the source:
+
+   ```gitignore
+   # node caches
+   node_modules/
+   coverage/
+   *.tsbuildinfo
+   .eslintcache
+   ```
+
+   Build output (`dist/`, `build/`) is left to the repo: some commit it.
 
 4. **The canonical documents under `docs/`.** `../ship/hooks.md`, Document paths, fixes where
    each one lives: `docs/ARCHITECTURE.md`, `docs/CONTEXT.md`, `docs/MISTAKES.md`. When the repo
