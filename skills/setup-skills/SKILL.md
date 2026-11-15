@@ -215,6 +215,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
      things live; it reads the map first.
    - Recurring bug classes and what prevents them: docs/MISTAKES.md. Read the entries whose Where matches the files you are changing.
    - Integration branch: development. Only main is protected: nothing is committed on main directly.
+   - When compacting, keep the run's slug, its ledger paths and the pending question; the ledgers hold the rest.
    ```
 
 3. **`.gitignore` block**, for clones and CI that never ran Install:
