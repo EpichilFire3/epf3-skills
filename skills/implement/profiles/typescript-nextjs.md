@@ -16,9 +16,9 @@ script inside a ticket; that is `setup-skills`'s.
 | --- | --- | --- |
 | format | `npx prettier --check <touched files>` | prettier is not a dependency and there is no config: skip, match the surrounding file by hand, report it |
 | lint | `npx eslint <touched files>` | `next lint` was removed in Next 16; call `eslint` directly against the flat config |
-| type check | `npx tsc --noEmit` | never skipped. Where it is not wired as a script, run it by hand; `next build` is the only other thing that surfaces a type error |
+| type check | `npx tsc --noEmit` | never skipped. Where it is not wired as a script, run it by hand; `epf3-slot -- next build` is the only other thing that surfaces a type error |
 | focused tests | the repo's runner on the covering file | no runner and no test files: say so in the report, and do not add one inside a ticket |
-| full suite | the repo's test script, once, before the closing commit | absent: `npm run build` is the closest gate. Say that is what ran |
+| full suite | `epf3-slot -- <the repo's test script>`, once, before the closing commit | absent: `epf3-slot -- npm run build` is the closest gate. Say that is what ran |
 | generated files | `npm run codegen` after any GraphQL document change | never hand-edit `src/services/Gql/generated.ts`. `NEXT_PUBLIC_GRAPHQL_URL` is the schema source and takes a file path as well as a URL, so with no backend up, point it at the backend checkout's committed schema: `NEXT_PUBLIC_GRAPHQL_URL=../<backend-repo>/src/database/schema.gql npm run codegen` |
 
 The type check runs with the repo's current flags. Do not turn a compiler flag on inside a ticket;

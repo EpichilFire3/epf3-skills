@@ -105,8 +105,8 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
    format, lint and type commands the repo defines itself (its `package.json` scripts, the tool
    config in `pyproject.toml`, a Makefile), run as written; none defined, none run, and the
    report says so. Never add a rule flag the repo's config does not set (`--select`, `--ignore`,
-   `--max-line-length`). The full suite once at the end,
-   never after every edit. Summarise output into the ledger. A wrong test is a divergence, not an
+   `--max-line-length`). The full suite once at the end, as the profile gives it, `epf3-slot` wrapper
+   included, never after every edit. Summarise output into the ledger. A wrong test is a divergence, not an
    edit. "Not verifiable" is a legal line in the report, with the reason.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
