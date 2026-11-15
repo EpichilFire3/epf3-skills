@@ -55,6 +55,13 @@ class Worktree(NamedTuple):
     locked: bool
 
 
+class Leftover(NamedTuple):
+    wt: Worktree
+    size: int            # bytes of disk, complete
+    commit: int | None   # unix time of HEAD's last commit; None when unread
+    idle: bool
+
+
 def git(root, deadline, *args):
     """(exit code, stdout); 127 when git could not run, or the deadline has passed or runs out
     during the call."""
@@ -328,16 +335,16 @@ def format_size(size):
     return f"{size / 1e9:.1f} GB" if size >= 1e9 else f"{size / 1e6:.0f} MB"
 
 
-def describe(wt, targets, size, deadline):
+def describe(leftover, targets, deadline):
     """One leftover's line: branch, commits ahead of the integration branch, last commit, size."""
+    wt = leftover.wt
     ahead = "?"
     if targets:
         code, count = git(wt.path, deadline, "rev-list", "--count", f"{targets[0]}..HEAD")
         ahead = count if code == 0 else "?"
-    code, stamp = git(wt.path, deadline, "log", "-1", "--format=%ct")
-    age = f"{int((time.time() - int(stamp)) // 86400)}d ago" if code == 0 and stamp.isdigit() else "?"
+    age = "?" if leftover.commit is None else f"{int((time.time() - leftover.commit) // 86400)}d ago"
     name = wt.branch.removeprefix("refs/heads/") or "(detached)"
-    return f"  {name}  {ahead} ahead  last commit {age}  {format_size(size)}  {wt.path}"
+    return f"  {name}  {ahead} ahead  last commit {age}  {format_size(leftover.size)}  {wt.path}"
 
 
 def read_days(state):
@@ -359,13 +366,18 @@ def write_days(state, days):
     os.replace(tmp, state)
 
 
-def is_idle(path, deadline):
-    """Whether the worktree's branch has no commit and no tracked or untracked file has changed for
-    IDLE_DAYS; ignored files do not count. False when the deadline passes first, so what could not
-    be checked is not called idle."""
-    cutoff = time.time() - IDLE_DAYS * 86400
+def last_commit(path, deadline):
+    """Unix time of HEAD's last commit in the worktree, None when git could not say."""
     code, stamp = git(path, deadline, "log", "-1", "--format=%ct")
-    if code != 0 or not stamp.isdigit() or int(stamp) > cutoff:
+    return int(stamp) if code == 0 and stamp.isdigit() else None
+
+
+def is_idle(path, commit, deadline):
+    """Whether the worktree's branch has had no commit since `commit` and no tracked or untracked
+    file has changed for IDLE_DAYS; ignored files do not count. False when the deadline passes
+    first, so what could not be checked is not called idle."""
+    cutoff = time.time() - IDLE_DAYS * 86400
+    if commit is None or commit > cutoff:
         return False
     code, names = git(path, deadline, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     if code != 0:
@@ -381,26 +393,36 @@ def is_idle(path, deadline):
     return True
 
 
-def read_leftovers(root, live, deadline):
-    """(sized, unsized) for the repo's leftovers: sized is [(worktree, bytes, is idle)], unsized the
-    worktrees the deadline cut off. None when git could not list the worktrees."""
+def list_candidates(root, live, deadline):
+    """The repo's linked worktrees a leftover check looks at: not locked, on disk, no live session
+    in them. None when git could not list the worktrees."""
     found = list_worktrees(root, deadline)
     if found is None:
         return None
+    return [wt for wt in found
+            if not wt.locked and os.path.isdir(wt.path) and not is_live_cwd(wt.path, live)]
+
+
+def size_leftovers(candidates, deadline):
+    """(sized, unsized): each candidate sized and idle-checked in order until the deadline; every
+    one it did not reach or finish is unsized."""
     sized, unsized = [], []
-    for wt in found:
-        if wt.locked or not os.path.isdir(wt.path) or is_live_cwd(wt.path, live):
-            continue
+    for wt in candidates:
         size, complete = get_size(wt.path, deadline)
         if complete:
-            sized.append((wt, size, is_idle(wt.path, deadline)))
+            commit = last_commit(wt.path, deadline)
+            sized.append(Leftover(wt, size, commit, is_idle(wt.path, commit, deadline)))
         else:
             unsized.append(wt)
     return sized, unsized
 
 
+def total_size(sized):
+    return sum(item.size for item in sized)
+
+
 def is_over_trigger(sized):
-    return sum(size for _, size, _ in sized) > LEFTOVER_GB * 1e9 or any(idle for *_, idle in sized)
+    return total_size(sized) > LEFTOVER_GB * 1e9 or any(item.idle for item in sized)
 
 
 def find_siblings(root):
@@ -420,7 +442,9 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
     Never raises. Checked once a day per repo; the day counts as checked when the deadline ends the
     check early, but not when the process table or the worktree list could not be read. `deadline`
     is the brief's, shared with the sweep; the check stops at it or after LEFTOVER_BUDGET, the
-    sooner. A sibling that cannot be read is left out without a word."""
+    sooner. Every repo's worktrees are listed first, then sized, so a worktree the deadline cut off,
+    a sibling's included, is named. A sibling that is not a repo or whose worktree list fails is
+    left out without a word."""
     deadline = min(deadline or float("inf"), time.time() + LEFTOVER_BUDGET)
     try:
         root = find_root(start, deadline)
@@ -431,31 +455,32 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
         if days.get(root) == today or time.time() >= deadline - 1:
             return ""
         live = find_live_dirs(proc_root)
-        mine = read_leftovers(root, live, deadline) if live is not None else None
+        mine = list_candidates(root, live, deadline) if live is not None else None
         if mine is None:
             return ""
         days[root] = today
         write_days(state, days)
-        sized, unsized = mine
+        listed = {sibling: list_candidates(sibling, live, deadline) for sibling in find_siblings(root)}
+        sized, unsized = size_leftovers(mine, deadline)
         lines = []
         if is_over_trigger(sized):
-            total = sum(size for _, size, _ in sized)
             targets = find_integration_refs(root, main_only, deadline)
-            lines = [describe(wt, targets, size, deadline) for wt, size, _ in sized]
-            lines.insert(0, f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total)}). Tell the user. "
-                         "Remove one only on the user's word, with `git worktree remove <path>` and "
-                         "no --force. If that fails for uncommitted changes, say what would be lost "
-                         "(`git -C <path> status --short`) and force only after the user confirms "
-                         "a second time.")
+            lines = [describe(item, targets, deadline) for item in sized]
+            lines.insert(0, f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total_size(sized))}). "
+                         "Tell the user. Remove one only on the user's word, with `git worktree "
+                         "remove <path>` and no --force. If that fails for uncommitted changes, say "
+                         "what would be lost (`git -C <path> status --short`) and force only after "
+                         "the user confirms a second time.")
         others = []
-        for sibling in find_siblings(root):
-            found = read_leftovers(sibling, live, deadline)
-            if found is None:
+        for sibling, candidates in listed.items():
+            if candidates is None:
                 continue
-            unsized += found[1]
-            if is_over_trigger(found[0]):
-                total = sum(size for _, size, _ in found[0])
-                others.append(f"{os.path.basename(sibling)} ({len(found[0])}, {format_size(total)})")
+            found, missed = size_leftovers(candidates, deadline)
+            unsized += missed
+            if is_over_trigger(found):
+                bound = "at least " if missed else ""
+                others.append(f"{os.path.basename(sibling)} ({bound}{len(found)}, "
+                              f"{bound}{format_size(total_size(found))})")
         if others:
             lines.append("OTHER REPOS' LEFTOVER WORKTREES (count, size): " + ", ".join(others))
         if unsized:
