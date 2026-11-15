@@ -1,6 +1,6 @@
 ---
 name: pause
-description: "Make a session safe to restart VS Code in: block new subagents, stop every subagent and workflow run this session is running, record each in the dispatch journal, and say it is safe to restart. /recover picks them up afterwards. Optional: the journal already records every dispatch, so an unplanned restart is recoverable too. Use when the user types /pause."
+description: "Make a session safe to restart VS Code in: block new subagents, stop every subagent, workflow run and background shell this session is running, record each in the dispatch journal, and say it is safe to restart. /recover picks them up afterwards. Optional: the journal already records every dispatch, so an unplanned restart is recoverable too. Use when the user types /pause."
 disable-model-invocation: true
 ---
 
@@ -41,13 +41,19 @@ The journal script is `.claude/skills/recover/hooks/journal.py`; call it with `p
    python3 .claude/skills/recover/hooks/journal.py handled <run> "finished before pause"
    ```
 
-4. **Record what was stopped**, agent IDs and run IDs together:
+4. **Stop this session's background shells.** Each `Bash` call this session started with
+   `run_in_background` that is still running, `TaskStop` on its task ID. `TaskStop` reaches only
+   this session's own tasks, so another session's shells are never touched; do not look for them
+   in the process table. A shell the stop reports as not running had already finished; leave it
+   out. Shells are not journaled: they are not agents or runs, and `/recover` does not restart them.
+
+5. **Record what was stopped**, agent IDs and run IDs together:
 
    ```bash
    python3 .claude/skills/recover/hooks/journal.py stopped <agent-or-run> ...
    ```
 
-5. **Report** and end the turn. Nothing else this turn: no new work, no dispatches.
+6. **Report** and end the turn. Nothing else this turn: no new work, no dispatches.
 
 ## Report
 
@@ -56,7 +62,9 @@ SAFE TO RESTART
 
   Stopped    <label>                       one line per agent; "(pipeline)" after a pipeline role
              workflow run <run>            one line per run
-             (nothing was running)         when both lists were empty
+             background shell <command>    one line per shell
+             (no background shells were running)   when no shell was stopped
+             (nothing was running)         when agents, runs and shells were all empty
   New agents blocked until /recover.
 
 Restart or update VS Code now. Afterwards, in this chat (Ctrl+Shift+T or Session history brings

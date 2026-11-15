@@ -659,7 +659,7 @@ Not steps in a lane. The lanes call on them.
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
-| `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one and workflow run, records them, says it is safe to restart |
+| `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one, workflow run and this session's background shell, records the agents and runs, says it is safe to restart |
 | `/recover` | skill, you type | after a restart, crash or `/pause`: continues cut-off ad hoc agents by ID, hands pipeline work back as the command to retype, relaunches workflow runs. `drop` abandons, `kill` ends a lingering old process. In a fresh session it names the session that owns the work |
 | `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps, the ledgers in flight, sessions with work a restart cut off, and the MODELS and MAIN THREAD rules |
 | `journal.py` | hooks on subagent start and stop, `Agent`, `SubagentHandback`, `Workflow` | the dispatch journal: one line per event in `.dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused |
