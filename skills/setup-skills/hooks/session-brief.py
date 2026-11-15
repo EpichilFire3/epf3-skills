@@ -49,6 +49,7 @@ import sys
 import time
 
 PROTECTED = {"main"}
+FINISHED = ("done", "fixed")
 LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
                ".diagnose", ".experiment", ".wizard", ".devops", ".oneshot"]
 CHAIN_DIRS = {".implement", ".implement-tests", ".run-tests", ".ship"}
@@ -277,7 +278,9 @@ def merged_tickets(root):
 
 def ledgers(root):
     """Ledgers changed in the last RECENT_DAYS days, with their age. A merged ticket's chain
-    ledgers are left out and counted on one line instead."""
+    ledgers are left out and counted on one line instead. Outside the chain, a ledger whose status
+    is finished (done, done with concerns, fixed) is left out; in the chain a done stage is where
+    the next stage resumes, so it stays. Ship's merge-message file is never listed."""
     now = time.time()
     rows = []
     merged = merged_tickets(root)
@@ -288,7 +291,8 @@ def ledgers(root):
             continue
         for name in sorted(os.listdir(path)):
             full = os.path.join(path, name)
-            if not name.endswith(".md") or name == "index.md" or not os.path.isfile(full):
+            if (not name.endswith(".md") or name == "index.md" or name.endswith(".merge.md")
+                    or not os.path.isfile(full)):
                 continue
             age = (now - os.path.getmtime(full)) / 86400
             if age > RECENT_DAYS:
@@ -298,6 +302,8 @@ def ledgers(root):
                 hidden.add(ticket)
                 continue
             status = status_of(full)
+            if d not in CHAIN_DIRS and status.strip(" *").lower().startswith(FINISHED):
+                continue
             rows.append(f"  {d}/{name} ({age:.0f}d)" + (f" - {status[:60]}" if status else ""))
     if hidden:
         rows.append(f"  (ledgers of {len(hidden)} merged tickets not listed)")
