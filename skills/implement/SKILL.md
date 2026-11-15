@@ -114,8 +114,8 @@ follows. Under `only` it ends with `Next: /implement-tests <n>`, every such tick
 A report's `Noticed` items marked `propose ticket` are put to the user in one batched question,
 asked once, after the run's summary line, and it never pauses a stage. Nothing is filed unasked;
 `manage-tickets` file runs only for what the user approves (a pauseless `/one-shot` run files them
-itself, per Discovered work). A removal ticket the report names (core.md rule 10) is own-job work:
-the orchestrator files it without asking.
+itself, per Discovered work). A switch's removal ticket (core.md rule 10) is one of these
+proposals.
 
 ## Dispatch
 

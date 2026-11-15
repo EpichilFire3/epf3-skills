@@ -34,8 +34,8 @@ The group that matters most. Every rule below it is cheaper to follow once these
    wrapper, re-export or alias unless a published contract requires it. Prevents: compatibility
    shims that never leave.
 10. Add no flag, option, environment variable, parameter, stub or enum the ticket did not ask
-    for. A switch the ticket asks for gets a removal ticket named in
-    your report, for the orchestrator to file. Prevents: the parameter seven
+    for. A switch the ticket asks for gets its removal ticket as a `propose ticket` Noticed
+    item in your report. Prevents: the parameter seven
     endpoints accept and nothing reads.
 
 ## Density
