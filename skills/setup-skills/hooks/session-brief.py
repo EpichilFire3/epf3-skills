@@ -51,6 +51,7 @@ import time
 PROTECTED = {"main"}
 LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
                ".diagnose", ".experiment", ".wizard", ".devops", ".oneshot"]
+CHAIN_DIRS = {".implement", ".implement-tests", ".run-tests", ".ship"}
 AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
           "test-triager", "ship-reviewer", "debugger", "clean-room-documenter",
           "clean-room-reviewer"]
@@ -134,6 +135,8 @@ or the section you need. Long command output goes to a scratchpad file; tail or 
 WebFetch always with a narrowing prompt.
 BOOKKEEPING. One operation, one Bash call: chain its gh and ledger writes (set -e, quiet
 flags) and echo only a summary.
+COMPACTING. A compaction summary keeps the run's slug, its ledger paths and the question
+pending with the user; the ledgers hold the rest.
 
 SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
 shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""
@@ -250,10 +253,35 @@ def gaps(root):
     return out
 
 
+def status_of(full):
+    """The last Status: line in a ledger, or ''. A ledger from before the header grammar keeps its
+    status in the report at the end, below any quoted ticket text; a current one has only the
+    header line, so the last is also the first."""
+    last = ""
+    with open(full, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            if line.lower().startswith(("status:", "**status**")):
+                last = line.split(":", 1)[-1].strip()
+    return last
+
+
+def merged_tickets(root):
+    """Ticket numbers whose ship ledger reads done after merge: their chain is finished."""
+    path = os.path.join(root, ".ship")
+    if not os.path.isdir(path):
+        return set()
+    return {name[:-3] for name in os.listdir(path)
+            if name.endswith(".md") and name[:-3].isdigit()
+            and status_of(os.path.join(path, name)).lower().startswith("done after merge")}
+
+
 def ledgers(root):
-    """Ledgers changed in the last RECENT_DAYS days, with their age."""
+    """Ledgers changed in the last RECENT_DAYS days, with their age. A merged ticket's chain
+    ledgers are left out and counted on one line instead."""
     now = time.time()
     rows = []
+    merged = merged_tickets(root)
+    hidden = set()
     for d in LEDGER_DIRS:
         path = os.path.join(root, d)
         if not os.path.isdir(path):
@@ -265,14 +293,14 @@ def ledgers(root):
             age = (now - os.path.getmtime(full)) / 86400
             if age > RECENT_DAYS:
                 continue
-            status = ""
-            with open(full, encoding="utf-8", errors="replace") as f:
-                head = f.read(4000)
-            for line in head.splitlines():
-                if line.lower().startswith(("status:", "**status**")):
-                    status = " - " + line.split(":", 1)[-1].strip()[:60]
-                    break
-            rows.append(f"  {d}/{name} ({age:.0f}d){status}")
+            ticket = name.split(".", 1)[0]
+            if d in CHAIN_DIRS and ticket in merged:
+                hidden.add(ticket)
+                continue
+            status = status_of(full)
+            rows.append(f"  {d}/{name} ({age:.0f}d)" + (f" - {status[:60]}" if status else ""))
+    if hidden:
+        rows.append(f"  (ledgers of {len(hidden)} merged tickets not listed)")
     return rows
 
 
