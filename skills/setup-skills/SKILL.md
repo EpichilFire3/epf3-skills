@@ -218,7 +218,9 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    - When compacting, keep the run's slug, its ledger paths and the pending question; the ledgers hold the rest.
    ```
 
-3. **`.gitignore` block**, for clones and CI that never ran Install:
+3. **`.gitignore` block**, for clones and CI that never ran Install. `--check` lists the block lines
+   the repo's `.gitignore` lacks; append only those, under their block's comment, and leave the
+   repo's own lines alone:
 
    ```gitignore
    # epf3 working files
@@ -268,6 +270,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    *.py[cod]
    .venv/
    .pytest_cache/
+   .hypothesis/
    .ruff_cache/
    .mypy_cache/
    .coverage
