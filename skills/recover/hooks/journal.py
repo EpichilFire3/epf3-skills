@@ -58,13 +58,16 @@ COMMANDS = {
 
 # ---------------------------------------------------------------- processes
 
-def proc_start(pid):
-    """A process's start time as the kernel counts it, or None when it is gone."""
+def proc_start(pid, proc_root="/proc"):
+    """A process's start time as the kernel counts it, or None when it is gone. Under a
+    process-table root other than /proc there is no ps fallback: the root is the whole machine."""
     try:
-        with open(f"/proc/{pid}/stat") as f:
+        with open(f"{proc_root}/{pid}/stat") as f:
             return f.read().rsplit(")", 1)[1].split()[19]
     except (OSError, IndexError):
         pass
+    if proc_root != "/proc":
+        return None
     try:  # no /proc: ps gives a start time good enough to tell a reused ID apart
         out = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True,
                              text=True, timeout=5).stdout.strip()
@@ -81,9 +84,9 @@ def parent(pid):
         return None
 
 
-def is_claude(pid):
+def is_claude(pid, proc_root="/proc"):
     try:
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
+        with open(f"{proc_root}/{pid}/cmdline", "rb") as f:
             argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
     except OSError:
         return False
@@ -108,8 +111,8 @@ def claude_process():
     return None, None
 
 
-def alive(pid, start):
-    return bool(pid) and start is not None and proc_start(pid) == start
+def alive(pid, start, proc_root="/proc"):
+    return bool(pid) and start is not None and proc_start(pid, proc_root) == start
 
 
 # ---------------------------------------------------------------- the journal
