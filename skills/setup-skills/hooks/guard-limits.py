@@ -207,53 +207,16 @@ def probe():
     return 0 if not error else 1
 
 
-def load_journal():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover",
-                        "hooks", "journal.py")
-    return load_module(path, "journal")
-
-
-def read_argv(pid):
-    try:
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
-            return [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
-    except OSError:
-        return []
-
-
 def count_agents():
     """Every live Claude session on this machine plus the running subagents its repo's dispatch
-    journal shows: the usage windows are the account's, so every agent draws on one budget.
-
-    A session is a live Claude process, headless `claude -p` runs included, except the helpers
-    that do no model work: an MCP server mode, and `claude -p /usage`, this guard's refresh. A
-    subagent is an open, unpaused journal entry whose
-    process is still alive; the agents inside a workflow run have their own start and stop lines,
-    so they count one by one, while a run itself has no end line and is not counted. A session in
-    a repo without the journal adds itself only. With no /proc to read, 1: this session."""
+    journal shows (machine.py's live-session view, the one `epf3-slot --status` lists): the usage
+    windows are the account's, so every agent draws on one budget. A session in a repo without
+    the journal adds itself only. With no process table to read, 1: this session."""
     try:
-        journal = load_journal()
-        repos, mains = set(), 0
-        for pid in (int(p) for p in os.listdir("/proc") if p.isdigit()):
-            argv = read_argv(pid)
-            if (not journal.is_claude(pid) or "/usage" in argv
-                    or any(a == "mcp" or a.endswith("-mcp") for a in argv[1:])):
-                continue
-            mains += 1
-            try:
-                repos.add(journal.repo_root(os.readlink(f"/proc/{pid}/cwd")))
-            except OSError:
-                pass  # its cwd is unreadable: the session still counts, its subagents cannot
-        subagents = 0
-        for repo in repos:
-            directory = os.path.join(repo, journal.JOURNAL_DIR)
-            names = os.listdir(directory) if os.path.isdir(directory) else []
-            for name in (n for n in names if n.endswith(".jsonl")):
-                agents = journal.state(journal.read(os.path.join(directory, name))[0])[0]
-                subagents += sum(1 for a in agents.values()
-                                 if a.get("open") and not a.get("paused")
-                                 and journal.alive(a.get("pid"), a.get("pstart")))
-        return max(mains, 1) + subagents
+        machine = load_module(os.path.join(os.path.dirname(os.path.abspath(__file__)), "machine.py"),
+                              "machine")
+        sessions, agents = machine.count_totals(machine.get_sessions())
+        return max(sessions, 1) + agents
     except Exception:
         return 1
 
