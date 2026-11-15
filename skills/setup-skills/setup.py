@@ -822,6 +822,26 @@ def main_only(repo):
     return load_module(path, "guard_git").main_only(str(repo))
 
 
+def gitignore_missing(repo):
+    """Lines of the Onboard .gitignore blocks (the fences in SKILL.md, the one copy) that
+    apply to the repo and are absent from its .gitignore."""
+    fences = re.findall(r"```gitignore\n(.*?)```", (SKILLS_ROOT / "skills/setup-skills/SKILL.md")
+                        .read_text(encoding="utf-8"), re.S)
+    tracked = git(repo, "ls-files").splitlines()
+    has = lambda files, exts: any((repo / f).exists() for f in files) or any(t.endswith(exts) for t in tracked)
+    applies = {"# python caches": has(("pyproject.toml", "requirements.txt"), ".py"),
+               "# node caches": has(("package.json", "tsconfig.json"), (".ts", ".tsx"))}
+    gitignore = repo / ".gitignore"
+    present = {l.strip() for l in gitignore.read_text(encoding="utf-8", errors="replace").splitlines()} \
+        if gitignore.exists() else set()
+    missing = []
+    for fence in fences:
+        lines = [l.strip() for l in fence.splitlines()]
+        if applies.get(lines[0], True):
+            missing += [l for l in lines if l and not l.startswith("#") and l not in present]
+    return missing
+
+
 def onboard_items(repo):
     items = []
     if not main_only(repo) and not git(repo, "branch", "-r", "--list", "origin/development"):
@@ -833,6 +853,9 @@ def onboard_items(repo):
         items.append("no .pre-commit-config.yaml (the commit gate)")
     if not (repo / "docs" / "ARCHITECTURE.md").exists():
         items.append("no docs/ARCHITECTURE.md (the first recon map)")
+    missing = gitignore_missing(repo)
+    if missing:
+        items.append(f".gitignore lacks {len(missing)} Onboard block lines: {' '.join(missing)}")
     return items + contradictions(repo)
 
 
