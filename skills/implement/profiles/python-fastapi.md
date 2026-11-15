@@ -18,7 +18,7 @@ file inside a ticket; that is `setup-skills`'s.
 | lint | `ruff check --fix <touched files>` | same |
 | type check | `pyright <touched files>` or `mypy <touched files>` per the repo's config | none configured: skip, report it |
 | focused tests | the repo's runner on the covering file (`python -m unittest test.test_x` or `pytest tests/test_x.py`) | say what exists and what covers the change |
-| full suite | the command in the test README, once, before the closing commit | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
+| full suite | `epf3-slot -- <the command in the test README>`, once, before the closing commit | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
 | generated files | `make openapi` after any route or schema change | never hand-edit `shared/openapi.json` |
 
 Line length is whatever the repo's config says; with no config, do not reflow lines you did not

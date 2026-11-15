@@ -18,7 +18,7 @@ repo has; say in the report what it lacks. Never add a config file inside a tick
 | lint | `npx eslint <touched files>` | no `eslint.config.*` or `.eslintrc*`: skip, report it |
 | type check | `npx tsc --noEmit -p tsconfig.json` | never skipped; the build depends on it |
 | focused tests | `npx jest <path or pattern>` | say what exists and what covers the change |
-| full suite | `npm test`, once, before the closing commit | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
+| full suite | `epf3-slot -- npm test`, once, before the closing commit | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
 | generated files | the repo's regeneration script (`npm run db:sync`, boot-time schema emit) | never hand-edit `schema.ts`, `relations.ts`, `schema.gql`, `graphql.ts` |
 
 The type check runs with the repo's current flags. Do not turn `strict`, `strictNullChecks` or

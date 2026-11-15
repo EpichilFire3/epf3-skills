@@ -97,6 +97,9 @@ Build three things.
   workload. Exact match unless the card sets a tolerance.
 - **The measure command.** One per arm, identical except for what selects the arm. Written down in
   `harness/README.md`, one command per stage, so a later reader can rerun any row of the ledger.
+  Each runs through `epf3-slot --slots <n> -- <command>`, with `n` sized to the harness (the cores
+  its workload keeps busy, at least 1) and written in the README beside the command. Every arm
+  gets the same `n`.
 
 Dry-run the whole thing on the control. It has to run, pass, fit inside the per-run budget, and
 produce timings that are at least roughly stable. Fix it until it does. Then commit and tag it:
