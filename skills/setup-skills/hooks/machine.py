@@ -36,6 +36,7 @@ class Session(NamedTuple):
     pid: int
     repo: Optional[str]   # None when the process's working directory is unreadable
     agents: int           # this session's own running agents
+    cwd: Optional[str]    # None when the process's working directory is unreadable
 
 
 class Holder(NamedTuple):
@@ -154,12 +155,13 @@ def get_sessions(proc_root="/proc"):
         if not journal.is_claude(pid, proc_root) or is_helper(read_argv(pid, proc_root)):
             continue
         try:
-            repo = journal.repo_root(os.readlink(f"{proc_root}/{pid}/cwd"))
+            cwd = os.readlink(f"{proc_root}/{pid}/cwd")
+            repo = journal.repo_root(cwd)
         except OSError:
-            repo = None  # the session still counts, its agents cannot
-        found.append((pid, repo))
-    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r in found if r}}
-    return [Session(pid, repo, running.get(repo, {}).get(pid, 0)) for pid, repo in found]
+            cwd = repo = None  # the session still counts, its agents cannot
+        found.append((pid, repo, cwd))
+    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r, _ in found if r}}
+    return [Session(pid, repo, running.get(repo, {}).get(pid, 0), cwd) for pid, repo, cwd in found]
 
 
 def count_totals(sessions):
