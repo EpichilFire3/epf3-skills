@@ -174,7 +174,7 @@ missing agent is reported, and do not improvise the branch.
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/worker.md` step 3;
-   - the full suite, once, unless it stands on `run-tests`' result (below);
+   - the full suite, once, through `epf3-slot` as the profile gives it, unless it stands on `run-tests`' result (below);
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
@@ -248,7 +248,7 @@ missing agent is reported, and do not improvise the branch.
 
 8. **Re-check, re-review, and the waves after the first.** After each fix wave:
 
-   - **Re-check.** The full suite again, because this run is the last check before a merge nobody
+   - **Re-check.** The full suite again, through `epf3-slot`, because this run is the last check before a merge nobody
      asked for. The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
      the format check, lint and type check over the files changed in that range, and the size
      over the whole branch. The unslop command over that range runs when the re-review's fix diff

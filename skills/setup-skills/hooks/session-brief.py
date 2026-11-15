@@ -29,8 +29,11 @@ Seven failures it exists to prevent:
    context, so implementation and gathering done inline cost the most; the
    MAIN THREAD block sends them to named agents past about five tool calls.
 
-Each start also sweeps the repo silently (sweep.py): worktree registrations whose directory is
-gone, merged-and-clean worktrees, dead or stale scratch.
+A busy or strained machine adds one busy line (machine.py); a calm one adds nothing.
+
+Each start also sweeps the repo (sweep.py): worktree registrations whose directory is gone,
+merged-and-clean worktrees no live session works in, dead or stale scratch. It speaks only when it
+freed 100 MB or more, in one line.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -288,13 +291,23 @@ def unfinished_dispatches(root):
 
 
 def sweep_repo(root, session):
-    """Silent cleanup of what is provably safe to remove; sweep.py never raises, and a copy that
-    cannot load is skipped like a step that errors."""
+    """Cleanup of what is provably safe to remove; the sweep's line, "" when it freed too little.
+    sweep.py never raises, and a copy that cannot load is skipped like a step that errors."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep.py")
     try:
-        load_module(path, "sweep").sweep(root, session)
+        return load_module(path, "sweep").sweep(root, session)
     except Exception:
-        pass
+        return ""
+
+
+def get_busy_line():
+    """The busy line when the machine is busy or strained, else None: a calm machine, or any
+    failure to read it, says nothing."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        return load_module(os.path.join(here, "machine.py"), "machine").read_busy_line()
+    except Exception:
+        return None
 
 
 def main():
@@ -309,8 +322,10 @@ def main():
     if not root or "github.com" not in git(root, "remote", "get-url", "origin"):
         return
 
-    sweep_repo(root, event.get("session_id"))
     parts = [LANES]
+    swept = sweep_repo(root, event.get("session_id"))
+    if swept:
+        parts.append(swept)
     branch = git(root, "branch", "--show-current")
     if branch in PROTECTED and not main_only(root):
         parts.append(f"BRANCH: this checkout is on {branch}, the protected branch. Nothing is "
@@ -330,6 +345,10 @@ def main():
         parts.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
                      "crash or /pause cut off. Tell the user to type /recover; never recover on "
                      "your own.\n" + "\n".join(cut))
+
+    busy = get_busy_line()
+    if busy:
+        parts.append(busy)
 
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

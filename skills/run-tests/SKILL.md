@@ -119,8 +119,9 @@ the branch.
    still happens, because a suite with a `.only` in it tells you nothing about the rest.
 
 4. **Run**, in the checkout, with a timeout: the profile's focused command over the ticket's
-   test files, then the full-suite command once. Paste the summary line of each into the
-   ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
+   test files, then the full-suite command once, taken from the profile with its `epf3-slot` wrapper. A core-only
+   run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
+   Paste the summary line of each into the ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
    `HARNESS` finding for the whole suite.
 
    Parse failures into a list of test ids with their message and the file. From the full

@@ -38,6 +38,7 @@ import signal
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 
 JOURNAL_DIR = ".dispatch"
 RETENTION_DAYS = 30
@@ -59,14 +60,30 @@ COMMANDS = {
 
 # ---------------------------------------------------------------- processes
 
+class Stat(NamedTuple):
+    ppid: int
+    flags: int    # the kernel's process flags
+    ticks: int    # CPU time used so far (user + system), in clock ticks
+    start: int    # start time, in clock ticks since boot
+
+
+def read_stat(pid, proc_root="/proc"):
+    """The fields of /proc/<pid>/stat this code needs, the one parser of its layout, or None when
+    the process is gone or the line cannot be parsed."""
+    try:
+        with open(f"{proc_root}/{pid}/stat") as f:
+            rest = f.read().rsplit(")", 1)[1].split()
+        return Stat(int(rest[1]), int(rest[6]), int(rest[11]) + int(rest[12]), int(rest[19]))
+    except (OSError, IndexError, ValueError):
+        return None
+
+
 def proc_start(pid, proc_root="/proc"):
     """A process's start time as the kernel counts it, or None when it is gone. Under a
     process-table root other than /proc there is no ps fallback: the root is the whole machine."""
-    try:
-        with open(f"{proc_root}/{pid}/stat") as f:
-            return f.read().rsplit(")", 1)[1].split()[19]
-    except (OSError, IndexError):
-        pass
+    stat = read_stat(pid, proc_root)
+    if stat:
+        return str(stat.start)
     if proc_root != "/proc":
         return None
     try:  # no /proc: ps gives a start time good enough to tell a reused ID apart
@@ -78,11 +95,8 @@ def proc_start(pid, proc_root="/proc"):
 
 
 def parent(pid):
-    try:
-        with open(f"/proc/{pid}/stat") as f:
-            return int(f.read().rsplit(")", 1)[1].split()[1])
-    except (OSError, IndexError, ValueError):
-        return None
+    stat = read_stat(pid)
+    return stat.ppid if stat else None
 
 
 def is_claude(pid, proc_root="/proc"):
