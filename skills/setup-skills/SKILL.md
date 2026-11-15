@@ -62,7 +62,7 @@ What it writes, all untracked:
   `SubagentStart`, `SubagentStop`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
   (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
-- A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot --status` runs from any
+- A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot -- <command>` and `epf3-slot --status` run from any
   repo and worktree. Machine-wide, not per repo, and kept by `--remove`.
 - `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
   `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the

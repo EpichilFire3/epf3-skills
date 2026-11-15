@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 from typing import NamedTuple, Optional
 
 DEFAULTS = {
@@ -35,6 +36,14 @@ class Session(NamedTuple):
     pid: int
     repo: Optional[str]   # None when the process's working directory is unreadable
     agents: int           # this session's own running agents
+
+
+class Holder(NamedTuple):
+    pid: int          # the wrapper process
+    repo: Optional[str]
+    command: str
+    slots: int        # slots held right now, 0 for a command that runs without one
+    started: float    # epoch seconds
 
 
 def get_machine_config_path():
@@ -155,3 +164,53 @@ def get_sessions(proc_root="/proc"):
 def count_totals(sessions):
     """(sessions, agents), the one count the usage guard and `epf3-slot --status` share."""
     return len(sessions), sum(s.agents for s in sessions)
+
+
+def get_slots_dir():
+    """The slot lock files and holder records live in the user's epf3 state directory, beside the
+    usage guard's state."""
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    return os.path.join(base, "epf3", "slots")
+
+
+def read_holders(slots_dir, proc_root="/proc"):
+    """The live holders under slots_dir, oldest first. A record whose process id and start time no
+    longer match a live process is ignored and deleted, so the next taker overwrites it."""
+    journal = load_journal()
+    directory = os.path.join(slots_dir, "holders")
+    try:
+        names = [n for n in os.listdir(directory) if n.endswith(".json")]
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        path = os.path.join(directory, name)
+        try:
+            with open(path, encoding="utf-8") as f:
+                rec = json.load(f)
+            if journal.alive(rec["pid"], rec["pstart"], proc_root):
+                found.append(Holder(rec["pid"], rec["repo"], rec["command"], rec["slots"], rec["started"]))
+                continue
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # unreadable or half-written: the same as stale
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return sorted(found, key=lambda h: h.started)
+
+
+def format_holders(holders, now):
+    """`repo: command, 3 min`, one per holder."""
+    return "; ".join(f"{os.path.basename(h.repo or '') or 'unknown repo'}: {h.command[:40]}, "
+                     f"{int((now - h.started) // 60)} min" for h in holders) or "none"
+
+
+def format_busy_line(level, reading, sessions, holders, now=None):
+    """The one line a busy or strained machine says: the level, load over cores, available memory,
+    the other live sessions and the current holders. The caller leaves itself out of both lists."""
+    live = ", ".join(f"{os.path.basename(s.repo or '') or 'unknown repo'} {s.agents} agents"
+                     for s in sessions) or "none"
+    return (f"machine {level}: load {reading.load:.1f} on {reading.cores} cores, "
+            f"{reading.avail_mb / 1024:.1f} GB available; other sessions: {live}; "
+            f"holders: {format_holders(holders, now or time.time())}")
