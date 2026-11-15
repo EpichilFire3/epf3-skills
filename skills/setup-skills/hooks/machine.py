@@ -63,7 +63,7 @@ class Holder(NamedTuple):
     repo: Optional[str]
     command: str
     slots: int        # slots held right now, 0 for a command that runs without one
-    started: Optional[float]  # epoch seconds, None when the uptime cannot be read
+    started: float    # epoch seconds
 
 
 def get_machine_config_path():
