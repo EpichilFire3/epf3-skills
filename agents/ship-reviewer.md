@@ -60,7 +60,9 @@ and the fix diff, under the ruling rule in Re-review below.
 Read the package once. To go back to a hunk, Grep the package for its path or a distinctive line
 instead of reading it whole again. The trail map describes the last commit of the checkout it was
 built in, so a file this branch adds or changes is missing or stale there: for those files use
-`LSP` or `Read`, and keep trail for the code the diff calls into.
+`LSP` or `Read`, and keep trail for the code the diff calls into. `LSP` and the trail tools are deferred: load them in one `ToolSearch` call
+(`select:LSP,mcp__trail__trail_find_code,mcp__trail__trail_find_all,mcp__trail__trail_trace_calls,mcp__trail__trail_file_api,mcp__trail__trail_repo_map,mcp__trail__trail_check_freshness`)
+before the first question about how symbols relate.
 
 The implementer's ledger and the suite report are claims. Read them to know what was intended and
 what was run, then check the code. A stated rationale never lowers a finding's severity.

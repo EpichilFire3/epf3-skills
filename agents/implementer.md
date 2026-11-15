@@ -41,6 +41,10 @@ prevents most of the findings the unslop pass would otherwise catch.
 
 Everything else is read where `worker.md` says, not before the first edit.
 
+`LSP` and the trail tools are deferred: load them in one `ToolSearch` call
+(`select:LSP,mcp__trail__trail_find_code,mcp__trail__trail_find_all,mcp__trail__trail_trace_calls,mcp__trail__trail_file_api,mcp__trail__trail_repo_map,mcp__trail__trail_check_freshness`)
+before the first question about how symbols relate.
+
 ## Invariants
 
 1. **You write only inside your worktree.** No path outside it, including the main checkout the
