@@ -12,8 +12,13 @@ and the others still run):
 The integration branch is the one the repo ships to, by guard-git.py's main_only: main in a
 main-only repo, else development (local or origin). One deadline covers every step: nothing is
 started once it has passed. Called by session-brief.py; it prints nothing and never raises.
+
+list_leftovers then reports what the sweep left: the linked worktrees still registered, when they
+total over LEFTOVER_GB, at most once a day per repo. It only reads; removing one is the user's word.
 """
+import datetime
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -23,6 +28,8 @@ import time
 from typing import NamedTuple
 
 SCRATCH_DAYS = 2
+LEFTOVER_GB = 2          # a repo's leftovers are listed once they total over this
+LEFTOVER_BUDGET = 3      # seconds, its own deadline: the brief must still load
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 
@@ -236,3 +243,89 @@ def sweep(start, current=None):
             step()
         except Exception:
             pass
+
+
+def load_state_dir():
+    """guard-limits.py's get_state_dir, the one copy of the epf3 state directory."""
+    return load_module(os.path.join(HOOKS, "guard-limits.py"), "guard_limits").get_state_dir()
+
+
+def get_size(path, deadline):
+    """Bytes on disk under `path`, links not followed; None when the deadline passes first."""
+    total = 0
+    for here, _, files in os.walk(path):
+        if time.time() > deadline:
+            return None
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(here, name)).st_blocks * 512
+            except OSError:
+                continue
+    return total
+
+
+def format_size(size):
+    return f"{size / 1e9:.1f} GB" if size >= 1e9 else f"{size / 1e6:.0f} MB"
+
+
+def find_live_dirs():
+    """The working directories of the live Claude sessions. Raises when the process table cannot
+    be read: a worktree a session works in must not be listed, so the check waits for the next start."""
+    machine = load_module(os.path.join(HOOKS, "machine.py"), "machine")
+    return [os.path.realpath(os.readlink(f"/proc/{s.pid}/cwd")) for s in machine.get_sessions()
+            if os.path.exists(f"/proc/{s.pid}/cwd")]
+
+
+def describe(wt, targets, size, deadline):
+    """One leftover's line: branch, commits ahead of the integration branch, age, size."""
+    ahead = "?"
+    if targets:
+        code, count = git(wt.path, deadline, "rev-list", "--count", f"{targets[0]}..HEAD")
+        ahead = count if code == 0 else "?"
+    code, stamp = git(wt.path, deadline, "log", "-1", "--format=%ct")
+    age = f"{int((time.time() - int(stamp)) // 86400)}d" if code == 0 and stamp else "?"
+    name = wt.branch.removeprefix("refs/heads/") or "(detached)"
+    return f"  {name}  {ahead} ahead  {age}  {format_size(size)}  {wt.path}"
+
+
+def list_leftovers(start):
+    """The leftover listing for the brief, "" when there is nothing to say. Never raises. Checked
+    once a day per repo, the day counting as checked when the 3 s deadline ends the check early."""
+    deadline = time.time() + LEFTOVER_BUDGET
+    try:
+        root = find_root(start, deadline)
+        state = os.path.join(load_state_dir(), "leftovers.json")
+        today = datetime.date.today().isoformat()
+        try:
+            with open(state, encoding="utf-8") as f:
+                days = json.load(f)
+        except (OSError, ValueError):
+            days = {}
+        if not isinstance(days, dict) or days.get(root) == today:
+            return ""
+        live = find_live_dirs()
+        worktrees = [wt for wt in list_worktrees(root, deadline) if os.path.isdir(wt.path)
+                     and not any(d == wt.path or d.startswith(wt.path + os.sep) for d in live)]
+        sized, unsized = [], []
+        for wt in worktrees:
+            size = get_size(wt.path, deadline)
+            (unsized.append(wt) if size is None else sized.append((wt, size)))
+        days[root] = today
+        os.makedirs(os.path.dirname(state), exist_ok=True)
+        with open(state, "w", encoding="utf-8") as f:
+            json.dump(days, f)
+        total = sum(size for _, size in sized)
+        lines = []
+        if total > LEFTOVER_GB * 1e9:
+            targets = find_integration_refs(root, load_guard(), deadline)
+            lines = [describe(wt, targets, size, deadline) for wt, size in sized]
+            lines.insert(0, f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total)}). Tell the user. "
+                         "Remove one only on the user's word, with `git worktree remove <path>` and "
+                         "no --force. If that fails for uncommitted changes, say what would be lost "
+                         "(`git -C <path> status --short`) and force only after the user confirms "
+                         "a second time.")
+        if unsized:
+            lines.append("Not sized in time: " + ", ".join(wt.path for wt in unsized))
+        return "\n".join(lines)
+    except Exception:
+        return ""

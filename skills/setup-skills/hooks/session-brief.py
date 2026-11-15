@@ -30,7 +30,8 @@ Seven failures it exists to prevent:
    MAIN THREAD block sends them to named agents past about five tool calls.
 
 Each start also sweeps the repo silently (sweep.py): worktree registrations whose directory is
-gone, merged-and-clean worktrees, dead or stale scratch.
+gone, merged-and-clean worktrees, dead or stale scratch. The leftover worktrees it did not remove
+are listed in the brief once a day, when they total over 2 GB.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -288,13 +289,15 @@ def unfinished_dispatches(root):
 
 
 def sweep_repo(root, session):
-    """Silent cleanup of what is provably safe to remove; sweep.py never raises, and a copy that
-    cannot load is skipped like a step that errors."""
+    """Silent cleanup of what is provably safe to remove, then the leftover listing ("" when there
+    is none); sweep.py never raises, and a copy that cannot load is skipped like a step that errors."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep.py")
     try:
-        load_module(path, "sweep").sweep(root, session)
+        sweep = load_module(path, "sweep")
+        sweep.sweep(root, session)
+        return sweep.list_leftovers(root)
     except Exception:
-        pass
+        return ""
 
 
 def main():
@@ -309,7 +312,7 @@ def main():
     if not root or "github.com" not in git(root, "remote", "get-url", "origin"):
         return
 
-    sweep_repo(root, event.get("session_id"))
+    leftovers = sweep_repo(root, event.get("session_id"))
     parts = [LANES]
     branch = git(root, "branch", "--show-current")
     if branch in PROTECTED and not main_only(root):
@@ -330,6 +333,8 @@ def main():
         parts.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
                      "crash or /pause cut off. Tell the user to type /recover; never recover on "
                      "your own.\n" + "\n".join(cut))
+    if leftovers:
+        parts.append(leftovers)
 
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
