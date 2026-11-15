@@ -16,21 +16,47 @@ import subprocess
 import sys
 import threading
 import time
+from typing import NamedTuple
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "hooks"))
-import machine  # noqa: E402  (the path above is where it lives)
+try:
+    import machine
+except Exception:  # fails open: with no machine view the command runs directly, with no slot
+    machine = None
 
 POLL_S = 0.5
+
+
+class Interrupted(BaseException):
+    """A termination signal that arrived while the wrapper itself waits, before the command runs."""
+
+
+class StartPlan(NamedTuple):
+    nice: int        # the priority to run the command at
+    total: int       # the machine's slot count
+    journal: object  # the recover journal module, for the holder record
+    started: float   # epoch seconds, kept across the record's rewrites
 
 
 def say(text):
     print(f"epf3-slot: {text}", file=sys.stderr, flush=True)
 
 
+def exec_direct(command):
+    """Replace this process with the command, the wrapper out of the way. A command that cannot be
+    started gets one line and the shell's 127 or 126."""
+    try:
+        os.execvp(command[0], command)
+    except OSError as e:
+        say(f"{command[0]}: {e.strerror}")
+        sys.exit(127 if isinstance(e, FileNotFoundError) else 126)
+
+
 def take_slots(slots_dir, held, want, total):
     """Lock free slot files until `held` has `want` of them. The kernel drops each lock when this
-    process exits, so a crash frees its slots."""
+    process exits, so a crash frees its slots. Only a lock another process holds means taken; any
+    other error is raised for the caller to fail open."""
     for i in range(total):
         if len(held) >= want:
             return
@@ -40,19 +66,37 @@ def take_slots(slots_dir, held, want, total):
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
             held[i] = f
-        except OSError:
+        except BlockingIOError:
             f.close()
+        except BaseException:
+            f.close()
+            raise
+
+
+def holder_path(slots_dir):
+    return os.path.join(slots_dir, "holders", f"{os.getpid()}.json")
 
 
 def write_holder(slots_dir, journal, command, started, held):
     pid = os.getpid()
-    path = os.path.join(slots_dir, "holders", f"{pid}.json")
-    record = {"pid": pid, "pstart": journal.proc_start(pid), "repo": journal.repo_root(os.getcwd()),
-              "command": " ".join(command), "slots": len(held), "started": started}
+    path = holder_path(slots_dir)
+    record = machine.Holder(pid, journal.proc_start(pid), journal.repo_root(os.getcwd()),
+                            " ".join(command), len(held), started)
     with open(f"{path}.tmp", "w", encoding="utf-8") as f:
-        json.dump(record, f)
+        json.dump(record._asdict(), f)
     os.replace(f"{path}.tmp", path)  # a reader never sees half a record
-    return path
+
+
+def release(slots_dir, held):
+    """Drop this process's holder record and close its slot files: no slot bookkeeping is left."""
+    for name in (holder_path(slots_dir), f"{holder_path(slots_dir)}.tmp") if slots_dir else ():
+        try:
+            os.remove(name)
+        except OSError:
+            pass
+    for f in held.values():
+        f.close()
+    held.clear()
 
 
 def wait_for_memory():
@@ -69,19 +113,22 @@ def wait_for_memory():
         time.sleep(POLL_S)
 
 
-def get_busy_line(level, reading, holders, journal):
-    """The busy line, with this session left out of its sessions."""
+def get_busy_line(level, reading, holders, journal, held, wanted):
+    """The busy line, with this session left out of its sessions. A start with fewer than the
+    wanted slots, none included, says how many it got in the same line."""
     me, _ = journal.claude_process()
     try:
         sessions = [s for s in machine.get_sessions() if s.pid != me]
     except OSError:
         sessions = []  # fails open: a process table that cannot be read lists nothing
-    return machine.format_busy_line(level, reading, sessions, holders)
+    line = machine.format_busy_line(level, reading, sessions, holders, time.time())
+    return f"{line}; got {len(held)} of {wanted} slots" if len(held) < wanted else line
 
 
-def prepare(command, wanted, slots_dir, held):
-    """Everything before the command starts: memory floor, holder record, slots, the level's
-    lines. Returns the nice value to run at, the slot count and the holder record's path."""
+def plan_start(command, wanted, slots_dir, held):
+    """Everything the command waits for before it starts: the memory floor, the holder record,
+    the slots, the level's lines. Returns the StartPlan: nice value, slot count, journal and
+    start time."""
     reading = wait_for_memory()
     config = machine.read_config()
     journal = machine.load_journal()
@@ -90,11 +137,11 @@ def prepare(command, wanted, slots_dir, held):
     total = machine.get_slots(reading.cores if reading else os.cpu_count() or 1, config)
     holders = machine.read_holders(slots_dir)  # also drops stale records before this one is written
     take_slots(slots_dir, held, wanted, total)
-    path = write_holder(slots_dir, journal, command, started, held)
+    write_holder(slots_dir, journal, command, started, held)
     level = machine.get_level(reading, config) if reading else "calm"
     nice = 10
     if level != "calm":
-        say(get_busy_line(level, reading, holders, journal))
+        say(get_busy_line(level, reading, holders, journal, held, wanted))
         if level == "strained" and not held:
             margin = config["margin_s"]
             say(f"no free slot, waiting up to {margin:g} s; holders: "
@@ -106,39 +153,65 @@ def prepare(command, wanted, slots_dir, held):
             if not held:
                 say(f"no slot freed in {margin:g} s: running at nice 19 with 0 slots")
                 nice = 19
-        if 0 < len(held) < wanted:
-            say(f"got {len(held)} of {wanted} slots")
     write_holder(slots_dir, journal, command, started, held)
-    return nice, total, path, journal, started
+    return StartPlan(nice, total, journal, started)
 
 
 def keep_taking(slots_dir, held, wanted, total, record, stop):
-    """While the command runs, go on acquiring slots up to `wanted` as they free."""
-    while len(held) < wanted and not stop.wait(POLL_S):
+    """While the command runs, go on acquiring slots as they free, up to `wanted` and never more
+    than the machine has."""
+    want = min(wanted, total)
+    while len(held) < want and not stop.wait(POLL_S):
         before = len(held)
-        take_slots(slots_dir, held, wanted, total)
-        if len(held) != before:
-            record()
+        try:
+            take_slots(slots_dir, held, want, total)
+            if len(held) != before:
+                record()
+        except OSError:
+            return  # fails open: the command goes on with the slots it has
 
 
 def run_command(command, wanted):
-    slots_dir = machine.get_slots_dir()
+    if machine is None:
+        exec_direct(command)
+    state = {"child": None}
+
+    def on_signal(signum, _frame):
+        if state["child"] is not None:
+            state["child"].send_signal(signum)  # the command's own exit status comes back through
+        else:
+            raise Interrupted(signum)
+
+    for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(sig, on_signal)
     held = {}
+    slots_dir = None
     try:
-        nice, total, path, journal, started = prepare(command, wanted, slots_dir, held)
-        os.setpriority(os.PRIO_PROCESS, 0, max(os.getpriority(os.PRIO_PROCESS, 0), nice))
-    except Exception:  # fails open: the wrapper's own error runs the command at default priority
-        os.execvp(command[0], command)
+        slots_dir = machine.get_slots_dir()
+        plan = plan_start(command, wanted, slots_dir, held)
+        os.setpriority(os.PRIO_PROCESS, 0, max(os.getpriority(os.PRIO_PROCESS, 0), plan.nice))
+    except Interrupted as e:
+        say("interrupted while waiting: the command did not start")
+        release(slots_dir, held)
+        return 128 + e.args[0]
+    except Exception:  # fails open: the wrapper's own error runs the command with no slot bookkeeping
+        try:
+            release(slots_dir, held)
+        except Exception:
+            pass
+        exec_direct(command)
+    path = holder_path(slots_dir)
     try:
         child = subprocess.Popen(command)
     except OSError as e:
         say(f"{command[0]}: {e.strerror}")
+        release(slots_dir, held)
         return 127 if isinstance(e, FileNotFoundError) else 126
-    for sig in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(sig, lambda signum, _frame: child.send_signal(signum))
+    state["child"] = child
     stop = threading.Event()
     taker = threading.Thread(target=keep_taking, daemon=True, args=(
-        slots_dir, held, wanted, total, lambda: write_holder(slots_dir, journal, command, started, held), stop))
+        slots_dir, held, wanted, plan.total,
+        lambda: write_holder(slots_dir, plan.journal, command, plan.started, held), stop))
     taker.start()
     try:
         code = child.wait()
@@ -168,8 +241,8 @@ def print_status():
     holders = machine.read_holders(machine.get_slots_dir())
     print(f"holders   {len(holders)} running")
     for h in holders:
-        print(f"  pid {h.pid}  {os.path.basename(h.repo or '') or 'unknown repo'}  {h.command[:60]}  "
-              f"{h.slots} slots  {int((time.time() - h.started) // 60)} min")
+        print(f"  pid {h.pid}  {machine.repo_label(h.repo)}  {h.command[:machine.COMMAND_LEN]}  "
+              f"{h.slots} slots  {machine.minutes_running(h.started, time.time())} min")
     try:
         sessions = machine.get_sessions()
     except Exception:  # fails open: a process table that cannot be read lists nothing
@@ -178,7 +251,7 @@ def print_status():
     count, agents = machine.count_totals(sessions)
     print(f"sessions  {count} live, {agents} agents running")
     for s in sessions:
-        print(f"  pid {s.pid}  {s.repo or 'unknown repo'}  {s.agents} agents")
+        print(f"  pid {s.pid}  {machine.repo_label(s.repo)}  {s.agents} agents")
 
 
 def main():
@@ -189,6 +262,9 @@ def main():
     split = argv.index("--") if "--" in argv else len(argv)
     args = parser.parse_args(argv[:split])
     if args.status:
+        if machine is None:
+            say("the machine view could not be loaded")
+            return 1
         print_status()
         return 0
     command = argv[split + 1:]
