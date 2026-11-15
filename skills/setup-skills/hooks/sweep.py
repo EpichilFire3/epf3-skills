@@ -16,7 +16,6 @@ started once it has passed. Called by session-brief.py; it prints nothing and ne
 import importlib.util
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,27 +79,37 @@ def list_worktrees(root, deadline):
     return found
 
 
-def is_main_only(root):
-    """guard-git.py's main_only, the one rule; False when the guard cannot be loaded."""
+def load_guard():
+    """guard-git.py, the one owner of main_only and default_branch; None when it cannot be loaded."""
     try:
-        guard = load_module(os.path.join(HOOKS, "..", "..", "ship", "hooks", "guard-git.py"),
-                            "guard_git")
-        return guard.main_only(root)
+        return load_module(os.path.join(HOOKS, "..", "..", "ship", "hooks", "guard-git.py"),
+                           "guard_git")
     except Exception:
-        return False
+        return None
 
 
-def find_integration_refs(root, deadline):
+def find_integration_refs(root, guard, deadline):
     """The refs that count as the integration branch: main in a main-only repo, else development,
-    local or origin."""
-    name = "main" if is_main_only(root) else "development"
+    local or origin. guard's git call has its own timeout, so it is not started past the deadline."""
+    main_only = False
+    if guard is not None and time.time() < deadline - 5:
+        try:
+            main_only = guard.main_only(root)
+        except Exception:
+            pass
+    name = "main" if main_only else "development"
     refs = (f"refs/heads/{name}", f"refs/remotes/origin/{name}")
     return [r for r in refs if git(root, deadline, "rev-parse", "--verify", "--quiet", r)[0] == 0]
 
 
-def find_default_branch(root, deadline):
-    code, head = git(root, deadline, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
-    return head.split("/", 1)[1] if code == 0 and "/" in head else None
+def find_default_branches(root, guard, deadline):
+    """guard-git.py's default_branch: origin/HEAD's branch, else main and master."""
+    if guard is None or time.time() >= deadline - 5:
+        return {"main", "master"}
+    try:
+        return guard.default_branch(root)
+    except Exception:
+        return {"main", "master"}
 
 
 def is_merged(root, deadline, branch, targets):
@@ -120,8 +129,9 @@ def is_merged(root, deadline, branch, targets):
 
 
 def remove_merged(root, worktrees, deadline):
-    targets = find_integration_refs(root, deadline)
-    shipped = {r.rsplit("/", 1)[1] for r in targets} | {find_default_branch(root, deadline)}
+    guard = load_guard()
+    targets = find_integration_refs(root, guard, deadline)
+    shipped = {r.rsplit("/", 1)[1] for r in targets} | find_default_branches(root, guard, deadline)
     for wt in worktrees:
         if time.time() > deadline:
             return
@@ -163,6 +173,25 @@ def read_process_state(journal, root, session):
     return "alive" if journal.alive(pid, start) else "dead"
 
 
+def delete_tree(path, deadline):
+    """Remove a tree entry by entry, deepest first, checking the deadline between entries; what is
+    left goes at the next session start."""
+    for here, dirs, files in os.walk(path, topdown=False):
+        for name in [*files, *dirs]:
+            if time.time() > deadline:
+                return
+            entry = os.path.join(here, name)
+            try:
+                os.unlink(entry) if os.path.islink(entry) or not os.path.isdir(entry) else os.rmdir(entry)
+            except OSError:
+                pass
+    if time.time() <= deadline:
+        try:
+            os.rmdir(path)
+        except OSError:
+            pass
+
+
 def remove_scratch(journal, root, slugs, current, deadline):
     """Claude Code's per-session scratch is <tmp>/claude-<uid>/<project slug>/<session id>."""
     base = os.path.join(tempfile.gettempdir(), f"claude-{os.getuid()}")
@@ -182,8 +211,7 @@ def remove_scratch(journal, root, slugs, current, deadline):
             # A live process keeps its scratch however long the session sat idle.
             state = read_process_state(journal, root, name)
             if state == "dead" or (state is None and not is_recent(path, cutoff, deadline)):
-                if time.time() <= deadline:
-                    shutil.rmtree(path, ignore_errors=True)
+                delete_tree(path, deadline)
 
 
 def sweep(start, current=None):
@@ -196,14 +224,14 @@ def sweep(start, current=None):
     except Exception:
         return
 
-    def scratch():
+    def sweep_scratch():
         journal = load_module(os.path.join(HOOKS, "..", "..", "recover", "hooks", "journal.py"),
                               "journal")
         remove_scratch(journal, root, slugs, current, deadline)
 
     for step in (lambda: git(root, deadline, "worktree", "prune"),
                  lambda: remove_merged(root, worktrees, deadline),
-                 scratch):
+                 sweep_scratch):
         try:
             step()
         except Exception:
