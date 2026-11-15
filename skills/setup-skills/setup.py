@@ -83,6 +83,7 @@ LSP_PLUGINS = [  # extensions, official plugin, the server binary it starts, how
 ]
 LSP_MIN_FILES = 3  # a stray config script does not make a repo a JavaScript repo
 VENDORED = ("node_modules/", "vendor/", "third_party/")
+SLOT_BIN = Path.home() / ".local" / "bin" / "epf3-slot"
 TRAIL_REPO = "https://github.com/trailhq/Trail-Code.git"
 # The commit whose network paths were read: PostHog telemetry (inert without the key only npm's
 # tarball carries), the Trail cloud, LLM providers, GitHub. Bump it only after the same read.
@@ -343,6 +344,27 @@ def machine_report():
         if code != 0:
             handoff.append("run `gh auth login`: it needs your GitHub credentials")
     return handoff, notes
+
+
+def ensure_slot_link(check_only):
+    """Link epf3-slot onto the PATH, so it runs from any repo and any worktree. It needs its
+    siblings in the checkout, so a copy would not work: with no symlinks it is left to the user."""
+    source = SKILLS_ROOT / "skills/setup-skills/epf3-slot.py"
+    if SLOT_BIN.is_symlink() and SLOT_BIN.resolve() == source.resolve():
+        state = "present"
+    elif SLOT_BIN.exists() or SLOT_BIN.is_symlink():
+        return "clash", f"{SLOT_BIN} exists and is not ours: move it, and epf3-slot is linked next run"
+    elif check_only:
+        state = "would link"
+    elif not can_symlink():
+        return "not linked", f"link {source} as {SLOT_BIN}: this machine cannot make symlinks"
+    else:
+        SLOT_BIN.parent.mkdir(parents=True, exist_ok=True)
+        os.symlink(source, SLOT_BIN)
+        state = "linked"
+    if str(SLOT_BIN.parent) not in os.environ.get("PATH", "").split(os.pathsep):
+        return state, f"add {SLOT_BIN.parent} to your PATH: epf3-slot runs from there"
+    return state, None
 
 
 def ensure_prek(check_only):
@@ -856,7 +878,7 @@ def install(repo, mode, py, check_only, report):
     if git(repo, "diff", "HEAD", "--stat") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
-                   "context-nudge.py"):
+                   "context-nudge.py", "machine.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():
@@ -924,6 +946,9 @@ def main():
     trail_state, trail_note = ("n/a", None) if args.remove else ensure_trail(args.check)
     if trail_note:
         handoff.append(trail_note)
+    slot_state, slot_note = ("n/a", None) if args.remove else ensure_slot_link(args.check)
+    if slot_note:
+        handoff.append(slot_note)
 
     failed = False
     print(f"epf3-skills  {SKILLS_ROOT}")
@@ -933,6 +958,7 @@ def main():
         print(f"hooks run with     {py}")
         print(f"prek               {prek_state}")
         print(f"trail-code         {trail_state}  ({trail_home()})")
+        print(f"epf3-slot          {slot_state}  ({SLOT_BIN})")
     for repo in repos:
         repo = repo.resolve()
         print(f"\n{repo}")

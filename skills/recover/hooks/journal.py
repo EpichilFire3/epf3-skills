@@ -81,9 +81,9 @@ def parent(pid):
         return None
 
 
-def is_claude(pid):
+def is_claude(pid, proc_root="/proc"):
     try:
-        with open(f"/proc/{pid}/cmdline", "rb") as f:
+        with open(f"{proc_root}/{pid}/cmdline", "rb") as f:
             argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
     except OSError:
         return False
