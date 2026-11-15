@@ -29,9 +29,10 @@ Seven failures it exists to prevent:
    context, so implementation and gathering done inline cost the most; the
    MAIN THREAD block sends them to named agents past about five tool calls.
 
-Each start also sweeps the repo silently (sweep.py): worktree registrations whose directory is
-gone, merged-and-clean worktrees, dead or stale scratch. The leftover worktrees it did not remove
-are listed in the brief once a day, when they total over 2 GB.
+Each start also sweeps the repo (sweep.py): worktree registrations whose directory is gone,
+merged-and-clean worktrees no live session works in, dead or stale scratch. It speaks only when it
+freed 100 MB or more, in one line. The leftover worktrees it did not remove are listed once a day,
+when they total over 2 GB.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;
@@ -289,15 +290,18 @@ def unfinished_dispatches(root):
 
 
 def sweep_repo(root, session):
-    """Silent cleanup of what is provably safe to remove, then the leftover listing ("" when there
-    is none); sweep.py never raises, and a copy that cannot load is skipped like a step that errors."""
+    """Cleanup of what is provably safe to remove, then the leftover listing; the sweep's line and
+    the listing, "" for each when there is nothing to say. Both share one deadline of BUDGET from
+    now and the repo's main_only. sweep.py never raises, and a copy that cannot load is skipped like
+    a step that errors."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sweep.py")
     try:
         sweep = load_module(path, "sweep")
-        sweep.sweep(root, session)
-        return sweep.list_leftovers(root)
+        deadline = time.time() + sweep.BUDGET
+        line = sweep.sweep(root, session, main_only=main_only(root), deadline=deadline)
+        return line, sweep.list_leftovers(root, main_only(root), deadline)
     except Exception:
-        return ""
+        return "", ""
 
 
 def main():
@@ -312,8 +316,10 @@ def main():
     if not root or "github.com" not in git(root, "remote", "get-url", "origin"):
         return
 
-    leftovers = sweep_repo(root, event.get("session_id"))
     parts = [LANES]
+    swept, leftovers = sweep_repo(root, event.get("session_id"))
+    if swept:
+        parts.append(swept)
     branch = git(root, "branch", "--show-current")
     if branch in PROTECTED and not main_only(root):
         parts.append(f"BRANCH: this checkout is on {branch}, the protected branch. Nothing is "

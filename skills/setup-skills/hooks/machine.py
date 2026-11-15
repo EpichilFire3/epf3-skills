@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 import sys
+import time
 from typing import NamedTuple, Optional
 
 DEFAULTS = {
@@ -35,6 +36,16 @@ class Session(NamedTuple):
     pid: int
     repo: Optional[str]   # None when the process's working directory is unreadable
     agents: int           # this session's own running agents
+    cwd: Optional[str]    # None when the process's working directory is unreadable
+
+
+class Holder(NamedTuple):
+    pid: int          # the wrapper process
+    pstart: str       # its start time, so a reused pid is not mistaken for it
+    repo: Optional[str]
+    command: str
+    slots: int        # slots held right now, 0 for a command that runs without one
+    started: float    # epoch seconds
 
 
 def get_machine_config_path():
@@ -144,14 +155,98 @@ def get_sessions(proc_root="/proc"):
         if not journal.is_claude(pid, proc_root) or is_helper(read_argv(pid, proc_root)):
             continue
         try:
-            repo = journal.repo_root(os.readlink(f"{proc_root}/{pid}/cwd"))
+            cwd = os.readlink(f"{proc_root}/{pid}/cwd")
+            repo = journal.repo_root(cwd)
         except OSError:
-            repo = None  # the session still counts, its agents cannot
-        found.append((pid, repo))
-    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r in found if r}}
-    return [Session(pid, repo, running.get(repo, {}).get(pid, 0)) for pid, repo in found]
+            cwd = repo = None  # the session still counts, its agents cannot
+        found.append((pid, repo, cwd))
+    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r, _ in found if r}}
+    return [Session(pid, repo, running.get(repo, {}).get(pid, 0), cwd) for pid, repo, cwd in found]
 
 
 def count_totals(sessions):
     """(sessions, agents), the one count the usage guard and `epf3-slot --status` share."""
     return len(sessions), sum(s.agents for s in sessions)
+
+
+def get_slots_dir():
+    """The slot lock files and holder records live beside the usage guard's state, in the epf3
+    state directory guard-limits.py's get_state_dir owns, the one copy."""
+    guard = load_module(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-limits.py"),
+                        "guard_limits")
+    return os.path.join(guard.get_state_dir(), "slots")
+
+
+def parse_holder(rec):
+    """A Holder from a decoded record, or None when any field is missing or of the wrong type."""
+    if not isinstance(rec, dict):
+        return None
+    try:
+        pid, pstart, repo, command = rec["pid"], rec["pstart"], rec["repo"], rec["command"]
+        slots, started = rec["slots"], rec["started"]
+    except KeyError:
+        return None
+    if (isinstance(pid, bool) or not isinstance(pid, int) or not isinstance(pstart, str)
+            or not (repo is None or isinstance(repo, str)) or not isinstance(command, str)
+            or isinstance(slots, bool) or not isinstance(slots, int)
+            or isinstance(started, bool) or not isinstance(started, (int, float))):
+        return None
+    return Holder(pid, pstart, repo, command, slots, float(started))
+
+
+def read_holders(slots_dir, proc_root="/proc"):
+    """The live holders under slots_dir, oldest first. A malformed record, or one whose process id
+    and start time no longer match a live process, is stale: ignored and deleted, so the next taker
+    overwrites it."""
+    journal = load_journal()
+    directory = os.path.join(slots_dir, "holders")
+    try:
+        names = [n for n in os.listdir(directory) if n.endswith(".json")]
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        path = os.path.join(directory, name)
+        holder = None
+        try:
+            with open(path, encoding="utf-8") as f:
+                holder = parse_holder(json.load(f))
+        except (OSError, ValueError):
+            pass  # unreadable or half-written: the same as stale
+        if holder and journal.alive(holder.pid, holder.pstart, proc_root):
+            found.append(holder)
+            continue
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return sorted(found, key=lambda h: h.started)
+
+
+COMMAND_LEN = 60  # the longest command text any line shows
+
+
+def repo_label(repo):
+    return os.path.basename(repo or "") or "unknown repo"
+
+
+def minutes_running(started, now):
+    return int((now - started) // 60)
+
+
+def format_holder(h, now):
+    """`repo: command, 3 min`, the one text a holder gets in every line."""
+    return f"{repo_label(h.repo)}: {h.command[:COMMAND_LEN]}, {minutes_running(h.started, now)} min"
+
+
+def format_holders(holders, now):
+    return "; ".join(format_holder(h, now) for h in holders) or "none"
+
+
+def format_busy_line(level, reading, sessions, holders, now):
+    """The one line a busy or strained machine says: the level, load over cores, available memory,
+    the other live sessions and the current holders. The caller leaves itself out of both lists."""
+    live = ", ".join(f"{repo_label(s.repo)} {s.agents} agents" for s in sessions) or "none"
+    return (f"machine {level}: load {reading.load:.1f} on {reading.cores} cores, "
+            f"{reading.avail_mb / 1024:.1f} GB available; other sessions: {live}; "
+            f"holders: {format_holders(holders, now)}")
