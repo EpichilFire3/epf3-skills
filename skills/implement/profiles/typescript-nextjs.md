@@ -118,7 +118,8 @@ earlier major version.
 ## Kinds and their shapes
 
 The shape of each kind is stated here, and the nearest sibling is the reference. A sibling
-that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a pattern to copy.
+that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a
+pattern to copy.
 
 **Route page** (`src/app/<segment>/page.tsx`). A re-export of the implementation and nothing else,
 `.tsx` even when the body is one line.

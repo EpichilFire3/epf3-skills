@@ -98,7 +98,8 @@ Check the installed version, then that version's own docs, before writing any of
 ## Kinds and their shapes
 
 The shape of each kind is stated here, and the nearest sibling is the reference. A sibling
-that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a pattern to copy.
+that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a
+pattern to copy.
 
 **Entry** (`src/main.tsx`). Starts mocks conditionally, then mounts the root. Nothing else.
 

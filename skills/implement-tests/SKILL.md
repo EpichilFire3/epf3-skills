@@ -34,7 +34,7 @@ first write.
 - **Not a test runner.** `run-tests` runs, triages and loops. This skill's one execution is a
   collect-only gate, run by the orchestrator, never by the author.
 - **Not an implementer.** Nothing outside test paths changes. A fixture that needs a seam the
-  code lacks is `blocked`, routed by `run-tests` or filed.
+  code lacks is `blocked`, routed by `run-tests`.
 - **Not a reviewer of the code.** The author cannot see it, and the orchestrator does not
   judge it. A criterion the code visibly fails is `run-tests`'s to discover.
 - **Not a coverage tool.** No percentage is computed or gated. The matrix is the instrument.

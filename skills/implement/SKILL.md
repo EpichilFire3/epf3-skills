@@ -11,8 +11,8 @@ the spec is the authority it was cut from, the profile is how the code gets writ
 repo's own commands are the proof.
 
 It asks nothing. What the ticket and spec do not settle becomes a ruling, written down. What they
-settle wrongly becomes a divergence, filed. What turns up on the way is folded in when tiny or reported as Noticed,
-per `../manage-tickets/SKILL.md`, Discovered work, and left alone.
+settle wrongly becomes a divergence, filed. What turns up on the way is folded in when tiny, and
+otherwise reported as Noticed and not edited, per `../manage-tickets/SKILL.md`, Discovered work.
 
 Every `gh` command, label, marker, title, trailer and branch rule is in
 `../manage-tickets/github.md`. Every ticket write goes through `../manage-tickets/SKILL.md`. Read
@@ -110,7 +110,9 @@ In the Chain a `done` or `done with concerns` report has no `Next:` line and the
 follows. Under `only` it ends with `Next: /implement-tests <n>`, every such ticket listed (a minidiff ticket lists `Next: /ship <n>` instead, as it has no tests stage). A
 `blocked` or `divergence` report ends with `Next: none`.
 
-A report's `Noticed` items marked `propose ticket` are put to the user in one batched question, never filed unasked; `manage-tickets` file runs only for what the user approves.
+A report's `Noticed` items marked `propose ticket` are put to the user in one batched question,
+never filed unasked; `manage-tickets` file runs only for what the user approves (a pauseless
+`/one-shot` run files them itself, per Discovered work).
 
 ## Dispatch
 

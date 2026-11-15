@@ -78,7 +78,8 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
    Repo-local rules under `.claude/rules/` load on their own when a matching file is read. The
    ticket says what, the profile says how. Where the profile and the repo's existing code
    disagree, the profile wins for the code you write, and the disagreement is a Noticed item
-   (`../manage-tickets/SKILL.md`, Discovered work). The repo decides only where the profile is silent, by its majority pattern.
+   (`../manage-tickets/SKILL.md`, Discovered work). The repo decides only where the profile is
+   silent, by its majority pattern.
 
 4. **Plan the diff.** Into the ledger, before the first edit.
 

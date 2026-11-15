@@ -19,7 +19,7 @@ once per session before the first write.
 | --- | --- | --- |
 | claim | the orchestrator (`implement`, `diagnose`) | at dispatch, before a worker starts |
 | done | `ship`, in its after-merge run | once the ticket branch is merged into the integration branch |
-| file | any agent; `minidiff` always | before the first commit of work that has no ticket |
+| file | `minidiff` always; any other caller only for work the user approved | before the first commit of work that has no ticket |
 | bug | any agent; `diagnose` files the ones it diagnoses | a defect in work already done or closed |
 | diagnosis | `diagnose` | a diagnosis ends without a fix commit to carry it |
 | blocked | a worker | it cannot continue |
@@ -122,7 +122,7 @@ one exists.
 
 ### Discovered work
 
-**Discovered work.** No skill or agent files a ticket for something it found on its own. First
+No skill or agent files a ticket for something it found on its own. First
 think hard about overlap: is it part of the ticket in hand, an open ticket, a spec item, or a file
 this change already touches? Then:
 
@@ -134,6 +134,12 @@ this change already touches? Then:
    `propose ticket` only when you judge it actually important; most notices are not. A subagent
    stops there. The main thread puts every proposal to the user in one batched question, and
    `file` runs only for what the user approves.
+
+Exceptions, because the ticket is the job itself: `to-tickets` cutting tickets from a spec or
+epic, `bug` for a defect in done work, the variant tickets of a `diagnose` plan the user approved
+at the gate, and a minidiff's own ticket all file as before. In a pauseless `/one-shot` run (its
+ledger reads `running`) there is no user to ask, so the main thread files its own `propose ticket`
+items; fold-in and overlap still apply, and plain `Noticed` items stay in the report.
 
 ### file
 

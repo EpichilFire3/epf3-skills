@@ -239,7 +239,8 @@ missing agent is reported, and do not improvise the branch.
    - `SPEC`: `manage-tickets` divergence quoting both readings. It parks, and the ticket does not
      merge while it is open.
    - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.
-   - Advisory: into the report. Pre-existing: a `Noticed` line (`manage-tickets`, Discovered work), and left alone.
+   - Advisory: into the report. Pre-existing: a `Noticed` line (`manage-tickets`, Discovered
+     work), and left alone.
 
    This is the first review fix wave: a fix wave that carries reviewer findings. All of it goes out
    together. Its `implementer` dispatch names no model: the pin is Sonnet. A fix-wave implementer

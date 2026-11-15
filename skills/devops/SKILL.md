@@ -39,7 +39,8 @@ per session before the first commit or ticket write. Nothing here overrides them
   human steps, handed over as a checklist (see Human steps).
 - **Not a secret keeper.** It never reads a secret value into the conversation, the ledger or a
   commit.
-- **Not a cleanup crew.** Findings outside the request are filed, not fixed.
+- **Not a cleanup crew.** Findings outside the request are reported as Noticed (`manage-tickets`,
+  Discovered work), not fixed.
 - **Not infrastructure as code.** Terraform, Pulumi and Ansible are out of scope until a repo
   uses them.
 
@@ -125,7 +126,7 @@ manifest, chart, startup or update script, systemd unit, healthcheck.
 1. Get a ticket. `manage-tickets` file when there is none, as a standalone title.
 2. Branch per `github.md`. Read the file you are changing and its nearest siblings in full.
 3. Edit per the reference file. Every rule the change breaks or leaves broken is fixed in the
-   diff or filed.
+   diff or Noticed.
 4. Validate with the reference file's Validate section. "Not verifiable here" is a legal line,
    with the missing tool named.
 5. Commit by path with the trailers. The branch stays local; `ship` merges it
@@ -234,7 +235,7 @@ DEVOPS <mode>  <one line: what>
     - <claim>.  <command>: <what it printed>
   Rollback  <exact command>  (not needed | ran at <step>, restored <x>)
   Changed   <files, branch, commits, tags>          Author and Release only
-  Findings  <n>. one line each, filed as #<m> or listed for the user
+  Findings  <n>. one line each, as Noticed (add `propose ticket` when important)
   Human     <numbered steps only a person can do>
   Ledger    .devops/<file>.md
 ```

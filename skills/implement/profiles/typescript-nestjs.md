@@ -98,7 +98,8 @@ Check the installed version, then the docs, before writing any of these (core ru
 ## Kinds and their shapes
 
 The shape of each kind is stated here, and the nearest sibling is the reference. A sibling
-that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a pattern to copy.
+that contradicts a line below is a Noticed item (manage-tickets, Discovered work), not a
+pattern to copy.
 
 **Query resolver** (`<feature>.resolver.ts`). `@Resolver(() => Type)`. Constructor injects
 services as `private readonly`. Every method is one line delegating to a service. Filters arrive
