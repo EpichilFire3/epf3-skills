@@ -111,3 +111,24 @@ broad excepts. Run as the test-author's Stop hook and as five of the test-unslop
 
 **Test-unslop pass.** `run-tests`' 20-sensor pass over new and changed tests
 (`unslop-tests.md`), the hygiene check included. Not the same as the hygiene check alone.
+
+## Machine
+
+**Machine.** This WSL instance, not the Windows host.
+
+**Live session.** A Claude process running on the machine right now, found in `/proc`, whatever
+repo it is in and whether or not that repo is onboarded.
+
+**Machine level.** How loaded the machine is: **calm** (nothing is said or held), **busy** (a line
+is said to whoever starts heavy work) or **strained** (heavy work waits for a slot, then runs at
+low priority). Not an escalation, which is a model term.
+
+**Heavy command.** A command run through the slot wrapper: a full suite, a build, an experiment
+harness. A targeted test run while iterating is not one.
+
+**Slot.** One share of the machine's capacity for heavy commands. A heavy command holds one slot,
+or the number it declares. Slots make work wait only when the machine is strained; when calm or
+busy, heavy commands run past the slot count.
+
+**Leftover worktree.** A registered worktree of a repo that is still on disk after its work
+stopped: its branch is unmerged or dirty, or it is merged and clean but not yet removed.
