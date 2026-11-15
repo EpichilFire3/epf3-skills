@@ -20,7 +20,7 @@ not this skill's.
 | surface stubs | `python3 -m mypy.stubgen --include-docstrings -o .implement-tests/stubs <files>` | no mypy: `python3 -m pydoc <module>`, then `Explore` transcription, per `surface-bundle.md` |
 | contract | the repo's OpenAPI export (`make openapi`), sliced with `python3 -c` over `json` | no export target: the route decorators via `grep -n -E '@router\.(get|post|put|patch|delete)\('` |
 | focused run, for `run-tests` | `python3 -m pytest <files> -p no:cacheprovider -q -ra` | |
-| full run, for `run-tests` | the command in the test README or `Makefile`; else `python3 -m pytest -q -ra` | |
+| full run, for `run-tests` | `epf3-slot -- <the command in the test README or `Makefile`>`; else `epf3-slot -- python3 -m pytest -q -ra` | |
 | flake probe, for `run-tests` | `python3 -m pytest <test id> -q --count 3` with `pytest-repeat`, else three plain runs | |
 
 `-ra` prints the short summary of every non-pass. `--strict-markers` and `xfail_strict` belong
