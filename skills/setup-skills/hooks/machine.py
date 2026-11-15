@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """What is running on this machine: its level (calm, busy or strained) and its live Claude sessions.
 
-The one live-session view, shared by guard-limits.py and `epf3-slot --status`. Every read fails
-open: a process-table or memory read that errors counts as calm, and a malformed machine.json
-is ignored.
+The one live-session view, shared by guard-limits.py and `epf3-slot --status`. Fail-open lives
+in the callers and in read_machine and read_config: a memory read that errors gives None (the
+caller treats it as calm), and a malformed machine.json is ignored whole. get_sessions raises
+OSError when the process table cannot be listed; its callers decide what that means.
 
 Installed by setup-skills.
 """
@@ -36,23 +37,27 @@ class Session(NamedTuple):
     agents: int           # this session's own running agents
 
 
-def get_config_path():
+def get_machine_config_path():
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
     return os.path.join(base, "epf3", "machine.json")
 
 
 def read_config(path=None):
-    """DEFAULTS with the numbers machine.json overrides; the defaults alone when it is missing
-    or is not a JSON object."""
+    """DEFAULTS with the numbers machine.json overrides. The file is ignored whole, and the
+    defaults alone apply, when it is missing, unreadable, not a JSON object, or has a known key
+    that is not a positive number. Unknown keys are ignored."""
     try:
-        with open(path or get_config_path(), encoding="utf-8") as f:
+        with open(path or get_machine_config_path(), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         return dict(DEFAULTS)
     if not isinstance(data, dict):
         return dict(DEFAULTS)
-    return {k: data[k] if isinstance(data.get(k), (int, float)) and not isinstance(data[k], bool)
-            else v for k, v in DEFAULTS.items()}
+    for k in DEFAULTS.keys() & data.keys():
+        v = data[k]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
+            return dict(DEFAULTS)
+    return {k: data.get(k, v) for k, v in DEFAULTS.items()}
 
 
 def get_slots(cores, config):
@@ -79,16 +84,20 @@ def read_machine(meminfo="/proc/meminfo"):
         return None
 
 
-def load_journal():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "recover",
-                        "hooks", "journal.py")
-    sys.dont_write_bytecode = True  # the skills are linked, so no __pycache__ is written
-    spec = importlib.util.spec_from_file_location("journal", path)
+def load_module(path, name):
+    """A sibling skill's script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def load_journal():
+    return load_module(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                    "recover", "hooks", "journal.py"), "journal")
 
 
 def read_argv(pid, proc_root):
@@ -105,18 +114,21 @@ def is_helper(argv):
     return "/usage" in argv or any(a == "mcp" or a.endswith("-mcp") for a in argv[1:])
 
 
-def count_running(journal, repo):
+def count_running(journal, repo, proc_root="/proc"):
     """{pid: running agents} from the repo's journals: open, unpaused entries whose process is
     still alive, keyed by the Claude process that runs them, so each session counts its own. The
     agents inside a workflow run have their own start and stop lines, so they count one by one;
     a run itself has no end line and is not counted."""
     directory = os.path.join(repo, journal.JOURNAL_DIR)
-    names = os.listdir(directory) if os.path.isdir(directory) else []
+    try:
+        names = os.listdir(directory) if os.path.isdir(directory) else []
+    except OSError:
+        return {}  # this repo's journals cannot be read: 0 agents, the other repos still count
     counts = {}
     for name in (n for n in names if n.endswith(".jsonl")):
         agents = journal.state(journal.read(os.path.join(directory, name))[0])[0]
         for a in agents.values():
-            if a.get("open") and not a.get("paused") and journal.alive(a.get("pid"), a.get("pstart")):
+            if a.get("open") and not a.get("paused") and journal.alive(a.get("pid"), a.get("pstart"), proc_root):
                 counts[a["pid"]] = counts.get(a["pid"], 0) + 1
     return counts
 
@@ -136,7 +148,7 @@ def get_sessions(proc_root="/proc"):
         except OSError:
             repo = None  # the session still counts, its agents cannot
         found.append((pid, repo))
-    running = {repo: count_running(journal, repo) for repo in {r for _, r in found if r}}
+    running = {repo: count_running(journal, repo, proc_root) for repo in {r for _, r in found if r}}
     return [Session(pid, repo, running.get(repo, {}).get(pid, 0)) for pid, repo in found]
 
 

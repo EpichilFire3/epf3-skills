@@ -22,7 +22,10 @@ def print_status():
         print(f"memory    {reading.avail_mb / 1024:.1f} GB available")
         print(f"slots     {machine.get_slots(reading.cores, config)}")
     else:
+        cores = os.cpu_count() or 1
         print("level     calm (load and memory could not be read)")
+        print(f"cores     {cores}")
+        print(f"slots     {machine.get_slots(cores, config)}")
     try:
         sessions = machine.get_sessions()
     except Exception:  # fails open: a process table that cannot be read lists nothing
