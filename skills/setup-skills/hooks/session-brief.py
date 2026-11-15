@@ -34,7 +34,7 @@ A busy or strained machine adds one busy line (machine.py); a calm one adds noth
 Each start also sweeps the repo (sweep.py): worktree registrations whose directory is gone,
 merged-and-clean worktrees no live session works in, dead or stale scratch. It speaks only when it
 freed 100 MB or more, in one line. The leftover worktrees it did not remove are listed once a day,
-when they total over 2 GB.
+when they total over 2 GB or one is idle over 7 days, with one line for the sibling repos that do.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;

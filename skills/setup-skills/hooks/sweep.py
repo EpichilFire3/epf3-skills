@@ -18,8 +18,10 @@ returns one line naming what it removed when that freed REPORT_BYTES or more, el
 the disk a file takes (st_blocks * 512, as du reports) and MB is 10**6 bytes.
 
 list_leftovers then reports what the sweep left: the linked worktrees still registered and not locked,
-when they total over LEFTOVER_GB, at most once a day per repo. It only reads; removing one is the
-user's word. It shares the sweep's deadline, and stops sooner at its own.
+when they total over LEFTOVER_GB or one is idle (no commit and no change to a file the repo does not
+ignore for IDLE_DAYS), at most once a day per repo. On the same run one line names each sibling repo
+(a main checkout in this repo's parent directory) that crosses either trigger. It only reads; removing
+one is the user's word. It shares the sweep's deadline, and stops sooner at its own.
 """
 import datetime
 import importlib.util
@@ -35,6 +37,7 @@ from typing import NamedTuple
 SCRATCH_DAYS = 2
 REPORT_BYTES = 100_000_000  # bytes of disk, 100 MB
 LEFTOVER_GB = 2
+IDLE_DAYS = 7
 LEFTOVER_BUDGET = 3  # seconds of the brief's deadline the leftover check may use
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
@@ -356,11 +359,68 @@ def write_days(state, days):
     os.replace(tmp, state)
 
 
+def is_idle(path, deadline):
+    """Whether the worktree's branch has no commit and no tracked or untracked file has changed for
+    IDLE_DAYS; ignored files do not count. False when the deadline passes first, so what could not
+    be checked is not called idle."""
+    cutoff = time.time() - IDLE_DAYS * 86400
+    code, stamp = git(path, deadline, "log", "-1", "--format=%ct")
+    if code != 0 or not stamp.isdigit() or int(stamp) > cutoff:
+        return False
+    code, names = git(path, deadline, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    if code != 0:
+        return False
+    for name in filter(None, names.split("\0")):
+        if time.time() > deadline:
+            return False
+        try:
+            if os.lstat(os.path.join(path, name)).st_mtime > cutoff:
+                return False
+        except OSError:
+            continue  # a tracked file deleted in the tree has no mtime to count
+    return True
+
+
+def read_leftovers(root, live, deadline):
+    """(sized, unsized) for the repo's leftovers: sized is [(worktree, bytes, is idle)], unsized the
+    worktrees the deadline cut off. None when git could not list the worktrees."""
+    found = list_worktrees(root, deadline)
+    if found is None:
+        return None
+    sized, unsized = [], []
+    for wt in found:
+        if wt.locked or not os.path.isdir(wt.path) or is_live_cwd(wt.path, live):
+            continue
+        size, complete = get_size(wt.path, deadline)
+        if complete:
+            sized.append((wt, size, is_idle(wt.path, deadline)))
+        else:
+            unsized.append(wt)
+    return sized, unsized
+
+
+def is_over_trigger(sized):
+    return sum(size for _, size, _ in sized) > LEFTOVER_GB * 1e9 or any(idle for *_, idle in sized)
+
+
+def find_siblings(root):
+    """The main checkouts directly beside `root`: a directory with a .git directory, which a linked
+    worktree (a .git file) is not."""
+    parent = os.path.dirname(root)
+    try:
+        names = sorted(os.listdir(parent))
+    except OSError:
+        return []
+    paths = [os.path.join(parent, n) for n in names]
+    return [p for p in paths if p != root and os.path.isdir(os.path.join(p, ".git"))]
+
+
 def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
-    """The leftover listing for the brief, "" when there is nothing to say. Never raises. Checked
-    once a day per repo; the day counts as checked when the deadline ends the check early, but not
-    when the process table or the worktree list could not be read. `deadline` is the brief's,
-    shared with the sweep; the check stops at it or after LEFTOVER_BUDGET, the sooner."""
+    """The leftover listing and the other-repos line for the brief, "" when there is nothing to say.
+    Never raises. Checked once a day per repo; the day counts as checked when the deadline ends the
+    check early, but not when the process table or the worktree list could not be read. `deadline`
+    is the brief's, shared with the sweep; the check stops at it or after LEFTOVER_BUDGET, the
+    sooner. A sibling that cannot be read is left out without a word."""
     deadline = min(deadline or float("inf"), time.time() + LEFTOVER_BUDGET)
     try:
         root = find_root(start, deadline)
@@ -371,27 +431,33 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
         if days.get(root) == today or time.time() >= deadline - 1:
             return ""
         live = find_live_dirs(proc_root)
-        found = list_worktrees(root, deadline)
-        if live is None or found is None:
+        mine = read_leftovers(root, live, deadline) if live is not None else None
+        if mine is None:
             return ""
-        worktrees = [wt for wt in found if not wt.locked and os.path.isdir(wt.path)
-                     and not is_live_cwd(wt.path, live)]
-        sized, unsized = [], []
-        for wt in worktrees:
-            size, complete = get_size(wt.path, deadline)
-            (sized.append((wt, size)) if complete else unsized.append(wt))
         days[root] = today
         write_days(state, days)
-        total = sum(size for _, size in sized)
+        sized, unsized = mine
         lines = []
-        if total > LEFTOVER_GB * 1e9:
+        if is_over_trigger(sized):
+            total = sum(size for _, size, _ in sized)
             targets = find_integration_refs(root, main_only, deadline)
-            lines = [describe(wt, targets, size, deadline) for wt, size in sized]
+            lines = [describe(wt, targets, size, deadline) for wt, size, _ in sized]
             lines.insert(0, f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total)}). Tell the user. "
                          "Remove one only on the user's word, with `git worktree remove <path>` and "
                          "no --force. If that fails for uncommitted changes, say what would be lost "
                          "(`git -C <path> status --short`) and force only after the user confirms "
                          "a second time.")
+        others = []
+        for sibling in find_siblings(root):
+            found = read_leftovers(sibling, live, deadline)
+            if found is None:
+                continue
+            unsized += found[1]
+            if is_over_trigger(found[0]):
+                total = sum(size for _, size, _ in found[0])
+                others.append(f"{os.path.basename(sibling)} ({len(found[0])}, {format_size(total)})")
+        if others:
+            lines.append("OTHER REPOS' LEFTOVER WORKTREES (count, size): " + ", ".join(others))
         if unsized:
             lines.append("Not sized in time: " + ", ".join(wt.path for wt in unsized))
         return "\n".join(lines)
