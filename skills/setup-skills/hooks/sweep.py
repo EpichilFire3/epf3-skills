@@ -1,4 +1,5 @@
-"""The session-start sweep: what is provably safe to remove from a repo, removed silently.
+"""The session-start sweep: what is provably safe to remove from a repo, removed, and the space it freed returned
+as one line when that is a lot.
 
 Three steps, each failing on its own (a step that errors is skipped for this start, never retried,
 and the others still run):
@@ -13,7 +14,8 @@ and the others still run):
 The integration branch is the one the repo ships to, by guard-git.py's main_only: main in a
 main-only repo, else development (local or origin). One deadline covers every step: nothing is
 started once it has passed. Called by session-brief.py; it prints nothing and never raises, and
-returns one line naming what it removed when that freed REPORT_BYTES or more, else "".
+returns one line naming what it removed when that freed REPORT_BYTES or more, else "". Sizes are
+the disk a file takes (st_blocks * 512, as du reports) and MB is 10**6 bytes.
 """
 import importlib.util
 import os
@@ -25,9 +27,15 @@ import time
 from typing import NamedTuple
 
 SCRATCH_DAYS = 2
-REPORT_BYTES = 100 * 1024 * 1024
+REPORT_BYTES = 100_000_000  # bytes of disk, 100 MB
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
+
+
+class Freed(NamedTuple):
+    label: str    # "scratch" or "worktree <branch>" for what is fully gone; "" for bytes of a tree cut short
+    size: int     # bytes of disk
+    exact: bool   # False when size is a lower bound
 
 
 class Worktree(NamedTuple):
@@ -131,18 +139,36 @@ def is_merged(root, deadline, branch, targets):
     return False
 
 
-def get_size(path, deadline):
-    """Bytes under `path`, links not followed; a partial count once the deadline passes."""
-    total = 0
+def scan(path, deadline, visit):
+    """Call visit(lstat) for `path` and everything under it, links not followed, until visit
+    returns True or the deadline passes. True when the walk ran to its end."""
     for here, dirs, files in os.walk(path):
         if time.time() > deadline:
-            break
+            return False
         for name in [here, *(os.path.join(here, f) for f in files)]:
             try:
-                total += os.lstat(name).st_size
+                if visit(os.lstat(name)):
+                    return False
             except OSError:
                 continue
-    return total
+    return True
+
+
+def disk_bytes(st):
+    return st.st_blocks * 512
+
+
+def get_size(path, deadline):
+    """(bytes of disk under `path`, whether the count is complete); partial once the deadline
+    passes."""
+    total = 0
+
+    def add(st):
+        nonlocal total
+        total += disk_bytes(st)
+
+    complete = scan(path, deadline, add)
+    return total, complete
 
 
 def is_live_cwd(path, live):
@@ -165,25 +191,17 @@ def remove_merged(root, worktrees, live, deadline, freed):
         code, dirty = git(wt.path, deadline, "status", "--porcelain", "--untracked-files=normal")
         if code != 0 or dirty:
             continue
-        size = get_size(wt.path, deadline)
+        # Sizing gets half of what is left, so the removal always has time.
+        size, exact = get_size(wt.path, time.time() + max(deadline - time.time(), 0) / 2)
         # A worktree the other sweep already removed fails here and is skipped.
         if git(root, deadline, "worktree", "remove", wt.path)[0] == 0:
-            freed.append((f"worktree {name}", size))
+            freed.append(Freed(f"worktree {name}", size, exact))
 
 
 def is_recent(path, cutoff, deadline):
     """Whether anything under `path` changed after the cutoff; True when the deadline passes
     first, so what could not be checked is kept."""
-    for here, dirs, files in os.walk(path):
-        if time.time() > deadline:
-            return True
-        for name in [here, *(os.path.join(here, f) for f in files)]:
-            try:
-                if os.lstat(name).st_mtime > cutoff:
-                    return True
-            except OSError:
-                continue
-    return False
+    return not scan(path, deadline, lambda st: st.st_mtime > cutoff)
 
 
 def read_process_state(journal, root, session):
@@ -200,21 +218,27 @@ def read_process_state(journal, root, session):
 
 def delete_tree(path, deadline):
     """Remove a tree entry by entry, deepest first, checking the deadline between entries; what is
-    left goes at the next session start."""
+    left goes at the next session start. (bytes of disk freed, whether `path` is gone)."""
+    freed = 0
     for here, dirs, files in os.walk(path, topdown=False):
         for name in [*files, *dirs]:
             if time.time() > deadline:
-                return
+                return freed, False
             entry = os.path.join(here, name)
             try:
+                blocks = disk_bytes(os.lstat(entry))
                 os.unlink(entry) if os.path.islink(entry) or not os.path.isdir(entry) else os.rmdir(entry)
+                freed += blocks
             except OSError:
                 pass
-    if time.time() <= deadline:
-        try:
-            os.rmdir(path)
-        except OSError:
-            pass
+    if time.time() > deadline:
+        return freed, False
+    try:
+        blocks = disk_bytes(os.lstat(path))
+        os.rmdir(path)
+        return freed + blocks, True
+    except OSError:
+        return freed, not os.path.lexists(path)
 
 
 def remove_scratch(journal, root, slugs, current, deadline, freed):
@@ -236,10 +260,8 @@ def remove_scratch(journal, root, slugs, current, deadline, freed):
             # A live process keeps its scratch however long the session sat idle.
             state = read_process_state(journal, root, name)
             if state == "dead" or (state is None and not is_recent(path, cutoff, deadline)):
-                size = get_size(path, deadline)
-                delete_tree(path, deadline)
-                left = get_size(path, deadline) if os.path.exists(path) else 0
-                freed.append(("scratch", max(size - left, 0)))
+                size, gone = delete_tree(path, deadline)
+                freed.append(Freed("scratch" if gone else "", size, True))
 
 
 def sweep(start, current=None, proc_root="/proc"):
@@ -255,9 +277,16 @@ def sweep(start, current=None, proc_root="/proc"):
     freed = []
 
     def sweep_worktrees():
-        # An unreadable process table raises, so nothing is removed without knowing who is live.
+        # Nothing is removed without knowing who is live: get_sessions makes a git call per live
+        # process, so it starts only with time to spare, an unreadable process table raises, and a
+        # session whose cwd cannot be read leaves liveness unknown.
+        if time.time() >= deadline - 5:
+            return
         machine = load_module(os.path.join(HOOKS, "machine.py"), "machine")
-        live = {os.path.realpath(s.cwd) for s in machine.get_sessions(proc_root) if s.cwd}
+        sessions = machine.get_sessions(proc_root)
+        if any(not s.cwd for s in sessions):
+            return
+        live = {os.path.realpath(s.cwd) for s in sessions}
         remove_merged(root, worktrees, live, deadline, freed)
 
     def sweep_scratch():
@@ -272,11 +301,12 @@ def sweep(start, current=None, proc_root="/proc"):
             step()
         except Exception:
             pass
-    total = sum(size for _, size in freed)
+    total = sum(f.size for f in freed)
     if total < REPORT_BYTES:
         return ""
-    names = [label for label, _ in freed if label != "scratch"]
-    scratch = sum(1 for label, _ in freed if label == "scratch")
+    names = [f.label for f in freed if f.label.startswith("worktree")]
+    scratch = sum(1 for f in freed if f.label == "scratch")
     if scratch:
         names.append(f"{scratch} scratch dir{'s' * (scratch > 1)}")
-    return f"SWEEP: removed {', '.join(names)}; freed {total // 1024 ** 2} MB."
+    atleast = "at least " * (not all(f.exact for f in freed))
+    return f"SWEEP: removed {', '.join(names) or 'part of a scratch dir'}; freed {atleast}{total // 10 ** 6} MB."
