@@ -4,8 +4,8 @@ Three steps, each failing on its own (a step that errors is skipped for this sta
 and the others still run):
 
 1. prune the worktree registrations whose directory is gone;
-2. remove, without force, the linked worktrees whose branch is merged into the integration branch
-   and that hold no uncommitted or untracked change;
+2. remove, without force, the linked worktrees whose branch has commits of its own, all merged into
+   the integration branch, and that hold no uncommitted or untracked change;
 3. delete the per-session scratch directories of this repo whose session is dead by its dispatch
    journal's process, or, with no process to ask, that nobody touched for SCRATCH_DAYS.
 
@@ -71,6 +71,17 @@ def integration_refs(root):
     return existing(head) if code == 0 else existing("refs/heads/main", "refs/heads/master")
 
 
+def has_own_commits(root, branch, targets):
+    """Whether work was ever committed on the branch. A branch cut from the integration branch with
+    nothing committed is an ancestor of it too, but it is work not yet started, not merged work.
+    The branch's reflog says; one that has expired is told by its tip no longer being a target's."""
+    code, log = git(root, "reflog", "show", "--format=%gs", branch)
+    if code == 0 and log:
+        return any(line.startswith("commit") for line in log.splitlines())
+    tip = git(root, "rev-parse", branch)[1]
+    return all(tip != git(root, "rev-parse", t)[1] for t in targets)
+
+
 def remove_merged(root, deadline):
     targets = integration_refs(root)
     for wt in worktrees(root):
@@ -79,7 +90,7 @@ def remove_merged(root, deadline):
         if not targets or not wt["path"] or wt["locked"] or not wt["branch"].startswith("refs/heads/"):
             continue
         if not any(git(root, "merge-base", "--is-ancestor", wt["branch"], t)[0] == 0
-                   for t in targets):
+                   for t in targets) or not has_own_commits(root, wt["branch"], targets):
             continue
         code, dirty = git(wt["path"], "status", "--porcelain", "--untracked-files=normal")
         if code != 0 or dirty:
