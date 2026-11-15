@@ -739,7 +739,9 @@ def hook_settings(py):
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
         "PreToolUse": [
             {"matcher": "Bash", "hooks": [
-                {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)}]},
+                {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)},
+                # Advisory only: a busy line on an unwrapped suite or build, never a denial.
+                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/suite-advice.py")}]},
             {"matcher": "Agent|Task", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-dispatch.py")}]},
             # No new dispatch or workflow run while a usage window is nearly spent.
@@ -902,7 +904,7 @@ def install(repo, mode, py, check_only, report):
     if git(repo, "diff", "HEAD", "--stat") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
-                   "context-nudge.py", "machine.py"):
+                   "context-nudge.py", "machine.py", "suite-advice.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():

@@ -29,6 +29,8 @@ Seven failures it exists to prevent:
    context, so implementation and gathering done inline cost the most; the
    MAIN THREAD block sends them to named agents past about five tool calls.
 
+A busy or strained machine adds one busy line (machine.py); a calm one adds nothing.
+
 Each start also sweeps the repo silently (sweep.py): worktree registrations whose directory is
 gone, merged-and-clean worktrees, dead or stale scratch.
 
@@ -297,6 +299,18 @@ def sweep_repo(root, session):
         pass
 
 
+def busy_line():
+    """The busy line when the machine is busy or strained, else None: a calm machine, or any
+    failure to read it, says nothing."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        machine = load_module(os.path.join(here, "machine.py"), "machine")
+        me, _ = machine.load_journal().claude_process()
+        return machine.read_busy_line(me)
+    except Exception:
+        return None
+
+
 def main():
     if os.environ.get("EPF3_HOOKS") == "off":
         return
@@ -330,6 +344,10 @@ def main():
         parts.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
                      "crash or /pause cut off. Tell the user to type /recover; never recover on "
                      "your own.\n" + "\n".join(cut))
+
+    busy = busy_line()
+    if busy:
+        parts.append(busy)
 
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",

@@ -248,3 +248,25 @@ def format_busy_line(level, reading, sessions, holders, now):
     return (f"machine {level}: load {reading.load:.1f} on {reading.cores} cores, "
             f"{reading.avail_mb / 1024:.1f} GB available; other sessions: {live}; "
             f"holders: {format_holders(holders, now)}")
+
+
+def read_busy_line(me):
+    """The busy line of the system's present state with the session `me` (a Claude process id, or
+    None) left out of its sessions, or None when the machine is calm or cannot be read. The one
+    reading the session brief and the Bash hook share; it never raises on a process table, holder
+    or config problem: that part is simply left out or counts as calm."""
+    reading = read_machine()
+    if reading is None:
+        return None
+    level = get_level(reading, read_config())
+    if level == "calm":
+        return None
+    try:
+        sessions = [s for s in get_sessions() if s.pid != me]
+    except OSError:
+        sessions = []
+    try:
+        holders = read_holders(get_slots_dir())
+    except Exception:
+        holders = []
+    return format_busy_line(level, reading, sessions, holders, time.time())
