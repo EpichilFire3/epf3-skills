@@ -97,9 +97,11 @@ Build three things.
   workload. Exact match unless the card sets a tolerance.
 - **The measure command.** One per arm, identical except for what selects the arm. Written down in
   `harness/README.md`, one command per stage, so a later reader can rerun any row of the ledger.
-  Each runs through `epf3-slot --slots <n> -- <command>`, with `n` sized to the harness (the cores
-  its workload keeps busy, at least 1) and written in the README beside the command. Every arm
-  gets the same `n`.
+  The measure commands themselves are bare. The measuring step as a whole (all arms, all
+  interleaved runs) runs once under `epf3-slot --slots <n> -- <driver>`, with `n` sized to the
+  harness (the cores its workload keeps busy, at least 1) and written in the README. The wrapper
+  sits outside the timer and outside each per-run `timeout`, so one grant and one priority cover
+  every arm and no sample includes wrapper startup.
 
 Dry-run the whole thing on the control. It has to run, pass, fit inside the per-run budget, and
 produce timings that are at least roughly stable. Fix it until it does. Then commit and tag it:
@@ -265,12 +267,14 @@ Parallel experiments share one machine, and a benchmark running beside another b
 both. The lock is the directory `.experiment/.measure.lock` in the main repo, created with `mkdir`,
 which is atomic.
 
-- Hold it for the noise floor, measuring, confirmation and replay. Nothing else.
+- Hold it for the noise floor, measuring, confirmation and replay. Nothing else. Take the lock
+  first, then start the `epf3-slot` step inside it, so the wait for a grant is not timed work.
 - Write your PID, slug and start time into it. Release it the moment the timed work ends.
 - If a live PID holds it, do untimed work in the meantime (building, the correctness gate, the docs
   crawl) and retry. If the PID is dead, remove the lock, take it, and record a ruling.
-- Record the load average with every timed row. Rerun a row measured under heavy load. The noise
-  floor only describes the machine at the moment you measured it.
+- Record the load average and the priority the step ran at (the nice value `epf3-slot` reports,
+  10 or 19) with every timed row, in the `load` column as `<load>/nice<n>`. Rerun a row measured under heavy
+  load. The noise floor only describes the machine at the moment you measured it.
 
 ## Budget
 

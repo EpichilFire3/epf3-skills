@@ -27,8 +27,8 @@ that is `setup-skills`'s.
 | generated files | none, unless the repo has a generator | `src/types/api.ts` is a hand-written mirror of the backend's OpenAPI document. See the contract rule below |
 
 Where no CI runs before the merge, the commit and push hooks and `ship`'s run are the only gates
-before a merge, and nothing else builds the app. So run `epf3-slot -- npm run build` before the closing commit
-of any ticket that touches `vite.config.ts`, `index.html` or a dependency.
+before a merge, and nothing else builds the app. So run `epf3-slot -- npm run build` before the
+closing commit of any ticket that touches `vite.config.ts`, `index.html` or a dependency.
 
 ## Rules
 
