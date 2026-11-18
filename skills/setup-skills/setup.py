@@ -54,14 +54,13 @@ CONTRADICTIONS = [
     (re.compile(r"run /review\b", re.I), "/ship reviews before merging"),
     (re.compile(r"code-review-graph", re.I), "recon is the codebase map and trail the call graph"),
 ]
-MARKETPLACES = {"thedotmack": "thedotmack/claude-mem"}
-CORE_PLUGINS = ["claude-mem@thedotmack"]
 FRONTEND_PLUGINS = ["frontend-design@claude-plugins-official",
                     "chrome-devtools-mcp@claude-plugins-official",
                     "playwright@claude-plugins-official"]
 UNWANTED_PLUGINS = ["superpowers", "mattpocock-skills"]
 # Installed by earlier runs and no longer wanted; dropped only at local scope, where setup put them.
-RETIRED_PLUGINS = ["context7"]
+RETIRED_PLUGINS = ["context7", "claude-mem"]
+RETIRED_MARKETPLACES = ["thedotmack"]
 FRONTEND_DEP = re.compile(
     r'"(react|react-dom|react-native|vue|svelte|@sveltejs/kit|next|nuxt|astro|@angular/core'
     r'|solid-js|preact|@remix-run/react|lit|ember-source|@builder\.io/qwik|alpinejs|htmx\.org'
@@ -249,16 +248,15 @@ def plugin_plan(repo):
     --check and the run that follows it agree."""
     signal = frontend_signal(repo)
     lsp = lsp_languages(repo)
-    wanted = CORE_PLUGINS + (FRONTEND_PLUGINS if signal else []) + [l["plugin"] for l in lsp]
+    wanted = (FRONTEND_PLUGINS if signal else []) + [l["plugin"] for l in lsp]
     local_path = repo / ".claude" / "settings.local.json"
     local = enabled_plugins(local_path)
-    plan = {"signal": signal, "lsp": lsp, "bad_json": local is None, "add": [], "marketplaces": [],
-            "drop": {}}
+    plan = {"signal": signal, "lsp": lsp, "bad_json": local is None, "add": [],
+            "retire_marketplaces": [], "drop": {}}
     if local is not None:
         declared = (read_json(local_path) or {}).get("extraKnownMarketplaces", {})
         plan["add"] = [p for p in wanted if p not in local]
-        plan["marketplaces"] = sorted({p.split("@")[1] for p in plan["add"]
-                                       if p.split("@")[1] in MARKETPLACES} - set(declared))
+        plan["retire_marketplaces"] = [n for n in RETIRED_MARKETPLACES if n in declared]
     project = repo / ".claude" / "settings.json"
     scopes = [("local", local_path), ("user", user_settings()),
               ("project-tracked" if git(repo, "ls-files", ".claude/settings.json") else "project",
@@ -280,11 +278,6 @@ def plugin_apply(repo, report, carry):
     plan = report["plugin_plan"]
     if not claude or plan["bad_json"]:
         return
-    for name in plan["marketplaces"]:
-        code, out = run([claude, "plugin", "marketplace", "add", MARKETPLACES[name],
-                         "--scope", "local"], cwd=repo, timeout=180)
-        if code != 0:
-            report["problems"].append(f"marketplace {MARKETPLACES[name]}: {out[-200:]}")
     installed = []
     for pid in plan["add"]:
         code, out = run([claude, "plugin", "install", pid, "-s", "local", "-y"],
@@ -295,8 +288,17 @@ def plugin_apply(repo, report, carry):
             report["problems"].append(f"plugin {pid}: {out[-200:]}")
     if installed:
         carry["plugins"] = sorted(set(carry.get("plugins", [])) | set(installed))
-    if plan["marketplaces"]:
-        carry["marketplaces"] = sorted(set(carry.get("marketplaces", [])) | set(plan["marketplaces"]))
+    retire = plan["retire_marketplaces"]
+    if retire:
+        local_path = scope_path(repo, "local")
+        for name in retire:
+            run([claude, "plugin", "marketplace", "remove", name, "--scope", "local"],
+                cwd=repo, timeout=60)
+        settings_prune(local_path, (), retire)
+        left = [n for n in retire
+                if n in ((read_json(local_path) or {}).get("extraKnownMarketplaces") or {})]
+        if left:
+            report["problems"].append("marketplace still declared in local scope: " + ", ".join(left))
     for scope in ("local", "user", "project"):
         pids = plan["drop"].get(scope, [])
         if not pids:
@@ -1052,6 +1054,8 @@ def main():
         print(f"  frontend repo      {plan['signal'] or 'no: the design plugins are not installed'}")
         for pid in plan["add"]:
             print(f"  {'installed' if done else 'would install':18} plugin {pid}")
+        for name in plan["retire_marketplaces"]:
+            print(f"  {'removed' if done else 'would remove':18} marketplace {name}")
         for scope in ("local", "user", "project"):
             for pid in plan["drop"].get(scope, []):
                 word = "uninstalled" if done else "would uninstall"

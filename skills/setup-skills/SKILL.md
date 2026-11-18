@@ -1,6 +1,6 @@
 ---
 name: setup-skills
-description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (claude-mem everywhere, a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
+description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 and claude-mem retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
 disable-model-invocation: true
 ---
 
@@ -64,7 +64,7 @@ What it writes, all untracked:
   run their scripts from the linked skills; they need nothing here.
 - A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot -- <command>` and `epf3-slot --status` run from any
   repo and worktree. Machine-wide, not per repo, and kept by `--remove`.
-- `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
+- `enabledPlugins` in that same `.claude/settings.local.json`, through
   `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the
   tracked `.claude/settings.json`, and `user` scope would reach every repo on the machine.
 - A `trail` MCP server at local scope, through `claude mcp add-json -s local`. Claude Code keeps
@@ -84,18 +84,17 @@ failure there is a `PROBLEM` line and a non-zero exit.
 
 ### Plugins
 
-Every repo gets the same one, and a repo that ships a UI gets three more. All of it is local
-scope, so a repo carries its own set and nothing is decided for the machine.
+A repo that ships a UI gets three plugins. All of it is local scope, so a repo carries its own
+set and nothing is decided for the machine.
 
 | Plugin | Where | Why |
 | --- | --- | --- |
-| `claude-mem@thedotmack` | every repo | carries what a session learned into the next one |
 | `frontend-design@claude-plugins-official` | repos that ship a UI | makes generated UI commit to a design rather than defaulting to the same gradient |
 | `chrome-devtools-mcp@claude-plugins-official` | repos that ship a UI | a real browser to inspect: the console, the network, a rendered page |
 | `playwright@claude-plugins-official` | repos that ship a UI | drives that browser, so `run-tests` and `diagnose` can see what a change did |
 
-`claude-mem` is not in the official marketplace, so its marketplace is declared first, also at
-local scope: `claude plugin marketplace add thedotmack/claude-mem --scope local`.
+`claude-mem`, which earlier runs installed, is retired at local scope, and its `thedotmack`
+marketplace declaration goes with it. Its stored memories in `~/.claude-mem` are left alone.
 
 Two are removed wherever they are found, because each is a second pipeline competing with this
 one. `superpowers` brings its own brainstorming, subagent dispatch and review loop, which is what
@@ -387,8 +386,8 @@ dependency), and an `index.html` beside a `.css` (detected by the pair):
 
 - `--check` named the right plugin set per repo and changed nothing: no file added, `git status`
   empty, the tracked `.claude/settings.json` untouched;
-- install put the two core plugins in all three and the three design plugins in the two UI repos,
-  declared the `thedotmack` marketplace at local scope, and left `git status` empty in all three;
+- install put that date's core plugins in all three and the three design plugins in the two UI repos,
+  declared the marketplace they needed at local scope, and left `git status` empty in all three;
 - `superpowers` and `mattpocock-skills`, seeded at local scope in two of the repos, were gone from
   both after the run; seeded in a tracked `.claude/settings.json`, the plugin was reported as an
   Onboard item and the file was not written;
@@ -406,8 +405,7 @@ the CLI report it as "not found" in the second and leave the entry stranded in t
 settings. The script now reconciles the file after the CLI pass and only reports a problem if the
 id is still enabled afterwards.
 
-Not yet seen for the plugins: a repo where the official marketplace is unreachable, and whether
-`claude-mem`'s worker behaves when five repos on one machine enable it at once.
+Not yet seen for the plugins: a repo where the official marketplace is unreachable.
 
 Language servers and trail-code, 2026-10-24, WSL2 Ubuntu, Python 3.12, Node 22.23, Claude Code
 2.1.251, no `make` or C compiler on the machine, on a scratch copy of this repo beside a demo repo
