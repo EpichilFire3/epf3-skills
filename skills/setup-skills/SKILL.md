@@ -64,7 +64,7 @@ What it writes, all untracked:
   run their scripts from the linked skills; they need nothing here.
 - A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot -- <command>` and `epf3-slot --status` run from any
   repo and worktree. Machine-wide, not per repo, and kept by `--remove`.
-- `enabledPlugins` and `extraKnownMarketplaces` in that same `.claude/settings.local.json`, through
+- `enabledPlugins` in that same `.claude/settings.local.json`, through
   `claude plugin install -s local`. Local scope is the repo's own: `project` scope would write the
   tracked `.claude/settings.json`, and `user` scope would reach every repo on the machine.
 - A `trail` MCP server at local scope, through `claude mcp add-json -s local`. Claude Code keeps
@@ -386,8 +386,8 @@ dependency), and an `index.html` beside a `.css` (detected by the pair):
 
 - `--check` named the right plugin set per repo and changed nothing: no file added, `git status`
   empty, the tracked `.claude/settings.json` untouched;
-- install put the two core plugins in all three and the three design plugins in the two UI repos,
-  declared the `thedotmack` marketplace at local scope, and left `git status` empty in all three;
+- install put that date's core plugins in all three and the three design plugins in the two UI repos,
+  declared the marketplace they needed at local scope, and left `git status` empty in all three;
 - `superpowers` and `mattpocock-skills`, seeded at local scope in two of the repos, were gone from
   both after the run; seeded in a tracked `.claude/settings.json`, the plugin was reported as an
   Onboard item and the file was not written;

@@ -117,7 +117,7 @@ layout, the spec, the review and the fixtures are the same.
 
 `--clean` is known from the command, so the first two steps run before anything is read.
 
-1. **Clean mode: switch off project memory.** A project memory replays one session's work
+1. **Clean mode: keep project memory out.** A project memory replays one session's work
    into later sessions in the same repo, dirty into clean. Write no auto-memory about the
    original from a dirty session.
 
@@ -354,8 +354,7 @@ Next: /to-tickets .spec/<slug>.md
 ```
 
 The report ends with the one line that applies: release as above; gap
-`Next: manage-tickets amend .spec/<slug>.md`; Intake step 1's stop `Next: /clean-room <the same
-arguments>`; verify and every other stop `Next: none`.
+`Next: manage-tickets amend .spec/<slug>.md`; verify and every other stop `Next: none`.
 
 The disclosure, verbatim, in every clean-mode report and in the sign-off block:
 
