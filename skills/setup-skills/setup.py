@@ -54,14 +54,15 @@ CONTRADICTIONS = [
     (re.compile(r"run /review\b", re.I), "/ship reviews before merging"),
     (re.compile(r"code-review-graph", re.I), "recon is the codebase map and trail the call graph"),
 ]
-MARKETPLACES = {"thedotmack": "thedotmack/claude-mem"}
-CORE_PLUGINS = ["claude-mem@thedotmack"]
+MARKETPLACES = {}
+CORE_PLUGINS = []
 FRONTEND_PLUGINS = ["frontend-design@claude-plugins-official",
                     "chrome-devtools-mcp@claude-plugins-official",
                     "playwright@claude-plugins-official"]
 UNWANTED_PLUGINS = ["superpowers", "mattpocock-skills"]
 # Installed by earlier runs and no longer wanted; dropped only at local scope, where setup put them.
-RETIRED_PLUGINS = ["context7"]
+RETIRED_PLUGINS = ["context7", "claude-mem"]
+RETIRED_MARKETPLACES = ["thedotmack"]
 FRONTEND_DEP = re.compile(
     r'"(react|react-dom|react-native|vue|svelte|@sveltejs/kit|next|nuxt|astro|@angular/core'
     r'|solid-js|preact|@remix-run/react|lit|ember-source|@builder\.io/qwik|alpinejs|htmx\.org'
@@ -304,7 +305,7 @@ def plugin_apply(repo, report, carry):
         for pid in pids:
             run([claude, "plugin", "uninstall", pid, "-s", scope, "-y"], cwd=repo, timeout=120)
         path = scope_path(repo, scope)
-        settings_prune(path, pids)
+        settings_prune(path, pids, RETIRED_MARKETPLACES if scope == "local" else ())
         left = [pid for pid in pids if pid in (enabled_plugins(path) or {})]
         if left:
             report["problems"].append(f"still enabled in {scope} scope: " + ", ".join(left))

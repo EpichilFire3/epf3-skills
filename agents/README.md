@@ -540,7 +540,7 @@ handful of times per clean room.
   original without naming it (a script written earlier that reads it) is not caught. That is
   why the source lives outside every repo, and why a tracked copy blocks release.
 - **Project memory is outside the barrier.** Anything that records a dirty session's work and
-  replays it into a later session in the same project (the `claude-mem` plugin, auto-memory)
+  replays it into a later session in the same project (auto-memory, any memory plugin)
   can carry the original across. The registration makes the dirty session identifiable in the
   audit log; it does not stop a memory plugin from summarising it.
 - **An untrusted repo folder, or a missing link, means no guard.** `clean-room` intake checks

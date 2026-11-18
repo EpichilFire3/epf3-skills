@@ -119,12 +119,7 @@ layout, the spec, the review and the fixtures are the same.
 
 1. **Clean mode: switch off project memory.** A project memory replays one session's work
    into later sessions in the same repo, dirty into clean. Write no auto-memory about the
-   original from a dirty session. If `claude plugin list`, run in the target repo, shows
-   `claude-mem` enabled, disable it there with
-   `claude plugin disable claude-mem@thedotmack -s local`. The running session loaded its hooks
-   at start and is being recorded anyway, so stop: this session cannot restart itself. Tell the
-   user to start a new session and run the same command again. It stays disabled while the
-   clean room is live; the report says how to turn it back on.
+   original from a dirty session.
 
 2. **Register this session.** Run exactly `: cleanroom-open <slug>` as its own Bash call. The
    guard records the session and opens the audit log. Then check that
@@ -351,8 +346,6 @@ CLEAN ROOM <slug>  <clean | port>
   Screen     scan <n> shared identifiers, <n> shared runs; review <status> in <n> rounds
   Sign-off   <who> <date> | not required (port)
   Guard      <n> denials logged | not enforced (port)
-  Memory     claude-mem disabled in this repo until the clean room is done, then
-             claude plugin enable claude-mem@thedotmack -s local | not enabled here | port
 
   <disclosure, clean mode>
 

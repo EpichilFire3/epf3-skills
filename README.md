@@ -22,12 +22,13 @@ It detects the rest and asks nothing. Nothing tracked in a repo changes: skills 
 linked into the repo's `.claude/` and hidden through `.git/info/exclude`, and the hooks go in
 `.claude/settings.local.json`.
 
-It also sets the repo's plugins, all at local scope so each repo carries its own: `claude-mem`
-everywhere, and in a repo that ships a UI `frontend-design` plus the Chrome DevTools
-and Playwright MCP plugins. It detects a UI repo from tracked files, which
-`EPF3_FRONTEND=0` or `1` overrides. `superpowers` and `mattpocock-skills` are uninstalled
-wherever they are found: each is a second pipeline competing with this one. `context7`, which
-earlier runs installed, is uninstalled at local scope: its MCP server kept asking to be logged in.
+It also sets the repo's plugins, all at local scope so each repo carries its own: in a repo that
+ships a UI, `frontend-design` plus the Chrome DevTools and Playwright MCP plugins. It detects a
+UI repo from tracked files, which `EPF3_FRONTEND=0` or `1` overrides. `superpowers` and
+`mattpocock-skills` are uninstalled wherever they are found: each is a second pipeline competing
+with this one. `context7`, which earlier runs installed, is uninstalled at local scope: its MCP
+server kept asking to be logged in. `claude-mem`, also from earlier runs, is uninstalled at local
+scope too.
 
 Each language the repo's code is in gets its language server plugin, which turns on Claude
 Code's `LSP` tool: definitions, references and call hierarchies from the compiler, never stale.
