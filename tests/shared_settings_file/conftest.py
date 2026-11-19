@@ -22,10 +22,11 @@ INSTALLERS = {
     "skills": REPO / "skills" / "setup-skills" / "setup.py",
     "wsl-notify": TOOLS / "wsl-notify" / "install.py",
     "input-cap": TOOLS / "input-cap" / "install.py",
+    "weekly-warning": TOOLS / "weekly-warning" / "install.py",
 }
 
-# Modules the tool installers import from their own folder. Both tools carry an install.py, so
-# a copy cached by one test must not answer the other tool's import.
+# Modules the tool installers import from their own folder. Every tool carries an install.py, so
+# a copy cached by one test must not answer another tool's import.
 TOOL_LOCAL_MODULES = ("_common", "install", "uninstall", "patch", "detect", "build_vsix")
 
 

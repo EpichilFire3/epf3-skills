@@ -8,19 +8,26 @@ and the command runs the tool's script from the tools folder of the main checkou
 installing sets up the hook wiring in the user's Claude Code settings.
 
 Surface bundle: input-cap's HOOK_CMD is "python3 <HOOK_PATH> 2>/dev/null || true" with HOOK_PATH
-<tool folder>/patch.py; wsl-notify's hook script is <tool folder>/hook/notify.py.
+<tool folder>/patch.py; wsl-notify's hook script is <tool folder>/hook/notify.py; weekly-warning
+(#121, patch.py module docstring) wires <tool folder>/patch.py, run in place from the tools folder of
+the main checkout, as a SessionStart hook.
 """
 
 import pytest
 
-TOOLS = ["wsl-notify", "input-cap"]
+TOOLS = ["wsl-notify", "input-cap", "weekly-warning"]
 
 # Each tool's hook script relative to the checkout, and an event the tool wires it to.
 HOOK_SCRIPTS = {
     "wsl-notify": ("tools", "wsl-notify", "hook", "notify.py"),
     "input-cap": ("tools", "input-cap", "patch.py"),
+    "weekly-warning": ("tools", "weekly-warning", "patch.py"),
 }
-HOOK_EVENTS = {"wsl-notify": "Notification", "input-cap": "SessionStart"}
+HOOK_EVENTS = {
+    "wsl-notify": "Notification",
+    "input-cap": "SessionStart",
+    "weekly-warning": "SessionStart",
+}
 
 CHANGED_SCRIPT = (
     "import os\n"

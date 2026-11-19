@@ -11,6 +11,11 @@ removes entries in place and drops the groups, events and hooks key that empty (
 tests in tests/shared_settings_file assert); entries of anyone else stay. With wsl-notify's input
 and stop options on, the captured dry run wires Notification, PreToolUse(AskUserQuestion), Stop,
 UserPromptSubmit, PostToolUse(AskUserQuestion), PostToolBatch and PermissionRequest (#119).
+
+weekly-warning (#121): install.py wires patch.py, run in place from its folder in the main checkout,
+as a SessionStart hook in ~/.claude/settings.json; uninstall.py removes that hook (both module
+docstrings). Its exact hook command is not in the surface, so its reinstall test checks the event
+and the script path only. It has no earlier copied-script install.
 """
 
 import copy
@@ -18,7 +23,8 @@ from collections import Counter
 
 import pytest
 
-TOOLS = ["wsl-notify", "input-cap"]
+TOOLS = ["wsl-notify", "input-cap", "weekly-warning"]
+COPIED_SCRIPT_TOOLS = ["wsl-notify", "input-cap"]
 
 WSL_NOTIFY_IN_TOOLS_FOLDER = {
     "type": "command",
@@ -77,6 +83,19 @@ def test_wsl_notify_installed_again_wires_each_event_once(
     }
 
 
+def test_weekly_warning_installed_again_wires_its_hook_once(
+    checkout, load_tool, run_main, read_settings, hook_commands
+):
+    install = load_tool(checkout, "weekly-warning")
+    script = f"{checkout}/tools/weekly-warning/patch.py"
+    run_main(install)
+
+    run_main(install)
+
+    wired = [(event, script in command) for event, command in hook_commands(read_settings())]
+    assert wired == [("SessionStart", True)]
+
+
 @pytest.mark.parametrize("tool", TOOLS, ids=TOOLS)
 def test_uninstall_after_a_checkout_install_leaves_none_of_its_hook_entries(
     tool,
@@ -98,7 +117,7 @@ def test_uninstall_after_a_checkout_install_leaves_none_of_its_hook_entries(
     assert hook_commands(read_settings()) == [("PreToolUse", other_command)]
 
 
-@pytest.mark.parametrize("tool", TOOLS, ids=TOOLS)
+@pytest.mark.parametrize("tool", COPIED_SCRIPT_TOOLS, ids=COPIED_SCRIPT_TOOLS)
 def test_uninstall_after_a_copied_script_install_leaves_none_of_its_hook_entries(
     tool, checkout, load_tool, run_main, copied_install, read_settings, hook_commands, other_command
 ):
