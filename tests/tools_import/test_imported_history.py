@@ -8,35 +8,13 @@ fixtures/epf3-tools-original.json.
 """
 
 import re
-import subprocess
-from pathlib import Path
 
 import pytest
-
-REPO = Path(__file__).resolve().parents[2]
 
 BLAME_HEADER = re.compile(r"^([0-9a-f]{40}) \d+ \d+", re.MULTILINE)
 IMPORTED_COMMIT_COUNT = 11
 NON_MERGE_IMPORTED_COMMIT_COUNT = 9
-PUSH_RULE_TRAILER_KEYS = {"Refs", "Closes"}
 IDENTITY_FORMAT = "--format=%an%x00%ae%x00%ad%x00%cd"
-
-
-def _git(*args, stdin=None):
-    completed = subprocess.run(
-        ["git", *args], cwd=REPO, input=stdin, capture_output=True, text=True, check=True
-    )
-    return completed.stdout
-
-
-def _trailer_keys(commit):
-    commit_message = _git("log", "-1", "--format=%B", commit)
-    lines = _git("interpret-trailers", "--parse", stdin=commit_message).splitlines()
-    return {line.split(":", 1)[0] for line in lines}
-
-
-def _oldest_commit_in_log(path):
-    return _git("log", "HEAD", "--follow", "--format=%H", "--", path).split()[-1]
 
 
 def test_imported_history_has_one_root_holding_only_the_tools_folder(imported_roots):
@@ -47,18 +25,18 @@ def test_branch_history_holds_eleven_imported_commits(imported_commits):
     assert len(imported_commits) == IMPORTED_COMMIT_COUNT
 
 
-def test_every_imported_commit_tracks_files_only_under_the_tools_folder(imported_commits):
+def test_every_imported_commit_tracks_files_only_under_the_tools_folder(git, imported_commits):
     outside = sorted(
         (commit, path)
         for commit in imported_commits
-        for path in _git("ls-tree", "-r", "--name-only", commit).splitlines()
+        for path in git("ls-tree", "-r", "--name-only", commit).splitlines()
         if not path.startswith("tools/")
     )
 
     assert outside == []
 
 
-def test_imported_commits_keep_original_author_and_dates(original, imported_commits):
+def test_imported_commits_keep_original_author_and_dates(git, original, imported_commits):
     expected = sorted(
         (
             commit["author_name"],
@@ -69,7 +47,7 @@ def test_imported_commits_keep_original_author_and_dates(original, imported_comm
         for commit in original["commits"]
     )
 
-    output = _git("show", "-s", "--date=raw", IDENTITY_FORMAT, *imported_commits)
+    output = git("show", "-s", "--date=raw", IDENTITY_FORMAT, *imported_commits)
 
     assert sorted(tuple(line.split("\x00")) for line in output.splitlines()) == expected
 
@@ -109,8 +87,8 @@ def test_imported_commits_keep_original_author_and_dates(original, imported_comm
         "wsl_notify_package_json",
     ],
 )
-def test_tools_file_log_reaches_back_to_an_imported_commit(imported_commits, path):
-    oldest = _oldest_commit_in_log(path)
+def test_tools_file_log_reaches_back_to_an_imported_commit(git, imported_commits, path):
+    oldest = git("log", "HEAD", "--follow", "--format=%H", "--", path).split()[-1]
 
     assert oldest in set(imported_commits)
 
@@ -124,8 +102,8 @@ def test_tools_file_log_reaches_back_to_an_imported_commit(imported_commits, pat
     ],
     ids=["wsl_notify_hook", "wsl_notify_detect", "input_cap_patch"],
 )
-def test_imported_tool_file_blame_names_only_imported_commits(imported_commits, path):
-    blame = _git("blame", "--porcelain", "HEAD", "--", path)
+def test_imported_tool_file_blame_names_only_imported_commits(git, imported_commits, path):
+    blame = git("blame", "--porcelain", "HEAD", "--", path)
 
     blamed = set(BLAME_HEADER.findall(blame))
 
@@ -138,16 +116,18 @@ def test_imported_history_has_nine_non_merge_commits(branch_graph, imported_comm
     assert len(non_merge) == NON_MERGE_IMPORTED_COMMIT_COUNT
 
 
-def test_every_non_merge_imported_commit_carries_a_refs_or_closes_trailer(
-    branch_graph, imported_commits
+def test_every_non_merge_imported_commit_passes_the_push_rule(
+    branch_graph, imported_commits, trailer_lines, push_rule
 ):
     non_merge = [commit for commit in imported_commits if len(branch_graph[commit]) <= 1]
 
-    lacking = sorted(
-        commit for commit in non_merge if not _trailer_keys(commit) & PUSH_RULE_TRAILER_KEYS
+    failing = sorted(
+        commit
+        for commit in non_merge
+        if not any(push_rule.search(line) for line in trailer_lines(commit))
     )
 
-    assert lacking == []
+    assert failing == []
 
 
 def test_one_merge_commit_joins_imported_history_to_epf3_skills_history(
