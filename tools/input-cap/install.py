@@ -14,6 +14,7 @@ import argparse
 import datetime
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -29,7 +30,7 @@ HOOK_PATH = os.path.join(HERE, "patch.py")
 COPIED_HOOK_PATH = os.path.join(patch.INSTALL_DIR, "patch.py")  # where earlier installs copied the hook
 MARKER = "claude-input-cap"  # substring that identifies a copied-script hook command in settings.json
 TOOL_DIR_MARKER = "/tools/input-cap/"  # and a hook command that runs from the tools folder
-HOOK_CMD = f"python3 {HOOK_PATH} 2>/dev/null || true"
+HOOK_CMD = f"python3 {shlex.quote(HOOK_PATH)} 2>/dev/null || true"
 
 
 def step(msg: str, dry: bool) -> None:
@@ -92,7 +93,6 @@ def main() -> None:
         sys.exit(f"--max-height {value!r} is not a plain CSS length (letters, digits, . % ( ) + - * / , and spaces).")
     settings = load_settings()
 
-    # 1. config
     step(f"hook runs {HOOK_PATH} in place", dry)
     step(f"write config -> {patch.CONFIG_PATH}: max_height = {value}", dry)
     if not dry:

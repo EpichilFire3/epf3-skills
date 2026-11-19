@@ -11,6 +11,7 @@ import argparse
 import datetime
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -20,8 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "extension"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, COPIED_HOOK_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, MARKER,
-                     STATE_DIR, TOOL_DIR_MARKER, powershell)
+from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, COPIED_HOOK_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, STATE_DIR, is_ours, powershell)
 from settings_file import load_json, strip_hooks
 import build_vsix
 import detect
@@ -39,7 +39,7 @@ if (Test-Path $icon) { New-ItemProperty -Path $key -Name IconUri -Value $icon -P
 'ok'
 """
 
-HOOK_CMD = f"python3 {HOOK_PATH} 2>/dev/null || true"
+HOOK_CMD = f"python3 {shlex.quote(HOOK_PATH)} 2>/dev/null || true"
 WIRING = {  # event -> matcher (None = all)
     "Notification": None,
     "PreToolUse": "AskUserQuestion",
@@ -54,7 +54,7 @@ def step(msg: str, dry: bool) -> None:
 
 
 def strip_ours(settings: dict) -> dict:
-    return strip_hooks(settings, lambda h: MARKER in h.get("command", "") or TOOL_DIR_MARKER in h.get("command", ""))
+    return strip_hooks(settings, lambda h: is_ours(h.get("command", "")))
 
 
 def refuse_linked_worktree() -> None:
@@ -111,7 +111,6 @@ def main() -> None:
             print(f"FAIL {c['name']}: {c['detail']}")
         sys.exit("Cannot install; run `python3 detect.py` for the full report.")
 
-    # 1. hook + config
     step(f"hooks run {HOOK_PATH} in place", dry)
     config = load_json(CONFIG_PATH) or json.loads(json.dumps(DEFAULT_CONFIG))
     if args.stop is not None:

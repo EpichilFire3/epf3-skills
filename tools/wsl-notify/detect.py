@@ -15,8 +15,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from _common import (AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, HOOK_PATH, MARKER, claude_extension_dir,
-                     editor_server_cli, powershell_json, wslpath)
+from _common import (AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, HOOK_PATH, claude_extension_dir,
+                     editor_server_cli, is_ours, powershell_json, wslpath)
 from settings_file import load_json
 
 OK, WARN, FAIL = "ok", "warn", "fail"
@@ -132,17 +132,17 @@ def detect() -> dict:
         check(results, "~/.claude/settings.json", FAIL, "exists but is not valid JSON; fix it before installing")
     else:
         ours = [h["command"] for groups in (settings or {}).get("hooks", {}).values() for g in groups
-                for h in g.get("hooks", []) if MARKER in h.get("command", "")]
+                for h in g.get("hooks", []) if is_ours(h.get("command", ""))]
         check(results, "Claude Code hooks", OK if ours else WARN,
               f"{len(ours)} claude-wsl-notify hook(s) wired" if ours else "not wired yet (install.py does it)")
         others = [h.get("command", "") for groups in (settings or {}).get("hooks", {}).values() for g in groups
                   for h in g.get("hooks", []) if re.search(r"toast|notif", h.get("command", ""), re.I)
-                  and MARKER not in h.get("command", "")]
+                  and not is_ours(h.get("command", ""))]
         if others:
             check(results, "Other notification hooks", WARN,
                   "possible duplicates: " + "; ".join(others) + " (remove them to avoid double toasts)")
     check(results, "Hook script", OK if os.path.exists(HOOK_PATH) else WARN,
-          HOOK_PATH if os.path.exists(HOOK_PATH) else "not installed yet")
+          f"runs in place from {HOOK_PATH}" if os.path.exists(HOOK_PATH) else f"missing: {HOOK_PATH}")
 
     return {"env": env, "checks": results, "editors": editors}
 

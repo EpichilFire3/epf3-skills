@@ -21,6 +21,12 @@ EXT_ID = f"{EXT_PUBLISHER}.{EXT_NAME}"
 MARKER = "claude-wsl-notify"  # substring that identifies a copied-script hook command in settings.json
 TOOL_DIR_MARKER = "/tools/wsl-notify/"  # and a hook command that runs from the tools folder
 
+
+def is_ours(command: str) -> bool:
+    """True for a hook command this tool wired: the old copied-script identifier or the tools folder."""
+    return MARKER in command or TOOL_DIR_MARKER in command
+
+
 # VS Code-family editors that run a server inside WSL. scheme = URI scheme the Windows app registers.
 EDITORS = [
     {"name": "VS Code", "server": ".vscode-server", "scheme": "vscode", "settings": r"Code\User\settings.json"},

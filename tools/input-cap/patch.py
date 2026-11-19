@@ -2,10 +2,9 @@
 """Cap the height of the Claude Code VS Code chat input, so a long draft scrolls inside the box
 instead of covering the conversation.
 
-install.py copies this file to ~/.local/share/claude-input-cap/ and runs it as a Claude Code
-SessionStart hook. Each run re-applies the cap to every Claude Code extension build it finds, so an
-extension update (a new, unpatched folder) is patched on the next session start. Standalone on
-purpose: the installed copy runs without the repo.
+install.py wires this file, run in place from the tools folder of the main checkout, as a Claude
+Code SessionStart hook. Each run re-applies the cap to every Claude Code extension build it finds, so an
+extension update (a new, unpatched folder) is patched on the next session start.
 
   python3 patch.py            apply the cap (what the hook runs); prints a notice only on a change
   python3 patch.py --check    report each build's state, change nothing
