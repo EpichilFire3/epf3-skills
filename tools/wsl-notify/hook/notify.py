@@ -7,6 +7,9 @@ Events (wired by install.py):
   Stop (opt-in)                 Claude finished its turn (not while background tasks still run)
   UserPromptSubmit, PostToolUse on AskUserQuestion
                                 you answered: remove this session's toast from Action Center
+  PermissionRequest             records which agent (main thread or a subagent) the prompt is for
+  PostToolBatch                 that agent's tool batch resolved, so its permission prompt was
+                                answered: remove the toast too (only if a prompt was recorded)
 
 Toasts are shown under our own AppUserModelId ("Claude Code") so clicking never launches
 Claude Desktop. For sessions in a VS Code-family editor, clicking opens
@@ -27,6 +30,8 @@ import urllib.parse
 HOME = os.path.expanduser("~")
 CONFIG_PATH = os.path.join(HOME, ".local", "share", "claude-wsl-notify", "config.json")
 STATE_DIR = os.path.join(HOME, ".local", "state", "claude-wsl-notify")
+ASKING_DIR = os.path.join(STATE_DIR, "asking")  # per session: agent_id whose permission prompt is pending
+MAIN_THREAD = "main"
 AUMID = "ClaudeCode.Notify"
 EXT_ID = "epichilfire3.claude-session-focus"
 DEFAULTS = {"events": {"input": True, "stop": False}, "sound": True, "debounce_seconds": 5, "clear_on_answer": True}
@@ -71,11 +76,13 @@ def load_config() -> dict:
 
 
 def kind_of(payload: dict, cfg: dict) -> str:
-    """'input', 'stop', 'clear' (remove this session's toast), or '' when there is nothing to do."""
+    """'input', 'stop', 'clear' (remove this session's toast), 'ask' (record a pending prompt), or '' when there is nothing to do."""
     event = payload.get("hook_event_name")
-    if event in ("UserPromptSubmit", "PostToolUse"):
-        answered = event == "UserPromptSubmit" or payload.get("tool_name") == "AskUserQuestion"
-        return "clear" if answered and cfg.get("clear_on_answer", True) else ""
+    if event in ("UserPromptSubmit", "PostToolUse", "PostToolBatch"):
+        # main() decides whether a batch answers the pending prompt, from the record PermissionRequest left.
+        return "clear" if cfg.get("clear_on_answer", True) else ""
+    if event == "PermissionRequest":
+        return "ask" if cfg.get("clear_on_answer", True) else ""
     if event == "Stop":
         # Claude also stops its turn to wait for background subagents or commands; that is a pause.
         return "stop" if cfg["events"].get("stop") and not has_pending_background_task(payload) else ""
@@ -193,7 +200,25 @@ def main() -> None:
     kind = kind_of(payload, cfg)
     # One toast per session: the tag makes a newer toast replace the older one and lets "clear" find it.
     tag = (payload.get("session_id") or "unknown")[:64]
+    record = os.path.join(ASKING_DIR, tag)
+    agent = payload.get("agent_id") or MAIN_THREAD
+    if kind == "ask":
+        os.makedirs(ASKING_DIR, exist_ok=True)
+        with open(record, "w", encoding="utf-8") as f:
+            f.write(agent)
+        return
     if kind == "clear":
+        try:
+            with open(record, encoding="utf-8") as f:
+                asking = f.read()
+        except OSError:
+            asking = None
+        # PostToolBatch fires after every batch: it clears only the toast of the agent that asked,
+        # and a batch from any other agent leaves the record for the asker's own batch.
+        if payload.get("hook_event_name") == "PostToolBatch" and asking != agent:
+            return
+        if asking is not None:
+            os.remove(record)
         powershell(PS_CLEAR.replace("__TAG__", tag).replace("__AUMID__", AUMID))
         return
     if not kind or debounced(payload.get("session_id", ""), float(cfg.get("debounce_seconds", 5))):

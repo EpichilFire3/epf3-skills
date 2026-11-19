@@ -46,6 +46,8 @@ WIRING = {  # event -> matcher (None = all)
     "Stop": None,  # always wired; config.events.stop decides whether it toasts
     "UserPromptSubmit": None,  # clears this session's toast once you reply
     "PostToolUse": "AskUserQuestion",  # clears it once you answer a question
+    "PostToolBatch": None,  # clears it once the agent that asked has its permission prompt answered
+    "PermissionRequest": None,  # records which agent's prompt is pending; never prints a decision
 }
 
 
