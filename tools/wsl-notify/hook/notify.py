@@ -211,12 +211,15 @@ def main() -> None:
         try:
             with open(record, encoding="utf-8") as f:
                 asking = f.read()
-            os.remove(record)
         except OSError:
             asking = None
-        # PostToolBatch fires after every batch: it clears only the toast of the agent that asked.
-        if payload.get("hook_event_name") != "PostToolBatch" or asking == agent:
-            powershell(PS_CLEAR.replace("__TAG__", tag).replace("__AUMID__", AUMID))
+        # PostToolBatch fires after every batch: it clears only the toast of the agent that asked,
+        # and a batch from any other agent leaves the record for the asker's own batch.
+        if payload.get("hook_event_name") == "PostToolBatch" and asking != agent:
+            return
+        if asking is not None:
+            os.remove(record)
+        powershell(PS_CLEAR.replace("__TAG__", tag).replace("__AUMID__", AUMID))
         return
     if not kind or debounced(payload.get("session_id", ""), float(cfg.get("debounce_seconds", 5))):
         return
