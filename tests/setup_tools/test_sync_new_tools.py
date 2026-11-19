@@ -6,7 +6,8 @@ tool and no earlier sync on this machine has recorded it. Data flow "New tool no
 tool is added to the record without being named; each remaining tool absent from the record is named
 and added; a tool in the record is never named again, including after the user uninstalls it.
 
-The record (ledger, Bundle): <HOME>/.local/share/epf3-skills/known-tools, one tool name per line.
+The record (ledger, Ship fix wave 1, bundle correction): <state dir>/known-tools, one tool name per
+line; the home fixture clears XDG_STATE_HOME, so it is <HOME>/.local/state/epf3/known-tools.
 "Named" is the tool name appearing in the report; "not named" is it not appearing (ledger, Ruling).
 No tool name is a substring of another or of a temporary path.
 """
