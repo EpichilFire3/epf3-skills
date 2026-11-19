@@ -1,0 +1,169 @@
+# Architecture
+
+Committed prose. The per-file table of contents is .recon/index.md (gitignored, derived,
+stamped with the commit it was built from). Terms are defined in docs/CONTEXT.md.
+
+## What this repo is
+
+epf3-skills is the source of one developer's Claude Code workflow: skills (slash commands and
+model-invoked procedures), subagent definitions, and the hook scripts that make some of their rules
+mechanical. Together they cover a pipeline from a loose idea through brainstorm, spec, tickets,
+code, blind tests, review and merge, plus side lanes for bugs, deploys, measurement, prior art,
+clean-room rebuilds and restart recovery.
+
+Nothing here runs as an application. The content is Markdown that Claude Code reads, plus a few
+Python scripts (stdlib only) that Claude Code or git runs as hooks, and one installer. The skills
+live in this checkout and only here. The installer links them into product repos; nothing is
+copied and nothing tracked in a product repo changes.
+
+## Codemap
+
+Module level. Each module is a folder; see .recon/index.md for the files.
+
+- skills/<name>/ is one skill. SKILL.md is the entry (frontmatter: name, description, and
+  `disable-model-invocation: true` for user-typed commands). Sibling .md files are read by the
+  skill on demand: reviewer and worker prompts, procedures, profiles, resume and escalation rules.
+  Skills group into:
+  - Pipeline: brainstorm -> to-spec -> to-tickets -> implement -> implement-tests -> run-tests
+    -> ship. manage-tickets keeps GitHub issues true across them.
+  - Side lanes: diagnose (bugs), devops (Docker, Kubernetes, Jenkins, release), experiment
+    (measure alternatives), research (prior art, with search.py), clean-room (spec-only
+    rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
+    (unattended run), skill-feedback.
+  - Session and machine care: pause, recover, sync-skills, setup-skills, wait-what, unslop.
+  - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
+- skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
+  (core, backend, frontend, python, typescript variants).
+- agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
+  test-triager, ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
+  clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
+  agents/README.md says when each is needed and how pins work.
+- skills/setup-skills/ is the installer and the always-on hooks.
+  - setup.py installs, checks and removes. epf3-slot.py is a machine-wide slot wrapper for heavy
+    commands.
+  - hooks/ holds the session-wide hooks: session-brief.py (SessionStart context), guard-dispatch.py
+    and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
+    suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
+    session and load view).
+- skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
+  template of the commit gate that onboarding copies into a repo.
+- Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
+  check-debug-tags.py, implement-tests/hooks/ (three scripts), one-shot/hooks/run_guard.py,
+  recover/hooks/journal.py. one-shot/preflight.py checks the environment before a run.
+- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
+- docs/ holds CONTEXT.md, the glossary. This file lives here too.
+- Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
+  (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
+  commit gate).
+
+## Boundaries and entry points
+
+What triggers execution, and what crosses each boundary.
+
+- Slash commands and model-invoked skills. A skill with `disable-model-invocation: true` can
+  only be started by the user typing its command; Claude names the command and stops. Without it
+  the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
+  diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
+  ship, skill-feedback, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
+  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
+- Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
+  .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
+  - SessionStart: session-brief.py and recover/hooks/journal.py.
+  - SubagentStart, SubagentStop, PostToolUse (Agent, Task, Workflow, Bash): journal.py.
+  - PostToolUse (Agent, Task, Workflow and Edit, Write, NotebookEdit) and UserPromptSubmit:
+    edit-counter.py.
+  - Stop: context-nudge.py.
+  - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
+    guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
+    clean-room guard-quarantine.py. On Agent, Task, SubagentHandback: journal.py.
+  Hook scripts read the event JSON on stdin and print a deny decision, context, or nothing.
+- Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
+  writes via implement-tests/hooks/guard-implementer-tests.py), test-author (PreToolUse
+  guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
+  They fire only inside that agent, and only if the skill is linked and the repo folder trusted;
+  guard-dispatch.py refuses to dispatch these agents otherwise. The one-shot skill carries its
+  own frontmatter hooks (run_guard.py on PreToolUse and Stop).
+- Git hooks. prek runs hooks from .pre-commit-config.yaml (pre-commit, commit-msg, pre-push).
+  The template for product repos is skills/ship/hooks/pre-commit-config.yaml. setup.py also
+  installs a post-commit hook that rebuilds the trail call graph in the background.
+- GitHub. Tickets, epics, sub-issue links and trailers (Refs, Closes) are written with `gh`
+  commands from skills/manage-tickets/github.md. ship merges ticket branches; only long-lived
+  branches reach origin.
+- The install record. setup.py writes .git/epf3-install.json (in the repo's git common dir):
+  which paths it linked, and what it created, so --remove undoes exactly that. It also keeps a
+  backup of settings.local.json beside it.
+- Symlinks into product repos. setup.py links each skills/<name>/ to <repo>/.claude/skills/<name>
+  and each agents/<role>.md to <repo>/.claude/agents/, hides them through .git/info/exclude, and
+  links epf3-slot onto the user's PATH. Hence edits here reach every installed repo at once.
+- Trail and plugins. setup.py also builds trail-code once per machine and registers it as an MCP
+  server at local scope, and sets LSP and UI plugins per repo at local scope.
+
+## Invariants
+
+What must stay true. Absences have their own lines.
+
+- Install changes no tracked file in a product repo. setup.py compares `git diff HEAD --stat` and
+  git status before and after and reports a problem if either moved.
+- Install writes only under .claude/ (links and settings.local.json), .git/ (exclude, install
+  record, hooks), and the user-level slot link and trail home.
+- Nothing from this repo is copied into a product repo. Links only.
+- Pipeline roles run only in their own agents, never in general-purpose or the main thread.
+  guard-dispatch.py enforces it for pipeline ledgers and for model pins.
+- A pipeline agent never asks the user, never dispatches another agent, and hands back one report.
+- The implementer never writes, skips or deletes a test. The test-author never reads outside the
+  test paths and never reads the code under test.
+- Git hooks are never skipped, nothing is force-pushed, and nothing is squash- or rebase-merged
+  (guard-git.py). Only main and development live on origin; ticket branches stay local.
+- This is a main-only repo. There is no development branch. Ticket branches merge into main with
+  --no-ff, and pushes to main are allowed (never forced).
+- Hook scripts are stdlib-only Python and fail open: a hook that errors must not block the user.
+  Advisory hooks (edit-counter, context-nudge, suite-advice) never deny.
+- The clean-room clean side never reads the quarantine; guard-quarantine.py denies it.
+- Skill text carries no `$0`, `$1`, ... positionals in SKILL.md (Claude Code substitutes them);
+  .pre-commit-config.yaml enforces this.
+- Agent working files never ship. The ledger directories are gitignored, and root notes other than
+  the allowlisted documents are refused by the commit gate.
+- docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .recon/ is never
+  committed.
+
+## Vocabulary
+
+docs/CONTEXT.md is the glossary: dispatch, pipeline dispatch, pin, merge gate, slot, epf3 tool,
+and the rest. Terms specific to this codebase and not defined there:
+
+- Lane. A route through the skills by what the user starts with. Printed by session-brief.py.
+- Pipeline role. One of the nine agents above. Also called a guarded agent when it carries hooks.
+- Ledger. Per-ticket or per-run state kept in a gitignored folder such as .implement/, .ship/,
+  .brainstorm/. Grammar in skills/implement/ledger.md.
+- Profile. A Markdown file of stack or goal rules read by implement and implement-tests.
+- Onboard. The once-per-repo step of /setup-skills that commits the CLAUDE.md block, the
+  .gitignore block and the commit gate config through a ticket.
+- Commit gate. The git hooks plus guard-git.py; the mechanical half of review.
+- Quarantine. The directory holding the original source in a clean room.
+- Map. This file plus .recon/index.md.
+
+## Setup and CI
+
+Install into the repo you are in, into every sibling repo with the same GitHub owner, or into
+named paths:
+
+    python3 skills/setup-skills/setup.py            (also: --check, --remove, or repo paths)
+
+Python 3.9 or later, git and Claude Code are needed; setup installs prek and, for trail-code,
+needs Node.js 20. In Claude Code the same is /setup-skills; /sync-skills pulls and re-runs it.
+
+Tests. There is no pytest config file (no pytest.ini, pyproject.toml or conftest.py); the tests
+under tests/setup_skills/ load setup.py by path with importlib and use git in temp repos. pytest
+is not a dependency of anything here, so run it through uv, from the repo root:
+
+    uv run --no-project --with pytest python -m pytest -q -ra tests
+
+Commit gate. .pre-commit-config.yaml (prek, hooks installed for pre-commit, commit-msg and
+pre-push) runs: check-added-large-files (500 kB), check-merge-conflict, check-yaml, check-json,
+gitleaks, a whitespace check on added lines, agent-litter (refuses ledger folders and stray root
+.md files), skill-positional-args, then at commit-msg: a Conventional Commits subject check, a
+Refs or Closes trailer check, and a Fixes trailer check; at pre-push: only main, development,
+hotfix branches and tags may be pushed, and every pushed commit must carry a ticket trailer.
+
+CI. There is no CI workflow: no .github directory exists. The commit gate and ship's checks are
+the only gates.
