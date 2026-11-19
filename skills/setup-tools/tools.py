@@ -21,7 +21,8 @@ import sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 STAMP_NAME = "tool-stamp"
 INSTALL_TIMEOUT = 600
-RECORD = os.path.join(os.path.expanduser("~"), ".local", "share", "epf3-skills", "known-tools")
+SHARE_DIR = os.path.join(os.path.expanduser("~"), ".local", "share")
+TOOL_PREFIX = "claude-"
 WSL_NOTIFY_RELOAD = "wsl-notify was reinstalled: reload your VS Code windows, its helper extension loads only when a window starts."
 USAGE = "usage: /setup-tools <tool>   (python3 tools.py <tool>)"
 
@@ -35,25 +36,42 @@ def git(repo, *args):
 
 
 def main_checkout():
-    """The primary working tree of the repo this file belongs to, or None when it has no tools
-    folder (a copy-mode skill install carries only skill folders)."""
+    """The primary working tree of the epf3-skills checkout this file is part of, which holds it at
+    skills/setup-tools (in that tree or a linked worktree of it); None for anything else, such as a
+    copy-mode install inside a product repo."""
+    top = git(HERE, "rev-parse", "--show-toplevel")
     common = git(HERE, "rev-parse", "--path-format=absolute", "--git-common-dir")
     root = os.path.dirname(common) if os.path.basename(common) == ".git" else ""
-    return root if root and os.path.isdir(os.path.join(root, "tools")) else None
+    if not top or not root or HERE != os.path.realpath(os.path.join(top, "skills", "setup-tools")):
+        return None
+    return root if os.path.isdir(os.path.join(root, "tools")) else None
+
+
+def load_hook(*parts):
+    """A sibling skill's hook script as a module, loaded at run time from the checkout."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("hook_" + parts[-1][:-3].replace("-", "_"),
+                                                  os.path.join(HERE, "..", *parts))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def default_branches(main):
-    """guard-git.py's default_branch, the one owner, loaded at run time as sweep.py does; main and
-    master when it cannot be loaded."""
+    """guard-git.py's default_branch, the one owner; main and master when it cannot be loaded."""
     try:
-        sys.dont_write_bytecode = True
-        spec = importlib.util.spec_from_file_location(
-            "guard_git", os.path.join(HERE, "..", "ship", "hooks", "guard-git.py"))
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        return module.default_branch(main)
+        return load_hook("ship", "hooks", "guard-git.py").default_branch(main)
     except Exception:
         return {"main", "master"}
+
+
+def default_branch_gate(main):
+    """None when the main checkout is on its default branch, else the clause saying it is not.
+    The one place that decides when a tool stamp may be written."""
+    branch, default = git(main, "branch", "--show-current"), default_branches(main)
+    if branch in default:
+        return None
+    return f"the main checkout is on {branch or 'a detached HEAD'}, not {' or '.join(sorted(default))}"
 
 
 def list_tools(main):
@@ -67,7 +85,7 @@ def list_tools(main):
 
 
 def data_dir(tool):
-    return os.path.join(os.path.expanduser("~"), ".local", "share", f"claude-{tool}")
+    return os.path.join(SHARE_DIR, TOOL_PREFIX + tool)
 
 
 def config_path(tool):
@@ -121,25 +139,30 @@ def install(main, tool):
     return ok
 
 
+def record_path():
+    """The per-machine record of tools, under guard-limits.py's get_state_dir, the one owner."""
+    state = load_hook("setup-skills", "hooks", "guard-limits.py").get_state_dir()
+    return os.path.join(state, "known-tools")
+
+
 def read_record():
     try:
-        with open(RECORD, encoding="utf-8") as f:
+        with open(record_path(), encoding="utf-8") as f:
             return set(f.read().split())
     except FileNotFoundError:
         return set()
 
 
 def write_record(names):
-    os.makedirs(os.path.dirname(RECORD), exist_ok=True)
-    with open(RECORD, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(record_path()), exist_ok=True)
+    with open(record_path(), "w", encoding="utf-8") as f:
         f.write("".join(f"{name}\n" for name in sorted(names)))
 
 
 def stamped_tools():
     """Tools with a tool stamp on disk, so an installed tool whose folder left the repo is still seen."""
-    share = os.path.dirname(data_dir("x"))
     try:
-        found = [d[len("claude-"):] for d in os.listdir(share) if d.startswith("claude-")]
+        found = [d[len(TOOL_PREFIX):] for d in os.listdir(SHARE_DIR) if d.startswith(TOOL_PREFIX)]
     except FileNotFoundError:
         return set()
     return {t for t in found if read_stamp(t) is not None}
@@ -148,11 +171,10 @@ def stamped_tools():
 def sync(main, tools, check):
     """The tool step of /sync-skills: reinstall each installed tool whose stamp differs from the
     tree hash at HEAD, name tools new to this machine, never install an uninstalled one."""
-    branch, default = git(main, "branch", "--show-current"), default_branches(main)
-    can_install = branch in default
+    gate = default_branch_gate(main)
+    can_install = gate is None
     if not can_install:
-        print(f"Tool reinstalls skipped: the main checkout is on {branch or 'a detached HEAD'}, "
-              f"not {' or '.join(sorted(default))}. No tool stamp written.")
+        print(f"Tool reinstalls skipped: {gate}. No tool stamp written.")
     record = read_record()
     candidates = {t for t in set(tools) | record | stamped_tools() if is_installed(t)}
     failed, reinstalled = [], []
@@ -204,11 +226,10 @@ def run(argv):
         print(f"Unknown tool {tool!r}. The tools that exist:")
         show(tools)
         return 2
-    branch, default = git(main, "branch", "--show-current"), default_branches(main)
-    if branch not in default:
-        names = " or ".join(sorted(default))
-        print(f"The main checkout is on {branch or 'a detached HEAD'}, not {names}. "
-              f"Nothing installed and no tool stamp written; a stamp from a work branch would not describe {names}.")
+    gate = default_branch_gate(main)
+    if gate:
+        print(f"{gate[0].upper()}{gate[1:]}. Nothing installed and no tool stamp written; "
+              "a stamp from a work branch would not describe the default branch.")
         return 1
     if install(main, tool):
         print(f"{tool} installed. Tool stamp {read_stamp(tool)}.")

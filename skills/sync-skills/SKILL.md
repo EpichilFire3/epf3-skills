@@ -31,8 +31,8 @@ git -C "$S" branch --show-current
 git -C "$S" rev-parse --abbrev-ref @{u}
 ```
 
-No origin, or no upstream for the current branch: report it and stop; there is nothing to pull
-from.
+No origin, or no upstream for the current branch: report that there is nothing to pull, skip
+the pull, go to step 4 with no diff, and still run step 5 (Tools).
 
 ## 2. Pull
 
