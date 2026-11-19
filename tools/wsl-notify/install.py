@@ -139,9 +139,8 @@ def main() -> None:
                     print(f"  warning: install failed: {(res.stderr or res.stdout).strip()}")
 
     # 4. Claude Code hooks
-    try:
-        settings = load_json(CLAUDE_SETTINGS, {})
-    except ValueError:
+    settings = load_json(CLAUDE_SETTINGS, {}, lenient=True)
+    if settings is None:
         sys.exit(f"{CLAUDE_SETTINGS} is not valid JSON; fix it and rerun.")
     step(f"wire hooks in {CLAUDE_SETTINGS}: " + ", ".join(f"{e}{'(' + m + ')' if m else ''}" for e, m in WIRING.items()), dry)
     write_settings(wire_hooks(settings), dry)
