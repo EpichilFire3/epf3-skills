@@ -103,7 +103,7 @@ Skip the ticket and say why when any of these holds:
 
   A missing `.run-tests/<n>.md` does not skip a pipeline ticket whose branch adds only recorded
   outputs: `git diff --name-only origin/<target>...<branch>` lists no source file and no test file.
-  A source file is anything a build, the suite or a pipeline runs or loads as code or
+  A source file is anything a build or the suite runs or loads as code or
   configuration: code in any language, scripts, and build, dependency, CI and tool config. A test
   file is anything under the repo's test directories or named as a test. What remains is prose
   and data: result tables, manifests, verdicts, documents. A failed command, or a file whose kind
