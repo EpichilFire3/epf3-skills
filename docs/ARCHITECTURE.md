@@ -61,12 +61,15 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout, so a merge to main is live at the next hook event; each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
   tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
-  (MIT) covers only that folder.
+  (MIT) covers only that folder. skills/setup-tools/tools.py is the one program that lists the
+  tools, tells which are installed (a config.json in the data folder), installs one from the main
+  checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
-  and the editor faked.
+  and the editor faked. tests/setup_tools/ runs tools.py against a temporary repo, home and fake
+  tools.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
