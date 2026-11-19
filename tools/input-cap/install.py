@@ -36,7 +36,7 @@ def step(msg: str, dry: bool) -> None:
 
 def load_settings() -> dict:
     try:
-        return load_json(CLAUDE_SETTINGS, {})
+        return load_json(CLAUDE_SETTINGS, {}, strict=True)
     except ValueError:
         sys.exit(f"{CLAUDE_SETTINGS} is not valid JSON; fix it and rerun.")
 

@@ -3,19 +3,19 @@ never import this: they run on every session and stay self-contained."""
 import json
 
 
-def load_json(path, default=None, lenient=False):
-    """The parsed file, or `default` when it does not exist. A file that is not valid JSON raises
-    ValueError, so a caller never overwrites settings it could not read; `lenient` returns
-    `default` for it instead, for files that are not ours (an editor's settings.json allows comments)."""
+def load_json(path, default=None, strict=False):
+    """The parsed file, or `default` when it is missing or not valid JSON (an editor's
+    settings.json allows comments). `strict` raises ValueError for invalid JSON instead, so a
+    caller never overwrites settings it could not read."""
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
         return default
     except ValueError:
-        if lenient:
-            return default
-        raise
+        if strict:
+            raise
+        return default
 
 
 def strip_hooks(settings, is_ours):

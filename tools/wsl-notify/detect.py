@@ -14,8 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, HOOK_PATH, MARKER, claude_extension_dir,
-                     editor_server_cli, powershell_json, wslpath)
-from settings_file import load_json
+                     editor_server_cli, load_json, powershell_json, wslpath)
 
 OK, WARN, FAIL = "ok", "warn", "fail"
 
@@ -115,7 +114,7 @@ def detect() -> dict:
               "installed" if helper else "not installed (install.py does it)")
 
         settings_win = os.path.join(probe["appdata"] or "", ed["settings"]) if probe.get("appdata") else ""
-        user_settings = load_json(wslpath(settings_win), {}, lenient=True) if settings_win else {}
+        user_settings = load_json(wslpath(settings_win), {}) if settings_win else {}
         title = (user_settings or {}).get("window.title") if isinstance(user_settings, dict) else None
         if title and "${rootName}" not in title and "${rootNameShort}" not in title:
             check(results, f"{ed['name']}: window.title", WARN,
@@ -125,7 +124,7 @@ def detect() -> dict:
         check(results, "Editors", WARN, "no VS Code-family WSL server found; toasts work, clicking just dismisses")
 
     # --- Claude Code settings ----------------------------------------------
-    settings = load_json(CLAUDE_SETTINGS, lenient=True)
+    settings = load_json(CLAUDE_SETTINGS, None)
     if settings is None and os.path.exists(CLAUDE_SETTINGS):
         check(results, "~/.claude/settings.json", FAIL, "exists but is not valid JSON; fix it before installing")
     else:

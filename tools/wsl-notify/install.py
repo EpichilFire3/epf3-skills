@@ -20,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "extension"))
 from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, MARKER, STATE_DIR,
-                     powershell)
-from settings_file import load_json, strip_hooks
+                     load_json, powershell)
+from settings_file import strip_hooks
 import build_vsix
 import detect
 
@@ -101,7 +101,7 @@ def main() -> None:
 
     # 1. hook + config
     step(f"copy hook -> {HOOK_PATH}", dry)
-    config = load_json(CONFIG_PATH, lenient=True) or json.loads(json.dumps(DEFAULT_CONFIG))
+    config = load_json(CONFIG_PATH) or json.loads(json.dumps(DEFAULT_CONFIG))
     if args.stop is not None:
         config["events"]["stop"] = args.stop
     if args.sound is not None:
@@ -139,7 +139,7 @@ def main() -> None:
                     print(f"  warning: install failed: {(res.stderr or res.stdout).strip()}")
 
     # 4. Claude Code hooks
-    settings = load_json(CLAUDE_SETTINGS, {}, lenient=True)
+    settings = load_json(CLAUDE_SETTINGS, {})
     if settings is None:
         sys.exit(f"{CLAUDE_SETTINGS} is not valid JSON; fix it and rerun.")
     step(f"wire hooks in {CLAUDE_SETTINGS}: " + ", ".join(f"{e}{'(' + m + ')' if m else ''}" for e, m in WIRING.items()), dry)
