@@ -29,6 +29,10 @@ SKILL_PARTS = ("skills", "setup-tools")
 # tools.py takes the default-branch rule from guard-git, loaded from the checkout's own skills
 # folder (ledger, Ship fix wave 1), so every temporary main checkout carries a copy of it.
 GUARD_GIT_PARTS = ("skills", "ship", "hooks", "guard-git.py")
+# tools.py finds the per-machine record of tools through guard-limits' state dir, loaded from the
+# checkout's own skills folder (ledger, Ship fix wave 1, bundle correction), so every temporary main
+# checkout carries a copy of it too.
+GUARD_LIMITS_PARTS = ("skills", "setup-skills", "hooks", "guard-limits.py")
 IGNORE = shutil.ignore_patterns("__pycache__")
 
 GIT = (
@@ -124,7 +128,9 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "XDG_DATA_HOME"):
+    # XDG_STATE_HOME cleared, so the state dir is <HOME>/.local/state/epf3 inside the temporary home
+    # and no test reaches the real one (ledger, Ship fix wave 1, bundle correction).
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "XDG_DATA_HOME", "XDG_STATE_HOME"):
         monkeypatch.delenv(name, raising=False)
     return path
 
@@ -149,8 +155,9 @@ def git():
 
 @pytest.fixture
 def make_checkout(tmp_path, home):
-    """Build a main checkout: a git repository's primary working tree with skills/setup-tools/
-    and skills/ship/hooks/guard-git.py, both copied from this repository.
+    """Build a main checkout: a git repository's primary working tree with skills/setup-tools/,
+    skills/ship/hooks/guard-git.py and skills/setup-skills/hooks/guard-limits.py, all copied from
+    this repository.
 
     tools: "fake" lays down the fake tools and their README table, "real" copies this repository's
     tools/ folder (README included), "none" leaves the tools folder out.
@@ -161,6 +168,8 @@ def make_checkout(tmp_path, home):
         shutil.copytree(REPO.joinpath(*SKILL_PARTS), root.joinpath(*SKILL_PARTS), ignore=IGNORE)
         root.joinpath(*GUARD_GIT_PARTS).parent.mkdir(parents=True)
         shutil.copy2(REPO.joinpath(*GUARD_GIT_PARTS), root.joinpath(*GUARD_GIT_PARTS))
+        root.joinpath(*GUARD_LIMITS_PARTS).parent.mkdir(parents=True)
+        shutil.copy2(REPO.joinpath(*GUARD_LIMITS_PARTS), root.joinpath(*GUARD_LIMITS_PARTS))
         layouts = {
             "fake": lambda: _write_fake_tools(root / "tools"),
             "real": lambda: shutil.copytree(REPO / "tools", root / "tools", ignore=IGNORE),
@@ -277,3 +286,64 @@ def output_lines(output):
         return {" ".join(line.split()) for line in output(result).splitlines()}
 
     return lines
+
+
+# Fixtures for the tool step of /sync-skills (`tools.py sync`), spec merge-epf3-tools Behaviour 19
+# to 26 and Failure 39, 41 to 46. Used by the test_sync_*.py files.
+
+# A failing installer that prints nothing naming its tool, so a report that names the tool is
+# observed apart from the installer's own output.
+INSTALLER_QUIET_FAIL = """import sys
+
+print("the installer stopped: no supported editor")
+print("exit status two", file=sys.stderr)
+sys.exit(2)
+"""
+
+ADDED_INSTALLERS = {
+    "ok": INSTALLER_OK,
+    "quiet-fail": INSTALLER_QUIET_FAIL,
+}
+
+
+@pytest.fixture
+def add_tool():
+    """Add a fake tool to a checkout in a new commit: its folder and a row at the end of the tool
+    table in tools/README.md. installer: "ok" or "quiet-fail"."""
+
+    def add(root, name, installer="ok"):
+        folder = root / "tools" / name
+        folder.mkdir(parents=True)
+        (folder / "install.py").write_text(ADDED_INSTALLERS[installer].replace("__TOOL__", name), encoding="utf-8")
+        (folder / "uninstall.py").write_text(UNINSTALLER.replace("__TOOL__", name), encoding="utf-8")
+        (folder / "notes.txt").write_text(f"notes for {name}\n", encoding="utf-8")
+        readme = root / "tools" / "README.md"
+        row = f"| [{name}]({name}/) | Fake tool added in a later commit |\n"
+        readme.write_text(readme.read_text(encoding="utf-8") + row, encoding="utf-8")
+        _git("-C", str(root), "add", "-A")
+        _git("-C", str(root), "commit", "-q", "-m", f"add {name}")
+
+    return add
+
+
+@pytest.fixture
+def up_to_date_tool(run_setup_tools, data_dir):
+    """An installed tool whose tool stamp is current: installed through /setup-tools <tool>, so the
+    stamp is in the program's own form, then its config file replaced by EARLIER_CONFIG, so a later
+    reinstall is observed as the config file rewritten by the fake installer."""
+
+    def install(root, tool):
+        run_setup_tools(root, tool)
+        folder = data_dir(tool)
+        (folder / "config.json").write_text(EARLIER_CONFIG, encoding="utf-8")
+        return folder
+
+    return install
+
+
+@pytest.fixture
+def known_tools(home):
+    """The per-machine record of tools: <state dir>/known-tools, one tool name per line. With
+    XDG_STATE_HOME cleared (home fixture) the state dir is <HOME>/.local/state/epf3 (ledger, Ship fix
+    wave 1, bundle correction)."""
+    return home / ".local" / "state" / "epf3" / "known-tools"

@@ -659,7 +659,7 @@ Not steps in a lane. The lanes call on them.
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
-| `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, names onboard drift |
+| `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one from the main checkout and writes its tool stamp. Never removes a tool |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
 | `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one, workflow run and background shell this session started (shells are journaled as they start), records what it stopped, says it is safe to restart; `/recover` restarts agents and runs, never shells |
