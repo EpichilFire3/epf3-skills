@@ -1,0 +1,163 @@
+{
+  "source": "EpichilFire3/epf3-tools, local clone branch main, captured 2026-11-19 before the clone and tracker are deleted",
+  "commits": [
+    {
+      "original_sha": "ff544a89d8544fdcfeca5c30ebbf5d960f0ee592",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794211439 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794211439 +0530",
+      "parent_count": 0,
+      "subject": "chore: initial import with the wsl-notify tool"
+    },
+    {
+      "original_sha": "845395e3eb4ad0d317586477407afdbd505e0d28",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794211639 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794211639 +0530",
+      "parent_count": 1,
+      "subject": "chore: add the epf3 Agent workflow block to CLAUDE.md"
+    },
+    {
+      "original_sha": "4dbdb7ab696f71b3d44995a5718b7437b7a2551c",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794211650 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794211650 +0530",
+      "parent_count": 1,
+      "subject": "chore: ignore epf3 working files, temp files and python caches"
+    },
+    {
+      "original_sha": "dcac2dda9102c0ffe981b5723bfd95a993f15f6e",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794211666 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794211666 +0530",
+      "parent_count": 1,
+      "subject": "chore: add the epf3 commit gate"
+    },
+    {
+      "original_sha": "a578d19405bfd448b34ab4a833bdab200699f067",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794211704 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794211704 +0530",
+      "parent_count": 1,
+      "subject": "docs(architecture): add the first recon map"
+    },
+    {
+      "original_sha": "9e769a8175f71f93afb9cd68c846e03e992e9abf",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794215394 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794215394 +0530",
+      "parent_count": 1,
+      "subject": "feat(input-cap): cap the Claude Code VS Code chat input height"
+    },
+    {
+      "original_sha": "5c7bec2c82a80a1018162ebdf0a05a6037f99df7",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794379831 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794379831 +0530",
+      "parent_count": 1,
+      "subject": "fix(wsl-notify): no finished toast while background tasks still run"
+    },
+    {
+      "original_sha": "9e4aa3488552618fe7d11f38b47aef6c587d770e",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794379831 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794379831 +0530",
+      "parent_count": 1,
+      "subject": "docs(architecture): the hook reads the transcript for background tasks"
+    },
+    {
+      "original_sha": "97faefc4c65bed51fbe1dd83bc3ccfed08c85751",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794484224 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794484224 +0530",
+      "parent_count": 1,
+      "subject": "feat(wsl-notify): say why a toast wants you, drop the idle one"
+    },
+    {
+      "original_sha": "92bf5b47351996445dcd753cdafef86d46863b89",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794485382 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794485382 +0530",
+      "parent_count": 2,
+      "subject": "Merge branch 'fix/3-no-toast-on-pause' into main"
+    },
+    {
+      "original_sha": "1334845ae0c3a4ddc9eee322dbf48cfe201255a6",
+      "author_name": "Sahil",
+      "author_email": "sahilkshaah@gmail.com",
+      "author_date": "1794485382 +0530",
+      "committer_name": "Sahil",
+      "committer_email": "sahilkshaah@gmail.com",
+      "committer_date": "1794485382 +0530",
+      "parent_count": 2,
+      "subject": "Merge branch 'fix/4-toast-wording' into main"
+    }
+  ],
+  "issue_map": [
+    {
+      "old_number": 1,
+      "new_number": 115,
+      "title": "Onboard the epf3 skills",
+      "state": "CLOSED",
+      "comment_count": 0
+    },
+    {
+      "old_number": 2,
+      "new_number": 116,
+      "title": "Cap the Claude Code VS Code chat input height",
+      "state": "CLOSED",
+      "comment_count": 0
+    },
+    {
+      "old_number": 3,
+      "new_number": 117,
+      "title": "wsl-notify: no finished toast while background tasks still run",
+      "state": "CLOSED",
+      "comment_count": 1
+    },
+    {
+      "old_number": 4,
+      "new_number": 118,
+      "title": "wsl-notify: say why the toast wants you, drop the idle toast",
+      "state": "CLOSED",
+      "comment_count": 1
+    },
+    {
+      "old_number": 5,
+      "new_number": 119,
+      "title": "wsl-notify: clear the permission toast once the prompt is answered",
+      "state": "OPEN",
+      "comment_count": 0
+    }
+  ]
+}
