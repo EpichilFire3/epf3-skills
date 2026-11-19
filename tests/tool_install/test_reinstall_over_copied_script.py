@@ -15,7 +15,8 @@ file stays, so options the user set earlier survive.
 The reinstall passes no options. Config shapes from the captured dry runs (ledger, Bundle round 1):
 wsl-notify {"events": {"input", "stop"}, "sound", "debounce_seconds", "clear_on_answer"}, and
 input-cap {"max_height"}. With input and stop on, the captured dry run wires Notification,
-PreToolUse(AskUserQuestion), Stop, UserPromptSubmit and PostToolUse(AskUserQuestion).
+PreToolUse(AskUserQuestion), Stop, UserPromptSubmit, PostToolUse(AskUserQuestion), PostToolBatch and
+PermissionRequest (#119).
 """
 
 import json
@@ -78,6 +79,8 @@ def test_wsl_notify_reinstall_wires_each_event_once_to_the_checkout_script(
         "Stop": 1,
         "UserPromptSubmit": 1,
         "PostToolUse": 1,
+        "PostToolBatch": 1,
+        "PermissionRequest": 1,
     }
 
 

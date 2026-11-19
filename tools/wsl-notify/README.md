@@ -25,7 +25,9 @@ open in the Claude sidebar, even when you run many sessions in parallel.
 - **Click to session** (VS Code extension sessions): raises the editor window that owns the session and
   switches its Claude sidebar to that chat. Works with several windows open.
 - **One toast per session**: a newer toast replaces the older one, and the toast is removed from Action
-  Center as soon as you reply or answer the question.
+  Center as soon as you reply, answer the question, or answer the permission prompt. A permission prompt
+  you deny without telling Claude what to do instead ends the turn and fires no hook, so that toast
+  goes when you next send a message.
 - Optional: a toast when Claude finishes a turn (`--stop`), silent toasts (`--silent`).
 - No dependencies to install: Python 3 in WSL and the PowerShell that ships with Windows.
 
@@ -89,9 +91,9 @@ What install changes:
 
 | Where | What |
 |---|---|
-| `~/.claude/settings.json` | Hooks on Notification, PreToolUse/PostToolUse (AskUserQuestion), Stop, UserPromptSubmit. Backed up first. Existing hooks are kept. |
+| `~/.claude/settings.json` | Hooks on Notification, PreToolUse/PostToolUse (AskUserQuestion), Stop, UserPromptSubmit, PostToolBatch, PermissionRequest. Backed up first. Existing hooks are kept. |
 | `~/.local/share/claude-wsl-notify/` | `config.json` (a `notify.py` copied by an older install is deleted) |
-| `~/.local/state/claude-wsl-notify/` | debounce stamps, click requests, per-window records, `focus.log` |
+| `~/.local/state/claude-wsl-notify/` | debounce stamps, the pending permission-prompt record per session, click requests, per-window records, `focus.log` |
 | Each editor's WSL server | the helper extension |
 | Windows registry `HKCU\Software\Classes\AppUserModelId\ClaudeCode.Notify` | toast name and icon |
 | `%LOCALAPPDATA%\ClaudeCodeNotify\claude.png` | copy of the Claude Desktop icon |

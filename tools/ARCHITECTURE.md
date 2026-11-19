@@ -42,9 +42,9 @@ same two helpers the skills installer uses. The hook and the extension import no
   the helper extension in each editor's WSL server (via that server's own `*-server` CLI).
   Uninstall reverses each one.
 - **Claude Code -> hook.** The hook reads the event payload as JSON on stdin. Wired events:
-  Notification, PreToolUse and PostToolUse on AskUserQuestion, Stop, UserPromptSubmit. It also
-  reads the session transcript named in the payload: for the session title, and for background
-  tasks still running, which it finds by the wording of Claude Code's launch results (the task's
+  Notification, PreToolUse and PostToolUse on AskUserQuestion, Stop, UserPromptSubmit,
+  PostToolBatch, PermissionRequest. It also reads the session transcript named in the payload:
+  for the session title, and for background tasks still running, which it finds by the wording of Claude Code's launch results (the task's
   output file) and the `<tool-use-id>` in each `<task-notification>`. That wording is undocumented;
   if it changes, pauses toast again as before rather than toasts going missing.
 - **Hook -> Windows.** Every Windows call goes through `powershell.exe -EncodedCommand`
@@ -56,7 +56,8 @@ same two helpers the skills installer uses. The hook and the extension import no
 - **Extension windows <-> each other and the hook, through files** in
   `~/.local/state/claude-wsl-notify/`: `focus-request.json` (the receiving window broadcasts a
   click; every window watches it and the owner acts), `windows/<ipc-socket>.json` (each window's
-  URI scheme, read by the hook), `stamps/` (hook debounce), `focus.log`.
+  URI scheme, read by the hook), `stamps/` (hook debounce), `asking/` (which agent's permission prompt is pending, per
+  session), `focus.log`.
 - **Extension -> Claude Code extension.** The internal command `claude-vscode.editor.open` with
   `{programmatic: 'honor-preferred-location'}`, with `claudeCode.preferredLocation` set to
   `sidebar` around the call and restored after.

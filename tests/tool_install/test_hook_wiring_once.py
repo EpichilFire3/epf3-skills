@@ -10,7 +10,7 @@ the copied script's path), TOOL_DIR_MARKER '/tools/wsl-notify/' / '/tools/input-
 removes entries in place and drops the groups, events and hooks key that empty (as the sibling
 tests in tests/shared_settings_file assert); entries of anyone else stay. With wsl-notify's input
 and stop options on, the captured dry run wires Notification, PreToolUse(AskUserQuestion), Stop,
-UserPromptSubmit and PostToolUse(AskUserQuestion).
+UserPromptSubmit, PostToolUse(AskUserQuestion), PostToolBatch and PermissionRequest (#119).
 """
 
 import copy
@@ -72,6 +72,8 @@ def test_wsl_notify_installed_again_wires_each_event_once(
         "Stop": 1,
         "UserPromptSubmit": 1,
         "PostToolUse": 1,
+        "PostToolBatch": 1,
+        "PermissionRequest": 1,
     }
 
 
