@@ -18,7 +18,10 @@ git clone git@github.com:EpichilFire3/epf3-skills.git
 cd epf3-skills/tools/<tool>
 ```
 
-Then follow that tool's README.
+Then follow that tool's README. With the skills installed, `/setup-tools` lists the tools and
+`/setup-tools <tool>` installs or reinstalls one from the main checkout, wherever you typed it, and
+records a tool stamp beside the tool's config. A tool is installed when `~/.local/share/claude-<tool>/config.json`
+exists; its own `uninstall.py` removes that folder, stamp included.
 
 ## Adding a tool
 
@@ -26,7 +29,8 @@ Then follow that tool's README.
 - Keep it self-contained: no imports across tool folders.
 - If it changes `~/.claude/settings.json` or anything else outside the repo, ship an `install.py` and
   an `uninstall.py` that undoes it, and support `--dry-run`.
-- Add a row to the table above.
+- Keep its data folder at `~/.local/share/claude-<tool>/` with a `config.json` in it, the file that marks it installed.
+- Add a row to the table above; `/setup-tools` reads the one-line description from it.
 
 ## License
 

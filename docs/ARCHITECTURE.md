@@ -30,7 +30,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     (measure alternatives), research (prior art, with search.py), clean-room (spec-only
     rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
     (unattended run), skill-feedback.
-  - Session and machine care: pause, recover, sync-skills, setup-skills, wait-what, unslop.
+  - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
   (core, backend, frontend, python, typescript variants).
@@ -80,7 +80,7 @@ What triggers execution, and what crosses each boundary.
   only be started by the user typing its command; Claude names the command and stops. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
-  ship, skill-feedback, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
+  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
   experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
