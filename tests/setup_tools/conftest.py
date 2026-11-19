@@ -26,6 +26,9 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 SKILL_PARTS = ("skills", "setup-tools")
+# tools.py takes the default-branch rule from guard-git, loaded from the checkout's own skills
+# folder (ledger, Ship fix wave 1), so every temporary main checkout carries a copy of it.
+GUARD_GIT_PARTS = ("skills", "ship", "hooks", "guard-git.py")
 IGNORE = shutil.ignore_patterns("__pycache__")
 
 GIT = (
@@ -146,7 +149,8 @@ def git():
 
 @pytest.fixture
 def make_checkout(tmp_path, home):
-    """Build a main checkout: a git repository's primary working tree with skills/setup-tools/.
+    """Build a main checkout: a git repository's primary working tree with skills/setup-tools/
+    and skills/ship/hooks/guard-git.py, both copied from this repository.
 
     tools: "fake" lays down the fake tools and their README table, "real" copies this repository's
     tools/ folder (README included), "none" leaves the tools folder out.
@@ -155,6 +159,8 @@ def make_checkout(tmp_path, home):
     def make(folder="epf3-skills", branch="main", tools="fake"):
         root = tmp_path / folder
         shutil.copytree(REPO.joinpath(*SKILL_PARTS), root.joinpath(*SKILL_PARTS), ignore=IGNORE)
+        root.joinpath(*GUARD_GIT_PARTS).parent.mkdir(parents=True)
+        shutil.copy2(REPO.joinpath(*GUARD_GIT_PARTS), root.joinpath(*GUARD_GIT_PARTS))
         layouts = {
             "fake": lambda: _write_fake_tools(root / "tools"),
             "real": lambda: shutil.copytree(REPO / "tools", root / "tools", ignore=IGNORE),

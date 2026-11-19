@@ -6,8 +6,9 @@ work branch would not describe the default branch. The spec gives no wording for
 only that the command printed something is asserted (ledger, Ruling). "Nothing installed, no stamp
 written" is observed as the home folder left exactly as it was.
 
-The default branch is origin/HEAD when the repository has one, else main, else master (ledger,
-Bundle: the skill's documented rule). A detached HEAD is not on the default branch (ledger, Ruling).
+The default branch is guard-git's rule (ledger, Ship fix wave 1, bundle correction; skills/ship/
+hooks/guard-git.py default_branch): the branch origin/HEAD names when the repository has one, else
+both main and master count. A detached HEAD is not on the default branch (ledger, Ruling).
 """
 
 import pytest
@@ -25,17 +26,24 @@ ORIGIN_HEAD_TRUNK = [
 ]
 
 # (branch the repository is created on, git commands run after, whether the install runs)
+# With no origin/HEAD, main and master both count; with one, only the branch it names counts.
 DEFAULT_BRANCH_CASES = [
     ("main", [], True),
+    ("master", [], True),
+    ("main", [("checkout", "-q", "-b", "master")], True),
+    ("master", [("checkout", "-q", "-b", "main")], True),
     ("main", [*ORIGIN_HEAD_TRUNK, ("checkout", "-q", "-b", "trunk")], True),
     ("main", ORIGIN_HEAD_TRUNK, False),
-    ("master", [], True),
+    ("master", ORIGIN_HEAD_TRUNK, False),
 ]
 DEFAULT_BRANCH_IDS = [
     "on-main-with-no-origin",
+    "on-master-with-no-origin",
+    "on-master-in-a-repo-that-also-has-main-with-no-origin",
+    "on-main-in-a-repo-that-also-has-master-with-no-origin",
     "on-trunk-named-by-origin-head",
     "on-main-while-origin-head-names-trunk",
-    "on-master-in-a-repo-with-no-main",
+    "on-master-while-origin-head-names-trunk",
 ]
 
 
