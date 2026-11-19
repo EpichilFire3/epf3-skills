@@ -10,14 +10,16 @@ HOME = os.path.expanduser("~")
 INSTALL_DIR = os.path.join(HOME, ".local", "share", "claude-wsl-notify")
 STATE_DIR = os.path.join(HOME, ".local", "state", "claude-wsl-notify")
 CONFIG_PATH = os.path.join(INSTALL_DIR, "config.json")
-HOOK_PATH = os.path.join(INSTALL_DIR, "notify.py")
+HOOK_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hook", "notify.py")
+COPIED_HOOK_PATH = os.path.join(INSTALL_DIR, "notify.py")  # where earlier installs copied the hook
 CLAUDE_SETTINGS = os.path.join(HOME, ".claude", "settings.json")
 
 AUMID = "ClaudeCode.Notify"
 EXT_PUBLISHER = "epichilfire3"
 EXT_NAME = "claude-session-focus"
 EXT_ID = f"{EXT_PUBLISHER}.{EXT_NAME}"
-MARKER = "claude-wsl-notify"  # substring that identifies our hook commands in settings.json
+MARKER = "claude-wsl-notify"  # substring that identifies a copied-script hook command in settings.json
+TOOL_DIR_MARKER = "/tools/wsl-notify/"  # and a hook command that runs from the tools folder
 
 # VS Code-family editors that run a server inside WSL. scheme = URI scheme the Windows app registers.
 EDITORS = [

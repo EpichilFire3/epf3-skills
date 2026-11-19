@@ -20,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "extension"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, MARKER, STATE_DIR,
-                     powershell)
+from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, COPIED_HOOK_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, MARKER,
+                     STATE_DIR, TOOL_DIR_MARKER, powershell)
 from settings_file import load_json, strip_hooks
 import build_vsix
 import detect
@@ -54,7 +54,16 @@ def step(msg: str, dry: bool) -> None:
 
 
 def strip_ours(settings: dict) -> dict:
-    return strip_hooks(settings, lambda h: MARKER in h.get("command", ""))
+    return strip_hooks(settings, lambda h: MARKER in h.get("command", "") or TOOL_DIR_MARKER in h.get("command", ""))
+
+
+def refuse_linked_worktree() -> None:
+    """Hooks wired to a linked worktree would dangle once its branch is merged and cleaned up."""
+    dirs = subprocess.run(["git", "-C", HERE, "rev-parse", "--git-dir", "--git-common-dir"],
+                          capture_output=True, text=True).stdout.splitlines()
+    if len(dirs) == 2 and len({os.path.realpath(os.path.join(HERE, d)) for d in dirs}) == 2:
+        sys.exit("Refusing to install from a linked worktree: the hooks would point at a folder that "
+                 "later disappears. Run the installer from the main checkout (or use --dry-run).")
 
 
 def wire_hooks(settings: dict) -> dict:
@@ -92,6 +101,8 @@ def main() -> None:
     ap.add_argument("--sound", dest="sound", action="store_true")
     args = ap.parse_args()
     dry = args.dry_run
+    if not dry:
+        refuse_linked_worktree()
 
     report = detect.detect()
     fails = [c for c in report["checks"] if c["status"] == "fail"]
@@ -101,7 +112,7 @@ def main() -> None:
         sys.exit("Cannot install; run `python3 detect.py` for the full report.")
 
     # 1. hook + config
-    step(f"copy hook -> {HOOK_PATH}", dry)
+    step(f"hooks run {HOOK_PATH} in place", dry)
     config = load_json(CONFIG_PATH) or json.loads(json.dumps(DEFAULT_CONFIG))
     if args.stop is not None:
         config["events"]["stop"] = args.stop
@@ -111,8 +122,6 @@ def main() -> None:
     if not dry:
         os.makedirs(INSTALL_DIR, exist_ok=True)
         os.makedirs(STATE_DIR, exist_ok=True)
-        shutil.copy2(os.path.join(HERE, "hook", "notify.py"), HOOK_PATH)
-        os.chmod(HOOK_PATH, 0o755)
         with open(CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(config, f, indent=2)
             f.write("\n")
@@ -145,6 +154,11 @@ def main() -> None:
         sys.exit(f"{CLAUDE_SETTINGS} is not valid JSON; fix it and rerun.")
     step(f"wire hooks in {CLAUDE_SETTINGS}: " + ", ".join(f"{e}{'(' + m + ')' if m else ''}" for e, m in WIRING.items()), dry)
     write_settings(wire_hooks(settings), dry)
+
+    if os.path.exists(COPIED_HOOK_PATH):
+        step(f"delete the copied hook {COPIED_HOOK_PATH}", dry)
+        if not dry:
+            os.remove(COPIED_HOOK_PATH)
 
     others = [c for c in report["checks"] if c["name"] == "Other notification hooks"]
     print()

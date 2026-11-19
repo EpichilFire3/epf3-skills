@@ -6,15 +6,16 @@
   --max-height  CSS max-height for the chat input (default: min(120px, 25vh), about five lines)
   --dry-run     print what would change, change nothing
 
-Copies patch.py to ~/.local/share/claude-input-cap/, caps the input in every Claude Code build found
-now, and wires patch.py as a SessionStart hook in ~/.claude/settings.json so builds installed by
-later extension updates are capped too.
+Caps the input in every Claude Code build found now, and wires patch.py, run in place from this
+folder, as a SessionStart hook in ~/.claude/settings.json so builds installed by later extension
+updates are capped too. A real install from a linked worktree is refused.
 """
 import argparse
 import datetime
 import json
 import os
 import shutil
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,10 +25,11 @@ import patch
 from settings_file import load_json, strip_hooks
 
 CLAUDE_SETTINGS = os.path.join(patch.HOME, ".claude", "settings.json")
-HOOK_PATH = os.path.join(patch.INSTALL_DIR, "patch.py")
-MARKER = "claude-input-cap"  # substring that identifies our hook command in settings.json
+HOOK_PATH = os.path.join(HERE, "patch.py")
+COPIED_HOOK_PATH = os.path.join(patch.INSTALL_DIR, "patch.py")  # where earlier installs copied the hook
+MARKER = "claude-input-cap"  # substring that identifies a copied-script hook command in settings.json
+TOOL_DIR_MARKER = "/tools/input-cap/"  # and a hook command that runs from the tools folder
 HOOK_CMD = f"python3 {HOOK_PATH} 2>/dev/null || true"
-assert MARKER in HOOK_CMD
 
 
 def step(msg: str, dry: bool) -> None:
@@ -42,7 +44,16 @@ def load_settings() -> dict:
 
 
 def strip_ours(settings: dict) -> dict:
-    return strip_hooks(settings, lambda h: MARKER in h.get("command", ""))
+    return strip_hooks(settings, lambda h: MARKER in h.get("command", "") or TOOL_DIR_MARKER in h.get("command", ""))
+
+
+def refuse_linked_worktree() -> None:
+    """Hooks wired to a linked worktree would dangle once its branch is merged and cleaned up."""
+    dirs = subprocess.run(["git", "-C", HERE, "rev-parse", "--git-dir", "--git-common-dir"],
+                          capture_output=True, text=True).stdout.splitlines()
+    if len(dirs) == 2 and len({os.path.realpath(os.path.join(HERE, d)) for d in dirs}) == 2:
+        sys.exit("Refusing to install from a linked worktree: the hooks would point at a folder that "
+                 "later disappears. Run the installer from the main checkout (or use --dry-run).")
 
 
 def wire_hook(settings: dict) -> dict:
@@ -73,19 +84,19 @@ def main() -> None:
     ap.add_argument("--max-height", default=None)
     args = ap.parse_args()
     dry = args.dry_run
+    if not dry:
+        refuse_linked_worktree()
 
     value = args.max_height if args.max_height is not None else patch.configured_max_height()
     if not patch.valid_max_height(value):
         sys.exit(f"--max-height {value!r} is not a plain CSS length (letters, digits, . % ( ) + - * / , and spaces).")
     settings = load_settings()
 
-    # 1. installed hook script + config
-    step(f"copy patch.py -> {HOOK_PATH}", dry)
+    # 1. config
+    step(f"hook runs {HOOK_PATH} in place", dry)
     step(f"write config -> {patch.CONFIG_PATH}: max_height = {value}", dry)
     if not dry:
         os.makedirs(patch.INSTALL_DIR, exist_ok=True)
-        shutil.copy2(os.path.join(HERE, "patch.py"), HOOK_PATH)
-        os.chmod(HOOK_PATH, 0o755)
         with open(patch.CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump({"max_height": value}, f, indent=2)
             f.write("\n")
@@ -108,6 +119,11 @@ def main() -> None:
     # 3. SessionStart hook, so builds from later updates are capped too
     step(f"wire SessionStart hook in {CLAUDE_SETTINGS}", dry)
     write_settings(wire_hook(settings), dry)
+
+    if os.path.exists(COPIED_HOOK_PATH):
+        step(f"delete the copied hook {COPIED_HOOK_PATH}", dry)
+        if not dry:
+            os.remove(COPIED_HOOK_PATH)
 
     print()
     print("Dry run only; nothing changed." if dry else "Done.")
