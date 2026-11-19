@@ -46,6 +46,7 @@ WIRING = {  # event -> matcher (None = all)
     "Stop": None,  # always wired; config.events.stop decides whether it toasts
     "UserPromptSubmit": None,  # clears this session's toast once you reply
     "PostToolUse": "AskUserQuestion",  # clears it once you answer a question
+    "PostToolBatch": None,  # clears it once you answer a permission prompt (no matcher on this event)
 }
 
 
