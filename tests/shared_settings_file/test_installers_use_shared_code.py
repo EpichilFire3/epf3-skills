@@ -4,7 +4,7 @@ shared module, skills/setup-skills/shared/settings_file.py.
 Spec merge-epf3-tools, Behaviour 27: the shared code lives in a folder named `shared` inside the
 setup-skills skill. Behaviour 28: the installers use one shared helper to remove hook entries, each
 passing its own test, and one shared JSON loader; hooks that run during sessions do not change to
-use shared code.
+use shared code. tools/weekly-warning/install.py (#121) is a tool installer like the other two.
 """
 
 import ast
@@ -16,8 +16,8 @@ REPO = Path(__file__).resolve().parents[2]
 SHARED_MODULE = REPO / "skills" / "setup-skills" / "shared" / "settings_file.py"
 TOOLS = REPO / "tools"
 
-INSTALLER_KEYS = ["skills", "wsl-notify", "input-cap"]
-TOOL_KEYS = ["wsl-notify", "input-cap"]
+INSTALLER_KEYS = ["skills", "wsl-notify", "input-cap", "weekly-warning"]
+TOOL_KEYS = ["wsl-notify", "input-cap", "weekly-warning"]
 
 SETUP_PATH = REPO / "skills" / "setup-skills" / "setup.py"
 

@@ -6,8 +6,10 @@ Windows registry or an editor.
 
 This checkout is itself a linked worktree, and a real install from a linked worktree is refused
 (Failure 40). So the main checkout is stood in for by a temporary git repository whose primary
-working tree holds copies of tools/wsl-notify, tools/input-cap and skills/setup-skills/shared, and
-a linked worktree of that repository serves the refusal tests.
+working tree holds copies of tools/wsl-notify, tools/input-cap, tools/weekly-warning (#121) and
+skills/setup-skills/shared, and a linked worktree of that repository serves the refusal tests.
+weekly-warning has no earlier copied-script install, so the copied-install fixtures cover only the
+other two tools.
 
 External boundaries (ledger, Bundle round 1, ruling on the fake boundary):
 - The Windows side. `powershell` and `powershell_json` are replaced in every loaded tool module by a
@@ -38,10 +40,10 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 STYLESHEET_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "claude-code-webview-index.css"
 SHARED_PARTS = ("skills", "setup-skills", "shared")
-TOOL_NAMES = ("wsl-notify", "input-cap")
+TOOL_NAMES = ("wsl-notify", "input-cap", "weekly-warning")
 
-# Modules the tool installers import from their own folder, and the shared loader. Both tools carry
-# an install.py, so a copy cached by one test must not answer the other tool's import.
+# Modules the tool installers import from their own folder, and the shared loader. Every tool
+# carries an install.py, so a copy cached by one test must not answer another tool's import.
 TOOL_LOCAL_MODULES = (
     "_common",
     "install",
@@ -309,7 +311,7 @@ def add_claude_code_build(vscode):
 
 @pytest.fixture
 def checkout(tmp_path, home):
-    """A git repository's primary working tree holding the two tools and the shared folder."""
+    """A git repository's primary working tree holding the tools and the shared folder."""
     root = tmp_path / "epf3-skills"
     ignore = shutil.ignore_patterns("__pycache__")
     for tool in TOOL_NAMES:

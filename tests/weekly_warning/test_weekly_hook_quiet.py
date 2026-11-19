@@ -29,7 +29,7 @@ def every_version_already_patched(add_version, versions_dir, no_gate, run_patch)
     run_patch()
 
 
-def unsupported_version_already_reported(add_version, versions_dir, no_gate, run_patch):
+def unsupported_already_reported(add_version, versions_dir, no_gate, run_patch):
     add_version("2.1.320", gate=no_gate)
     run_patch()
 
@@ -38,7 +38,7 @@ NOTHING_TO_PATCH = [
     pytest.param(no_versions_folder, id="no-versions-folder"),
     pytest.param(empty_versions_folder, id="empty-versions-folder"),
     pytest.param(every_version_already_patched, id="every-version-already-patched"),
-    pytest.param(unsupported_version_already_reported, id="unsupported-version-already-reported"),
+    pytest.param(unsupported_already_reported, id="unsupported-already-reported"),
 ]
 
 

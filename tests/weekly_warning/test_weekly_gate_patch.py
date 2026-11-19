@@ -12,6 +12,8 @@ replaces a modified binary.
 
 The patched gate, from the patch.py module docstring, padded with spaces to the stock gate's
 length: if(e.utilization<(e.rateLimitType>"r"?.95:Ae))return;
+The gate region is read as the bytes between the stand-in's text before and after its gate
+(conftest.py), so the size check below, not this region, is what holds the length.
 Hook mode prints only a JSON object with a `systemMessage` key, and only on a change (ledger,
 Bundle, Seams).
 """
@@ -21,7 +23,6 @@ import os
 import subprocess
 
 PATCHED_GATE = b'if(e.utilization<(e.rateLimitType>"r"?.95:Ae))return;'
-STOCK_GATE_LENGTH = 56
 
 # A modification time well before any test run, so a replaced file never matches the one seen.
 REPLACED_MTIME_NS = 1_600_000_000_000_000_000
@@ -36,7 +37,7 @@ def test_hook_rewrites_the_stock_gate_to_the_weekly_95_percent_condition(
     run_patch()
 
     data = binary.read_bytes()
-    gate_end = len(prefix) + STOCK_GATE_LENGTH
+    gate_end = len(data) - len(suffix)
     assert (data[: len(prefix)], data[len(prefix) : gate_end].replace(b" ", b""), data[gate_end:]) == (
         prefix,
         PATCHED_GATE,
@@ -83,11 +84,11 @@ def test_hook_repatches_a_binary_replaced_by_stock(add_version, stand_in_parts, 
     run_patch()
     binary.write_bytes(stock)
     os.utime(binary, ns=(REPLACED_MTIME_NS, REPLACED_MTIME_NS))
-    prefix, _ = stand_in_parts("2.1.322")
+    prefix, suffix = stand_in_parts("2.1.322")
 
     run_patch()
 
-    region = binary.read_bytes()[len(prefix) : len(prefix) + STOCK_GATE_LENGTH]
+    region = binary.read_bytes()[len(prefix) : -len(suffix)]
     assert region.replace(b" ", b"") == PATCHED_GATE
 
 
