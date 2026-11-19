@@ -7,8 +7,9 @@ Events (wired by install.py):
   Stop (opt-in)                 Claude finished its turn (not while background tasks still run)
   UserPromptSubmit, PostToolUse on AskUserQuestion
                                 you answered: remove this session's toast from Action Center
-  PostToolBatch                 a main-thread tool batch resolved, so any permission prompt in it
-                                was answered: remove the toast too, if this hook put one up
+  PermissionRequest             records which agent (main thread or a subagent) the prompt is for
+  PostToolBatch                 that agent's tool batch resolved, so its permission prompt was
+                                answered: remove the toast too (only if a prompt was recorded)
 
 Toasts are shown under our own AppUserModelId ("Claude Code") so clicking never launches
 Claude Desktop. For sessions in a VS Code-family editor, clicking opens
@@ -29,7 +30,8 @@ import urllib.parse
 HOME = os.path.expanduser("~")
 CONFIG_PATH = os.path.join(HOME, ".local", "share", "claude-wsl-notify", "config.json")
 STATE_DIR = os.path.join(HOME, ".local", "state", "claude-wsl-notify")
-SHOWN_DIR = os.path.join(STATE_DIR, "shown")  # one empty file per session whose toast is up
+ASKING_DIR = os.path.join(STATE_DIR, "asking")  # per session: agent_id whose permission prompt is pending
+MAIN_THREAD = "main"
 AUMID = "ClaudeCode.Notify"
 EXT_ID = "epichilfire3.claude-session-focus"
 DEFAULTS = {"events": {"input": True, "stop": False}, "sound": True, "debounce_seconds": 5, "clear_on_answer": True}
@@ -74,14 +76,13 @@ def load_config() -> dict:
 
 
 def kind_of(payload: dict, cfg: dict) -> str:
-    """'input', 'stop', 'clear' (remove this session's toast), or '' when there is nothing to do."""
+    """'input', 'stop', 'clear' (remove this session's toast), 'ask' (record a pending prompt), or '' when there is nothing to do."""
     event = payload.get("hook_event_name")
     if event in ("UserPromptSubmit", "PostToolUse", "PostToolBatch"):
-        # A batch resolves only once its permission prompt is answered: approved, or denied with
-        # feedback. A subagent's batch says nothing about a prompt the main thread is waiting on.
-        answered = (event == "UserPromptSubmit" or payload.get("tool_name") == "AskUserQuestion"
-                    or (event == "PostToolBatch" and not payload.get("agent_id")))
-        return "clear" if answered and cfg.get("clear_on_answer", True) else ""
+        # main() decides whether a batch answers the pending prompt, from the record PermissionRequest left.
+        return "clear" if cfg.get("clear_on_answer", True) else ""
+    if event == "PermissionRequest":
+        return "ask" if cfg.get("clear_on_answer", True) else ""
     if event == "Stop":
         # Claude also stops its turn to wait for background subagents or commands; that is a pause.
         return "stop" if cfg["events"].get("stop") and not has_pending_background_task(payload) else ""
@@ -156,20 +157,6 @@ def debounced(session_id: str, seconds: float) -> bool:
     return False
 
 
-def mark_shown(tag: str) -> None:
-    os.makedirs(SHOWN_DIR, exist_ok=True)
-    open(os.path.join(SHOWN_DIR, tag), "w").close()
-
-
-def take_shown(tag: str) -> bool:
-    """True if this session's toast was up; forgets it either way."""
-    try:
-        os.remove(os.path.join(SHOWN_DIR, tag))
-        return True
-    except OSError:
-        return False
-
-
 def session_name(payload: dict) -> str:
     """Latest /rename title, else latest auto title, else the project folder name."""
     custom = ai = None
@@ -213,9 +200,22 @@ def main() -> None:
     kind = kind_of(payload, cfg)
     # One toast per session: the tag makes a newer toast replace the older one and lets "clear" find it.
     tag = (payload.get("session_id") or "unknown")[:64]
+    record = os.path.join(ASKING_DIR, tag)
+    agent = payload.get("agent_id") or MAIN_THREAD
+    if kind == "ask":
+        os.makedirs(ASKING_DIR, exist_ok=True)
+        with open(record, "w", encoding="utf-8") as f:
+            f.write(agent)
+        return
     if kind == "clear":
-        # PostToolBatch fires after every batch, so it starts PowerShell only for a toast that is up.
-        if take_shown(tag) or payload.get("hook_event_name") != "PostToolBatch":
+        try:
+            with open(record, encoding="utf-8") as f:
+                asking = f.read()
+            os.remove(record)
+        except OSError:
+            asking = None
+        # PostToolBatch fires after every batch: it clears only the toast of the agent that asked.
+        if payload.get("hook_event_name") != "PostToolBatch" or asking == agent:
             powershell(PS_CLEAR.replace("__TAG__", tag).replace("__AUMID__", AUMID))
         return
     if not kind or debounced(payload.get("session_id", ""), float(cfg.get("debounce_seconds", 5))):
@@ -229,7 +229,6 @@ def main() -> None:
         body = f'Your {need} is needed in Claude session "{name}"'
     audio = ("<audio src='ms-winsoundevent:Notification.Default'/>" if cfg.get("sound", True)
              else "<audio silent='true'/>")
-    mark_shown(tag)
     enc = lambda s: base64.b64encode(s.encode()).decode()
     # base64 is quote-safe, so substituting it into the script cannot inject code
     powershell(PS_TOAST.replace("__BODY__", enc(body[:300])).replace("__LAUNCH__", enc(launch_uri(payload)))

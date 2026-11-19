@@ -91,9 +91,9 @@ What install changes:
 
 | Where | What |
 |---|---|
-| `~/.claude/settings.json` | Hooks on Notification, PreToolUse/PostToolUse (AskUserQuestion), Stop, UserPromptSubmit, PostToolBatch. Backed up first. Existing hooks are kept. |
+| `~/.claude/settings.json` | Hooks on Notification, PreToolUse/PostToolUse (AskUserQuestion), Stop, UserPromptSubmit, PostToolBatch, PermissionRequest. Backed up first. Existing hooks are kept. |
 | `~/.local/share/claude-wsl-notify/` | `config.json` (a `notify.py` copied by an older install is deleted) |
-| `~/.local/state/claude-wsl-notify/` | debounce stamps, which sessions have a toast up, click requests, per-window records, `focus.log` |
+| `~/.local/state/claude-wsl-notify/` | debounce stamps, the pending permission-prompt record per session, click requests, per-window records, `focus.log` |
 | Each editor's WSL server | the helper extension |
 | Windows registry `HKCU\Software\Classes\AppUserModelId\ClaudeCode.Notify` | toast name and icon |
 | `%LOCALAPPDATA%\ClaudeCodeNotify\claude.png` | copy of the Claude Desktop icon |
