@@ -71,7 +71,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
   and the editor faked. tests/setup_tools/ runs tools.py against a temporary repo, home and fake
-  tools.
+  tools. tests/epf3_tools_retirement/ checks the main-only list and /pause no longer
+  describe epf3-tools or its idle toast.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
