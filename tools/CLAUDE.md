@@ -97,3 +97,37 @@ first) and the installed extension's CSS.
   build's CSS, and a build missing either is left alone and reported once as unsupported.
 - **The value is validated** (`SAFE_VALUE`) before it is written into CSS, so it cannot close the rule.
 - In hook mode `patch.py` prints only a JSON `systemMessage`, only on a change, and never exits non-zero.
+
+## weekly-warning
+
+Shows Claude Code's weekly usage-limit warning only from a threshold (default 95%) instead of the stock
+70%, by rewriting one gate in each native binary under `~/.local/share/claude/versions/`, and re-applies
+it from a `SessionStart` hook because updates bring unpatched binaries and Claude Code restores a
+modified one when it switches versions.
+
+### Commands (run from `weekly-warning/`)
+
+```bash
+python3 patch.py --check            # read-only: each version is patched, stale or unsupported
+python3 install.py --dry-run        # option: --threshold <percent>
+python3 uninstall.py --dry-run
+```
+
+`install.py` and `uninstall.py` without `--dry-run` change the real `~/.claude/settings.json` (backed up
+first) and the installed Claude Code binaries.
+
+### Invariants
+
+- **The edit is the same length.** The binary carries its JavaScript as text inside a compiled layout,
+  so the patched gate is padded with spaces to the stock gate's length, and a threshold that would not
+  fit leaves that version unsupported. `remove` rebuilds the stock gate from the captured names, byte
+  for byte.
+- **The gate is matched by shape, exactly once** (`STOCK_RE`, `PATCHED_RE`): minified names change per
+  version. Zero or several matches leave the version alone, reported once through `warned.txt`.
+- **Writes go to a copy renamed over the original**, so running sessions keep their binary and a
+  failed write leaves the stock file. Files are read through `mmap`, never whole: a binary is ~340 MB.
+- **`seen.json` skips versions already handled** by size and mtime, so a quiet session start reads
+  nothing.
+- **`MARKER = "claude-weekly-warning"`** or the `/tools/weekly-warning/` path must appear in the hook
+  command; `strip_ours` finds our hook by either.
+- In hook mode `patch.py` prints only a JSON `systemMessage`, only on a change, and never exits non-zero.

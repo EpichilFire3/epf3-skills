@@ -4,10 +4,11 @@
 
 A collection of small, independent tools that improve Claude Code. Each tool is its own folder under
 the tools folder with its own README, installer and uninstaller, so a user can take one tool without the
-others. Today there are two tools. wsl-notify: native Windows toasts for Claude Code sessions
+others. Today there are three tools. wsl-notify: native Windows toasts for Claude Code sessions
 running inside WSL, where clicking a toast brings the owning VS Code window forward with that
 session open in the Claude sidebar. input-cap: a lower height cap on the Claude Code VS Code chat
-input, kept across extension updates.
+input, kept across extension updates. weekly-warning: Claude Code's weekly usage-limit warning
+shown only from 95% instead of 70%, kept across Claude Code updates.
 
 ## Codemap
 
@@ -25,6 +26,10 @@ input, kept across extension updates.
   Install wires it, run in place from the main checkout, as a `SessionStart` hook, so a build installed by
   an extension update is capped at the next session start. `install.py` and `uninstall.py` run once
   from the checkout and import `patch.py`.
+- `weekly-warning/` - `patch.py` rewrites one gate in each native Claude Code binary under
+  `~/.local/share/claude/versions/`, same length and in place, so weekly usage warnings need the
+  configured threshold. Wired the same way as input-cap, as a `SessionStart` hook run in place, so a
+  version an update installs or Claude Code restores to stock is patched at the next session start.
 
 In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
 `write_settings` from `install`. Both tools' installers also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
@@ -96,6 +101,9 @@ same two helpers the skills installer uses. The hook and the extension import no
 - **Server CLI** - the `<server>/bin/<commit>/bin/*-server` binary inside an editor's WSL server
   folder, used to install extensions without an editor window.
 - **Kind** - what the hook does for an event: `input`, `stop`, `clear`, or nothing.
+- **Warning gate** - the one check in Claude Code's bundled JavaScript that drops a server usage
+  warning below the 70% cutoff (`if(e.utilization!==void 0&&e.utilization<Ae)return null;`).
+  weekly-warning matches it by shape, since minified names change per version.
 - **Canaries** - strings `detect.py` looks for in the Claude Code extension bundle to tell
   whether click-to-session still works after an update.
 
