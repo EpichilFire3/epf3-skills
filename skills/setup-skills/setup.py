@@ -34,7 +34,7 @@ from pathlib import Path
 
 SKILLS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "shared"))
-from settings_file import load_json, strip_hooks  # noqa: E402
+from settings_file import load_json, strip_hooks  # noqa: E402  the shared folder joins the path on the line above
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"

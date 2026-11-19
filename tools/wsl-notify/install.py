@@ -19,9 +19,10 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "extension"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
 from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, MARKER, STATE_DIR,
-                     load_json, powershell)
-from settings_file import strip_hooks
+                     powershell)
+from settings_file import load_json, strip_hooks
 import build_vsix
 import detect
 

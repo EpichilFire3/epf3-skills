@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Pack this folder's package.json + extension.js into a .vsix (no Node or vsce needed). Prints the path."""
-import json
 import os
 import sys
 import zipfile
 from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "skills", "setup-skills", "shared"))
+from settings_file import load_json  # noqa: E402  the shared folder joins the path on the line above
 
 
 def build(out_dir: str) -> str:
-    pkg = json.load(open(os.path.join(HERE, "package.json"), encoding="utf-8"))
+    pkg_path = os.path.join(HERE, "package.json")
+    pkg = load_json(pkg_path, strict=True)
+    if pkg is None:
+        raise FileNotFoundError(pkg_path)
     manifest = f"""<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>

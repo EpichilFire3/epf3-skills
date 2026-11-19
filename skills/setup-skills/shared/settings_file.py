@@ -4,15 +4,15 @@ import json
 
 
 def load_json(path, default=None, strict=False):
-    """The parsed file, or `default` when it is missing or not valid JSON (an editor's
-    settings.json allows comments). `strict` raises ValueError for invalid JSON instead, so a
-    caller never overwrites settings it could not read."""
+    """The parsed file, or `default` when it is missing. Unless `strict`, any other read error
+    (OSError) and invalid JSON (an editor's settings.json allows comments) give `default` too;
+    `strict` raises them instead, so a caller never overwrites settings it could not read."""
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
         return default
-    except ValueError:
+    except (OSError, ValueError):
         if strict:
             raise
         return default

@@ -4,10 +4,7 @@ import glob
 import json
 import os
 import subprocess
-import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "setup-skills", "shared"))
-from settings_file import load_json  # noqa: E402,F401  (detect, install and uninstall take it from here)
 
 HOME = os.path.expanduser("~")
 INSTALL_DIR = os.path.join(HOME, ".local", "share", "claude-wsl-notify")
