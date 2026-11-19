@@ -31,6 +31,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import time
 from dataclasses import asdict, dataclass
 
@@ -45,7 +46,8 @@ TMP_SUFFIX = ".claude-weekly-warning.tmp"
 DEFAULT_THRESHOLD = 95  # percent of the weekly window
 
 # The stock gate and our rewrite of it. Minified names differ per version, so they are captured:
-# group 1 the parameter, group 2 the 70% cutoff variable.
+# STOCK_RE: group 1 the parameter, group 2 the 70% cutoff variable.
+# PATCHED_RE: group 1 the parameter, group 2 the threshold fraction, group 3 the cutoff variable.
 STOCK_RE = re.compile(rb"if\(([A-Za-z_$][\w$]*)\.utilization!==void 0&&\1\.utilization<([A-Za-z_$][\w$]*)\)return null;")
 PATCHED_RE = re.compile(rb"if\(([A-Za-z_$][\w$]*)\.utilization<\(\1\.rateLimitType>\"r\"\?(\.\d+):([A-Za-z_$][\w$]*)\)\)return; *")
 
@@ -97,8 +99,12 @@ class Gate:
 
 
 def find_gate(path: str) -> Gate | None:
-    """The one gate in the file, or None when there is not exactly one."""
-    with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
+    """The one gate in the file, or None when there is not exactly one (or the file is empty)."""
+    with open(path, "rb") as f:
+        if os.fstat(f.fileno()).st_size == 0:  # mmap refuses an empty file
+            return None
+        m = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+    with m:
         stock = list(STOCK_RE.finditer(m))
         patched = list(PATCHED_RE.finditer(m))
         if len(stock) + len(patched) != 1:
@@ -122,7 +128,8 @@ def state(path: str, threshold: int) -> str:
 
 def write_at(path: str, offset: int, data: bytes) -> None:
     """Copy the file, overwrite `data` at `offset` in the copy, and rename it over the original."""
-    tmp = path + TMP_SUFFIX
+    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".", suffix=TMP_SUFFIX, dir=os.path.dirname(path))
+    os.close(fd)
     try:
         shutil.copyfile(path, tmp)
         with open(tmp, "r+b") as f:
@@ -175,7 +182,7 @@ class Seen:
 
 def parse_seen(raw) -> Seen | None:
     """A Seen from one seen.json value, or None when it is not shaped like one."""
-    if not isinstance(raw, dict) or set(raw) - set(Seen.__dataclass_fields__):
+    if not isinstance(raw, dict):
         return None
     try:
         entry = Seen(**raw)
@@ -264,7 +271,6 @@ def main() -> None:
                 try:
                     result = apply(path, threshold)
                 except OSError:
-                    # e.g. disk full: retry in an hour
                     seen[path] = Seen(st.st_size, st.st_mtime_ns, "failed", threshold, now)
                     continue
                 if result == "patched":
