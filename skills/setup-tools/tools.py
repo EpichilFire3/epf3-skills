@@ -10,6 +10,7 @@ The one program that knows what the tools are, which are installed and what thei
 An installed tool is one whose config file exists in ~/.local/share/claude-<tool>/. The tool
 stamp, the git tree hash of tools/<tool> at the main checkout's HEAD, sits beside it.
 """
+import importlib.util
 import os
 import re
 import subprocess
@@ -22,7 +23,10 @@ USAGE = "usage: /setup-tools <tool>   (python3 tools.py <tool>)"
 
 
 def git(repo, *args):
-    res = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=60)
+    try:
+        res = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
     return res.stdout.strip() if res.returncode == 0 else ""
 
 
@@ -34,11 +38,18 @@ def main_checkout():
     return root if root and os.path.isdir(os.path.join(root, "tools")) else None
 
 
-def default_branch(main):
-    ref = git(main, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
-    if ref:
-        return ref.split("/", 1)[1]
-    return "main" if git(main, "rev-parse", "--verify", "refs/heads/main") else "master"
+def default_branches(main):
+    """guard-git.py's default_branch, the one owner, loaded at run time as sweep.py does; main and
+    master when it cannot be loaded."""
+    try:
+        sys.dont_write_bytecode = True
+        spec = importlib.util.spec_from_file_location(
+            "guard_git", os.path.join(HERE, "..", "ship", "hooks", "guard-git.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.default_branch(main)
+    except Exception:
+        return {"main", "master"}
 
 
 def list_tools(main):
@@ -55,8 +66,13 @@ def data_dir(tool):
     return os.path.join(os.path.expanduser("~"), ".local", "share", f"claude-{tool}")
 
 
+def config_path(tool):
+    """The installed marker: the tool's config file in its data folder."""
+    return os.path.join(data_dir(tool), "config.json")
+
+
 def is_installed(tool):
-    return os.path.isfile(os.path.join(data_dir(tool), "config.json"))
+    return os.path.isfile(config_path(tool))
 
 
 def tree_hash(main, tool):
@@ -83,11 +99,19 @@ def install(main, tool):
     except subprocess.TimeoutExpired:
         print(f"the {tool} installer did not finish in {INSTALL_TIMEOUT} s")
         ok = False
-    config = os.path.join(data_dir(tool), "config.json")
+    config = config_path(tool)
     if ok:
-        with open(os.path.join(data_dir(tool), STAMP_NAME), "w", encoding="utf-8") as f:
-            f.write(tree_hash(main, tool) + "\n")
-    elif not was_installed and os.path.exists(config):
+        tree = tree_hash(main, tool)
+        if not tree:
+            print(f"tools/{tool} has no tree hash at HEAD (is the folder committed?).")
+            ok = False
+        elif not os.path.isdir(data_dir(tool)):
+            print(f"the {tool} installer made no data folder at {data_dir(tool)}.")
+            ok = False
+        else:
+            with open(os.path.join(data_dir(tool), STAMP_NAME), "w", encoding="utf-8") as f:
+                f.write(tree + "\n")
+    if not ok and not was_installed and os.path.exists(config):
         os.remove(config)
     return ok
 
@@ -112,10 +136,11 @@ def run(argv):
         print(f"Unknown tool {tool!r}. The tools that exist:")
         show(tools)
         return 2
-    branch, default = git(main, "branch", "--show-current"), default_branch(main)
-    if branch != default:
-        print(f"The main checkout is on {branch or 'a detached HEAD'}, not {default}. "
-              f"Nothing installed and no tool stamp written; a stamp from a work branch would not describe {default}.")
+    branch, default = git(main, "branch", "--show-current"), default_branches(main)
+    if branch not in default:
+        names = " or ".join(sorted(default))
+        print(f"The main checkout is on {branch or 'a detached HEAD'}, not {names}. "
+              f"Nothing installed and no tool stamp written; a stamp from a work branch would not describe {names}.")
         return 1
     if install(main, tool):
         print(f"{tool} installed. Tool stamp {read_stamp(tool)}.")
