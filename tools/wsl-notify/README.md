@@ -80,7 +80,7 @@ Claude Code (in WSL) --hook--> notify.py --powershell.exe--> WinRT toast (AUMID 
 
 Pieces:
 
-- `hook/notify.py`: the Claude Code hook (stdlib only). Installed to `~/.local/share/claude-wsl-notify/`.
+- `hook/notify.py`: the Claude Code hook (stdlib only). Hooks run it in place from the tools folder of the main checkout, so a change there is live at the next event.
 - `extension/`: the helper extension, `epichilfire3.claude-session-focus`, installed into each editor's WSL
   server with that server's own CLI (no editor window needed). Built into a `.vsix` without Node.
 - `detect.py`, `install.py`, `uninstall.py`: one-time setup, all with `--dry-run` where it matters.
@@ -90,7 +90,7 @@ What install changes:
 | Where | What |
 |---|---|
 | `~/.claude/settings.json` | Hooks on Notification, PreToolUse/PostToolUse (AskUserQuestion), Stop, UserPromptSubmit. Backed up first. Existing hooks are kept. |
-| `~/.local/share/claude-wsl-notify/` | `notify.py`, `config.json` |
+| `~/.local/share/claude-wsl-notify/` | `config.json` (a `notify.py` copied by an older install is deleted) |
 | `~/.local/state/claude-wsl-notify/` | debounce stamps, click requests, per-window records, `focus.log` |
 | Each editor's WSL server | the helper extension |
 | Windows registry `HKCU\Software\Classes\AppUserModelId\ClaudeCode.Notify` | toast name and icon |

@@ -26,7 +26,7 @@ one marked rule to the extension's `webview/index.css`, lowering that cap (defau
 `min(120px, 25vh)`, about five lines, and never more than a quarter of the panel). The input already
 scrolls past its cap, so nothing else changes.
 
-An extension update installs a new, unpatched folder. So `install.py` also wires `patch.py` as a Claude
+An extension update installs a new, unpatched folder. So `install.py` also wires `patch.py`, run in place from the tools folder, as a Claude
 Code `SessionStart` hook: every session start re-applies the cap to any build that lacks it, and says
 so with a one-line notice asking you to reload the window. When nothing changed it prints nothing.
 
@@ -58,8 +58,9 @@ python3 uninstall.py                  # strips the rule, removes the hook, delet
 
 ## What it changes
 
-- `~/.local/share/claude-input-cap/`: the installed `patch.py` and `config.json` (`max_height`).
-- `~/.claude/settings.json`: one `SessionStart` hook (backed up first). Found again by the
-  `claude-input-cap` substring in its command; other hooks are left alone.
+- `~/.local/share/claude-input-cap/`: `config.json` (`max_height`); a `patch.py` copied by an older install is deleted.
+- `~/.claude/settings.json`: one `SessionStart` hook (backed up first). It runs `patch.py` in place from the
+  `tools/input-cap/` folder of the main checkout, and is found again by the old `claude-input-cap`
+  identifier or its tools-folder location; other hooks are left alone.
 - `<editor>/extensions/anthropic.claude-code-*/webview/index.css`: one block between
   `/* claude-input-cap:begin */` and `/* claude-input-cap:end */`, removed byte-exact on uninstall.

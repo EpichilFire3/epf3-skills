@@ -57,12 +57,16 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tool has its own folder with an install.py and an uninstall.py: wsl-notify (Windows toasts for
   Claude Code in WSL, with a helper VS Code extension) and input-cap (caps the height of the Claude
   Code chat input by patching the extension's CSS). Installers wire hooks into the user's
-  ~/.claude/settings.json and keep their files under ~/.local/share/claude-<tool>/.
+  ~/.claude/settings.json that run the tool's scripts in place, from the tools folder of the main
+  checkout, so a merge to main is live at the next hook event; each tool keeps only its config
+  (the installed marker) under ~/.local/share/claude-<tool>/.
   tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
   (MIT) covers only that folder.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
+  tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
+  and the editor faked.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
@@ -130,6 +134,8 @@ What must stay true. Absences have their own lines.
   --no-ff, and pushes to main are allowed (never forced).
 - Hook scripts are stdlib-only Python and fail open: a hook that errors must not block the user.
   Advisory hooks (edit-counter, context-nudge, suite-advice) never deny.
+- No hook command points into a linked worktree: a tool installer run from one refuses a real
+  install (its --dry-run still works).
 - No script that runs as a hook during a session imports skills/setup-skills/shared/. Shared code
   is install-time only.
 - The clean-room clean side never reads the quarantine; guard-quarantine.py denies it.

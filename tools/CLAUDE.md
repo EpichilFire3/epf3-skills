@@ -36,11 +36,11 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
 
 ### How the pieces connect
 
-1. `install.py` copies `hook/notify.py` to `~/.local/share/claude-wsl-notify/`, registers the toast
+1. `install.py` registers the toast
    AUMID `ClaudeCode.Notify` in the registry, builds the `.vsix` with `extension/build_vsix.py` and
    installs it into every editor's WSL server via that server's own CLI (found by `_common.editor_server_cli`),
    then wires the hook into `~/.claude/settings.json` on the events in `install.WIRING`.
-2. Claude Code runs the installed `notify.py` on each event. `kind_of()` maps the event to `input`,
+2. Claude Code runs `hook/notify.py` in place from the main checkout on each event; `install.py` deletes the copy older installs left in `~/.local/share/claude-wsl-notify/`. `kind_of()` maps the event to `input`,
    `stop`, `clear` or nothing. It shows a toast tagged with the session id (a newer toast replaces the
    older one, and `clear` removes it from Action Center), with a launch URI
    `<scheme>://epichilfire3.claude-session-focus/focus?session=&ipc=&folder=`.
@@ -53,10 +53,10 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
 
 ### Invariants that span files
 
-- **`hook/notify.py` is standalone on purpose** (it runs from the install dir, not the repo). It
+- **`hook/notify.py` is standalone on purpose** (it reads only its config from the data dir). It
   duplicates `AUMID`, `EXT_ID`, the state and config paths and the default config from `_common.py`, and
   `extension.js` duplicates the state dir. Change one, change them all.
-- **`MARKER = "claude-wsl-notify"`** must appear in every hook command, since `install.strip_ours` (also
+- **`MARKER = "claude-wsl-notify"`** (copied-script hooks) or the `/tools/wsl-notify/` path (in-place hooks) must appear in every hook command, since `install.strip_ours` (also
   used by `uninstall.py`) finds our hooks in `settings.json` by that substring (through `strip_hooks` in
   `skills/setup-skills/shared`, which the skills installer and input-cap use too). Hooks belonging to
   anyone else are left alone.
@@ -88,10 +88,10 @@ first) and the installed extension's CSS.
 
 ### Invariants
 
-- **`patch.py` is standalone on purpose**: the installed copy in `~/.local/share/claude-input-cap/` is the
-  hook. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
+- **`patch.py` is standalone on purpose**: it runs as the hook in place from the main checkout and keeps its config in `~/.local/share/claude-input-cap/`. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
   `strip_ours`, `write_settings` and friends from `install`.
-- **`MARKER = "claude-input-cap"`** must appear in the hook command; `strip_ours` finds our hook by it.
+- **`MARKER = "claude-input-cap"`** or the `/tools/input-cap/` path must appear in the hook command; `strip_ours` finds our hook by either.
+- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in both tools, because hooks now point into the checkout; `--dry-run` still works.
 - **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
   under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
   build's CSS, and a build missing either is left alone and reported once as unsupported.

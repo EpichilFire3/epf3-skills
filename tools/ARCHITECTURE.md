@@ -15,14 +15,14 @@ input, kept across extension updates.
 - `wsl-notify/` - four parts:
   - setup scripts (`detect.py`, `install.py`, `uninstall.py`, sharing `_common.py`) that run once,
     from the repo checkout, in WSL;
-  - the hook (`hook/notify.py`), copied out of the repo by install and run by Claude Code on every
+  - the hook (`hook/notify.py`), run in place from the main checkout by Claude Code on every
     hooked event;
   - the helper VS Code extension (`extension/extension.js`, `extension/package.json`), installed
     into each editor's WSL server and running in every editor window;
   - the extension packer (`extension/build_vsix.py`), which install calls to build the `.vsix`
     without Node.
 - `input-cap/` - `patch.py` appends one marked rule to each Claude Code build's `webview/index.css`.
-  Install copies it out of the repo and wires it as a `SessionStart` hook, so a build installed by
+  Install wires it, run in place from the main checkout, as a `SessionStart` hook, so a build installed by
   an extension update is capped at the next session start. `install.py` and `uninstall.py` run once
   from the checkout and import `patch.py`.
 
@@ -36,7 +36,7 @@ same two helpers the skills installer uses. The hook and the extension import no
   `python3 install.py [--dry-run] [--stop|--no-stop] [--silent|--sound]`,
   `python3 uninstall.py [--dry-run]`.
 - **Setup scripts -> outside the repo.** Install writes `~/.claude/settings.json` (hooks, backed up
-  first), `~/.local/share/claude-wsl-notify/` (hook copy and `config.json`),
+  first), `~/.local/share/claude-wsl-notify/` (`config.json`; a hook copied there by an older install is deleted),
   `~/.local/state/claude-wsl-notify/`, the registry key
   `HKCU\Software\Classes\AppUserModelId\ClaudeCode.Notify`, `%LOCALAPPDATA%\ClaudeCodeNotify\` and
   the helper extension in each editor's WSL server (via that server's own `*-server` CLI).
@@ -70,11 +70,13 @@ same two helpers the skills installer uses. The hook and the extension import no
   support `--dry-run`.
 - Everything is stdlib-only Python 3.8+ or dependency-free JavaScript. Nothing is installed with
   pip or npm, and the `.vsix` is built without Node.
-- `hook/notify.py` imports nothing from the repo: it runs from the install folder. So it repeats
+- `hook/notify.py` imports nothing from the repo: it reads only its config from the install folder. So it repeats
   the AUMID, the extension id, the state and config paths and the default config from
   `_common.py`, and `extension.js` repeats the state path. These copies must agree.
-- Every hook command install writes contains the substring `claude-wsl-notify`. Install and
-  uninstall find and remove only commands containing it, and never touch anyone else's hooks.
+- Every hook command install writes runs a script under the tool's folder in the tools folder of the main
+  checkout, never a linked worktree: a real install from one is refused. Install and uninstall find and
+  remove only commands containing `claude-wsl-notify` (earlier installs) or `/tools/wsl-notify/`, and
+  never touch anyone else's hooks.
 - No value reaches a PowerShell script unescaped: it is base64-encoded or single-quote-escaped
   before substitution.
 - One toast per session: the toast tag is the session id, so a newer toast replaces an older one
