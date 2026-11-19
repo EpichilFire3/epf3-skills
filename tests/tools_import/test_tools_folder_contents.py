@@ -9,8 +9,6 @@ instructions that name the epf3-skills repository and the new tool location.
 import subprocess
 from pathlib import Path
 
-import pytest
-
 REPO = Path(__file__).resolve().parents[2]
 TOOLS = REPO / "tools"
 
@@ -88,12 +86,7 @@ def test_readme_does_not_name_the_old_epf3_tools_repository():
     assert "EpichilFire3/epf3-tools" not in readme
 
 
-@pytest.mark.parametrize(
-    "location",
-    ["tools/wsl-notify", "tools/input-cap"],
-    ids=["wsl_notify", "input_cap"],
-)
-def test_readme_names_each_tools_new_location(location):
+def test_readme_install_location_is_the_tools_folder_of_epf3_skills():
     readme = (TOOLS / "README.md").read_text(encoding="utf-8")
 
-    assert location in readme
+    assert "epf3-skills/tools" in readme
