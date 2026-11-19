@@ -1,0 +1,12 @@
+/* Captured 2026-11-19 from anthropic.claude-code-2.1.327-linux-x64 webview/index.css, without any
+   claude-input-cap block: the rules whose selectors name messageInput or mentionMirror. */
+.messageInput_cKsPxg{outline:none;unicode-bidi:plaintext;overflow-y:auto;overflow-wrap:break-word;word-break:break-word;white-space:pre-wrap;scrollbar-gutter:stable;position:relative;user-select:text;color:#0000;caret-color:var(--app-input-foreground);z-index:1;flex:1;align-self:stretch;min-height:1.5em;max-height:200px;padding:10px 36px 10px 14px;font-family:inherit;line-height:1.5}
+.mentionMirror_cKsPxg{unicode-bidi:plaintext;overflow:hidden;scrollbar-gutter:stable;position:absolute;pointer-events:none;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;color:var(--app-input-foreground);min-height:1.5em;max-height:200px;padding:10px 36px 10px 14px;font-family:inherit;line-height:1.5;inset:0}
+.inputContainer_cKsPxg[data-recording=true] .messageInput_cKsPxg,.inputContainer_cKsPxg[data-recording=true] .mentionMirror_cKsPxg{padding-right:64px}
+.inputContainer_cKsPxg[data-recording=true] .messageInput_cKsPxg:empty:before{right:64px}
+.messageInput_cKsPxg:empty:before{content:attr(data-placeholder);unicode-bidi:plaintext;color:var(--app-input-placeholder-foreground);pointer-events:none;position:absolute;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;left:14px;right:36px}
+.messageInput_cKsPxg[data-has-suggestion=true]:empty:before{font-style:italic}
+.messageInput_cKsPxg::placeholder{color:var(--app-input-placeholder-foreground)}
+.messageInput_cKsPxg:focus{outline:none}
+.messageInput_cKsPxg:disabled,.messageInput_cKsPxg[contenteditable=false]{color:#999;cursor:not-allowed}
+.inputContainer_cKsPxg:has(.attachedFilesContainerAbove_cKsPxg) .messageInput_cKsPxg{border-top-left-radius:0;border-top-right-radius:0}
