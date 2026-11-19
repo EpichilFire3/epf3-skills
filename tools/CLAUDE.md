@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 A collection of independent Claude Code tools. Each tool is a top-level folder with its own `README.md`,
 and tools never import across folders. A tool that changes `~/.claude/settings.json` or anything else
 outside the repo ships an `install.py` and an `uninstall.py` that reverses it, both with `--dry-run`.
-New tools also get a row in the table in the root `README.md`.
+New tools also get a row in the table in `tools/README.md`.
 
 There is no build system, test suite or linter. Everything is stdlib-only Python 3.8+ (no `match`, no
 `X | Y` type unions) plus, for `wsl-notify`, one plain-JS VS Code extension with no npm dependencies.
@@ -67,17 +67,6 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
   are base64-encoded or quote-escaped first, so they cannot inject code. Keep it that way.
 - `install.py` imports `detect` and `extension/build_vsix`, and `uninstall.py` imports from `install`, so
   those module-level names are a shared API within the tool.
-
-## Agent workflow
-
-This repo uses the epf3 skills. Install them once per clone: clone epf3-skills
-next to this repo and run `python3 skills/setup-skills/setup.py` there. The session brief
-lists the lanes; start work through them.
-
-- Codebase map: docs/ARCHITECTURE.md (committed) and .recon/index.md (derived). Ask Explore where
-  things live; it reads the map first.
-- Recurring bug classes and what prevents them: docs/MISTAKES.md. Read the entries whose Where matches the files you are changing.
-- Integration branch: none. Like epf3-skills, this repo takes work straight on main; there is no development branch.
 
 ## input-cap
 
