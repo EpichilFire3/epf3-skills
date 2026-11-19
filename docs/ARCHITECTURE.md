@@ -45,6 +45,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
     suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
     session and load view).
+  - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
+    the JSON loader and the hook-entry removal helper, each installer passing its own test for
+    which entries are its. It lives inside a skill so copy-mode installs carry it.
 - skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
@@ -59,7 +62,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   (MIT) covers only that folder.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
-  commits and issues.
+  commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
@@ -127,6 +130,8 @@ What must stay true. Absences have their own lines.
   --no-ff, and pushes to main are allowed (never forced).
 - Hook scripts are stdlib-only Python and fail open: a hook that errors must not block the user.
   Advisory hooks (edit-counter, context-nudge, suite-advice) never deny.
+- No script that runs as a hook during a session imports skills/setup-skills/shared/. Shared code
+  is install-time only.
 - The clean-room clean side never reads the quarantine; guard-quarantine.py denies it.
 - Skill text carries no `$0`, `$1`, ... positionals in SKILL.md (Claude Code substitutes them);
   .pre-commit-config.yaml enforces this.

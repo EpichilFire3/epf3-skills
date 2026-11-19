@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Repo layout
 
 A collection of independent Claude Code tools. Each tool is its own folder under the `tools` folder with its own `README.md`,
-and tools never import across folders. A tool that changes `~/.claude/settings.json` or anything else
+and tools never import from each other's folders (install-time code may come from
+`skills/setup-skills/shared`). A tool that changes `~/.claude/settings.json` or anything else
 outside the repo ships an `install.py` and an `uninstall.py` that reverses it, both with `--dry-run`.
 New tools also get a row in the table in `tools/README.md`.
 
@@ -56,8 +57,9 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
   duplicates `AUMID`, `EXT_ID`, the state and config paths and the default config from `_common.py`, and
   `extension.js` duplicates the state dir. Change one, change them all.
 - **`MARKER = "claude-wsl-notify"`** must appear in every hook command, since `install.strip_ours` (also
-  used by `uninstall.py`) finds our hooks in `settings.json` by that substring. Hooks belonging to anyone
-  else are left alone.
+  used by `uninstall.py`) finds our hooks in `settings.json` by that substring (through `strip_hooks` in
+  `skills/setup-skills/shared`, which the skills installer and input-cap use too). Hooks belonging to
+  anyone else are left alone.
 - **`detect.CLAUDE_EXT_CANARIES`** lists strings in Claude Code's extension bundle that `extension.js`
   depends on (`claude-vscode.editor.open`, `honor-preferred-location`). If you change how the extension
   opens a session, update the canaries too.

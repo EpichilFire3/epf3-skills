@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 
+
 HOME = os.path.expanduser("~")
 INSTALL_DIR = os.path.join(HOME, ".local", "share", "claude-wsl-notify")
 STATE_DIR = os.path.join(HOME, ".local", "state", "claude-wsl-notify")
@@ -70,11 +71,3 @@ def editor_server_cli(server_dir: str) -> str:
 def claude_extension_dir(server_dir: str) -> str:
     dirs = sorted(glob.glob(os.path.join(server_dir, "extensions", "anthropic.claude-code-*")), key=os.path.getmtime)
     return dirs[-1] if dirs else ""
-
-
-def load_json(path: str, default=None):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return default

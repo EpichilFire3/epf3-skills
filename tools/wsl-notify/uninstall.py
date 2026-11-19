@@ -14,7 +14,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from _common import AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, INSTALL_DIR, STATE_DIR, editor_server_cli, load_json, powershell
+sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
+from _common import AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, INSTALL_DIR, STATE_DIR, editor_server_cli, powershell
+from settings_file import load_json
 from install import strip_ours, write_settings
 
 PS_UNREGISTER = r"""
@@ -30,7 +32,7 @@ def main() -> None:
     dry = ap.parse_args().dry_run
     tag = "[dry-run] " if dry else ""
 
-    settings = load_json(CLAUDE_SETTINGS, None)
+    settings = load_json(CLAUDE_SETTINGS)
     if settings is not None:
         print(f"{tag}remove claude-wsl-notify hooks from {CLAUDE_SETTINGS}")
         write_settings(strip_ours(settings), dry)

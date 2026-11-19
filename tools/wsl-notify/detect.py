@@ -12,9 +12,12 @@ import re
 import shutil
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
 from _common import (AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, HOOK_PATH, MARKER, claude_extension_dir,
-                     editor_server_cli, load_json, powershell_json, wslpath)
+                     editor_server_cli, powershell_json, wslpath)
+from settings_file import load_json
 
 OK, WARN, FAIL = "ok", "warn", "fail"
 

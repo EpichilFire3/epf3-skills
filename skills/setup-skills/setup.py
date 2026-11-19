@@ -33,6 +33,8 @@ import time
 from pathlib import Path
 
 SKILLS_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent / "shared"))
+from settings_file import load_json, strip_hooks  # noqa: E402  the shared folder joins the path on the line above
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
@@ -116,14 +118,6 @@ def git(repo, *args, timeout=15):
     return out if code == 0 else ""
 
 
-def read_json(path):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return None
-
-
 def owner(url):
     m = re.search(r"github\.com[:/]([^/]+)/", url or "")
     return m.group(1).lower() if m else ""
@@ -199,7 +193,7 @@ def lsp_languages(repo):
 def enabled_plugins(path):
     """The enabledPlugins map of a settings file. None when the file is there but not JSON."""
     try:
-        return (read_json(path) or {}).get("enabledPlugins", {})
+        return (load_json(path, strict=True) or {}).get("enabledPlugins", {})
     except ValueError:
         return None
 
@@ -222,7 +216,7 @@ def settings_prune(path, pids=(), marketplaces=()):
     run can strand the same id in the next repo's settings. That file is one this script already
     writes and hides, so it repairs it instead of reporting a state nobody can act on."""
     try:
-        data = read_json(path)
+        data = load_json(path, strict=True)
     except ValueError:
         return
     if not data:
@@ -254,7 +248,7 @@ def plugin_plan(repo):
     plan = {"signal": signal, "lsp": lsp, "bad_json": local is None, "add": [],
             "retire_marketplaces": [], "drop": {}}
     if local is not None:
-        declared = (read_json(local_path) or {}).get("extraKnownMarketplaces", {})
+        declared = (load_json(local_path, strict=True) or {}).get("extraKnownMarketplaces", {})
         plan["add"] = [p for p in wanted if p not in local]
         plan["retire_marketplaces"] = [n for n in RETIRED_MARKETPLACES if n in declared]
     project = repo / ".claude" / "settings.json"
@@ -296,7 +290,7 @@ def plugin_apply(repo, report, carry):
                 cwd=repo, timeout=60)
         settings_prune(local_path, (), retire)
         left = [n for n in retire
-                if n in ((read_json(local_path) or {}).get("extraKnownMarketplaces") or {})]
+                if n in ((load_json(local_path, strict=True) or {}).get("extraKnownMarketplaces") or {})]
         if left:
             report["problems"].append("marketplace still declared in local scope: " + ", ".join(left))
     for scope in ("local", "user", "project"):
@@ -384,7 +378,7 @@ def recorded_slot_links(repos):
             continue
         common = Path(common)
         try:
-            manifest = read_json((common if common.is_absolute() else repo / common) / "epf3-install.json")
+            manifest = load_json((common if common.is_absolute() else repo / common) / "epf3-install.json", strict=True)
         except ValueError:
             continue
         if isinstance(manifest, dict) and manifest.get("slot_link"):
@@ -436,7 +430,7 @@ def get_config_path():
 
 
 def trusted(repo):
-    config = read_json(get_config_path())
+    config = load_json(get_config_path(), strict=True)
     if config is None:
         return None
     projects = config.get("projects", {})
@@ -544,7 +538,7 @@ def trail_plan(repo, common, manifest):
     `replace` (ours, out of date) or `clash` (the repo's or the user's own, left alone)."""
     if not trail_ready():
         return {"ready": False}
-    config = read_json(get_config_path()) or {}
+    config = load_json(get_config_path(), strict=True) or {}
     projects = config.get("projects", {})
     entry = next((projects[p].get("mcpServers", {}).get("trail")
                   for p in (str(repo), os.path.realpath(repo)) if p in projects), None)
@@ -760,34 +754,18 @@ def hook_settings(py):
     }
 
 
-def strip_our_hooks(settings):
-    hooks = settings.get("hooks", {})
-    for event in list(hooks):
-        groups = []
-        for g in hooks[event]:
-            kept = [h for h in g.get("hooks", []) if not is_our_hook(h)]
-            if kept:
-                groups.append({**g, "hooks": kept})
-        if groups:
-            hooks[event] = groups
-        else:
-            del hooks[event]
-    if "hooks" in settings and not settings["hooks"]:
-        del settings["hooks"]
-
-
 def write_settings(repo, common, py, manifest):
     """Wire the hooks. Records in the manifest what it created, so --remove undoes exactly that."""
     path = repo / ".claude" / "settings.local.json"
     try:
-        settings = read_json(path)
+        settings = load_json(path, strict=True)
     except ValueError:
         return ".claude/settings.local.json is not valid JSON; left untouched, hooks not wired"
     if settings is None:
         settings = {}
         manifest.setdefault("created_settings", True)
     before = json.dumps(settings, sort_keys=True)
-    strip_our_hooks(settings)
+    strip_hooks(settings, is_our_hook)
     hooks = settings.setdefault("hooks", {})
     for event, groups in hook_settings(py).items():
         hooks.setdefault(event, []).extend(groups)
@@ -870,7 +848,7 @@ def status_lines(repo):
 
 def install(repo, mode, py, check_only, report):
     manifest_path = report["common"] / "epf3-install.json"
-    manifest = read_json(manifest_path) or {}
+    manifest = load_json(manifest_path, strict=True) or {}
     manifest_paths = set(manifest.get("installed", []))
     items = sources()
     before_status = status_lines(repo)
@@ -941,7 +919,7 @@ def install(repo, mode, py, check_only, report):
 
 def remove(repo, report):
     manifest_path = report["common"] / "epf3-install.json"
-    manifest = read_json(manifest_path) or {}
+    manifest = load_json(manifest_path, strict=True) or {}
     plugin_strip(repo, report, manifest)
     trail_strip(repo, report, manifest)
     items = sources()
@@ -955,11 +933,11 @@ def remove(repo, report):
     strip_exclude(report["common"])
     path = repo / ".claude" / "settings.local.json"
     try:
-        settings = read_json(path)
+        settings = load_json(path, strict=True)
     except ValueError:
         settings = None
     if settings is not None:
-        strip_our_hooks(settings)
+        strip_hooks(settings, is_our_hook)
         if manifest.get("added_worktree"):
             settings.get("worktree", {}).pop("symlinkDirectories", None)
             if settings.get("worktree") == {}:

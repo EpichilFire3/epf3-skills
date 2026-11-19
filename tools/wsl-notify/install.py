@@ -19,8 +19,10 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "extension"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
 from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, MARKER, STATE_DIR,
-                     load_json, powershell)
+                     powershell)
+from settings_file import load_json, strip_hooks
 import build_vsix
 import detect
 
@@ -52,20 +54,7 @@ def step(msg: str, dry: bool) -> None:
 
 
 def strip_ours(settings: dict) -> dict:
-    hooks = settings.get("hooks", {})
-    for event in list(hooks):
-        groups = []
-        for g in hooks[event]:
-            kept = [h for h in g.get("hooks", []) if MARKER not in h.get("command", "")]
-            if kept:
-                groups.append({**g, "hooks": kept})
-        if groups:
-            hooks[event] = groups
-        else:
-            del hooks[event]
-    if not hooks:
-        settings.pop("hooks", None)
-    return settings
+    return strip_hooks(settings, lambda h: MARKER in h.get("command", ""))
 
 
 def wire_hooks(settings: dict) -> dict:
@@ -113,7 +102,7 @@ def main() -> None:
 
     # 1. hook + config
     step(f"copy hook -> {HOOK_PATH}", dry)
-    config = load_json(CONFIG_PATH, None) or json.loads(json.dumps(DEFAULT_CONFIG))
+    config = load_json(CONFIG_PATH) or json.loads(json.dumps(DEFAULT_CONFIG))
     if args.stop is not None:
         config["events"]["stop"] = args.stop
     if args.sound is not None:
@@ -151,7 +140,7 @@ def main() -> None:
                     print(f"  warning: install failed: {(res.stderr or res.stdout).strip()}")
 
     # 4. Claude Code hooks
-    settings = load_json(CLAUDE_SETTINGS, {}) if os.path.exists(CLAUDE_SETTINGS) else {}
+    settings = load_json(CLAUDE_SETTINGS, {})
     if settings is None:
         sys.exit(f"{CLAUDE_SETTINGS} is not valid JSON; fix it and rerun.")
     step(f"wire hooks in {CLAUDE_SETTINGS}: " + ", ".join(f"{e}{'(' + m + ')' if m else ''}" for e, m in WIRING.items()), dry)
