@@ -86,5 +86,4 @@ Restart or update VS Code now. Afterwards, in this chat (Ctrl+Shift+T or Session
 it back), type /recover.
 ```
 
-A second `/pause` stops nothing and reports the same. `/pause` sends no notification of its own;
-where wsl-notify is installed, its idle toast fires when this turn ends.
+A second `/pause` stops nothing and reports the same. `/pause` sends no notification of its own.
