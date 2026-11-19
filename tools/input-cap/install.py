@@ -19,7 +19,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
 import patch
+from settings_file import load_json, strip_hooks
 
 CLAUDE_SETTINGS = os.path.join(patch.HOME, ".claude", "settings.json")
 HOOK_PATH = os.path.join(patch.INSTALL_DIR, "patch.py")
@@ -33,30 +35,14 @@ def step(msg: str, dry: bool) -> None:
 
 
 def load_settings() -> dict:
-    if not os.path.exists(CLAUDE_SETTINGS):
-        return {}
     try:
-        with open(CLAUDE_SETTINGS, encoding="utf-8") as f:
-            return json.load(f)
+        return load_json(CLAUDE_SETTINGS, {})
     except ValueError:
         sys.exit(f"{CLAUDE_SETTINGS} is not valid JSON; fix it and rerun.")
 
 
 def strip_ours(settings: dict) -> dict:
-    hooks = settings.get("hooks", {})
-    for event in list(hooks):
-        groups = []
-        for g in hooks[event]:
-            kept = [h for h in g.get("hooks", []) if MARKER not in h.get("command", "")]
-            if kept:
-                groups.append({**g, "hooks": kept})
-        if groups:
-            hooks[event] = groups
-        else:
-            del hooks[event]
-    if not hooks:
-        settings.pop("hooks", None)
-    return settings
+    return strip_hooks(settings, lambda h: MARKER in h.get("command", ""))
 
 
 def wire_hook(settings: dict) -> dict:

@@ -27,7 +27,8 @@ input, kept across extension updates.
   from the checkout and import `patch.py`.
 
 In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
-`write_settings` from `install`. The hook and the extension import nothing from the repo.
+`write_settings` from `install`. Both tools' installers also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
+same two helpers the skills installer uses. The hook and the extension import nothing from the repo.
 
 ## Boundaries and entry points
 
