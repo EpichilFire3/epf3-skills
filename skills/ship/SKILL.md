@@ -101,6 +101,17 @@ Skip the ticket and say why when any of these holds:
   itself. A `bug` ticket fixed by `diagnose` has `.diagnose/<n>.md` instead, which goes to both
   reviewers as evidence.
 
+  A missing `.run-tests/<n>.md` does not skip a pipeline ticket whose branch adds only recorded
+  outputs: `git diff --name-only origin/<target>...<branch>` lists no source file and no test file.
+  A source file is anything a build or the suite runs or loads as code or
+  configuration: code in any language, scripts, and build, dependency, CI and tool config. A test
+  file is anything under the repo's test directories or named as a test. What remains is prose
+  and data: result tables, manifests, verdicts, documents. A failed command, or a file whose kind
+  is unclear, counts as source. Such a ticket gave `implement-tests` and `run-tests` nothing to
+  work on, so it takes the standalone route for the rest of the run: `ship` runs the suite
+  itself, a red suite stops it `blocked`, and the ledger lists the changed files the route rests
+  on. A `.run-tests/<n>.md` that exists keeps the rule above.
+
 ## Install check
 
 - **`ship-reviewer`** in `.claude/agents/` or `~/.claude/agents/`. Missing: say so and stop, per
