@@ -50,7 +50,16 @@ Module level. Each module is a folder; see .recon/index.md for the files.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
   check-debug-tags.py, implement-tests/hooks/ (three scripts), one-shot/hooks/run_guard.py,
   recover/hooks/journal.py. one-shot/preflight.py checks the environment before a run.
+- tools/ holds the epf3 tools, imported with their history from the former epf3-tools repo. Each
+  tool has its own folder with an install.py and an uninstall.py: wsl-notify (Windows toasts for
+  Claude Code in WSL, with a helper VS Code extension) and input-cap (caps the height of the Claude
+  Code chat input by patching the extension's CSS). Installers wire hooks into the user's
+  ~/.claude/settings.json and keep their files under ~/.local/share/claude-<tool>/.
+  tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
+  (MIT) covers only that folder.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
+  tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
+  commits and issues.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
