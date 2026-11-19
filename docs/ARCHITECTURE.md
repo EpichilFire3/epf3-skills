@@ -63,7 +63,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
   (MIT) covers only that folder. skills/setup-tools/tools.py is the one program that lists the
   tools, tells which are installed (a config.json in the data folder), installs one from the main
-  checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config.
+  checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
+  `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
+  keeps a per-machine record of tools in ~/.local/share/epf3-skills/known-tools to name new ones once.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.

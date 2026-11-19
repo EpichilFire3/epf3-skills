@@ -1,6 +1,6 @@
 ---
 name: sync-skills
-description: "Pull the epf3-skills checkout and bring this machine in line with what the pull changed. Reads the new commits and their diff, then decides: re-run setup for the installed repos when skills, agents, hooks or plugins changed (or when installs are copies), flag repos whose committed onboarding (CLAUDE.md block, .gitignore block, commit gate config) fell behind, and tell the user what changed in how they work. Never discards local edits in the checkout. Use when the user types /sync-skills."
+description: "Pull the epf3-skills checkout and bring this machine in line with what the pull changed, then reinstall every installed epf3 tool whose folder changed. Reads the new commits and their diff, then decides: re-run setup for the installed repos when skills, agents, hooks or plugins changed (or when installs are copies), flag repos whose committed onboarding (CLAUDE.md block, .gitignore block, commit gate config) fell behind, and tell the user what changed in how they work. Never discards local edits in the checkout. Use when the user types /sync-skills."
 disable-model-invocation: true
 ---
 
@@ -15,7 +15,7 @@ do.
 | Command | Does |
 | --- | --- |
 | `/sync-skills` | Pull, then act on what changed |
-| `/sync-skills check` | Fetch and report what a pull would bring and what it would do; change nothing |
+| `/sync-skills check` | Fetch and report what a pull would bring and what it would do, tools included; change nothing |
 
 It asks nothing, except where a step says so.
 
@@ -53,7 +53,8 @@ git -C "$S" log --oneline HEAD..@{u}
   untouched.
 - **It refuses** (local edits in files the pull changes, or local commits that diverged): never
   stash, reset, discard or force. Report the files and the commits on each side, and say what the
-  user can choose: commit them on a branch, or drop them. Then stop.
+  user can choose: commit them on a branch, or drop them. Then stop, and say in the report that the
+  tool step did not run: the checkout needs the user's attention first.
 
 `NEW=$(git -C "$S" rev-parse HEAD)`.
 
@@ -73,7 +74,7 @@ Decide from what the diff does, not from the file name alone:
 | text inside an existing skill or agent | already live through the links | none; copies: setup |
 | `skills/setup-skills/setup.py` | hook entries, plugins or excludes may differ | setup |
 | hook scripts (`skills/*/hooks/*.py`, `agents/*.md` frontmatter hooks) | live through the links, unless the change adds a hook event | setup when a hook event or matcher is new; else none |
-| the `CLAUDE.md` or `.gitignore` block in `skills/setup-skills/SKILL.md`, or `skills/ship/hooks/pre-commit-config.yaml` | every onboarded repo's committed copy is now behind | onboard drift, step 5 |
+| the `CLAUDE.md` or `.gitignore` block in `skills/setup-skills/SKILL.md`, or `skills/ship/hooks/pre-commit-config.yaml` | every onboarded repo's committed copy is now behind | onboard drift, step 6 |
 | `README.md`, `.research/` | documentation | none |
 | anything else | unknown | read it and decide; say what you decided and why |
 
@@ -81,7 +82,8 @@ Also note, for the report, every change in how the user works: a command added, 
 removed, a new gate or question, a new prerequisite, a new environment variable, a lane moved.
 Commit bodies usually say; the diff of the skill's description and command table always does.
 
-In `check`, stop after this step and report what step 4 and 5 would do.
+In `check`, stop after this step and report what steps 4 to 6 would do; run the tool step (step 5) in
+its `check` form.
 
 ## 4. Re-run setup
 
@@ -121,7 +123,26 @@ Read its output: `PROBLEM` lines are failures to report, `YOURS` lines are the u
 with its reason, `CLASH` lines are the repo's own skill or agent shadowing ours. A new skill that
 clashes is not installed in that repo; say so.
 
-## 5. Onboard drift
+## 5. Tools
+
+Always, after step 4 and whatever it reported (a `PROBLEM` there does not stop it), even when the
+pull brought nothing: work merged on the checkout never arrives through a pull. Not after a refused
+pull. One program decides, the same one `/setup-tools` runs:
+
+```bash
+python3 "$S/skills/setup-tools/tools.py" sync          # in check: sync check
+```
+
+It compares each installed tool's tool stamp with the tree hash of `tools/<tool>` at the checkout's
+HEAD and reinstalls a tool that differs or has no stamp, without asking. It never installs a tool
+that is not installed, names each tool new to this machine once, and in `check` changes nothing
+and names no new tool. It skips reinstalls off the default branch, says so when there is no main
+checkout, and names an installed tool whose folder left the repo. Show its output as it is,
+installer output of a failed reinstall included; the other tools are still processed. A failure goes
+under Problems. After a reinstall of wsl-notify it asks for a VS Code window reload; pass that on
+under Yours.
+
+## 6. Onboard drift
 
 Only when step 3 found a change to an onboard block or the commit gate config. For each installed
 repo, compare what it has committed on `origin/development` with the new version:
@@ -137,7 +158,7 @@ A repo that differs is behind. That is a commit through a ticket and `/ship`,
 which is `/setup-skills onboard`, typed by the user in a session in that repo. Name the repo
 and the command, and list what differs. Do not commit it from here.
 
-## 6. Report
+## 7. Report
 
 ```
 epf3-skills  <OLD short> -> <NEW short>, <n> commits   (or: up to date)
@@ -147,6 +168,7 @@ What changed for you
 
 Done
 - setup re-run in <repos>: <new skills linked, stale removed, plugins changed, or "no change">
+- tools: <each reinstalled, each that would be reinstalled in check, each new to this machine, or "none out of date">
 - <or: setup not needed, and why>
 
 Yours
@@ -154,9 +176,12 @@ Yours
 - open a new Claude session in each repo: the current one keeps the skills, agents and hooks it
   loaded at start           (only when something was installed, removed or re-hooked)
 - /setup-skills onboard in <repo>: <what differs>
+- reload VS Code windows (only after wsl-notify was reinstalled)
 
 Problems
-- <PROBLEM lines, a refused pull, anything that stopped the run>
+- <PROBLEM lines, a failed tool reinstall with the installer's output, an installed tool whose folder
+  is gone, tool reinstalls skipped, a refused pull and "the tool step did not run", anything that
+  stopped the run>
 ```
 
 Leave out an empty section.

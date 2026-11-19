@@ -41,6 +41,6 @@ is part of it.
   reinstall leaves the old stamp.
 
 It does not remove tools. Run the tool's own `uninstall.py` from its folder; it deletes the data
-folder, tool stamp included. `/sync-skills` can call the same `tools.py`.
+folder, tool stamp included. `/sync-skills` runs the same `tools.py` as `tools.py sync [check]`, which reinstalls each installed tool whose stamp differs from the tree hash.
 
 Plain ASCII. No emoji, no em dashes, no curly quotes.

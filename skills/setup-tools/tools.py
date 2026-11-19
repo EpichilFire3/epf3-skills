@@ -3,6 +3,8 @@
 
   python3 tools.py            list the tools and show the usage; changes nothing
   python3 tools.py <tool>     run the tool's installer, then write its tool stamp
+  python3 tools.py sync       reinstall each installed tool whose stamp is out of date (/sync-skills)
+  python3 tools.py sync check report what sync would do; change nothing
 
 The one program that knows what the tools are, which are installed and what their stamp is, so
 /setup-tools and /sync-skills cannot disagree. Python 3.9 or later, stdlib only.
@@ -19,6 +21,8 @@ import sys
 HERE = os.path.dirname(os.path.realpath(__file__))
 STAMP_NAME = "tool-stamp"
 INSTALL_TIMEOUT = 600
+RECORD = os.path.join(os.path.expanduser("~"), ".local", "share", "epf3-skills", "known-tools")
+WSL_NOTIFY_RELOAD = "wsl-notify was reinstalled: reload your VS Code windows, its helper extension loads only when a window starts."
 USAGE = "usage: /setup-tools <tool>   (python3 tools.py <tool>)"
 
 
@@ -93,6 +97,7 @@ def install(main, tool):
     so the tool is not left looking installed. Returns whether it succeeded."""
     was_installed = is_installed(tool)
     tool_dir = os.path.join(main, "tools", tool)
+    sys.stdout.flush()
     try:
         ok = subprocess.run([sys.executable, os.path.join(tool_dir, "install.py")], cwd=tool_dir,
                             timeout=INSTALL_TIMEOUT).returncode == 0
@@ -116,6 +121,67 @@ def install(main, tool):
     return ok
 
 
+def read_record():
+    try:
+        with open(RECORD, encoding="utf-8") as f:
+            return set(f.read().split())
+    except FileNotFoundError:
+        return set()
+
+
+def write_record(names):
+    os.makedirs(os.path.dirname(RECORD), exist_ok=True)
+    with open(RECORD, "w", encoding="utf-8") as f:
+        f.write("".join(f"{name}\n" for name in sorted(names)))
+
+
+def stamped_tools():
+    """Tools with a tool stamp on disk, so an installed tool whose folder left the repo is still seen."""
+    share = os.path.dirname(data_dir("x"))
+    try:
+        found = [d[len("claude-"):] for d in os.listdir(share) if d.startswith("claude-")]
+    except FileNotFoundError:
+        return set()
+    return {t for t in found if read_stamp(t) is not None}
+
+
+def sync(main, tools, check):
+    """The tool step of /sync-skills: reinstall each installed tool whose stamp differs from the
+    tree hash at HEAD, name tools new to this machine, never install an uninstalled one."""
+    branch, default = git(main, "branch", "--show-current"), default_branches(main)
+    can_install = branch in default
+    if not can_install:
+        print(f"Tool reinstalls skipped: the main checkout is on {branch or 'a detached HEAD'}, "
+              f"not {' or '.join(sorted(default))}. No tool stamp written.")
+    record = read_record()
+    candidates = {t for t in set(tools) | record | stamped_tools() if is_installed(t)}
+    failed, reinstalled = [], []
+    for tool in sorted(candidates):
+        tree = tree_hash(main, tool)
+        if not tree:
+            print(f"{tool}: its folder is gone at HEAD, so it is left untouched. Its hooks point at missing scripts.")
+        elif tree == read_stamp(tool) or not can_install:
+            continue
+        elif check:
+            print(f"{tool}: would be reinstalled")
+        elif install(main, tool):
+            reinstalled.append(tool)
+            print(f"{tool}: reinstalled")
+        else:
+            failed.append(tool)
+            print(f"{tool}: the installer failed (output above). Tool stamp unchanged; the next sync tries again.")
+    if "wsl-notify" in reinstalled:
+        print(WSL_NOTIFY_RELOAD)
+    if not check:
+        new = {t for t in tools if not is_installed(t)} - record
+        for tool in sorted(new):
+            print(f"New tool, not installed: {tool}. {tools[tool]}. Install it with /setup-tools {tool}.")
+        known = record | {t for t in tools if is_installed(t)} | new
+        if known != record:
+            write_record(known)
+    return 1 if failed else 0
+
+
 def show(tools):
     for name, line in tools.items():
         print(f"  {name:<12} {line}")
@@ -131,6 +197,8 @@ def run(argv):
     if not argv:
         show(tools)
         return 0
+    if argv[0] == "sync":
+        return sync(main, tools, argv[1:] == ["check"])
     tool = argv[0]
     if tool not in tools:
         print(f"Unknown tool {tool!r}. The tools that exist:")
