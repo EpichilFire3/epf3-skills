@@ -23,6 +23,8 @@ update brings a new unpatched one, so each session start patches whatever lacks 
   python3 patch.py --check    report each version's state, change nothing
   python3 patch.py --remove   restore the stock gate in every version
 """
+from __future__ import annotations
+
 import json
 import mmap
 import os
@@ -30,15 +32,15 @@ import re
 import shutil
 import sys
 import time
+from dataclasses import asdict, dataclass
 
 HOME = os.path.expanduser("~")
 INSTALL_DIR = os.path.join(HOME, ".local", "share", "claude-weekly-warning")
 CONFIG_PATH = os.path.join(INSTALL_DIR, "config.json")
-SEEN_PATH = os.path.join(INSTALL_DIR, "seen.json")  # path -> [size, mtime_ns, state, threshold(, failed_at)]
+SEEN_PATH = os.path.join(INSTALL_DIR, "seen.json")  # path -> Seen
 RETRY_AFTER = 3600  # seconds before a version whose patch failed (disk full, permissions) is tried again
 WARNED_PATH = os.path.join(INSTALL_DIR, "warned.txt")  # versions already reported as unsupported
 VERSIONS_DIR = os.path.join(HOME, ".local", "share", "claude", "versions")
-ACTIVE_LINK = os.path.join(HOME, ".local", "bin", "claude")
 TMP_SUFFIX = ".claude-weekly-warning.tmp"
 DEFAULT_THRESHOLD = 95  # percent of the weekly window
 
@@ -61,23 +63,19 @@ def configured_threshold() -> int:
     return value if valid_threshold(value) else DEFAULT_THRESHOLD
 
 
-def fraction(threshold: int) -> bytes:
+def format_fraction(threshold: int) -> bytes:
     """95 -> b'.95', 90 -> b'.9', 5 -> b'.05'."""
     return ("." + ("%02d" % threshold).rstrip("0")).encode()
 
 
-def stock_gate(param: bytes, cutoff: bytes) -> bytes:
-    return b"if(" + param + b".utilization!==void 0&&" + param + b".utilization<" + cutoff + b")return null;"
-
-
-def patched_gate(param: bytes, cutoff: bytes, threshold: int, length: int):
+def build_patched_gate(param: bytes, cutoff: bytes, threshold: int, length: int):
     """Our gate padded with spaces to `length`, or None when it would not fit."""
-    gate = (b"if(" + param + b".utilization<(" + param + b".rateLimitType>\"r\"?" + fraction(threshold)
+    gate = (b"if(" + param + b".utilization<(" + param + b".rateLimitType>\"r\"?" + format_fraction(threshold)
             + b":" + cutoff + b"))return;")
     return gate + b" " * (length - len(gate)) if len(gate) <= length else None
 
 
-def binaries():
+def list_binaries():
     """Every installed native Claude Code version, oldest first."""
     try:
         names = os.listdir(VERSIONS_DIR)
@@ -88,21 +86,28 @@ def binaries():
                   key=lambda p: tuple(int(x) for x in os.path.basename(p).split(".")))
 
 
-def active_binary():
-    try:
-        return os.path.realpath(ACTIVE_LINK) if os.path.islink(ACTIVE_LINK) else None
-    except OSError:
-        return None
+@dataclass
+class Gate:
+    kind: str  # "stock" or "patched"
+    offset: int
+    text: bytes  # the matched bytes (a patched match includes any spaces after the gate)
+    param: bytes  # the minified parameter name
+    cutoff: bytes  # the minified 70% cutoff variable
+    fraction: bytes | None  # the patched threshold, e.g. b".95"; None for a stock gate
 
 
-def find_gate(path: str):
-    """('stock' | 'patched', offset, match) for the one gate in the file, or None when there is not exactly one."""
+def find_gate(path: str) -> Gate | None:
+    """The one gate in the file, or None when there is not exactly one."""
     with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as m:
-        hits = [("stock", x) for x in STOCK_RE.finditer(m)] + [("patched", x) for x in PATCHED_RE.finditer(m)]
-        if len(hits) != 1:
+        stock = list(STOCK_RE.finditer(m))
+        patched = list(PATCHED_RE.finditer(m))
+        if len(stock) + len(patched) != 1:
             return None
-        kind, match = hits[0]
-        return kind, match.start(), match.group(0), match.groups()
+        if stock:
+            x = stock[0]
+            return Gate("stock", x.start(), x.group(0), x.group(1), x.group(2), None)
+        x = patched[0]
+        return Gate("patched", x.start(), x.group(0), x.group(1), x.group(3), x.group(2))
 
 
 def state(path: str, threshold: int) -> str:
@@ -110,10 +115,9 @@ def state(path: str, threshold: int) -> str:
     gate = find_gate(path)
     if gate is None:
         return "unsupported"
-    kind, _, _, groups = gate
-    if kind == "stock":
-        return "stale" if patched_gate(groups[0], groups[1], threshold, len(gate[2])) else "unsupported"
-    return "patched" if groups[1] == fraction(threshold) else "stale"
+    if gate.kind == "stock":
+        return "stale" if build_patched_gate(gate.param, gate.cutoff, threshold, len(gate.text)) else "unsupported"
+    return "patched" if gate.fraction == format_fraction(threshold) else "stale"
 
 
 def write_at(path: str, offset: int, data: bytes) -> None:
@@ -136,52 +140,71 @@ def apply(path: str, threshold: int) -> str:
     gate = find_gate(path)
     if gate is None:
         return "unsupported"
-    kind, offset, text, groups = gate
-    if kind == "patched":
-        param, frac, cutoff = groups
-        if frac == fraction(threshold):
-            return "unchanged"
-    else:
-        param, cutoff = groups
-    new = patched_gate(param, cutoff, threshold, len(text))
+    if gate.fraction == format_fraction(threshold):
+        return "unchanged"
+    new = build_patched_gate(gate.param, gate.cutoff, threshold, len(gate.text))
     if new is None:
         return "unsupported"
-    write_at(path, offset, new)
+    write_at(path, gate.offset, new)
     return "patched"
 
 
 def remove(path: str) -> bool:
     """Restore the stock gate byte for byte. True when the file changed."""
     gate = find_gate(path)
-    if gate is None or gate[0] != "patched":
+    if gate is None or gate.kind != "patched":
         return False
-    _, offset, text, (param, _, cutoff) = gate
-    original = stock_gate(param, cutoff)
-    if len(original) != len(text):
+    original = (b"if(" + gate.param + b".utilization!==void 0&&" + gate.param + b".utilization<"
+                + gate.cutoff + b")return null;")
+    if len(original) > len(gate.text):
         return False
-    write_at(path, offset, original)
+    # Writing only the gate's own bytes leaves any spaces that followed it as they were.
+    write_at(path, gate.offset, original)
     return True
 
 
-def stat_key(path: str):
-    st = os.stat(path)
-    return [st.st_size, st.st_mtime_ns]
+@dataclass
+class Seen:
+    """What the hook last did with one binary, so an unchanged file is not reopened."""
+    size: int
+    mtime_ns: int
+    state: str  # "patched", "unsupported" or "failed"
+    threshold: int
+    failed_at: int = 0  # epoch seconds, set when state is "failed"
+
+
+def parse_seen(raw) -> Seen | None:
+    """A Seen from one seen.json value, or None when it is not shaped like one."""
+    if not isinstance(raw, dict) or set(raw) - set(Seen.__dataclass_fields__):
+        return None
+    try:
+        entry = Seen(**raw)
+    except TypeError:
+        return None
+    ints = (entry.size, entry.mtime_ns, entry.threshold, entry.failed_at)
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in ints):
+        return None
+    return entry if entry.state in ("patched", "unsupported", "failed") else None
 
 
 def load_seen() -> dict:
+    """path -> Seen; unreadable or malformed entries are dropped and redone."""
     try:
         with open(SEEN_PATH, encoding="utf-8") as f:
-            seen = json.load(f)
-        return seen if isinstance(seen, dict) else {}
+            raw = json.load(f)
     except (OSError, ValueError):
         return {}
+    if not isinstance(raw, dict):
+        return {}
+    parsed = {path: parse_seen(value) for path, value in raw.items()}
+    return {path: entry for path, entry in parsed.items() if entry is not None}
 
 
 def save_seen(seen: dict) -> None:
     try:
         os.makedirs(INSTALL_DIR, exist_ok=True)
         with open(SEEN_PATH, "w", encoding="utf-8") as f:
-            json.dump(seen, f, indent=2)
+            json.dump({p: asdict(e) for p, e in seen.items()}, f, indent=2)
     except OSError:
         pass
 
@@ -209,15 +232,14 @@ def main() -> None:
     if "--check" in args:
         threshold = configured_threshold()
         print(f"weekly warning from: {threshold}%")
-        active = active_binary()
-        for path in binaries():
-            mark = "  (active)" if path == active else ""
-            print(f"  {state(path, threshold):<11} {os.path.basename(path)}{mark}")
-        if not binaries():
+        found = list_binaries()
+        for path in found:
+            print(f"  {state(path, threshold):<11} {os.path.basename(path)}")
+        if not found:
             print(f"  no native Claude Code found in {VERSIONS_DIR}")
         return
     if "--remove" in args:
-        for path in binaries():
+        for path in list_binaries():
             if remove(path):
                 print(f"restored the stock warning gate in {os.path.basename(path)}")
         try:
@@ -232,24 +254,26 @@ def main() -> None:
         seen = load_seen()
         patched, unsupported = [], []
         now = int(time.time())
-        for path in binaries():
+        for path in list_binaries():
             try:
-                key = stat_key(path)
+                st = os.stat(path)
                 prior = seen.get(path)
-                if prior and prior[:2] == key and prior[3:4] == [threshold] and (
-                        prior[2] in ("patched", "unsupported")
-                        or (prior[2] == "failed" and now - prior[4] < RETRY_AFTER)):
+                if (prior and (prior.size, prior.mtime_ns, prior.threshold) == (st.st_size, st.st_mtime_ns, threshold)
+                        and (prior.state != "failed" or now - prior.failed_at < RETRY_AFTER)):
                     continue
                 try:
                     result = apply(path, threshold)
                 except OSError:
-                    seen[path] = key + ["failed", threshold, now]  # e.g. disk full: retry in an hour
+                    # e.g. disk full: retry in an hour
+                    seen[path] = Seen(st.st_size, st.st_mtime_ns, "failed", threshold, now)
                     continue
                 if result == "patched":
                     patched.append(os.path.basename(path))
                 elif result == "unsupported":
                     unsupported.append(os.path.basename(path))
-                seen[path] = stat_key(path) + ["unsupported" if result == "unsupported" else "patched", threshold]
+                st = os.stat(path)
+                seen[path] = Seen(st.st_size, st.st_mtime_ns,
+                                  "unsupported" if result == "unsupported" else "patched", threshold)
             except OSError:
                 continue
         seen = {p: v for p, v in seen.items() if os.path.exists(p)}
@@ -264,7 +288,7 @@ def main() -> None:
                          + ", ".join(unsupported) + "; that version keeps the stock 70% warning.")
         if notes:
             print(json.dumps({"systemMessage": " ".join(notes)}))
-    except Exception:  # noqa: BLE001 - a hook must not break session start
+    except Exception:  # a hook must not break session start
         pass
 
 

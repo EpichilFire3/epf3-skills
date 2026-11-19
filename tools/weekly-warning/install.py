@@ -101,8 +101,8 @@ def main() -> None:
             json.dump({"threshold": threshold}, f, indent=2)
             f.write("\n")
 
-    # 2. patch every version installed now
-    files = patch.binaries()
+    # patch every version installed now
+    files = patch.list_binaries()
     if not files:
         print(f"No native Claude Code found in {patch.VERSIONS_DIR}; the hook will patch it once installed.")
     changed = False
@@ -116,7 +116,7 @@ def main() -> None:
         changed |= result == "patched"
         print(f"{result:<11} {label}")
 
-    # 3. SessionStart hook, so versions from later updates are patched too
+    # SessionStart hook, so versions from later updates are patched too
     step(f"wire SessionStart hook in {CLAUDE_SETTINGS}", dry)
     write_settings(wire_hook(settings), dry)
 

@@ -32,7 +32,7 @@ shown only from 95% instead of 70%, kept across Claude Code updates.
   version an update installs or Claude Code restores to stock is patched at the next session start.
 
 In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
-`write_settings` from `install`. Both tools' installers also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
+`write_settings` from `install`. All three tools' installers (input-cap, wsl-notify, weekly-warning) also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
 same two helpers the skills installer uses. The hook and the extension import nothing from the repo.
 
 ## Boundaries and entry points

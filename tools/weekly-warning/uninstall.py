@@ -23,13 +23,17 @@ def main() -> None:
     dry = ap.parse_args().dry_run
     tag = "[dry-run] " if dry else ""
 
-    for path in patch.binaries():
+    for path in patch.list_binaries():
         gate = patch.find_gate(path)
-        if gate is None or gate[0] != "patched":
+        if gate is None or gate.kind != "patched":
             continue
-        print(f"{tag}restore the stock warning gate in {os.path.basename(path)}")
-        if not dry:
-            patch.remove(path)
+        name = os.path.basename(path)
+        if dry:
+            print(f"{tag}restore the stock warning gate in {name}")
+        elif patch.remove(path):
+            print(f"restored the stock warning gate in {name}")
+        else:
+            print(f"could not restore the stock warning gate in {name}; left as it is")
 
     if os.path.exists(CLAUDE_SETTINGS):
         print(f"{tag}remove claude-weekly-warning hook from {CLAUDE_SETTINGS}")

@@ -58,7 +58,7 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
   `extension.js` duplicates the state dir. Change one, change them all.
 - **`MARKER = "claude-wsl-notify"`** (copied-script hooks) or the `/tools/wsl-notify/` path (in-place hooks) must appear in every hook command, since `install.strip_ours` (also
   used by `uninstall.py`) finds our hooks in `settings.json` by that substring (through `strip_hooks` in
-  `skills/setup-skills/shared`, which the skills installer and input-cap use too). Hooks belonging to
+  `skills/setup-skills/shared`, which the skills installer, input-cap and weekly-warning use too). Hooks belonging to
   anyone else are left alone.
 - **`detect.CLAUDE_EXT_CANARIES`** lists strings in Claude Code's extension bundle that `extension.js`
   depends on (`claude-vscode.editor.open`, `honor-preferred-location`). If you change how the extension
@@ -91,7 +91,7 @@ first) and the installed extension's CSS.
 - **`patch.py` is standalone on purpose**: it runs as the hook in place from the main checkout and keeps its config in `~/.local/share/claude-input-cap/`. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
   `strip_ours`, `write_settings` and friends from `install`.
 - **`MARKER = "claude-input-cap"`** or the `/tools/input-cap/` path must appear in the hook command; `strip_ours` finds our hook by either.
-- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in both tools, because hooks now point into the checkout; `--dry-run` still works.
+- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all three tools, because hooks now point into the checkout; `--dry-run` still works.
 - **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
   under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
   build's CSS, and a build missing either is left alone and reported once as unsupported.
