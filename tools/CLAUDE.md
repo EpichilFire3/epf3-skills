@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repo layout
 
-A collection of independent Claude Code tools. Each tool is a top-level folder with its own `README.md`,
+A collection of independent Claude Code tools. Each tool is its own folder under the `tools` folder with its own `README.md`,
 and tools never import across folders. A tool that changes `~/.claude/settings.json` or anything else
 outside the repo ships an `install.py` and an `uninstall.py` that reverses it, both with `--dry-run`.
 New tools also get a row in the table in `tools/README.md`.

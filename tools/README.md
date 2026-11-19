@@ -22,7 +22,7 @@ Then follow that tool's README.
 
 ## Adding a tool
 
-- Give it its own top-level folder with a `README.md`.
+- Give it its own folder under the `tools` folder with a `README.md`.
 - Keep it self-contained: no imports across tool folders.
 - If it changes `~/.claude/settings.json` or anything else outside the repo, ship an `install.py` and
   an `uninstall.py` that undoes it, and support `--dry-run`.

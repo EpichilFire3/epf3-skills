@@ -2,8 +2,8 @@
 
 ## What this repo is
 
-A collection of small, independent tools that improve Claude Code. Each tool is one top-level
-folder with its own README, installer and uninstaller, so a user can take one tool without the
+A collection of small, independent tools that improve Claude Code. Each tool is its own folder under
+the tools folder with its own README, installer and uninstaller, so a user can take one tool without the
 others. Today there are two tools. wsl-notify: native Windows toasts for Claude Code sessions
 running inside WSL, where clicking a toast brings the owning VS Code window forward with that
 session open in the Claude sidebar. input-cap: a lower height cap on the Claude Code VS Code chat
@@ -103,6 +103,4 @@ No build, test suite, linter or CI. Each tool runs from its folder; for wsl-noti
 uninstall shows every change without making it. They only work on Windows with WSL 2 and
 `powershell.exe` reachable from WSL.
 
-The commit gate is `.pre-commit-config.yaml`, run by prek: secrets, large files, merge markers,
-whitespace in added lines, agent litter, Conventional subjects, a `Refs:` or `Closes:` trailer on
-every commit. Work lands straight on `main`; there is no `development` branch.
+The epf3-skills commit gate and ignore rules apply to this folder; it has no config of its own.
