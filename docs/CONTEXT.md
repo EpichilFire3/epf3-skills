@@ -132,3 +132,14 @@ busy, heavy commands run past the slot count.
 
 **Leftover worktree.** A registered worktree of a repo that is still on disk after its work
 stopped: its branch is unmerged or dirty, or it is merged and clean but not yet removed.
+
+## Tools
+
+**epf3 tool.** A Claude Code add-on in its own folder under `tools/`, with its own installer and
+uninstaller. Not a harness tool such as the Agent tool.
+
+**Installed tool.** An epf3 tool that has been set up on this machine. A tool in `tools/` that was
+never set up here is not one.
+
+**Tool stamp.** The git tree hash of an epf3 tool's folder, recorded when the tool is installed.
+An installed tool whose stamp differs from the folder's current tree hash is out of date.
