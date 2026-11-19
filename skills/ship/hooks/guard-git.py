@@ -3,7 +3,7 @@
 force-pushed, nothing is pushed to the default branch, no branch but the
 long-lived ones is pushed at all, nothing is squash- or rebase-merged. The one
 exception for the default branch is a repo with no integration branch
-(epf3-skills, epf3-tools): pushes to its main are allowed (still never forced).
+(epf3-skills): pushes to its main are allowed (still never forced).
 
 Only main and development live on origin (manage-tickets/github.md, Branch
 flow). A ticket branch stays on the machine; ship merges it into development
@@ -48,7 +48,7 @@ GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "-
 COMMIT_SHORT_WITH_VALUE = set("mFCctS")
 # Repos that take commits straight on the default branch. The one list: session-brief.py
 # and setup.py read it through main_only().
-MAIN_ONLY_REPOS = {"epf3-skills", "epf3-tools"}
+MAIN_ONLY_REPOS = {"epf3-skills"}
 # The only branches that live on origin, and the one prefix pushed for a PR into main.
 LONG_LIVED = {"main", "master", "development"}
 PUSHABLE_PREFIX = "hotfix/"

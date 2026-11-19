@@ -101,7 +101,7 @@ Capitalised, no trailing period, 72 characters at most, merge and revert subject
 ### Protected branch
 
 `no-commit-to-branch` lists `main` only. `development` takes direct commits. A main-only repo
-(`MAIN_ONLY_REPOS` in `hooks/guard-git.py`: epf3-skills, epf3-tools) has no `no-commit-to-branch`
+(`MAIN_ONLY_REPOS` in `hooks/guard-git.py`: epf3-skills) has no `no-commit-to-branch`
 or `push-to-default` entry at all, because its work lands on `main`.
 
 ### Stack hooks, only after a baseline
