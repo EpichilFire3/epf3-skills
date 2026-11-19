@@ -30,7 +30,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     (measure alternatives), research (prior art, with search.py), clean-room (spec-only
     rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
     (unattended run), skill-feedback.
-  - Session and machine care: pause, recover, sync-skills, setup-skills, wait-what, unslop.
+  - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
   (core, backend, frontend, python, typescript variants).
@@ -61,12 +61,15 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout, so a merge to main is live at the next hook event; each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
   tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
-  (MIT) covers only that folder.
+  (MIT) covers only that folder. skills/setup-tools/tools.py is the one program that lists the
+  tools, tells which are installed (a config.json in the data folder), installs one from the main
+  checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
-  and the editor faked.
+  and the editor faked. tests/setup_tools/ runs tools.py against a temporary repo, home and fake
+  tools.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
@@ -80,7 +83,7 @@ What triggers execution, and what crosses each boundary.
   only be started by the user typing its command; Claude names the command and stops. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
-  ship, skill-feedback, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
+  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
   experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
