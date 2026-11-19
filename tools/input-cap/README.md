@@ -1,6 +1,6 @@
 # claude-input-cap
 
-Part of [epf3-tools](../README.md).
+Part of the [epf3 tools](../README.md).
 
 Caps the height of the chat input in the [Claude Code](https://claude.com/claude-code) VS Code extension,
 so a long multi-line draft scrolls inside the box instead of growing over the conversation you are
@@ -36,8 +36,8 @@ once that the layout changed.
 ## Install
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-tools.git
-cd epf3-tools/input-cap
+git clone git@github.com:EpichilFire3/epf3-skills.git
+cd epf3-skills/tools/input-cap
 python3 install.py --dry-run          # show what would change
 python3 install.py                    # option: --max-height '<css length>', e.g. 8em, 30vh, min(150px, 30vh)
 ```

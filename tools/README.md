@@ -1,7 +1,8 @@
-# epf3-tools
+# epf3 tools
 
-Tools and improvements for [Claude Code](https://claude.com/claude-code). Each tool lives in its own
-folder with its own README, installer and uninstaller, so you can use one tool without the others.
+Tools and improvements for [Claude Code](https://claude.com/claude-code). They live in the `tools` folder of the
+epf3-skills repository, each in its own folder with its own README, installer and uninstaller, so you
+can use one tool without the others.
 
 ## Tools
 
@@ -13,8 +14,8 @@ folder with its own README, installer and uninstaller, so you can use one tool w
 ## Usage
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-tools.git
-cd epf3-tools/<tool>
+git clone git@github.com:EpichilFire3/epf3-skills.git
+cd epf3-skills/tools/<tool>
 ```
 
 Then follow that tool's README.

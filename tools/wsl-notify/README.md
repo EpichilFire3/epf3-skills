@@ -1,6 +1,6 @@
 # claude-wsl-notify
 
-Part of [epf3-tools](../README.md).
+Part of the [epf3 tools](../README.md).
 
 Native Windows toasts for [Claude Code](https://claude.com/claude-code) running in WSL, with click-to-session
 for the VS Code extension: click the toast and the right editor window comes forward with that exact chat
@@ -32,8 +32,8 @@ open in the Claude sidebar, even when you run many sessions in parallel.
 ## Install
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-tools.git
-cd epf3-tools/wsl-notify
+git clone git@github.com:EpichilFire3/epf3-skills.git
+cd epf3-skills/tools/wsl-notify
 python3 detect.py              # read-only report of what works on this machine
 python3 install.py --dry-run   # show what would change
 python3 install.py             # options: --stop, --silent
