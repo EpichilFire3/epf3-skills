@@ -280,7 +280,8 @@ def ledgers(root):
     """Ledgers changed in the last RECENT_DAYS days, with their age. A merged ticket's chain
     ledgers are left out and counted on one line instead. Outside the chain, a ledger whose status
     is finished (done, done with concerns, fixed) is left out, an epic ledger (`epic-<e>.md`)
-    included; in the chain a done stage is where the next stage resumes, so it stays. Ship's merge-message file is never listed."""
+    included; in the chain a done stage is where the next stage resumes, so it stays. Ship's
+    merge-message file is never listed."""
     now = time.time()
     rows = []
     merged = merged_tickets(root)
