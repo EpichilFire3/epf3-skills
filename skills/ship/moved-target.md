@@ -10,8 +10,12 @@ refused push in step 12), this governs, a later run included. The sync merges th
 and the ticket's own diff decides what is reviewed again, never the target's changes:
 
 ```bash
-git diff origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1   # against Reviewed patch-id
+git diff -U0 origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1   # against Reviewed patch-id
 ```
+
+Zero lines of context (`-U0`), so a target edit beside a ticket hunk hashes the same; only the
+ticket's own added and removed lines count. A recorded patch-id taken with context reads
+`Different` once: one scoped re-review, which records a zero-context patch-id.
 
 - **A review that was `blocked` or `not run`** on either axis is a full first review of that
   axis, whatever the patch-id says; an `Identical` result never carries a `not run` axis across.

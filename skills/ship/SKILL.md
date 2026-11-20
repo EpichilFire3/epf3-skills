@@ -230,7 +230,7 @@ missing agent is reported, and do not improvise the branch.
 
    ```bash
    echo "Reviewed: $(git rev-parse --short HEAD)"
-   echo "Reviewed patch-id: $(git diff origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1)"
+   echo "Reviewed patch-id: $(git diff -U0 origin/<target>...HEAD | git patch-id --stable | cut -d' ' -f1)"
    ```
 
    **When the target moved** since the review, read `moved-target.md` now.
