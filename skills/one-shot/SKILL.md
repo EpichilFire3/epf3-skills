@@ -172,7 +172,8 @@ is a prereq failure, never a reason to run a chain on this thread.
    the after-merge steps that mark the ticket `done`. The push is what lets the next wave start.
 2. **The run ledger is the decision ledger.** No `.implement/epic-<e>.md` is created. The
    `Decision` entries this thread writes (`Chose`, `Why`, `Rejected`), and the recommendations
-   each orchestrator's report carries, go under `## Decisions` here, each naming its ticket. The
+   each orchestrator's report carries, go under `## Decisions` here. Each ruling's entry names its
+   ticket and the referral it rules on. The
    epic ledger's ticket table is this ledger's `## Tickets`.
 3. **Never a referral to the user.** The user-facing branch of the referral rule does not apply.
    A referral this thread can rule on from the run's own record (the brainstorm and spec ledgers
@@ -216,9 +217,9 @@ ONE-SHOT  <slug>  done | stopped
   Ran: <start> to <end>, <k> build waves
   Review first:
     - <decision>  <why it needs eyes>  [.brainstorm/<slug>.md]
-  Built:    #<n> <title>  merged <short sha>
-  Blocked:  #<n> <title>  <reason>  -> <the command that picks it up>
-  Skipped:  #<n> <title>  blocked by #<m>
+  Built:    #<n> <title>  <orchestrator status>  merged <short sha>
+  Blocked:  #<n> <title>  <orchestrator status>  <reason>  -> <the command that picks it up>
+  Skipped:  #<n> <title>  <orchestrator status>  blocked by #<m>
   Needs:    <KEY> for <decision>
   Not committed: <tracked files the design stage changed>
   Ledgers: .oneshot/<slug>.md  .brainstorm/<slug>.md  .spec/<slug>.md
@@ -226,7 +227,8 @@ ONE-SHOT  <slug>  done | stopped
 Next: <the one command worth typing first, or none>
 ```
 
-Drop a line that would be empty.
+Each ticket's line carries the status its ticket orchestrator reported (a skipped ticket never
+had one, so it shows none). Drop a line that would be empty.
 
 ## Ledger
 
