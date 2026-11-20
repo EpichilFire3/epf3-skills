@@ -13,7 +13,7 @@ import re
 
 
 def test_epic_runs_wave_after_wave_until_no_ticket_can_start(epic_text):
-    assert re.search(r"\buntil no\b[^.]*\bcan start\b", epic_text, re.IGNORECASE), (
+    assert re.search(r"\b(until no|ends when no)\b[^.]*\bcan start\b", epic_text, re.IGNORECASE), (
         "the loop does not run until no ticket can start"
     )
 

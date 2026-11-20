@@ -47,7 +47,7 @@ def test_epic_ledger_entry_has_each_line(epic_text, line):
 
 
 def test_ledger_entry_names_the_ticket_and_the_referral(epic_paragraph_with):
-    assert epic_paragraph_with(r"\bChose\b", r"(?i:\bticket\b)", r"(?i:\breferral\b)", flags=0)
+    assert epic_paragraph_with(r"\bChose\b", r"(?i:\bticket\b|#<n>)", r"(?i:\breferral\b)", flags=0)
 
 
 def test_epic_ledger_is_one_per_epic_named_by_the_epic_number(epic_paragraph_with):

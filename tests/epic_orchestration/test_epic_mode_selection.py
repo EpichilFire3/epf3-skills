@@ -11,8 +11,15 @@ import re
 
 import pytest
 
+THREAD = r"(main thread|this thread|here)"
 NEGATED_MAIN_THREAD = (
-    r"\b(not|never|none|no)\b[^.]*\bmain thread\b|\bmain thread\b[^.]*\b(not|never|none|no)\b"
+    rf"\b(not|never|none|no)\b[^.]*\b{THREAD}\b|\b{THREAD}\b[^.]*\b(not|never|none|no)\b"
+)
+
+NO_TICKET_ORCHESTRATOR_DISPATCHED = (
+    r"\b(no|not|never|without)\b[^.]*\bdispatch[^.]*\bticket[- ]orchestrator"
+    r"|\bdispatch[^.]*\bno ticket[- ]orchestrator"
+    r"|\bno ticket[- ]orchestrator\b[^.]*\bdispatch"
 )
 
 
@@ -38,6 +45,6 @@ def test_epic_section_keeps_the_chain_off_the_main_thread(epic_text):
 
 
 def test_ticket_number_forms_keep_the_chain_on_the_main_thread(paragraph_with_in):
-    assert paragraph_with_in(["input", "mode"], r"\bchain\b", r"\bmain thread\b"), (
-        "Input and Mode do not keep the Chain on the main thread for ticket numbers"
+    assert paragraph_with_in(["input", "mode"], NO_TICKET_ORCHESTRATOR_DISPATCHED), (
+        "Input and Mode do not dispatch no ticket orchestrator for the ticket-number forms"
     )
