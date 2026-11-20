@@ -4,8 +4,8 @@ description: |
   Runs one ticket's chain (implement, implement-tests, run-tests, `/ship <n> ready`) to
   `ready, awaiting review` and hands back one report. Dispatched by the epic orchestrator (the
   main thread) under `/implement epic <e>` and one-shot's build stage, one dispatch per ticket,
-  with the ticket number. Resumed, never re-dispatched, with the answer to each referral and
-  each time its ticket's target moved before the merge. Not a pipeline role: it writes no code,
+  with the ticket number. Resumed with the answer to each referral and each time its ticket's
+  target moved before the merge; re-dispatched fresh only after a death, when recover runs. Not a pipeline role: it writes no code,
   tests, triage verdicts or reviews, never merges and never pushes.
 model: opus
 tools: [Read, Grep, Glob, Bash, Agent]
@@ -80,6 +80,9 @@ You are resumed with:
 - **The target moved before the merge.** Run `/ship <n> ready` again as ship's moved-target path
   describes. New review findings go through ship's fix waves and its breaker; a `held` there is a
   referral like any other. Report again.
+- **A re-dispatch after a death.** When recover runs, the epic orchestrator re-dispatches a dead
+  ticket orchestrator fresh. Read the stage ledgers and resume at the first unfinished stage; a
+  stage that finished is never run again.
 
 ## Report
 
