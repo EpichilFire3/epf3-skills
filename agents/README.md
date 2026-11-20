@@ -430,6 +430,45 @@ block, and differs only in its check table and a `Verdict` line.
   edit, and no main-thread review, which is the author reviewing itself.
 - **Git status is not stripped** (that saving is keyed on the name `Explore`). Harmless.
 
+## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)
+
+Not an override and not a pipeline role. The epic orchestrator (the main thread) dispatches one per
+ticket, blocking, with the ticket number, and resumes it with the answer to each referral and each
+time the ticket's target moved. It runs the chain (implement, implement-tests, run-tests,
+`/ship <n> ready`) and hands back one report, so the stages' output never reaches the main thread.
+
+### Why an agent and not a prompt template
+
+The point is context: the stages' diffs, test output and review text stay in the ticket
+orchestrator and only its report reaches the main thread. It also needs its own tool set, which a
+template cannot give: `Agent` to dispatch the pipeline roles and `Bash` for the bookkeeping, and no
+`Edit`, `Write` or `Skill`, so it cannot do an implementer's, test-author's or reviewer's work
+itself. Only the main thread talks to the user, so it asks nothing and reports referrals instead.
+
+### Frontmatter
+
+```yaml
+model: opus
+tools: [Read, Grep, Glob, Bash, Agent]
+experimental:
+  cacheTtl: 1h
+```
+
+**`model: opus`.** It reads each stage's result and decides the gate or the stop across a long
+chain; a wrong call merges or strands a ticket.
+
+**`experimental.cacheTtl: 1h`.** The chain runs for long stretches between its own turns, and the
+default cache TTL would expire across them.
+
+### Known wiring caveats
+
+- **The 1-hour TTL is ignored on usage credits, without a message** (spec Failure 34). The agent
+  still runs; only the cache saving is lost.
+- **No `Bash` confinement hook** (spec Technical constraints). Its shell commands are not parsed
+  to tell a bookkeeping command from an edit, because a deny hook would also deny ship's own steps.
+  The missing `Edit` and `Write` are the barrier, and `Bash` is trusted.
+- **It loads `CLAUDE.md`.** Context only.
+
 ## `debugger.md` - new agent, dispatched by `diagnose`
 
 Not an override. `diagnose` names it once per bug, blocking, and after the user's gate resumes the
