@@ -80,7 +80,8 @@ the authority. The spec checks above do not apply; the claim, blocker and closed
 
 **`/implement epic <e>`** runs two levels: this thread is the epic orchestrator and each ticket's
 chain runs in its own `ticket-orchestrator`. See Epic orchestration; the rest of this skill is the
-Chain those orchestrators follow, and nothing of it runs on this thread for an epic run.
+Chain those orchestrators follow, and nothing of it runs on this thread for an epic run: the
+claim, the input gate and the ledger of each ticket belong to its ticket orchestrator.
 `/implement <n>` and `/implement <n> <m> ...` dispatch no ticket orchestrator.
 
 **Dispatched, always.** One `implementer` per ticket, a single ticket included, in the
@@ -96,9 +97,9 @@ the main checkout, like the spec.
 ## Ledger
 
 `.implement/<n>.md`, gitignored, one per ticket, kept by the worker per `worker.md` and
-`ledger.md`. An epic run adds `.implement/epic-<e>.md`, one per epic (Epic orchestration). When the implementer escalation row is used, the orchestrator adds one line
-`Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
-limit.
+`ledger.md`. An epic run adds `.implement/epic-<e>.md`, one per epic (Epic orchestration). When
+the implementer escalation row is used, the orchestrator adds one line
+`Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage limit.
 
 ## Process
 
@@ -197,24 +198,26 @@ local branch is visible to `implement-tests`, `run-tests` and `ship` without a p
 
 ## Epic orchestration
 
-`/implement epic <e>`. This thread is the epic orchestrator. It claims, builds, tests and reviews
-nothing itself: each ticket's chain (the stages above and `/ship <n> ready`) runs inside a
+`/implement epic <e>`. This thread is the epic orchestrator. It claims, gates, builds, tests and
+reviews nothing itself, and creates no `.implement/<n>.md`: each ticket's chain (the stages above and `/ship <n> ready`) runs inside a
 `ticket-orchestrator` (`agents/ticket-orchestrator.md`), so none of the stages' output reaches
 this thread, only the orchestrators' reports. Check the install first: `ticket-orchestrator` must
 be in `.claude/agents/` or `~/.claude/agents/`; if not, say so and stop, and never run a chain
-here instead. Input gate, per ticket, as above.
+here instead. Each ticket orchestrator claims its ticket inside its implement stage and runs
+implement's input gate there; this thread only reads the tickets' states on GitHub.
 
 **The epic ledger.** `.implement/epic-<e>.md`, gitignored, written by this thread alone; ticket
-orchestrators never write it. Header per `ledger.md` (`# implement epic <e>`, `Status:` `running`
-or `done` or `stopped`, with the keys that apply; `Ticket:` names the epic). Then one table row
+orchestrators never write it. Header per the epic section of `ledger.md`. Then one table row
 per ticket (state: queued, running, ready, merged, referred, deploy stop, skipped), and the
 decisions, each in this shape:
 
 ```
 Decision  #<n>  <referral, one line>
-  Chose     <what was ruled>
-  Why       <the conversation line or spec item that answers it>
-  Rejected  <the options passed over>
+  Chose:    <what was ruled>
+  Why:      <the conversation line or spec item that answers it>
+  Rejected:
+    - <option>. <why it lost>
+    - <option>. <why it lost>
 ```
 
 The recommendations a ticket orchestrator took come back in its report (`Recommendations taken`);
@@ -223,16 +226,16 @@ write each under its ticket in the same ledger, as they arrive.
 **The wave loop.** The same loop as one-shot's build stage (`../one-shot/SKILL.md`, Stage 4). A
 wave is every open ticket of the epic whose blockers are all `done`, or that has none.
 
-1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. A ticket that overlaps
+1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. An epic run has no
+   batches: each ticket gets its own ticket orchestrator. A ticket that overlaps
    another of the wave is not dispatched until the ticket it overlaps has merged.
 2. **Read the machine level** before each dispatch: `epf3-slot --status`, the `level` line. While
    it reads `strained`, dispatch nothing new and read the level again after each wait; when
    `calm` or `busy`, dispatch. That is the only pacing: no cap on how many orchestrators run at
    once, every ticket of the wave minus the overlap-sequenced ones.
-3. **Claim and dispatch** each ticket per Dispatch step 3, then dispatch one `ticket-orchestrator`
-   with the ticket number, in the background, and nothing else in the payload. The ticket
-   orchestrator's pipeline agents are its own to dispatch. A ticket whose ledger is on disk under
-   your own claim is resumed, not claimed again (the resume rule below).
+3. **Dispatch** one `ticket-orchestrator` per ticket, never claiming it, with the ticket number,
+   in the background, and nothing else in the payload. The ticket orchestrator claims inside its
+   implement stage, and its pipeline agents are its own to dispatch.
 4. **Handle each report as it arrives**; print it, the referrals and the rulings as they arrive.
    Write its recommendations to the epic ledger.
    - `ready`: read whether the target moved since the ticket went ready, per ship's check before a
@@ -266,13 +269,6 @@ format (the situation, the options, a recommendation, the trade-off), and resume
 orchestrator with the answer, then write the answer as a `Decision` too. Never decide a stop the
 conversation does not answer, and never rule by taking the recommendation unasked. While the
 referral is open the rest of the wave carries on.
-
-**Resume.** When the command is run again after a restart, it recomputes the wave from GitHub (`done`,
-`in-progress`, open blockers) and the epic ledger. It re-dispatches one ticket orchestrator for
-each `in-progress` ticket that has not merged and that the ledger does not record as referred;
-each resumes from its stage ledgers. A ticket whose referral was still open is not
-re-dispatched: rule on it or put it to the user again, read from the stage ledger's stop, then
-resume or re-dispatch it.
 
 ## Formatting rules
 
