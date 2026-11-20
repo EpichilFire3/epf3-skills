@@ -72,6 +72,12 @@ def _read_fenced_lines(path):
     return lines
 
 
+def _read_pipeline_line(site):
+    """The one fenced line the ship text carries for `site`."""
+    path, start, end = SITES[site]
+    return [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
+
+
 def _build_content(edits):
     """The file: lines "line 01" to "line 20", each replaced by edits[n] when given.
 
@@ -211,8 +217,7 @@ def test_ship_text_has_one_patch_id_line_per_site(site):
 
 @pytest.mark.parametrize("site", SITE_IDS)
 def test_patch_id_line_prints_one_patch_id(scratch, site):
-    path, start, end = SITES[site]
-    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
+    pipeline = _read_pipeline_line(site)
     scratch.commit_ticket(TICKET_LINE_10)
 
     patch_ids = scratch.run(pipeline)
@@ -221,18 +226,8 @@ def test_patch_id_line_prints_one_patch_id(scratch, site):
 
 
 def test_both_sites_print_the_same_patch_id_for_one_head(scratch):
-    reviewed_path, reviewed_start, reviewed_end = SITES["skill_md_step_6"]
-    compared_path, compared_start, compared_end = SITES["moved_target_md"]
-    reviewed_pipeline = [
-        line
-        for line in _read_fenced_lines(reviewed_path)
-        if line.startswith(reviewed_start) and line.endswith(reviewed_end)
-    ][0]
-    compared_pipeline = [
-        line
-        for line in _read_fenced_lines(compared_path)
-        if line.startswith(compared_start) and line.endswith(compared_end)
-    ][0]
+    reviewed_pipeline = _read_pipeline_line("skill_md_step_6")
+    compared_pipeline = _read_pipeline_line("moved_target_md")
     scratch.commit_ticket(TICKET_LINE_10)
     reviewed = scratch.run(reviewed_pipeline)
 
@@ -244,8 +239,7 @@ def test_both_sites_print_the_same_patch_id_for_one_head(scratch):
 @pytest.mark.parametrize("site", SITE_IDS)
 @pytest.mark.parametrize(("ticket_edits", "target_edits"), BESIDE_A_HUNK)
 def test_target_edit_beside_a_ticket_hunk_compares_identical(scratch, site, ticket_edits, target_edits):
-    path, start, end = SITES[site]
-    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
+    pipeline = _read_pipeline_line(site)
     scratch.commit_ticket(ticket_edits)
     before = scratch.run(pipeline)
     scratch.move_target(target_edits)
@@ -260,18 +254,8 @@ def test_target_edit_beside_a_ticket_hunk_compares_identical(scratch, site, tick
 def test_reviewed_patch_id_matches_moved_target_patch_id_after_sync_beside_a_hunk(
     scratch, ticket_edits, target_edits
 ):
-    reviewed_path, reviewed_start, reviewed_end = SITES["skill_md_step_6"]
-    compared_path, compared_start, compared_end = SITES["moved_target_md"]
-    reviewed_pipeline = [
-        line
-        for line in _read_fenced_lines(reviewed_path)
-        if line.startswith(reviewed_start) and line.endswith(reviewed_end)
-    ][0]
-    compared_pipeline = [
-        line
-        for line in _read_fenced_lines(compared_path)
-        if line.startswith(compared_start) and line.endswith(compared_end)
-    ][0]
+    reviewed_pipeline = _read_pipeline_line("skill_md_step_6")
+    compared_pipeline = _read_pipeline_line("moved_target_md")
     scratch.commit_ticket(ticket_edits)
     reviewed = scratch.run(reviewed_pipeline)
     scratch.move_target(target_edits)
@@ -287,8 +271,7 @@ def test_reviewed_patch_id_matches_moved_target_patch_id_after_sync_beside_a_hun
 def test_conflict_resolution_changing_a_ticket_line_compares_different(
     scratch, site, ticket_edits, target_edits, resolved_edits
 ):
-    path, start, end = SITES[site]
-    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
+    pipeline = _read_pipeline_line(site)
     scratch.commit_ticket(ticket_edits)
     before = scratch.run(pipeline)
     scratch.move_target(target_edits)
@@ -300,8 +283,7 @@ def test_conflict_resolution_changing_a_ticket_line_compares_different(
 
 
 def test_legacy_patch_id_with_context_compares_different(scratch):
-    path, start, end = SITES["moved_target_md"]
-    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
+    pipeline = _read_pipeline_line("moved_target_md")
     scratch.commit_ticket(TICKET_LINE_10)
     recorded_with_context = scratch.run(LEGACY_PIPELINE)
     # Line 1 lies outside the 3-line context window of the hunk at line 10, so a diff with context
@@ -315,18 +297,8 @@ def test_legacy_patch_id_with_context_compares_different(scratch):
 
 
 def test_compare_after_recording_zero_context_patch_id_reads_identical(scratch):
-    reviewed_path, reviewed_start, reviewed_end = SITES["skill_md_step_6"]
-    compared_path, compared_start, compared_end = SITES["moved_target_md"]
-    reviewed_pipeline = [
-        line
-        for line in _read_fenced_lines(reviewed_path)
-        if line.startswith(reviewed_start) and line.endswith(reviewed_end)
-    ][0]
-    compared_pipeline = [
-        line
-        for line in _read_fenced_lines(compared_path)
-        if line.startswith(compared_start) and line.endswith(compared_end)
-    ][0]
+    reviewed_pipeline = _read_pipeline_line("skill_md_step_6")
+    compared_pipeline = _read_pipeline_line("moved_target_md")
     scratch.commit_ticket(TICKET_LINE_10)
     scratch.move_target({1: "target line 01"})
     scratch.sync({**TICKET_LINE_10, 1: "target line 01"})
