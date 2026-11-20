@@ -82,6 +82,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   behaviours its instructions state.
   tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration level
   and checks the brief and this file name the ticket orchestrator.
+  tests/recover_journal/ feeds journal.py hook inputs and checks the parent field, recover's tree
+  folding and pause's stop list.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own

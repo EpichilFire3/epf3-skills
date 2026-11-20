@@ -1,0 +1,200 @@
+"""Harness for the dispatch journal: skills/recover/hooks/journal.py.
+
+Spec two-level-orchestration, Behaviour 23 to 25 and Failure 30. The seams (ledger, Bundle and
+Bundle round 1):
+
+- hook mode, `python3 <script>` with the hook JSON on stdin, which appends one JSON line per event
+  to `.dispatch/<session_id>.jsonl` under the main checkout of the git repo holding the input's
+  `cwd`, and exits 0 on every failure;
+- the module functions `read`, `state` and `summary`, loaded by path with importlib (the hook runs
+  only under `__main__`).
+
+Each test gets its own temporary git repository as the main checkout and a temporary home, so no
+test reaches the real `.dispatch/` folder.
+
+Processes (Bundle round 1, N3): start lines record the pid and start time of the process named by
+CLAUDE_PID when that process exists. A test makes an agent live by recording it under this test
+process and passing this process as `me`; it makes an agent dead by recording it under a helper
+process that is then ended, so the recorded process is gone.
+"""
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+JOURNAL = REPO / "skills" / "recover" / "hooks" / "journal.py"
+SESSION = "sess-129"
+
+GIT = (
+    "git",
+    "-c",
+    "user.name=epf3 test",
+    "-c",
+    "user.email=epf3-test@example.invalid",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "commit.gpgsign=false",
+    "-c",
+    "init.defaultBranch=main",
+)
+
+
+def _git(*args):
+    return subprocess.run([*GIT, *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def process_start(pid):
+    """A process's start time in clock ticks, /proc/<pid>/stat field 22, as a string (N3)."""
+    stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
+    return stat[stat.rindex(")") + 2 :].split()[19]
+
+
+@pytest.fixture
+def journal():
+    """journal.py loaded as a module by its path."""
+    spec = importlib.util.spec_from_file_location("epf3_recover_journal", JOURNAL)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    path = tmp_path / "home"
+    path.mkdir()
+    monkeypatch.setenv("HOME", str(path))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
+    for name in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "XDG_STATE_HOME",
+        "CLAUDE_PROJECT_DIR",
+        "CLAUDE_PID",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    return path
+
+
+@pytest.fixture
+def checkout(tmp_path, home):
+    """A main checkout: a git repository with one empty commit."""
+    root = tmp_path / "repo"
+    _git("init", "-q", "-b", "main", str(root))
+    _git("-C", str(root), "commit", "-q", "--allow-empty", "-m", "start")
+    return root.resolve()
+
+
+@pytest.fixture
+def run_hook(checkout):
+    """Run journal.py in hook mode with `stdin_text` on stdin, from inside the checkout."""
+
+    def run(stdin_text):
+        return subprocess.run(
+            [sys.executable, str(JOURNAL)],
+            cwd=str(checkout),
+            input=stdin_text,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+
+    return run
+
+
+@pytest.fixture
+def journal_files(checkout):
+    """The session journals under the checkout's `.dispatch/` folder, as relative paths."""
+
+    def files():
+        return sorted(str(path.relative_to(checkout)) for path in checkout.glob(".dispatch/*.jsonl"))
+
+    return files
+
+
+@pytest.fixture
+def journal_path(checkout):
+    """The journal of the session every test dispatches in."""
+    return checkout / ".dispatch" / f"{SESSION}.jsonl"
+
+
+@pytest.fixture
+def hook_event(checkout):
+    """Send one hook event of session SESSION, run under the Claude process `pid` (CLAUDE_PID)."""
+
+    def send(event, pid, **fields):
+        payload = {"hook_event_name": event, "session_id": SESSION, "cwd": str(checkout), **fields}
+        return subprocess.run(
+            [sys.executable, str(JOURNAL)],
+            cwd=str(checkout),
+            input=json.dumps(payload),
+            env={**os.environ, "CLAUDE_PID": str(pid)},
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+
+    return send
+
+
+@pytest.fixture
+def dispatch(hook_event):
+    """Record one dispatch as Claude Code reports it: SubagentStart for the new agent, then the
+    PostToolUse of the caller's Agent call. A main-thread call carries no `agent_id` of its own; a
+    call from inside an agent carries that agent's `agent_id` and `agent_type`."""
+
+    def run(agent, agent_type, prompt, pid, caller=None, tool_name="Agent", response=None):
+        hook_event("SubagentStart", pid, agent_id=agent, agent_type=agent_type)
+        caller_fields = {} if caller is None else {"agent_id": caller[0], "agent_type": caller[1]}
+        hook_event(
+            "PostToolUse",
+            pid,
+            tool_name=tool_name,
+            tool_input={"description": f"{agent_type} {agent}", "prompt": prompt, "subagent_type": agent_type},
+            tool_response={"agentId": agent} if response is None else response,
+            **caller_fields,
+        )
+
+    return run
+
+
+class _DoomedProcess:
+    """A helper process alive until `end()`, so agents recorded under it become dead."""
+
+    def __init__(self):
+        self.proc = subprocess.Popen(
+            [sys.executable, "-c", "import sys; sys.stdin.read()"],
+            stdin=subprocess.PIPE,
+        )
+        self.pid = self.proc.pid
+
+    def end(self):
+        self.proc.stdin.close()
+        self.proc.wait(timeout=60)
+
+
+@pytest.fixture
+def doomed():
+    process = _DoomedProcess()
+    yield process
+    process.proc.kill()
+    process.proc.wait(timeout=60)
+
+
+@pytest.fixture
+def me():
+    """This test process as the current Claude process: (pid, pstart) in the start line's form."""
+    pid = os.getpid()
+    return (pid, process_start(pid))
