@@ -1,6 +1,6 @@
 ---
 name: one-shot
-description: "Hand over a scope and come back to it built. Checks the environment while the user is here (GitHub login, SSH, clean tree, integration branch, onboarding, memory, disk, API keys), then runs the whole pipeline without them: brainstorm on autopilot, to-spec, to-tickets, and implement, implement-tests, run-tests and ship merge per ticket, in blocking order. Asks nothing after the prereqs: every decision a skill would put to the user takes the recommendation and is logged. Its hooks approve tool calls and keep the session going only while its run ledger reads running. Ends in a report. Use when the user types /one-shot."
+description: "Hand over a scope and come back to it built. Checks the environment while the user is here (GitHub login, SSH, clean tree, integration branch, onboarding, memory, disk, API keys), then runs the whole pipeline without them: brainstorm on autopilot, to-spec, to-tickets, and the build, where each ticket's chain runs in its own ticket orchestrator and is merged one at a time, in blocking order. Asks nothing after the prereqs: every decision a skill would put to the user takes the recommendation and is logged. Its hooks approve tool calls and keep the session going only while its run ledger reads running. Ends in a report. Use when the user types /one-shot."
 disable-model-invocation: true
 hooks:
   PreToolUse:
@@ -159,33 +159,43 @@ epic number, every ticket and its blocking links into the ledger's ticket table.
 
 ## Stage 4: build
 
-Waves in blocking order. A wave is every ticket whose blockers are all `done`, or that has none.
+The build stage is the epic orchestrator loop of `implement` (`../implement/SKILL.md`, Epic
+orchestration), run from this thread, on the epic this run published, with these overrides. Check
+the install first, as that section does: `ticket-orchestrator` must be present, and a missing one
+is a prereq failure, never a reason to run a chain on this thread.
 
-1. **`implement <n>`** for the wave's tickets, by its own dispatch rule and without `only`. One
-   `implement <n> <m> ...` call naming the whole wave counts as `implement <n>` per ticket: each
-   ticket runs its own chain, and `implement`'s overlap sequencing needs the wave in one call. The
-   chain does the rest: `implement` carries each `done` or `done with concerns` ticket through
-   `implement-tests`, `run-tests` and `ship <n> merge` (`../implement/SKILL.md`, Chain). The build
-   stage calls none of those three itself for a ticket the chain carries, so each stage runs once
-   per ticket. The merge goes into `development`, is pushed, and runs the after-merge steps that
-   mark the ticket `done`. The push is what lets the next wave start: `implement` and `ship` both
-   refuse a ticket whose blocker is not `done`.
-2. **Read each chain's end.** The last report of a ticket's chain is its outcome: merged with the
-   short sha, or the stop and its reason. Write it into the table's Stage and Result columns as
-   each chain ends, not at the end of the wave.
-3. **A stop stays with its ticket.** Write the reason into the Result column; the table below says
+1. **Waves, overlaps, pacing and dispatch** are that section's: one `ticket-orchestrator` per
+   ticket, in blocking order, a wave being every ticket whose blockers are all `done`, or that has
+   none. Each ticket's chain runs in its own orchestrator; this thread claims, builds, tests and
+   reviews nothing, and merges one ticket at a time with `/ship <n>` once the orchestrator reports
+   `ready` (the moved-target check included). The merge goes into `development`, is pushed, and runs
+   the after-merge steps that mark the ticket `done`. The push is what lets the next wave start.
+2. **The run ledger is the decision ledger.** No `.implement/epic-<e>.md` is created. The
+   `Decision` entries this thread writes (`Chose`, `Why`, `Rejected`), and the recommendations
+   each orchestrator's report carries, go under `## Decisions` here. Each ruling's entry names its
+   ticket and the referral it rules on.
+   The epic ledger's ticket table is this ledger's `## Tickets`.
+3. **Never a referral to the user.** The user-facing branch of the referral rule does not apply.
+   A referral this thread can rule on from the run's own record (the brainstorm and spec ledgers
+   and the decisions already logged) is ruled, logged and the same orchestrator resumed. Any other
+   referral follows the table below: the ticket is held with the referral's reasons verbatim and
+   its dependents are skipped. The rest of the wave carries on.
+4. **A deploy stop** on `/ship <n>` (`ready, awaiting review`) holds that ticket the same way: its
+   dependents are skipped, the rest of the run carries on, and passing the stop stays with the user.
+5. **Read each ticket's end.** The last report of its orchestrator, or of its merge, is its
+   outcome: merged with the short sha, or the stop and its reason. Write it into the table's Stage
+   and Result columns as each ends, not at the end of the wave.
+6. **A stop stays with its ticket.** Write the reason into the Result column; the table below says
    what each stop becomes.
-4. **Next wave** once every ticket of this one has merged or stopped. No ticket left that can start: stage 5.
+7. **Next wave** once every ticket of this one has merged or stopped. No ticket left that can start: stage 5.
 
 | Outcome | In a run |
 |---|---|
-| `implement`: divergence or blocked | ticket blocked; its dependents skipped |
-| `implement-tests`: blocked or divergence | ticket blocked with the reason; dependents skipped |
-| `implement-tests`: `ambiguous` rows | carry on; the rows go in the report |
-| `run-tests`: the breaker parks failures | ticket blocked with the parked failures; dependents skipped |
-| `ship`: red suite, `Next: /run-tests <n>` | ticket stopped with the reason; dependents skipped. One-shot does not run `run-tests` again |
-| `ship`: blocked | ticket blocked with the reason; dependents skipped |
-| `ship`: held (a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held with the reasons verbatim; dependents skipped |
+| ticket orchestrator `blocked` or `divergence` (implement's and implement-tests' stops) | ticket held; Result: the status word and the orchestrator's reasons, quoted verbatim; dependents skipped |
+| ticket orchestrator `stopped` (run-tests `parked` or `blocked`, ship `blocked` or `back to run-tests`, a run-tests `SPEC` verdict, a guard denial) | ticket held; Result: `stopped` and the reasons verbatim; dependents skipped. One-shot does not run `run-tests` again |
+| ticket orchestrator `held` (ship's breaker stops: a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held; Result: `held` and the reasons verbatim; dependents skipped |
+| `/ship <n>` at a deploy stop (`ready, awaiting review`) | ticket held; dependents skipped; the run carries on |
+| `implement-tests`: `ambiguous` rows | carry on; the report's ambiguous rows are read from each ticket's `.implement-tests/<n>.md` ledger at Stage 5 |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
 | a `propose ticket` item | filed through `manage-tickets` file and logged (`manage-tickets`, Discovered work, Exceptions) |
 | any skill: "tell the user" | written into the report instead |
@@ -204,9 +214,10 @@ ONE-SHOT  <slug>  done | stopped
   Ran: <start> to <end>, <k> build waves
   Review first:
     - <decision>  <why it needs eyes>  [.brainstorm/<slug>.md]
-  Built:    #<n> <title>  merged <short sha>
-  Blocked:  #<n> <title>  <reason>  -> <the command that picks it up>
+  Built:    #<n> <title>  <orchestrator status>  merged <short sha>
+  Blocked:  #<n> <title>  <orchestrator status>  <reason>  -> <the command that picks it up>
   Skipped:  #<n> <title>  blocked by #<m>
+  Ambiguous: #<n> <row>  [.implement-tests/<n>.md]
   Needs:    <KEY> for <decision>
   Not committed: <tracked files the design stage changed>
   Ledgers: .oneshot/<slug>.md  .brainstorm/<slug>.md  .spec/<slug>.md
@@ -214,6 +225,9 @@ ONE-SHOT  <slug>  done | stopped
 Next: <the one command worth typing first, or none>
 ```
 
+The Built and Blocked lines carry the status the ticket orchestrator reported; the Skipped line has
+no status slot, as a skipped ticket never had an orchestrator. The Ambiguous lines are the
+`ambiguous` rows read from each built ticket's `.implement-tests/<n>.md` ledger, one per row.
 Drop a line that would be empty.
 
 ## Ledger
@@ -243,6 +257,16 @@ Epic: #<e>
 ## Decisions
 
 - <stage>: <what was decided for the user>. Chose <X> over <Y>: <why>. [review first]
+
+Decision  #<n>  <the referral this thread ruled on, one line>
+  Chose:    <what was ruled>
+  Why:      <the brainstorm or spec line or logged decision that answers it>
+  Rejected:
+    - <option>. <why it lost>
+
+The Decision block is for a ruling on a referral. The one-line shape is for the run's other
+decisions and for each recommendation a ticket orchestrator took (`Recommendations taken`), written
+under its ticket.
 
 ## Log
 
