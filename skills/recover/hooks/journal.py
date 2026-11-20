@@ -596,8 +596,11 @@ def run_command(session):
     root = repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     try:
         _, marker = guard.find_active_run({"session_id": session, "cwd": root})
-        if marker and marker.get("slug"):
-            return f"/one-shot {marker['slug']}"
+    except Exception:
+        marker = None  # no bound one-shot run; the epic lookup still runs
+    if isinstance(marker, dict) and marker.get("slug"):
+        return f"/one-shot {marker['slug']}"
+    try:
         ledgers = os.path.join(root, ".implement")
         running = []
         for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
