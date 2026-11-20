@@ -224,7 +224,8 @@ Decision  #<n>  <referral, one line>
 The recommendations a ticket orchestrator took come back in its report (`Recommendations taken`);
 write each under its ticket in the same ledger, as they arrive.
 
-**The wave loop.** The same loop as one-shot's build stage (`../one-shot/SKILL.md`, Stage 4). A
+**The wave loop.** One-shot's build stage (`../one-shot/SKILL.md`, Stage 4) runs this loop with its
+overrides: its run ledger is the decision ledger and no referral reaches the user. A
 wave is every open ticket of the epic whose blockers are all `done`, or that has none.
 
 1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. An epic run has no batches:
