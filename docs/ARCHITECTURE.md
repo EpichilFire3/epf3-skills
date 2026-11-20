@@ -37,6 +37,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
 - agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
   test-triager, ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
   clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
+  ticket-orchestrator is not a pipeline role: it runs one ticket's chain up to ship's ready stop by
+  dispatching the pipeline roles, for /implement epic and one-shot's build stage.
   agents/README.md says when each is needed and how pins work.
 - skills/setup-skills/ is the installer and the always-on hooks.
   - setup.py installs, checks and removes. epf3-slot.py is a machine-wide slot wrapper for heavy
@@ -74,6 +76,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   and the editor faked. tests/setup_tools/ runs tools.py against a temporary repo, home and fake
   tools. tests/epf3_tools_retirement/ checks the main-only list and /pause no longer
   describe epf3-tools or its idle toast.
+  tests/ticket_orchestrator/ checks the ticket-orchestrator definition, its install and the
+  behaviours its instructions state.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
