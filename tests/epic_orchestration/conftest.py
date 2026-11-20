@@ -19,7 +19,7 @@ EPIC_HEADING = "epic orchestration"
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 
 
-def _section(text, title):
+def read_section(text, title):
     """The raw text under the heading `title`, up to the next heading of the same or higher level."""
     lines = text.splitlines()
     start = None
@@ -41,18 +41,6 @@ def _section(text, title):
     return "\n".join(collected)
 
 
-def _collapse(text):
-    return " ".join(text.split())
-
-
-def _paragraphs(text):
-    return [_collapse(block) for block in re.split(r"\n\s*\n", text) if block.strip()]
-
-
-def _any_paragraph_matching(paragraphs, patterns, flags):
-    return any(all(re.search(p, para, flags) for p in patterns) for para in paragraphs)
-
-
 @pytest.fixture
 def implement_text():
     return IMPLEMENT_SKILL.read_text(encoding="utf-8")
@@ -68,7 +56,7 @@ def implement_section(implement_text):
     """Collapsed text under a named heading of the implement skill."""
 
     def text_under(title):
-        return _collapse(_section(implement_text, title))
+        return " ".join(read_section(implement_text, title).split())
 
     return text_under
 
@@ -76,18 +64,7 @@ def implement_section(implement_text):
 @pytest.fixture
 def epic_text(implement_text):
     """Collapsed text of the Epic orchestration section."""
-    return _collapse(_section(implement_text, EPIC_HEADING))
-
-
-@pytest.fixture
-def epic_paragraph_with(implement_text):
-    """True when one paragraph of the Epic orchestration section matches every pattern."""
-    paragraphs = _paragraphs(_section(implement_text, EPIC_HEADING))
-
-    def matches(*patterns, flags=re.IGNORECASE):
-        return _any_paragraph_matching(paragraphs, patterns, flags)
-
-    return matches
+    return " ".join(read_section(implement_text, EPIC_HEADING).split())
 
 
 @pytest.fixture
@@ -95,7 +72,22 @@ def paragraph_with_in(implement_text):
     """True when one paragraph of any of the named sections matches every pattern."""
 
     def matches(titles, *patterns, flags=re.IGNORECASE):
-        paragraphs = [p for title in titles for p in _paragraphs(_section(implement_text, title))]
-        return _any_paragraph_matching(paragraphs, patterns, flags)
+        paragraphs = [
+            " ".join(block.split())
+            for title in titles
+            for block in re.split(r"\n\s*\n", read_section(implement_text, title))
+            if block.strip()
+        ]
+        return any(all(re.search(p, para, flags) for p in patterns) for para in paragraphs)
+
+    return matches
+
+
+@pytest.fixture
+def epic_paragraph_with(paragraph_with_in):
+    """True when one paragraph of the Epic orchestration section matches every pattern."""
+
+    def matches(*patterns, flags=re.IGNORECASE):
+        return paragraph_with_in([EPIC_HEADING], *patterns, flags=flags)
 
     return matches
