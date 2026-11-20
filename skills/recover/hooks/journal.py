@@ -295,18 +295,19 @@ def pipeline_roles():
 
 
 def fold_trees(unfinished, agents):
-    """(topmost, folded): an unfinished agent that is cut off (dead or paused) under an ancestor that
-    is cut off too is folded into that ancestor, which is what gets re-dispatched. A running agent
-    stays listed, so pause still reaches every live one."""
+    """(topmost, folded): an unfinished agent that is cut off (dead or paused) under a cut-off ticket
+    orchestrator is folded into it, which is what gets re-dispatched. Children of any other cut-off
+    ancestor stay listed (an ad hoc parent is continued with SendMessage), and a running agent stays
+    listed, so pause still reaches every live one."""
     cut = {a["agent"] for a in unfinished if a["status"] in ("dead", "paused")}
     top, folded = [], []
     for a in unfinished:
-        up, seen, under = agents.get(a.get("parent")), {a["agent"]}, False
-        while up and up["agent"] not in seen and not under:
+        up, seen, is_under = agents.get(a.get("parent")), {a["agent"]}, False
+        while up and up["agent"] not in seen and not is_under:
             seen.add(up["agent"])
-            under = up["agent"] in cut
+            is_under = up["agent"] in cut and up.get("type") == ORCHESTRATOR
             up = agents.get(up.get("parent"))
-        (folded if under and a["agent"] in cut else top).append(a)
+        (folded if is_under and a["agent"] in cut else top).append(a)
     return top, folded
 
 
@@ -575,7 +576,7 @@ def print_status(mine, own, others):
         for a in own["unfinished"]:
             line = f"  [{a['status']}] {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator":
-                line += " -> re-dispatch it; it resumes from the stage ledgers"
+                line += " -> the epic run re-dispatches it when its command runs again; it resumes from the stage ledgers"
             elif a["role"] == "pipeline":
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
@@ -594,7 +595,7 @@ def print_status(mine, own, others):
         for a in s["unfinished"]:
             line = f"  {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator" and not s["process_alive"]:
-                line += " -> re-dispatch it; it resumes from the stage ledgers"
+                line += " -> the epic run re-dispatches it when its command runs again; it resumes from the stage ledgers"
             elif a["role"] == "pipeline" and not s["process_alive"]:
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)

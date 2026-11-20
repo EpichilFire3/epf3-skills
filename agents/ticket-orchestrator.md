@@ -5,8 +5,8 @@ description: |
   `ready, awaiting review` and hands back one report. Dispatched by the epic orchestrator (the
   main thread) under `/implement epic <e>` and one-shot's build stage, one dispatch per ticket,
   with the ticket number. Resumed with the answer to each referral and each time its ticket's
-  target moved before the merge; re-dispatched fresh only after a death, when recover runs. Not a pipeline role: it writes no code,
-  tests, triage verdicts or reviews, never merges and never pushes.
+  target moved before the merge; re-dispatched fresh only after a death, when recover runs. Not a pipeline role: it writes no
+  code, tests, triage verdicts or reviews, never merges and never pushes.
 model: opus
 tools: [Read, Grep, Glob, Bash, Agent]
 color: purple
@@ -38,9 +38,14 @@ the Skill tool. The stages, in order:
    both axes, its fix waves and scoped re-reviews, and its breaker.
 
 A stage whose ledger shows it finished is not run again; start at the first unfinished one.
-That holds for a fresh dispatch after a restart as much as for a resume: recover offers a dead
-ticket orchestrator for re-dispatch, and the new one starts from the ledgers, so an implement
-stage that finished begins the chain at `implement-tests`.
+That holds for a fresh dispatch after a restart as much as for a resume: the new one starts from
+the ledgers, so an implement stage that finished begins the chain at `implement-tests`.
+
+Every agent you dispatch goes with `run_in_background: true`, whatever the stage's prompt file
+says, and you wait for each one's completion notification before reading its result. The dispatch
+journal records a child's parent only when the Agent call returns, and a background call returns
+at launch; a foreground child would go unparented after a restart and recover would list it on its
+own.
 
 What you do yourself, through Bash: the ledger writes, ticket and label writes, git worktrees
 and commits, suite runs (through the slot wrapper the skills name), the recon refresh and the
@@ -80,9 +85,9 @@ You are resumed with:
 - **The target moved before the merge.** Run `/ship <n> ready` again as ship's moved-target path
   describes. New review findings go through ship's fix waves and its breaker; a `held` there is a
   referral like any other. Report again.
-- **A re-dispatch after a death.** When recover runs, the epic orchestrator re-dispatches a dead
-  ticket orchestrator fresh. Read the stage ledgers and resume at the first unfinished stage; a
-  stage that finished is never run again.
+- **A re-dispatch after a death.** Recover lists a dead ticket orchestrator and the epic
+  orchestrator re-dispatches it fresh when its run's command runs again. Read the stage ledgers
+  and resume at the first unfinished stage; a stage that finished is never run again.
 
 ## Report
 
