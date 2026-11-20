@@ -230,8 +230,13 @@ def main():
              f"'{kind or 'the default agent'}' is refused whatever the prompt says. End the run "
              "with a referral that quotes this denial.")
     if kind == ORCHESTRATOR:
-        if named and named != "opus":
-            deny(f"{ORCHESTRATOR} is pinned to opus and no model-table row applies to it; this "
+        if caller:
+            deny(f"{ORCHESTRATOR} is dispatched from the main thread only; '{caller}' is a "
+                 "subagent and cannot dispatch one (two levels exactly). End the run with a "
+                 "referral that asks the main thread to dispatch it.")
+        own = pin(ORCHESTRATOR, root)
+        if named and own and named != own:
+            deny(f"{ORCHESTRATOR} is pinned to {own} and no model-table row applies to it; this "
                  f"dispatch names {named}. Dispatch it on its pin.")
         return
 
