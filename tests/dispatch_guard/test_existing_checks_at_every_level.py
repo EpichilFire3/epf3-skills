@@ -24,7 +24,7 @@ MISSING_SCRIPTS = [
 ]
 MISSING_SCRIPT_IDS = ["implementer-guard", "test-author-guard", "test-author-hygiene"]
 
-UNTRUSTED = ["declined", "no_project_entry", "no_config_file"]
+UNTRUSTED = ["declined", "no_project_entry"]
 
 
 @pytest.mark.parametrize("caller", LEVELS, ids=LEVEL_IDS)

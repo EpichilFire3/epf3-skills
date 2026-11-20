@@ -6,8 +6,9 @@ the ticket orchestrator as the one subagent that dispatches other agents, and sa
 code, tests, verdicts or reviews.
 
 The session brief is the MAIN THREAD paragraph, a string in skills/setup-skills/hooks/session-brief.py.
-Ruling in the ledger: it is read from the script's text, from "MAIN THREAD" to the first blank line
-or escaped paragraph break, with Python string-literal joins and escaped newlines removed. The
+Ruling in the ledger: it is read from the script's text, from the printed paragraph (the last
+"MAIN THREAD (" in the file, not the module docstring's mention) to the next blank line or escaped
+paragraph break, with Python string-literal joins and escaped newlines removed. The
 invariants are the section of docs/ARCHITECTURE.md under the first heading naming invariants, with
 each bullet treated as its own sentence. Text is whitespace-collapsed, so a phrase matches wherever
 the wording wraps.
@@ -49,8 +50,8 @@ def _collapse(text):
 
 def main_thread_paragraph():
     source = SESSION_BRIEF.read_text(encoding="utf-8")
-    start = source.find("MAIN THREAD")
-    rest = source[start:] if start >= 0 else ""
+    starts = [found.start() for found in re.finditer(r"MAIN THREAD \(", source)]
+    rest = source[starts[-1] :] if starts else ""
     end = re.search(r"\n[ \t]*\n|\\n\\n", rest)
     paragraph = rest[: end.start()] if end else rest
     joined = re.sub(r"[\"']\s*\n\s*[fFrR]?[\"']", "", paragraph)
