@@ -44,7 +44,8 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
    `role`, `cmd`, `status`), `workflows`, `undelivered`, `skipped` (damaged lines). The journal
    records the agent that dispatched each one (its parent): `unfinished` lists a dead ticket
    orchestrator and not the cut-off agents beneath it, which `folded` holds. A folded agent is never
-   listed or retyped on its own. A journal call in any later step that exits non-zero is reported with its error under could-not-recover.
+   listed or retyped on its own. A journal call in any later step that exits non-zero is reported
+   with its error under could-not-recover.
 
 2. **For each entry in `current.unfinished`, by `status`:**
 

@@ -5,8 +5,9 @@ description: |
   `ready, awaiting review` and hands back one report. Dispatched by the epic orchestrator (the
   main thread) under `/implement epic <e>` and one-shot's build stage, one dispatch per ticket,
   with the ticket number. Resumed with the answer to each referral and each time its ticket's
-  target moved before the merge; re-dispatched fresh only after a death, when recover runs. Not a pipeline role: it writes no
-  code, tests, triage verdicts or reviews, never merges and never pushes.
+  target moved before the merge; re-dispatched fresh only after a death, when the epic run's
+  command runs again. Not a pipeline role: it writes no code, tests, triage verdicts or reviews,
+  never merges and never pushes.
 model: opus
 tools: [Read, Grep, Glob, Bash, Agent]
 color: purple
