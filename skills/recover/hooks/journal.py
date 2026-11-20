@@ -568,6 +568,55 @@ def command(argv):
     return 2
 
 
+@functools.lru_cache(maxsize=None)
+def run_guard():
+    """one-shot's run_guard.py, the one copy of what binds a run to a session and of how a
+    ledger's Status reads. None when it cannot be loaded."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "one-shot",
+                        "hooks", "run_guard.py")
+    try:
+        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+        spec = importlib.util.spec_from_file_location("run_guard", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception:
+        return None
+
+
+def run_command(session):
+    """The command that restarts the epic run a dead ticket orchestrator belonged to. Its prompt
+    carries only the ticket number, so the command is read from disk through run_guard: the
+    one-shot run bound to this session (marker names it and its ledger reads running), else the
+    one running epic ledger, else both forms. Both forms too when run_guard cannot be loaded."""
+    both = "/implement epic <e> or /one-shot <slug>"
+    guard = run_guard()
+    if guard is None:
+        return both
+    root = repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        _, marker = guard.find_active_run({"session_id": session, "cwd": root})
+    except Exception:
+        marker = None  # no bound one-shot run; the epic lookup still runs
+    if isinstance(marker, dict) and marker.get("slug"):
+        return f"/one-shot {marker['slug']}"
+    try:
+        ledgers = os.path.join(root, ".implement")
+        running = []
+        for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
+            if name.startswith("epic-") and name.endswith(".md") and \
+                    guard.read_ledger_status(ledgers, name[:-len(".md")]) == "running":
+                running.append(name[len("epic-"):-len(".md")])
+    except Exception:
+        return both
+    return f"/implement epic {running[0]}" if len(running) == 1 else both
+
+
+def rerun_hint(session):
+    return (f" -> run {run_command(session)} again; it re-dispatches this orchestrator, "
+            "which resumes from the stage ledgers")
+
+
 def print_status(mine, own, others):
     print(f"SESSION {mine or '(none)'}")
     if own:
@@ -576,7 +625,7 @@ def print_status(mine, own, others):
         for a in own["unfinished"]:
             line = f"  [{a['status']}] {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator":
-                line += " -> the epic run re-dispatches it when its command runs again; it resumes from the stage ledgers"
+                line += rerun_hint(mine)
             elif a["role"] == "pipeline":
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
@@ -595,7 +644,7 @@ def print_status(mine, own, others):
         for a in s["unfinished"]:
             line = f"  {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator" and not s["process_alive"]:
-                line += " -> the epic run re-dispatches it when its command runs again; it resumes from the stage ledgers"
+                line += rerun_hint(s["session"])
             elif a["role"] == "pipeline" and not s["process_alive"]:
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)

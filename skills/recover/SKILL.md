@@ -58,9 +58,13 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
      dispatch it again as a new Agent call. If the send fails, list it under could-not-recover
      with the error and run `handled <agent> "could not recover: <error>"`.
    - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
-     `SendMessage`, and never dispatch one yourself. List it only: re-dispatch belongs to the epic
-     run, when the user runs its command again (`/implement epic <e>` or `/one-shot <slug>`), which
-     dispatches a fresh `ticket-orchestrator` unless the ticket is held or has an open referral;
+     `SendMessage`, and never dispatch one yourself. List it only, naming the run's command
+     (`/implement epic <e>` or `/one-shot <slug>`; `status` prints it: the one-shot run bound to
+     this session, as one-shot's run guard reads it (`.oneshot/active.json` names the session and
+     the run ledger reads `Status: running`), else the one `.implement/epic-*.md` reading
+     `Status: running`, else both forms): re-dispatch belongs to the epic run, when the user runs
+     that command again, which dispatches a fresh `ticket-orchestrator` unless the ticket is held
+     or has an open referral;
      that one resumes from the stage ledgers and runs no finished stage again. Then
      `handled <agent> "handed back"`, and the same for each agent in `current.folded`.
    - `dead` or `paused`, role `pipeline` (with or without a restart): never continue or re-send it. List its `cmd` for the user
@@ -105,7 +109,7 @@ RECOVERED
   Old-process report <type> <agent>: <report>
   Still running      <type> <agent> in old process <pid>   run /recover again later, or /recover kill
   Retype             /implement 412                         <description>
-  Ticket orchestrator <agent> (<description>)               the epic run re-dispatches it when its command runs again
+  Ticket orchestrator <agent> (<description>)               run <the run's command, as status prints it> again
   Workflows          <run> relaunched
   Could not recover  <type> <agent>: <error>
   Damaged lines      <n> skipped
