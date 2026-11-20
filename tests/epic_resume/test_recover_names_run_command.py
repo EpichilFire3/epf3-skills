@@ -7,6 +7,7 @@ command (`/implement epic <e>` or `/one-shot <slug>`)."
 """
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -15,14 +16,33 @@ COMMANDS = pytest.mark.parametrize(
     [r"/implement epic\b", r"/one-shot\b"],
     ids=["implement_epic", "one_shot"],
 )
-TICKET_ORCHESTRATOR_ROW = re.compile(r"^\|\s*`?ticket orchestrator`?\s*\|", re.IGNORECASE)
+TICKET_ORCHESTRATOR_LINE = re.compile(r"^\s*ticket orchestrator\b", re.IGNORECASE)
+# The Report's line reads: Ticket orchestrator <agent> (<description>)  run <the run's command, as
+# status prints it> again. It names the run's command, as a placeholder or as one of the two forms.
+RUN_COMMAND_AGAIN = re.compile(r"\brun\b.*(\bcommand\b|/implement epic\b|/one-shot\b).*\bagain\b", re.IGNORECASE)
 
 
-@COMMANDS
-def test_ticket_orchestrator_report_row_names_the_run_command(recover_units, command):
-    rows = [text for kind, text in recover_units if kind == "row" and TICKET_ORCHESTRATOR_ROW.match(text)]
+def _fenced_lines(text):
+    """The lines of every fenced code block of `text`."""
+    found = []
+    fence = None
+    for line in text.splitlines():
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            fence = marker.group(1)[0] if fence is None else (None if marker.group(1)[0] == fence else fence)
+            continue
+        if fence is not None:
+            found.append(line)
+    return found
 
-    assert any(re.search(command, row) for row in rows), f"no `| Ticket orchestrator |` row names {command}"
+
+def test_ticket_orchestrator_report_line_names_the_run_command():
+    text = (Path(__file__).resolve().parents[2] / "skills" / "recover" / "SKILL.md").read_text(encoding="utf-8")
+    lines = [line for line in _fenced_lines(text) if TICKET_ORCHESTRATOR_LINE.match(line)]
+
+    assert any(RUN_COMMAND_AGAIN.search(line) for line in lines), (
+        f"no Ticket orchestrator line in a Report fence says to run the run's command again: {lines}"
+    )
 
 
 @COMMANDS

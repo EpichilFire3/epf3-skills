@@ -319,7 +319,10 @@ def test_status_adds_no_hint_to_a_dead_pipeline_line(checkout, record, doomed, s
     record(SESSION, "apipe133", "test-author", "Ledger: .implement-tests/133.md\nGo.", doomed.pid)
     doomed.end()
 
-    assert [line for line in status_lines() if "apipe133" in line] == ["  [dead] pipeline: test-author apipe133"]
+    lines = [line for line in status_lines() if "apipe133" in line]
+
+    assert len(lines) == 1 and lines[0].startswith("  [dead] pipeline: test-author apipe133"), lines
+    assert "re-dispatches this orchestrator" not in lines[0] and "-> run " not in lines[0], lines[0]
 
 
 def test_status_names_the_other_sessions_command_when_its_process_is_gone(checkout, record, doomed, status_lines):

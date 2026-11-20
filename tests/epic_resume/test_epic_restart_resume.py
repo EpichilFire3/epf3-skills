@@ -18,6 +18,8 @@ REDISPATCH = r"\bre-?dispatch"
 REFERRAL = r"\breferral"
 NOT_REDISPATCHED = r"\b(not|never|no|instead of|rather than)\b[^.]*\bre-?dispatch"
 RULE = r"\brul(e|es|ed|ing)\b"
+# What the decision ledger records as stopped: the word, or the epic ledger's stop states.
+STOPPED = r"\b(stopped|referred|deploy stop)\b"
 # A ruling or the user's answer, then (or after it) the resume or re-dispatch, in one sentence.
 RULING_THEN_RESUME = (
     r"\b(rul\w*|user)\b[^.]*\b(then|after|once|before)\b[^.]*\b(resum\w*|re-?dispatch\w*)"
@@ -34,7 +36,7 @@ def test_restart_recomputes_the_wave(epic_unit_with):
 
 @pytest.mark.parametrize(
     "source",
-    [r"\bGitHub\b", r"\bdone\b", r"\bin-progress\b", r"\bblockers?\b", r"\bdecision ledger\b"],
+    [r"\bGitHub\b", r"\bdone\b", r"\bin-progress\b", r"\bblockers?\b", r"\b(decision|epic) ledger\b"],
     ids=["github", "done", "in_progress", "blockers", "decision_ledger"],
 )
 def test_restart_reads_each_wave_source(epic_unit_with, source):
@@ -42,11 +44,11 @@ def test_restart_reads_each_wave_source(epic_unit_with, source):
 
 
 def test_restart_redispatches_each_in_progress_unmerged_ticket(epic_unit_with):
-    assert epic_unit_with(REDISPATCH, r"\bin-progress\b", r"\bmerg", r"\bticket orchestrator\b")
+    assert epic_unit_with(REDISPATCH, r"\bin-progress\b", r"\bmerg", r"\bticket[- ]orchestrator\b")
 
 
 def test_restart_does_not_redispatch_a_ticket_recorded_as_stopped(epic_unit_with):
-    assert epic_unit_with(REDISPATCH, r"\bin-progress\b", r"\bstopped\b", r"\bledger\b")
+    assert epic_unit_with(REDISPATCH, r"\bin-progress\b", STOPPED, r"\bledger\b")
 
 
 def test_redispatched_orchestrator_resumes_from_its_stage_ledgers(epic_unit_with):
