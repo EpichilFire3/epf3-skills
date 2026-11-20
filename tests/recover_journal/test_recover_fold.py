@@ -13,8 +13,6 @@ pipeline role; a prompt naming `.implement/129.md` records cmd `/implement 129`,
 `{"ev": "stopped-by-pause", "agent": <id>}`, and a paused agent's status is "paused".
 """
 
-import json
-
 import pytest
 
 ORCHESTRATOR = "aorch129"
@@ -106,9 +104,8 @@ def test_recover_lists_a_paused_orchestrator_and_folds_its_child(journal, dispat
         IMPLEMENTER, "implementer", IMPLEMENTER_PROMPT, doomed.pid, caller=(ORCHESTRATOR, "ticket-orchestrator")
     )
     doomed.end()
-    with journal_path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"ev": "stopped-by-pause", "agent": ORCHESTRATOR}) + "\n")
-        handle.write(json.dumps({"ev": "stopped-by-pause", "agent": IMPLEMENTER}) + "\n")
+    journal.append(journal_path, {"ev": "stopped-by-pause", "agent": ORCHESTRATOR})
+    journal.append(journal_path, {"ev": "stopped-by-pause", "agent": IMPLEMENTER})
 
     result = journal.summary(journal_path, me)
 
