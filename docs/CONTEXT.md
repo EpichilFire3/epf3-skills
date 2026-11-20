@@ -104,6 +104,17 @@ session's model and carries the whole conversation in its context.
 over, the main thread included: implementation, information gathering, and bookkeeping (ledger writes, ticket,
 label and PR writes). Not reasoning or implementation design.
 
+**Epic orchestrator.** The main thread while it runs `/implement epic <e>` or one-shot's build
+stage: it sequences waves, dispatches one ticket orchestrator per ticket, answers referrals and
+merges. A role of the main thread, not an agent.
+
+**Ticket orchestrator.** The `ticket-orchestrator` agent: it runs one ticket's chain up to
+`ready, awaiting review` by dispatching the pipeline roles. It writes no code, tests, verdicts or
+reviews; it runs the stage's bookkeeping itself. Not a pipeline role.
+
+**Referral.** A gate a ticket orchestrator hands up to the epic orchestrator instead of deciding
+it. The epic rules on it or asks the user. Not an escalation, which is a model term.
+
 ## Test checks
 
 **Hygiene check.** The script `check-test-hygiene.py`: banned tokens, tests without assertions,
