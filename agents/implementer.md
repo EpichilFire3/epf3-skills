@@ -84,7 +84,8 @@ instead of a fresh ticket:
 The ticket is already implemented and its branch is checked out. Your job is the named failures
 or findings only: read the ledger's round history first, find the root cause in the code, make
 the smallest change the spec line supports, run the named tests (for a `ship` wave, the checks
-that failed) and then the full suite, commit with `Refs:`, and report. You do not see the test bodies and you do not need them: the spec line is the
+that failed) and nothing wider, commit with `Refs:`, and report. The next `run-tests` round or
+`ship`'s re-check runs the full suite. You do not see the test bodies and you do not need them: the spec line is the
 requirement, the test is the observation. A failure you believe is the test's fault is a
 `divergence` report quoting the spec line, never a code change that accommodates the test.
 
