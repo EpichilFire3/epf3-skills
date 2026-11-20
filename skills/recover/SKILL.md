@@ -59,7 +59,9 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
      with the error and run `handled <agent> "could not recover: <error>"`.
    - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
      `SendMessage`, and never dispatch one yourself. List it only, naming the run's command
-     (`/implement epic <e>` or `/one-shot <slug>`): re-dispatch belongs to the epic run, when the
+     (`/implement epic <e>` or `/one-shot <slug>`; `status` prints it, read from
+     `.oneshot/active.json` when it names this session, else from the one `.implement/epic-*.md`
+     reading `Status: running`, else both forms): re-dispatch belongs to the epic run, when the
      user runs that command again, which
      dispatches a fresh `ticket-orchestrator` unless the ticket is held or has an open referral;
      that one resumes from the stage ledgers and runs no finished stage again. Then
@@ -106,7 +108,7 @@ RECOVERED
   Old-process report <type> <agent>: <report>
   Still running      <type> <agent> in old process <pid>   run /recover again later, or /recover kill
   Retype             /implement 412                         <description>
-  Ticket orchestrator <agent> (<description>)               the epic run re-dispatches it when its command runs again
+  Ticket orchestrator <agent> (<description>)               run <the run's command, as status prints it> again
   Workflows          <run> relaunched
   Could not recover  <type> <agent>: <error>
   Damaged lines      <n> skipped

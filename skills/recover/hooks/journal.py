@@ -568,6 +568,40 @@ def command(argv):
     return 2
 
 
+def run_command(session):
+    """The command that restarts the epic run a dead ticket orchestrator belonged to. Its prompt
+    carries only the ticket number, so the command is read from disk: the one-shot run bound to this
+    session, else the one running epic ledger, else both forms."""
+    root = repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        with open(os.path.join(root, ".oneshot", "active.json"), encoding="utf-8") as f:
+            marker = json.load(f)
+        if session and marker.get("session") == session and marker.get("slug"):
+            return f"/one-shot {marker['slug']}"
+    except (OSError, ValueError, AttributeError):
+        pass
+    running = []
+    ledgers = os.path.join(root, ".implement")
+    for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
+        if not (name.startswith("epic-") and name.endswith(".md")):
+            continue
+        try:
+            with open(os.path.join(ledgers, name), encoding="utf-8") as f:
+                head = f.read(4000)
+        except OSError:
+            continue
+        if re.search(r"^Status:\s*running\s*$", head, re.M):
+            running.append(name[len("epic-"):-len(".md")])
+    if len(running) == 1:
+        return f"/implement epic {running[0]}"
+    return "/implement epic <e> or /one-shot <slug>"
+
+
+def rerun_hint(session):
+    return (f" -> run {run_command(session)} again; it re-dispatches this orchestrator, "
+            "which resumes from the stage ledgers")
+
+
 def print_status(mine, own, others):
     print(f"SESSION {mine or '(none)'}")
     if own:
@@ -576,7 +610,7 @@ def print_status(mine, own, others):
         for a in own["unfinished"]:
             line = f"  [{a['status']}] {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator":
-                line += " -> run the epic's command again: /implement epic <e>, or /one-shot <slug>; it re-dispatches this orchestrator, which resumes from the stage ledgers"
+                line += rerun_hint(mine)
             elif a["role"] == "pipeline":
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
@@ -595,7 +629,7 @@ def print_status(mine, own, others):
         for a in s["unfinished"]:
             line = f"  {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator" and not s["process_alive"]:
-                line += " -> run the epic's command again: /implement epic <e>, or /one-shot <slug>; it re-dispatches this orchestrator, which resumes from the stage ledgers"
+                line += rerun_hint(s["session"])
             elif a["role"] == "pipeline" and not s["process_alive"]:
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
