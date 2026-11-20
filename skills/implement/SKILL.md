@@ -199,12 +199,13 @@ local branch is visible to `implement-tests`, `run-tests` and `ship` without a p
 ## Epic orchestration
 
 `/implement epic <e>`. This thread is the epic orchestrator. It claims, gates, builds, tests and
-reviews nothing itself, and creates no `.implement/<n>.md`: each ticket's chain (the stages above and `/ship <n> ready`) runs inside a
-`ticket-orchestrator` (`agents/ticket-orchestrator.md`), so none of the stages' output reaches
-this thread, only the orchestrators' reports. Check the install first: `ticket-orchestrator` must
-be in `.claude/agents/` or `~/.claude/agents/`; if not, say so and stop, and never run a chain
-here instead. Each ticket orchestrator claims its ticket inside its implement stage and runs
-implement's input gate there; this thread only reads the tickets' states on GitHub.
+reviews nothing itself, and creates no `.implement/<n>.md`: each ticket's chain (the stages above
+and `/ship <n> ready`) runs inside a `ticket-orchestrator` (`agents/ticket-orchestrator.md`), so
+none of the stages' output reaches this thread, only the orchestrators' reports. Check the install
+first: `ticket-orchestrator` must be in `.claude/agents/` or `~/.claude/agents/`; if not, say so and
+stop, and never run a chain here instead. Each ticket orchestrator claims its ticket inside its
+implement stage and runs implement's input gate there; this thread only reads the tickets' states on
+GitHub.
 
 **The epic ledger.** `.implement/epic-<e>.md`, gitignored, written by this thread alone; ticket
 orchestrators never write it. Header per the epic section of `ledger.md`. Then one table row
@@ -226,9 +227,9 @@ write each under its ticket in the same ledger, as they arrive.
 **The wave loop.** The same loop as one-shot's build stage (`../one-shot/SKILL.md`, Stage 4). A
 wave is every open ticket of the epic whose blockers are all `done`, or that has none.
 
-1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. An epic run has no
-   batches: each ticket gets its own ticket orchestrator. A ticket that overlaps
-   another of the wave is not dispatched until the ticket it overlaps has merged.
+1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. An epic run has no batches:
+   each ticket gets its own ticket orchestrator. A ticket that overlaps another of the wave is not
+   dispatched until the ticket it overlaps has merged.
 2. **Read the machine level** before each dispatch: `epf3-slot --status`, the `level` line. While
    it reads `strained`, dispatch nothing new and read the level again after each wait; when
    `calm` or `busy`, dispatch. That is the only pacing: no cap on how many orchestrators run at
