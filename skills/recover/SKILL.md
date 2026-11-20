@@ -59,11 +59,12 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
      with the error and run `handled <agent> "could not recover: <error>"`.
    - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
      `SendMessage`, and never dispatch one yourself. List it only, naming the run's command
-     (`/implement epic <e>` or `/one-shot <slug>`; `status` prints it, read from
-     `.oneshot/active.json` when it names this session, else from the one `.implement/epic-*.md`
-     reading `Status: running`, else both forms): re-dispatch belongs to the epic run, when the
-     user runs that command again, which
-     dispatches a fresh `ticket-orchestrator` unless the ticket is held or has an open referral;
+     (`/implement epic <e>` or `/one-shot <slug>`; `status` prints it: the one-shot run bound to
+     this session, as one-shot's run guard reads it (`.oneshot/active.json` names the session and
+     the run ledger reads `Status: running`), else the one `.implement/epic-*.md` reading
+     `Status: running`, else both forms): re-dispatch belongs to the epic run, when the user runs
+     that command again, which dispatches a fresh `ticket-orchestrator` unless the ticket is held
+     or has an open referral;
      that one resumes from the stage ledgers and runs no finished stage again. Then
      `handled <agent> "handed back"`, and the same for each agent in `current.folded`.
    - `dead` or `paused`, role `pipeline` (with or without a restart): never continue or re-send it. List its `cmd` for the user
