@@ -14,10 +14,12 @@ MOVED = r"\bmoved\b"
 SYNC = r"\bsync"
 # The negation must govern the merge directly: "not an ancestor ... before a merge" is no match.
 NOT_MERGED = r"\b(instead of|rather than|does not|do not|never|not|no|without)\s+(merg\w*|a merge)\b"
-# The skill states it as a branch: "Moved: resume that ticket orchestrator, merge only after it reports
-# ready again with the target unmoved".
-MERGE_ONLY_AFTER_READY_AGAIN = r"\bmerg\w*\b[^.]*\bonly (after|once|when)\b[^.]*\bready\b[^.]*\bagain\b"
-NOT_MERGED_AT_MOVED = rf"(?:{NOT_MERGED}|{MERGE_ONLY_AFTER_READY_AGAIN})"
+# The skill states it as a branch: "Moved: resume that ticket orchestrator ...; merge when the report is
+# `ready` and the target is then unmoved". Order matters: resume first, then the merge made conditional
+# on a later ready. A sentence that merges a moved ticket outright has no resume before the merge and no
+# condition after it, so it does not match.
+RESUME_THEN_MERGE_ONLY_ON_READY = r"\bresum\w*\b[^.]*\bmerg\w*\s+(only\s+)?(after|once|when)\b[^.]*\bready\b"
+NOT_MERGED_AT_MOVED = rf"(?:{NOT_MERGED}|{RESUME_THEN_MERGE_ONLY_ON_READY})"
 
 
 def test_moved_target_means_its_head_is_not_an_ancestor_of_the_ticket_head(epic_unit_with):
