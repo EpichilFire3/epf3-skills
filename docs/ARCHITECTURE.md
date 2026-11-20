@@ -80,6 +80,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   git repository.
   tests/ticket_orchestrator/ checks the ticket-orchestrator definition, its install and the
   behaviours its instructions state.
+  tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration level
+  and checks the brief and this file name the ticket orchestrator.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
@@ -139,6 +141,10 @@ What must stay true. Absences have their own lines.
 - Pipeline roles run only in their own agents, never in general-purpose or the main thread.
   guard-dispatch.py enforces it for pipeline ledgers and for model pins.
 - A pipeline agent never asks the user, never dispatches another agent, and hands back one report.
+  The ticket orchestrator is the one subagent that dispatches other agents, and not a leaf worker:
+  it writes no code, tests, verdicts or reviews, and runs the stage bookkeeping itself.
+  guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
+  inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the
   test paths and never reads the code under test.
 - Git hooks are never skipped, nothing is force-pushed, and nothing is squash- or rebase-merged
