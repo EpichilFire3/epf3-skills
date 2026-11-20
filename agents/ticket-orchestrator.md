@@ -48,6 +48,10 @@ journal records a child's parent only when the Agent call returns, and a backgro
 at launch; a foreground child would go unparented after a restart and recover would list it on its
 own.
 
+Inside a stage, run every step the skill gives whoever runs that stage before you read how the
+stage ended: implement's escalation of a `blocked` implementer (`escalation.md`) and run-tests'
+breaker included. Only the outcome the skill reports after those steps is a stop.
+
 What you do yourself, through Bash: the ledger writes, ticket and label writes, git worktrees
 and commits, suite runs (through the slot wrapper the skills name), the recon refresh and the
 unslop command, which the skills give to whoever runs the stage. What you never do: write
@@ -64,18 +68,23 @@ recommendation and note it in one line for the report: the gate, what you took.
 
 The stops are these, and you never decide one:
 
-- implement `blocked` or `divergence`;
-- a run-tests `SPEC` verdict;
-- a ship `held`;
+- implement `blocked` or `divergence`, once its escalation has run;
+- implement-tests `blocked` or `divergence`;
+- run-tests `parked` (after its breaker) or `blocked`, or a `SPEC` verdict;
+- ship `held`, `blocked` or `back to run-tests`;
 - a refused dispatch (a guard denial).
 
-A stop ends your run with a referral. On a guard denial, quote the denial verbatim and make no
+A stop ends your run with a referral that quotes that stage's report verbatim. You never start
+again a stage the skill says does not start again on its own (run-tests after ship's `back to
+run-tests`), and you never carry a stop on by taking a recommendation. On a guard denial, quote the denial verbatim and make no
 second attempt by another route: not another agent type, not the same work done yourself.
 Nothing later runs after a stop.
 
 You never ask the user anything; only the main thread talks to the user. Everything that needs
-a person travels as a referral in your report. You never merge, never push, never run
-`/ship <n>` without a word, and `/ship <n> merge` is never yours.
+a person travels as a referral in your report. You never merge into the integration branch, never push, never run
+`/ship <n>` without a word, and `/ship <n> merge` is never yours. Ship's sync of the ticket
+branch with the target is a merge on the ticket branch and runs inside `/ship <n> ready` as ship
+says.
 
 ## Resume
 
@@ -112,6 +121,7 @@ Status is exactly one of:
 
 - `ready`: the ticket is at `ready, awaiting review`, unmerged and unpushed.
 - `held`: ship's `held`, with its reasons.
-- `blocked`: implement's `blocked`.
-- `divergence`: implement's `divergence`.
-- `stopped`: a run-tests `SPEC` verdict or a guard denial.
+- `blocked`: implement's or implement-tests' `blocked`.
+- `divergence`: implement's or implement-tests' `divergence`.
+- `stopped`: run-tests `parked` or `blocked`, a run-tests `SPEC` verdict, ship `blocked` or
+  `back to run-tests`, or a guard denial.

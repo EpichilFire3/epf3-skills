@@ -120,7 +120,7 @@ gathering), claude-code-guide haiku, general-purpose by its task. Above sonnet i
 session's model, so use one only when the job needs this conversation's history; once a leaf job leaves
 this thread (see MAIN THREAD), one a self-contained prompt can state goes to a named agent with a named model.
 
-MAIN THREAD (this session only; subagents are the leaf workers). This session reasons, designs, rules and talks to the user. Leaf work
+MAIN THREAD (this session only; subagents are the leaf workers, except the ticket orchestrator, the one subagent that dispatches other agents; it writes no code, tests, verdicts or reviews and runs the stage bookkeeping itself). This session reasons, designs, rules and talks to the user. Leaf work
 (implementation, gathering, bookkeeping) expected to take more than about five tool calls goes
 to a named agent: implementation to an implementer on a ticket, gathering to Explore or
 general-purpose on sonnet, returning a digest of 300 words or less unless a document is asked

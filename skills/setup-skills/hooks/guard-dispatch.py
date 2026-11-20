@@ -33,6 +33,13 @@ mechanical, for five cases:
    quarantine guard lets it through; the build lane has to run from a new
    session, where that guard applies. Clean-mode quarantines only.
 
+Every case runs at every orchestration level. The caller is the agent_type the
+harness puts in the hook input, never text in the prompt. From the main thread (no
+agent_type) the rules above stand, and a ticket-orchestrator dispatch is allowed
+even when it names its ticket's ledgers, on its Opus pin alone. Inside a
+ticket-orchestrator only ORCHESTRATOR_ALLOWS may be dispatched; a pipeline role
+holds no Agent tool, so any dispatch from one is refused as a backstop.
+
 Installed by setup-skills. Reads the hook JSON on stdin; prints a deny
 decision or nothing.
 """
@@ -66,6 +73,8 @@ CLEANROOM = os.environ.get("EPF3_CLEANROOM_HOME") or os.path.join(os.path.expand
 # The pipeline roles: the one copy, which recover's journal loads too.
 PIPELINE = {"implementer", "test-author", "test-triager", "ship-reviewer", "spec-reviewer",
             "debugger", "experimenter", "clean-room-documenter", "clean-room-reviewer"}
+ORCHESTRATOR = "ticket-orchestrator"
+ORCHESTRATOR_ALLOWS = {"implementer", "test-author", "test-triager", "ship-reviewer", "Explore"}
 # The model table: the only dispatch kinds that name a model. Row -> (roles, named model).
 MODEL_TABLE = {
     "implementer escalation": ({"implementer"}, "opus"),
@@ -211,6 +220,25 @@ def main():
 
     root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
     named = family(ti.get("model"))
+    caller = (event.get("agent_type") or "").split(":")[-1]
+
+    if caller in PIPELINE:
+        deny(f"{caller} is a pipeline role and dispatches nothing; it hands back one report. "
+             f"This dispatch of '{kind or 'the default agent'}' is refused.")
+    if caller == ORCHESTRATOR and kind not in ORCHESTRATOR_ALLOWS:
+        deny(f"A {ORCHESTRATOR} dispatches only {', '.join(sorted(ORCHESTRATOR_ALLOWS))}; "
+             f"'{kind or 'the default agent'}' is refused whatever the prompt says. End the run "
+             "with a referral that quotes this denial.")
+    if kind == ORCHESTRATOR:
+        if caller:
+            deny(f"{ORCHESTRATOR} is dispatched from the main thread only; '{caller}' is a "
+                 "subagent and cannot dispatch one (two levels exactly). End the run with a "
+                 "referral that asks the main thread to dispatch it.")
+        own = pin(ORCHESTRATOR, root)
+        if named and own and named != own:
+            deny(f"{ORCHESTRATOR} is pinned to {own} and no model-table row applies to it; this "
+                 f"dispatch names {named}. Dispatch it on its pin.")
+        return
 
     if kind in GENERAL:
         pipeline = named_ledger(prompt, (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
