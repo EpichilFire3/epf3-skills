@@ -7,8 +7,9 @@ Hook mode (no arguments, hook JSON on stdin), one line appended per event to
 
   SessionStart                process   the session's Claude process, when a journal exists
   SubagentStart               start     agent ID and type, and the process running it
-  PostToolUse Agent           detail    description and the pipeline ledger the prompt names;
-                                        then checks the start line landed, and says so if not
+  PostToolUse Agent           detail    description, the pipeline ledger the prompt names and the
+                                        parent (the agent that dispatched it, none from the main
+                                        thread); then checks the start line landed, and says so if not
   PreToolUse SubagentHandback report    the agent's hand-back message
   SubagentStop                stop      the agent finished
   PostToolUse Workflow        workflow  run ID and task ID
@@ -47,6 +48,7 @@ LEDGER = re.compile(r"(?<![\w.])\.(implement-tests|implement|run-tests|ship|diag
                     r"/([A-Za-z0-9_-]+)")
 QUARANTINE = re.compile(r"\.cleanroom/([A-Za-z0-9_-]+)")
 RUN_ID = re.compile(r"\bwf_[a-z0-9-]{6,}")
+ORCHESTRATOR = "ticket-orchestrator"
 COMMANDS = {
     "implement": "/implement {k}",
     "implement-tests": "/implement-tests {k}",
@@ -228,7 +230,8 @@ def state(events, me=(None, None)):
         elif key in agents:
             a = agents[key]
             if ev == "detail":
-                a.update(description=e.get("description"), ledger=e.get("ledger"), cmd=e.get("cmd"))
+                a.update(description=e.get("description"), ledger=e.get("ledger"), cmd=e.get("cmd"),
+                         parent=e.get("parent"))
             elif ev == "report":
                 a["report"] = e.get("text")
             elif ev == "stop":
@@ -243,7 +246,8 @@ def state(events, me=(None, None)):
         elif ev == "detail" and key:  # detail before start: keep it for the start to pick up
             agents[key] = {"agent": key, "type": None, "pid": None, "pstart": None, "open": False,
                            "paused": False, "handled": None, "description": e.get("description"),
-                           "ledger": e.get("ledger"), "cmd": e.get("cmd"), "report": None}
+                           "ledger": e.get("ledger"), "cmd": e.get("cmd"), "report": None,
+                           "parent": e.get("parent")}
         if ev == "workflow" and e.get("run"):
             runs[e["run"]] = {"run": e["run"], "task": e.get("task"), "pid": e.get("pid"),
                               "pstart": e.get("pstart"), "open": True, "paused": False}
@@ -290,14 +294,32 @@ def pipeline_roles():
         return frozenset()
 
 
+def fold_trees(unfinished, agents):
+    """(topmost, folded): an unfinished agent that is cut off (dead or paused) under an ancestor that
+    is cut off too is folded into that ancestor, which is what gets re-dispatched. A running agent
+    stays listed, so pause still reaches every live one."""
+    cut = {a["agent"] for a in unfinished if a["status"] in ("dead", "paused")}
+    top, folded = [], []
+    for a in unfinished:
+        up, seen, under = agents.get(a.get("parent")), {a["agent"]}, False
+        while up and up["agent"] not in seen and not under:
+            seen.add(up["agent"])
+            under = up["agent"] in cut
+            up = agents.get(up.get("parent"))
+        (folded if under and a["agent"] in cut else top).append(a)
+    return top, folded
+
+
 def summary(path, me):
     events, skipped = read(path)
     agents, runs, paused, proc, marker, shells = state(events, me)
     unfinished = []
     for a in agents.values():
         if a.get("open"):
-            role = "pipeline" if a.get("type") in pipeline_roles() else "ad hoc"
+            role = ("orchestrator" if a.get("type") == ORCHESTRATOR else
+                    "pipeline" if a.get("type") in pipeline_roles() else "ad hoc")
             unfinished.append({**a, "role": role, "status": classify(a, me)})
+    unfinished, folded = fold_trees(unfinished, agents)
     workflows = []
     for r in runs.values():
         if r["open"]:
@@ -311,6 +333,7 @@ def summary(path, me):
                    and a.get("stopped_by") != tuple(me)]
     last = events[-1]["t"] if events else None
     return {"session": os.path.basename(path)[:-len(".jsonl")], "last": last, "paused": paused,
+            "folded": folded,
             "process_alive": alive(*proc), "process": proc[0], "skipped": skipped,
             "unfinished": unfinished, "workflows": workflows, "undelivered": undelivered,
             "open_shells": [x for x in shells.values() if x["open"]],
@@ -419,7 +442,7 @@ def hook(data):
         ledger, cmd = ledger_of(tin.get("prompt"))
         try:
             append(path, {"ev": "detail", "agent": agent, "description": tin.get("description"),
-                          "ledger": ledger, "cmd": cmd})
+                          "ledger": ledger, "cmd": cmd, "parent": data.get("agent_id")})
             started = False
             for _ in range(10):  # the start event normally lands first; give it a moment
                 started = any(e.get("ev") == "start" and e.get("agent") == agent
@@ -518,7 +541,7 @@ def command(argv):
         return 0
     if verb == "drop":
         own = summary(path, me)
-        for a in own["unfinished"]:
+        for a in own["unfinished"] + own["folded"]:
             if a["status"] != "running":
                 append(path, {"ev": "handled", "agent": a["agent"], "why": "dropped"})
         for r in own["workflows"]:
@@ -551,7 +574,9 @@ def print_status(mine, own, others):
               + (f"; {own['skipped']} damaged journal line(s) skipped" if own["skipped"] else ""))
         for a in own["unfinished"]:
             line = f"  [{a['status']}] {a['role']}: {describe(a)}"
-            if a["role"] == "pipeline":
+            if a["role"] == "orchestrator":
+                line += " -> re-dispatch it; it resumes from the stage ledgers"
+            elif a["role"] == "pipeline":
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
         for r in own["workflows"]:
@@ -568,7 +593,9 @@ def print_status(mine, own, others):
         print(f"OTHER SESSION {s['session']} (last active {s['last']}, {state_})")
         for a in s["unfinished"]:
             line = f"  {a['role']}: {describe(a)}"
-            if a["role"] == "pipeline" and not s["process_alive"]:
+            if a["role"] == "orchestrator" and not s["process_alive"]:
+                line += " -> re-dispatch it; it resumes from the stage ledgers"
+            elif a["role"] == "pipeline" and not s["process_alive"]:
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
         for r in s["workflows"]:

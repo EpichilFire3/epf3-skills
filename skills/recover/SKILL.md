@@ -41,7 +41,10 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 
    `current` is this session (null when it has no journal), `others` every other session in the
    repo with unfinished work. In `current`: `unfinished` (each with `agent`, `type`, `description`,
-   `role`, `cmd`, `status`), `workflows`, `undelivered`, `skipped` (damaged lines). A journal call
+   `role`, `cmd`, `status`), `workflows`, `undelivered`, `skipped` (damaged lines). The journal records the agent that
+   dispatched each one (its parent): `unfinished` lists only the topmost cut-off agent of each
+   tree, and `folded` holds the cut-off agents beneath one. A folded agent is never listed or
+   retyped on its own. A journal call
    in any later step that exits non-zero is reported with its error under could-not-recover.
 
 2. **For each entry in `current.unfinished`, by `status`:**
@@ -54,6 +57,11 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
      you stopped; check the state of any files you were changing before you continue." Never
      dispatch it again as a new Agent call. If the send fails, list it under could-not-recover
      with the error and run `handled <agent> "could not recover: <error>"`.
+   - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
+     `SendMessage`. List it for re-dispatch by the epic orchestrator, which dispatches a fresh
+     `ticket-orchestrator` for the ticket; that one resumes from the stage ledgers and runs no
+     finished stage again. Then `handled <agent> "handed back"`, and the same for each agent in
+     `current.folded`.
    - `dead` or `paused`, role `pipeline` (with or without a restart): never continue or re-send it. List its `cmd` for the user
      to retype (`/implement 412` and so on; the skill picks the ticket up from its own ledger), or,
      with no `cmd`, "rerun the step in the skill that sent it". Then

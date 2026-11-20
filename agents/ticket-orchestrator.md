@@ -38,6 +38,9 @@ the Skill tool. The stages, in order:
    both axes, its fix waves and scoped re-reviews, and its breaker.
 
 A stage whose ledger shows it finished is not run again; start at the first unfinished one.
+That holds for a fresh dispatch after a restart as much as for a resume: recover offers a dead
+ticket orchestrator for re-dispatch, and the new one starts from the ledgers, so an implement
+stage that finished begins the chain at `implement-tests`.
 
 What you do yourself, through Bash: the ledger writes, ticket and label writes, git worktrees
 and commits, suite runs (through the slot wrapper the skills name), the recon refresh and the
