@@ -467,7 +467,9 @@ default cache TTL would expire across them.
 - **No `Bash` confinement hook** (spec Technical constraints). Its shell commands are not parsed
   to tell a bookkeeping command from an edit, because a deny hook would also deny ship's own steps.
   The missing `Edit` and `Write` are the barrier, and `Bash` is trusted.
-- **It loads `CLAUDE.md`.** Context only.
+- **Every stage end short of `ready` is a stop.** Implement-tests `blocked` or `divergence` carry
+  those statuses; run-tests `parked` or `blocked` and ship `blocked` or `back to run-tests` carry
+  `stopped`, each with the stage's report quoted verbatim. Escalation and the breaker run first.
 
 ## `debugger.md` - new agent, dispatched by `diagnose`
 
