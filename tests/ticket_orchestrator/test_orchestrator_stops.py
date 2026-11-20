@@ -35,27 +35,28 @@ def has_sentence_with(text, *patterns):
 
 
 @pytest.mark.parametrize(
-    "patterns",
+    "patterns, whole_body",
     [
-        (IMPLEMENT_TESTS, BLOCKED),
-        (IMPLEMENT_TESTS, r"(?i)\bdivergence\b"),
-        (RUN_TESTS, r"(?i)\bparked\b", STOPPED),
-        (RUN_TESTS, BLOCKED, STOPPED),
-        (SHIP, BLOCKED, STOPPED),
-        (r"(?i)\bback to run-tests\b", STOPPED),
-    ],
-    ids=[
-        "implement_tests_blocked",
-        "implement_tests_divergence",
-        "run_tests_parked",
-        "run_tests_blocked",
-        "ship_blocked",
-        "ship_back_to_run_tests",
+        pytest.param((IMPLEMENT_TESTS, BLOCKED), False, id="implement_tests_blocked"),
+        pytest.param(
+            (IMPLEMENT_TESTS, r"(?i)\bdivergence\b"), False, id="implement_tests_divergence"
+        ),
+        pytest.param((RUN_TESTS, r"(?i)\bparked\b", STOPPED), True, id="run_tests_parked"),
+        pytest.param((RUN_TESTS, BLOCKED, STOPPED), True, id="run_tests_blocked"),
+        pytest.param((SHIP, BLOCKED, STOPPED), True, id="ship_blocked"),
+        pytest.param(
+            (r"(?i)\bback to run-tests\b", STOPPED), True, id="ship_back_to_run_tests"
+        ),
     ],
 )
-def test_gates_and_stops_section_gives_each_stage_end_its_status(orchestrator_section, patterns):
-    assert has_sentence_with(orchestrator_section("gates and stops"), *patterns), (
-        f"no sentence under Gates and stops matches all of {patterns}"
+def test_gates_and_stops_section_gives_each_stage_end_its_status(
+    orchestrator_text, orchestrator_section, patterns, whole_body
+):
+    # Failure 42 names the statuses; it does not say under which heading they are written.
+    text = orchestrator_text if whole_body else orchestrator_section("gates and stops")
+    assert has_sentence_with(text, *patterns), (
+        f"no sentence {'in the body' if whole_body else 'under Gates and stops'} "
+        f"matches all of {patterns}"
     )
 
 
@@ -108,9 +109,9 @@ def test_instructions_run_implements_escalation_of_a_blocked_implementer(orchest
 def test_instructions_refer_after_escalation_only_when_the_ticket_is_still_blocked(
     orchestrator_text,
 ):
-    assert has_sentence_with(orchestrator_text, r"(?i)\bstill\b", BLOCKED), (
-        "no sentence conditions the referral on the ticket being still blocked"
-    )
+    assert has_sentence_with(
+        orchestrator_text, BLOCKED, r"(?i)\bescalat\w*", r"(?i)\b(once|after)\b"
+    ), "no sentence makes a blocked implement a stop only after the escalation has run"
 
 
 def test_instructions_run_the_run_tests_breaker_before_parked(orchestrator_text):
