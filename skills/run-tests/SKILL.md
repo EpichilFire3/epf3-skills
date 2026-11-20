@@ -107,7 +107,8 @@ the branch.
 
 1. **Check out the branch** as `implement-tests` does: an existing worktree if there is one,
    else `git worktree add .worktrees/<branch> <branch>` after `git fetch origin`. `git pull
-   --ff-only` in an existing worktree. Record the head as the base.
+   --ff-only` in an existing worktree. Record the head as the base. A new worktree gets its
+   dependencies per `../ship/checks.md`, Worktree dependencies.
 
 2. **Read** the `.implement-tests/<n>.md` ledger: the ticket, the narrowed spec, the bundle,
    the matrix. Do not re-narrow the spec. Load `../implement-tests/profiles/core.md` and the

@@ -31,7 +31,8 @@ ledger and the log over memory.
 The worker runs these steps, one ticket per worker. Step 1, the claim, the branch name, the base SHA
 and the ledger, was the orchestrator's, done before the dispatch. The branch itself is not: the
 worker's first act is to create it in its worktree, `git switch -c <branch> origin/<integration>`
-(on resume it already exists; check it out).
+(on resume it already exists; check it out), then sets up its dependencies per
+`../ship/checks.md`, Worktree dependencies.
 
 2. **Read**, in this order, and write what was found to the ledger.
    - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
