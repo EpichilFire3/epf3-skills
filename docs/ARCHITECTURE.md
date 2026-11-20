@@ -80,6 +80,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   git repository.
   tests/ticket_orchestrator/ checks the ticket-orchestrator definition, its install and the
   behaviours its instructions state.
+  tests/recover_journal/ feeds journal.py hook inputs and checks the parent field, recover's tree
+  folding and pause's stop list.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
