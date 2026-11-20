@@ -80,7 +80,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   git repository.
   tests/ticket_orchestrator/ checks the ticket-orchestrator definition, its install and the
   behaviours its instructions state.
-  tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration leveln  and checks the brief and this file name the ticket orchestrator.
+  tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration level
+  and checks the brief and this file name the ticket orchestrator.
 - docs/ holds CONTEXT.md, the glossary. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
