@@ -11,44 +11,34 @@ from pathlib import Path
 
 import pytest
 
-COMMANDS = pytest.mark.parametrize(
-    "command",
-    [r"/implement epic\b", r"/one-shot\b"],
-    ids=["implement_epic", "one_shot"],
-)
+RECOVER_SKILL = Path(__file__).resolve().parents[2] / "skills" / "recover" / "SKILL.md"
 TICKET_ORCHESTRATOR_LINE = re.compile(r"^\s*ticket orchestrator\b", re.IGNORECASE)
 # The Report's line reads: Ticket orchestrator <agent> (<description>)  run <the run's command, as
 # status prints it> again. It names the run's command, as a placeholder or as one of the two forms.
 RUN_COMMAND_AGAIN = re.compile(r"\brun\b.*(\bcommand\b|/implement epic\b|/one-shot\b).*\bagain\b", re.IGNORECASE)
-
-
-def _fenced_lines(text):
-    """The lines of every fenced code block of `text`."""
-    found = []
-    fence = None
-    for line in text.splitlines():
-        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
-        if marker:
-            fence = marker.group(1)[0] if fence is None else (None if marker.group(1)[0] == fence else fence)
-            continue
-        if fence is not None:
-            found.append(line)
-    return found
+FENCED_BLOCK = re.compile(r"^\s*```[^\n]*\n(.*?)^\s*```", re.DOTALL | re.MULTILINE)
 
 
 def test_ticket_orchestrator_report_line_names_the_run_command():
-    text = (Path(__file__).resolve().parents[2] / "skills" / "recover" / "SKILL.md").read_text(encoding="utf-8")
-    lines = [line for line in _fenced_lines(text) if TICKET_ORCHESTRATOR_LINE.match(line)]
+    text = RECOVER_SKILL.read_text(encoding="utf-8")
+    fenced = [line for block in FENCED_BLOCK.findall(text) for line in block.splitlines()]
+    lines = [line for line in fenced if TICKET_ORCHESTRATOR_LINE.match(line)]
 
     assert any(RUN_COMMAND_AGAIN.search(line) for line in lines), (
         f"no Ticket orchestrator line in a Report fence says to run the run's command again: {lines}"
     )
 
 
-@COMMANDS
-def test_recover_steps_name_the_run_command_for_a_ticket_orchestrator(recover_units, command):
-    prose = [text for kind, text in recover_units if kind == "prose"]
+@pytest.mark.parametrize(
+    "command",
+    [r"/implement epic\b", r"/one-shot\b"],
+    ids=["implement_epic", "one_shot"],
+)
+def test_recover_steps_name_the_run_command_for_a_ticket_orchestrator(command):
+    text = RECOVER_SKILL.read_text(encoding="utf-8")
+    paragraphs = [" ".join(block.split()) for block in re.split(r"\n\s*\n", text)]
 
     assert any(
-        re.search(r"\bticket orchestrator\b", text, re.IGNORECASE) and re.search(command, text) for text in prose
+        re.search(r"\bticket orchestrator\b", paragraph, re.IGNORECASE) and re.search(command, paragraph)
+        for paragraph in paragraphs
     ), f"no step names {command} for a dead ticket orchestrator"

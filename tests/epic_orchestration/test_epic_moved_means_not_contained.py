@@ -18,29 +18,29 @@ NOT_MERGED = r"\b(instead of|rather than|does not|do not|never|not|no|without)\s
 # `ready` and the target is then unmoved". Order matters: resume first, then the merge made conditional
 # on a later ready. A sentence that merges a moved ticket outright has no resume before the merge and no
 # condition after it, so it does not match.
-RESUME_THEN_MERGE_ONLY_ON_READY = r"\bresum\w*\b[^.]*\bmerg\w*\s+(only\s+)?(after|once|when)\b[^.]*\bready\b"
-NOT_MERGED_AT_MOVED = rf"(?:{NOT_MERGED}|{RESUME_THEN_MERGE_ONLY_ON_READY})"
+RESUME_MERGE_ON_READY = r"\bresum\w*\b[^.]*\bmerg\w*\s+(only\s+)?(after|once|when)\b[^.]*\bready\b"
+NOT_MERGED_AT_MOVED = rf"(?:{NOT_MERGED}|{RESUME_MERGE_ON_READY})"
 
 
-def test_moved_target_means_its_head_is_not_an_ancestor_of_the_ticket_head(epic_unit_with):
-    assert epic_unit_with(MOVED, ANCESTOR), "no paragraph defines a moved target by the ancestor test"
+def test_moved_target_means_its_head_is_not_an_ancestor_of_the_ticket_head(epic_paragraph_with):
+    assert epic_paragraph_with(MOVED, ANCESTOR), "no paragraph defines a moved target by the ancestor test"
 
 
-def test_ancestor_test_is_ships_check_before_a_merge(epic_unit_with):
-    assert epic_unit_with(ANCESTOR, r"\bship\b", r"\bmerg")
+def test_ancestor_test_is_ships_check_before_a_merge(epic_paragraph_with):
+    assert epic_paragraph_with(ANCESTOR, r"\bship\b", r"\bmerg")
 
 
-def test_moved_is_measured_from_ships_sync(epic_unit_with):
-    assert epic_unit_with(MOVED, SYNC, r"\bship\b")
+def test_moved_is_measured_from_ships_sync(epic_paragraph_with):
+    assert epic_paragraph_with(MOVED, SYNC, r"\bship\b")
 
 
-def test_commit_after_the_sync_counts_as_moved_before_or_after_ready(epic_unit_with):
-    assert epic_unit_with(MOVED, SYNC, r"\bbefore\b", r"\bafter\b", r"\bready\b")
+def test_commit_after_the_sync_counts_as_moved_before_or_after_ready(epic_paragraph_with):
+    assert epic_paragraph_with(MOVED, SYNC, r"\bbefore\b", r"\bafter\b", r"\bready\b")
 
 
-def test_ancestor_moved_target_resumes_the_ticket_orchestrator(epic_unit_with):
-    assert epic_unit_with(ANCESTOR, r"\bresum", r"\bticket orchestrator\b")
+def test_ancestor_moved_target_resumes_the_ticket_orchestrator(epic_paragraph_with):
+    assert epic_paragraph_with(ANCESTOR, r"\bresum", r"\bticket orchestrator\b")
 
 
-def test_moved_target_is_not_merged(epic_unit_with):
-    assert epic_unit_with(MOVED, NOT_MERGED_AT_MOVED), "the moved-target path is not said to skip the merge"
+def test_moved_target_is_not_merged(epic_paragraph_with):
+    assert epic_paragraph_with(MOVED, NOT_MERGED_AT_MOVED), "the moved-target path is not said to skip the merge"

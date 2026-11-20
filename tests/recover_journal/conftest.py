@@ -114,6 +114,26 @@ def run_hook(checkout):
 
 
 @pytest.fixture
+def status_lines(checkout):
+    """Run `journal.py status` as `session` (CLAUDE_CODE_SESSION_ID) with the checkout as the repo
+    root (CLAUDE_PROJECT_DIR); the stdout lines."""
+
+    def run(session):
+        result = subprocess.run(
+            [sys.executable, str(JOURNAL), "status"],
+            cwd=str(checkout),
+            env={**os.environ, "CLAUDE_PROJECT_DIR": str(checkout), "CLAUDE_CODE_SESSION_ID": session},
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+        return result.stdout.splitlines()
+
+    return run
+
+
+@pytest.fixture
 def journal_files(checkout):
     """The session journals under the checkout's `.dispatch/` folder, as relative paths."""
 
@@ -153,17 +173,34 @@ def hook_event(checkout):
 def dispatch(hook_event):
     """Record one dispatch as Claude Code reports it: SubagentStart for the new agent, then the
     PostToolUse of the caller's Agent call. A main-thread call carries no `agent_id` of its own; a
-    call from inside an agent carries that agent's `agent_id` and `agent_type`."""
+    call from inside an agent carries that agent's `agent_id` and `agent_type`. `session` records the
+    dispatch in another session's journal than SESSION; `described=False` sends the Agent call with
+    no `description`."""
 
-    def run(agent, agent_type, prompt, pid, caller=None, tool_name="Agent", response=None):
-        hook_event("SubagentStart", pid, agent_id=agent, agent_type=agent_type)
+    def run(
+        agent,
+        agent_type,
+        prompt,
+        pid,
+        caller=None,
+        tool_name="Agent",
+        response=None,
+        session=None,
+        described=True,
+    ):
+        session_fields = {} if session is None else {"session_id": session}
+        hook_event("SubagentStart", pid, agent_id=agent, agent_type=agent_type, **session_fields)
         caller_fields = {} if caller is None else {"agent_id": caller[0], "agent_type": caller[1]}
+        tool_input = {"prompt": prompt, "subagent_type": agent_type}
+        if described:
+            tool_input["description"] = f"{agent_type} {agent}"
         hook_event(
             "PostToolUse",
             pid,
             tool_name=tool_name,
-            tool_input={"description": f"{agent_type} {agent}", "prompt": prompt, "subagent_type": agent_type},
+            tool_input=tool_input,
             tool_response={"agentId": agent} if response is None else response,
+            **session_fields,
             **caller_fields,
         )
 
