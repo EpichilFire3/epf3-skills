@@ -28,6 +28,13 @@ Skill dir: <absolute path>
 - The report copied into a ledger has no `Status` row, since the header owns it. The printed
   report keeps the row.
 
+## The epic ledger
+
+`.implement/epic-<e>.md` is the one exception to the header above. Its title is
+`# implement epic <e>` and its `Status:` is `running`, `done` or `stopped`; `Ticket:` names the
+epic, and the other keys are written only where they apply. The session brief lists it until its
+status reads `done`.
+
 ## Body
 
 - **Progress line**: `<step>  <what happened>  ->  <result>`, one per step, in the order done.
