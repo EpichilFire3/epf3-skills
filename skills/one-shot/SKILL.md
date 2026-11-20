@@ -173,8 +173,8 @@ is a prereq failure, never a reason to run a chain on this thread.
 2. **The run ledger is the decision ledger.** No `.implement/epic-<e>.md` is created. The
    `Decision` entries this thread writes (`Chose`, `Why`, `Rejected`), and the recommendations
    each orchestrator's report carries, go under `## Decisions` here. Each ruling's entry names its
-   ticket and the referral it rules on. The
-   epic ledger's ticket table is this ledger's `## Tickets`.
+   ticket and the referral it rules on.
+   The epic ledger's ticket table is this ledger's `## Tickets`.
 3. **Never a referral to the user.** The user-facing branch of the referral rule does not apply.
    A referral this thread can rule on from the run's own record (the brainstorm and spec ledgers
    and the decisions already logged) is ruled, logged and the same orchestrator resumed. Any other
