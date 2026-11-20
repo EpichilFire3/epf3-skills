@@ -280,7 +280,11 @@ under its ticket.
 `/one-shot <slug>` on a ledger that reads `running`, typically after a restart: run the prereqs
 again (only `FAIL` rows block), then `run_guard.py start <slug> --take-over` when the run is bound
 to a session that is gone. The user typing the command is the say-so. Continue from `Stage:` and
-the skills' own ledgers, which each resume from their last line. When the session brief lists
+the skills' own ledgers, which each resume from their last line. In the build stage the epic
+orchestrator's restart rule (`../implement/SKILL.md`, Epic orchestration) applies with the run
+ledger as the decision ledger: a ticket the ledger records as held stays held and is not
+re-dispatched, and its skipped dependents stay skipped; each other `in-progress`, unmerged
+ticket gets a fresh `ticket-orchestrator`. When the session brief lists
 unfinished dispatches, `/recover` comes first.
 
 `done`: print the report again. `stopped`: say why; once the cause is fixed, the resume continues

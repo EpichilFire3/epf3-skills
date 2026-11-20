@@ -243,7 +243,9 @@ none.
    - `ready`: read whether the target moved since the ticket went ready, per ship's check before a
      merge: the target's current head is not an ancestor of the ticket's head
      (`git merge-base --is-ancestor origin/<target> <branch>`, after a `git fetch`; the target's
-     current head is the reference, the commit ship's sync merged in). **Unmoved**: run
+     current head is the reference, the commit ship's sync merged in), so a commit that landed
+     after that sync counts as moved, whether it came before or after the `ready` report.
+     **Unmoved**: run
      `/ship <n>` with no word, which merges a `ready` stop without re-running the checks, pushes
      and runs the after-merge steps. **Moved**: resume that ticket orchestrator (never
      re-dispatch it) with the word that the target moved; it runs `/ship <n> ready` again and
@@ -271,6 +273,16 @@ format (the situation, the options, a recommendation, the trade-off), and resume
 orchestrator with the answer, then write the answer as a `Decision` too. Never decide a stop the
 conversation does not answer, and never rule by taking the recommendation unasked. While the
 referral is open the rest of the wave carries on.
+
+**Restart.** After a restart the run continues when the user runs `/implement epic <e>` again
+(one-shot's build stage continues by `/one-shot <slug>`, its Resume). Recompute the wave from the
+tickets' states on GitHub (`done`, `in-progress`, open blockers) and the epic ledger, and
+dispatch one fresh `ticket-orchestrator` for each `in-progress` ticket that has not merged and
+that the ledger does not record as `referred` or `deploy stop`; it resumes from its stage ledgers
+and runs no finished stage again. A ticket whose referral was open is not dispatched: read the
+referral from the stop in its stage ledgers, rule on it or put it to the user again as a
+referral above says, and only then resume or re-dispatch that ticket with the answer. Tickets
+the ledger records as `merged` are not touched.
 
 ## Formatting rules
 

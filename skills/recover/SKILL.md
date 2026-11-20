@@ -58,8 +58,9 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
      dispatch it again as a new Agent call. If the send fails, list it under could-not-recover
      with the error and run `handled <agent> "could not recover: <error>"`.
    - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
-     `SendMessage`, and never dispatch one yourself. List it only: re-dispatch belongs to the epic
-     run, when the user runs its command again (`/implement epic <e>` or `/one-shot <slug>`), which
+     `SendMessage`, and never dispatch one yourself. List it only, naming the run's command
+     (`/implement epic <e>` or `/one-shot <slug>`): re-dispatch belongs to the epic run, when the
+     user runs that command again, which
      dispatches a fresh `ticket-orchestrator` unless the ticket is held or has an open referral;
      that one resumes from the stage ledgers and runs no finished stage again. Then
      `handled <agent> "handed back"`, and the same for each agent in `current.folded`.

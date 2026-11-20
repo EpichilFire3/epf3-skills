@@ -576,7 +576,7 @@ def print_status(mine, own, others):
         for a in own["unfinished"]:
             line = f"  [{a['status']}] {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator":
-                line += " -> the epic run re-dispatches it when its command runs again; it resumes from the stage ledgers"
+                line += " -> run the epic's command again: /implement epic <e>, or /one-shot <slug>; it re-dispatches this orchestrator, which resumes from the stage ledgers"
             elif a["role"] == "pipeline":
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
@@ -595,7 +595,7 @@ def print_status(mine, own, others):
         for a in s["unfinished"]:
             line = f"  {a['role']}: {describe(a)}"
             if a["role"] == "orchestrator" and not s["process_alive"]:
-                line += " -> the epic run re-dispatches it when its command runs again; it resumes from the stage ledgers"
+                line += " -> run the epic's command again: /implement epic <e>, or /one-shot <slug>; it re-dispatches this orchestrator, which resumes from the stage ledgers"
             elif a["role"] == "pipeline" and not s["process_alive"]:
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
             print(line)
