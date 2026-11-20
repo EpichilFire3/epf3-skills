@@ -58,7 +58,7 @@ GIT = (
 )
 
 
-def _fenced_lines(path):
+def _read_fenced_lines(path):
     """Every line inside a fenced code block of a markdown file, stripped."""
     inside = False
     lines = []
@@ -72,16 +72,7 @@ def _fenced_lines(path):
     return lines
 
 
-def _site_lines(site):
-    path, start, end = SITES[site]
-    return [line for line in _fenced_lines(path) if line.startswith(start) and line.endswith(end)]
-
-
-def _pipeline(site):
-    return _site_lines(site)[0]
-
-
-def _content(edits):
+def _build_content(edits):
     """The file: lines "line 01" to "line 20", each replaced by edits[n] when given.
 
     None deletes the line; a value holding a newline inserts lines in its place.
@@ -101,10 +92,11 @@ class Scratch:
         self.root = root
         root.mkdir()
         self._git("init", "-q", "-b", TARGET)
-        self._write({})
+        (self.root / FILE).write_text(_build_content({}), encoding="utf-8")
         self._git("add", "-A")
         self._git("commit", "-q", "-m", "base")
-        self._publish_target()
+        head = self._git("rev-parse", TARGET).stdout.strip()
+        self._git("update-ref", f"refs/remotes/origin/{TARGET}", head)
         self._git("checkout", "-q", "-b", TICKET)
 
     def _git(self, *args, check=True):
@@ -112,30 +104,24 @@ class Scratch:
             [*GIT, "-C", str(self.root), *args], check=check, capture_output=True, text=True
         )
 
-    def _write(self, edits):
-        (self.root / FILE).write_text(_content(edits), encoding="utf-8")
-
-    def _publish_target(self):
-        head = self._git("rev-parse", TARGET).stdout.strip()
-        self._git("update-ref", f"refs/remotes/origin/{TARGET}", head)
-
     def commit_ticket(self, edits):
         """The ticket's work, committed on the ticket branch (the reviewed head)."""
-        self._write(edits)
+        (self.root / FILE).write_text(_build_content(edits), encoding="utf-8")
         self._git("commit", "-q", "-am", "ticket work")
 
     def move_target(self, edits):
         """A commit on the target that leaves the file as the base with `edits`; origin/main follows."""
         self._git("checkout", "-q", TARGET)
-        self._write(edits)
+        (self.root / FILE).write_text(_build_content(edits), encoding="utf-8")
         self._git("commit", "-q", "-am", "target moved")
-        self._publish_target()
+        head = self._git("rev-parse", TARGET).stdout.strip()
+        self._git("update-ref", f"refs/remotes/origin/{TARGET}", head)
         self._git("checkout", "-q", TICKET)
 
     def sync(self, result_edits):
         """Merge origin/main into the ticket branch, leaving the file as the base with `result_edits`."""
         self._git("merge", "-q", "--no-commit", "--no-ff", f"origin/{TARGET}", check=False)
-        self._write(result_edits)
+        (self.root / FILE).write_text(_build_content(result_edits), encoding="utf-8")
         self._git("add", "-A")
         self._git("commit", "-q", "-m", "sync with target")
 
@@ -192,7 +178,7 @@ BESIDE_A_HUNK = [
 ]
 
 # Criterion 2: (ticket edits, target edits, the conflict resolution's result).
-RESOLUTION_CHANGES_A_TICKET_LINE = [
+TICKET_LINE_RESOLUTIONS = [
     pytest.param(
         TICKET_LINE_10,
         {10: "target line 10"},
@@ -216,25 +202,41 @@ RESOLUTION_CHANGES_A_TICKET_LINE = [
 
 @pytest.mark.parametrize("site", SITE_IDS)
 def test_ship_text_has_one_patch_id_line_per_site(site):
-    lines = _site_lines(site)
+    path, start, end = SITES[site]
+
+    lines = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)]
 
     assert len(lines) == 1
 
 
 @pytest.mark.parametrize("site", SITE_IDS)
 def test_patch_id_line_prints_one_patch_id(scratch, site):
+    path, start, end = SITES[site]
+    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
     scratch.commit_ticket(TICKET_LINE_10)
 
-    patch_ids = scratch.run(_pipeline(site))
+    patch_ids = scratch.run(pipeline)
 
     assert len(patch_ids) == 1
 
 
 def test_both_sites_print_the_same_patch_id_for_one_head(scratch):
+    reviewed_path, reviewed_start, reviewed_end = SITES["skill_md_step_6"]
+    compared_path, compared_start, compared_end = SITES["moved_target_md"]
+    reviewed_pipeline = [
+        line
+        for line in _read_fenced_lines(reviewed_path)
+        if line.startswith(reviewed_start) and line.endswith(reviewed_end)
+    ][0]
+    compared_pipeline = [
+        line
+        for line in _read_fenced_lines(compared_path)
+        if line.startswith(compared_start) and line.endswith(compared_end)
+    ][0]
     scratch.commit_ticket(TICKET_LINE_10)
-    reviewed = scratch.run(_pipeline("skill_md_step_6"))
+    reviewed = scratch.run(reviewed_pipeline)
 
-    compared = scratch.run(_pipeline("moved_target_md"))
+    compared = scratch.run(compared_pipeline)
 
     assert compared == reviewed
 
@@ -242,12 +244,14 @@ def test_both_sites_print_the_same_patch_id_for_one_head(scratch):
 @pytest.mark.parametrize("site", SITE_IDS)
 @pytest.mark.parametrize(("ticket_edits", "target_edits"), BESIDE_A_HUNK)
 def test_target_edit_beside_a_ticket_hunk_compares_identical(scratch, site, ticket_edits, target_edits):
+    path, start, end = SITES[site]
+    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
     scratch.commit_ticket(ticket_edits)
-    before = scratch.run(_pipeline(site))
+    before = scratch.run(pipeline)
     scratch.move_target(target_edits)
     scratch.sync({**ticket_edits, **target_edits})
 
-    after = scratch.run(_pipeline(site))
+    after = scratch.run(pipeline)
 
     assert after == before
 
@@ -256,32 +260,48 @@ def test_target_edit_beside_a_ticket_hunk_compares_identical(scratch, site, tick
 def test_reviewed_patch_id_matches_moved_target_patch_id_after_sync_beside_a_hunk(
     scratch, ticket_edits, target_edits
 ):
+    reviewed_path, reviewed_start, reviewed_end = SITES["skill_md_step_6"]
+    compared_path, compared_start, compared_end = SITES["moved_target_md"]
+    reviewed_pipeline = [
+        line
+        for line in _read_fenced_lines(reviewed_path)
+        if line.startswith(reviewed_start) and line.endswith(reviewed_end)
+    ][0]
+    compared_pipeline = [
+        line
+        for line in _read_fenced_lines(compared_path)
+        if line.startswith(compared_start) and line.endswith(compared_end)
+    ][0]
     scratch.commit_ticket(ticket_edits)
-    reviewed = scratch.run(_pipeline("skill_md_step_6"))
+    reviewed = scratch.run(reviewed_pipeline)
     scratch.move_target(target_edits)
     scratch.sync({**ticket_edits, **target_edits})
 
-    compared = scratch.run(_pipeline("moved_target_md"))
+    compared = scratch.run(compared_pipeline)
 
     assert compared == reviewed
 
 
 @pytest.mark.parametrize("site", SITE_IDS)
-@pytest.mark.parametrize(("ticket_edits", "target_edits", "resolved_edits"), RESOLUTION_CHANGES_A_TICKET_LINE)
+@pytest.mark.parametrize(("ticket_edits", "target_edits", "resolved_edits"), TICKET_LINE_RESOLUTIONS)
 def test_conflict_resolution_changing_a_ticket_line_compares_different(
     scratch, site, ticket_edits, target_edits, resolved_edits
 ):
+    path, start, end = SITES[site]
+    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
     scratch.commit_ticket(ticket_edits)
-    before = scratch.run(_pipeline(site))
+    before = scratch.run(pipeline)
     scratch.move_target(target_edits)
     scratch.sync(resolved_edits)
 
-    after = scratch.run(_pipeline(site))
+    after = scratch.run(pipeline)
 
     assert after != before
 
 
 def test_legacy_patch_id_with_context_compares_different(scratch):
+    path, start, end = SITES["moved_target_md"]
+    pipeline = [line for line in _read_fenced_lines(path) if line.startswith(start) and line.endswith(end)][0]
     scratch.commit_ticket(TICKET_LINE_10)
     recorded_with_context = scratch.run(LEGACY_PIPELINE)
     # Line 1 lies outside the 3-line context window of the hunk at line 10, so a diff with context
@@ -289,19 +309,31 @@ def test_legacy_patch_id_with_context_compares_different(scratch):
     scratch.move_target({1: "target line 01"})
     scratch.sync({**TICKET_LINE_10, 1: "target line 01"})
 
-    compared = scratch.run(_pipeline("moved_target_md"))
+    compared = scratch.run(pipeline)
 
     assert compared != recorded_with_context
 
 
 def test_compare_after_recording_zero_context_patch_id_reads_identical(scratch):
+    reviewed_path, reviewed_start, reviewed_end = SITES["skill_md_step_6"]
+    compared_path, compared_start, compared_end = SITES["moved_target_md"]
+    reviewed_pipeline = [
+        line
+        for line in _read_fenced_lines(reviewed_path)
+        if line.startswith(reviewed_start) and line.endswith(reviewed_end)
+    ][0]
+    compared_pipeline = [
+        line
+        for line in _read_fenced_lines(compared_path)
+        if line.startswith(compared_start) and line.endswith(compared_end)
+    ][0]
     scratch.commit_ticket(TICKET_LINE_10)
     scratch.move_target({1: "target line 01"})
     scratch.sync({**TICKET_LINE_10, 1: "target line 01"})
-    recorded_after_re_review = scratch.run(_pipeline("skill_md_step_6"))
+    recorded_after_re_review = scratch.run(reviewed_pipeline)
     scratch.move_target({1: "target line 01", 8: "target line 08"})
     scratch.sync({**TICKET_LINE_10, 1: "target line 01", 8: "target line 08"})
 
-    compared = scratch.run(_pipeline("moved_target_md"))
+    compared = scratch.run(compared_pipeline)
 
     assert compared == recorded_after_re_review
