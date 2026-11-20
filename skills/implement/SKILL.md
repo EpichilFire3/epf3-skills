@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. It dispatches one implementer per ticket, a single ticket included, and carries each finished ticket on through implement-tests, run-tests and ship in the same run unless told `only`."
+description: "Build GitHub tickets published by to-tickets. Reads each ticket and the spec items it covers, follows the core, goal and stack profiles, edits, verifies with the repo's own commands, runs the code-unslop pass, commits on a local ticket branch with the issue trailers, and reports with evidence. Never pushes the branch: ticket branches stay on the machine. Writes no tests, asks no questions. It dispatches one implementer per ticket, a single ticket included, and carries each finished ticket on through implement-tests, run-tests and ship in the same run unless told `only`. `/implement epic <e>` is the epic orchestrator: it runs every wave of the epic through one ticket orchestrator per ticket and merges them itself, one at a time."
 disable-model-invocation: true
 ---
 
@@ -45,8 +45,10 @@ both once per session before the first write. Nothing here overrides them.
 
 ## Input
 
-`/implement <n>`, `/implement <n> <m> ...`, or `/implement epic <e>` to take the epic's frontier.
-Ticket numbers on the checkout's repo, and nothing else. Never the conversation.
+`/implement <n>`, `/implement <n> <m> ...`, or `/implement epic <e>` to take the epic's frontier
+and run the epic on until no ticket can start (Epic orchestration). Ticket numbers on the
+checkout's repo, and nothing else. Never the conversation: an epic run reads it only to rule on a
+referral.
 
 The word `only` after the numbers (`/implement <n> only`) stops the run after the implement stage,
 for this run only. Without it each ticket runs the Chain.
@@ -76,6 +78,11 @@ the authority. The spec checks above do not apply; the claim, blocker and closed
 
 ## Mode
 
+**`/implement epic <e>`** runs two levels: this thread is the epic orchestrator and each ticket's
+chain runs in its own `ticket-orchestrator`. See Epic orchestration; the rest of this skill is the
+Chain those orchestrators follow, and nothing of it runs on this thread for an epic run.
+`/implement <n>` and `/implement <n> <m> ...` dispatch no ticket orchestrator.
+
 **Dispatched, always.** One `implementer` per ticket, a single ticket included, in the
 background, each in its own worktree. See Dispatch. The orchestrator claims, dispatches and reads
 reports, and edits nothing itself. There is no inline mode.
@@ -89,7 +96,7 @@ the main checkout, like the spec.
 ## Ledger
 
 `.implement/<n>.md`, gitignored, one per ticket, kept by the worker per `worker.md` and
-`ledger.md`. When the implementer escalation row is used, the orchestrator adds one line
+`ledger.md`. An epic run adds `.implement/epic-<e>.md`, one per epic (Epic orchestration). When the implementer escalation row is used, the orchestrator adds one line
 `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage
 limit.
 
@@ -187,6 +194,85 @@ Worktrees: the `Agent` tool's `isolation: worktree`, or, without it,
 `git worktree add .worktrees/<branch> -b <branch> origin/<integration>`. Worktrees are removed
 after the merge (`ship`'s after-merge run), not here. Every worktree shares the clone, so the
 local branch is visible to `implement-tests`, `run-tests` and `ship` without a push.
+
+## Epic orchestration
+
+`/implement epic <e>`. This thread is the epic orchestrator. It claims, builds, tests and reviews
+nothing itself: each ticket's chain (the stages above and `/ship <n> ready`) runs inside a
+`ticket-orchestrator` (`agents/ticket-orchestrator.md`), so none of the stages' output reaches
+this thread, only the orchestrators' reports. Check the install first: `ticket-orchestrator` must
+be in `.claude/agents/` or `~/.claude/agents/`; if not, say so and stop, and never run a chain
+here instead. Input gate, per ticket, as above.
+
+**The epic ledger.** `.implement/epic-<e>.md`, gitignored, written by this thread alone; ticket
+orchestrators never write it. Header per `ledger.md` (`# implement epic <e>`, `Status:` `running`
+or `done` or `stopped`, with the keys that apply; `Ticket:` names the epic). Then one table row
+per ticket (state: queued, running, ready, merged, referred, deploy stop, skipped), and the
+decisions, each in this shape:
+
+```
+Decision  #<n>  <referral, one line>
+  Chose     <what was ruled>
+  Why       <the conversation line or spec item that answers it>
+  Rejected  <the options passed over>
+```
+
+The recommendations a ticket orchestrator took come back in its report (`Recommendations taken`);
+write each under its ticket in the same ledger, as they arrive.
+
+**The wave loop.** The same loop as one-shot's build stage (`../one-shot/SKILL.md`, Stage 4). A
+wave is every open ticket of the epic whose blockers are all `done`, or that has none.
+
+1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. A ticket that overlaps
+   another of the wave is not dispatched until the ticket it overlaps has merged.
+2. **Read the machine level** before each dispatch: `epf3-slot --status`, the `level` line. While
+   it reads `strained`, dispatch nothing new and read the level again after each wait; when
+   `calm` or `busy`, dispatch. That is the only pacing: no cap on how many orchestrators run at
+   once, every ticket of the wave minus the overlap-sequenced ones.
+3. **Claim and dispatch** each ticket per Dispatch step 3, then dispatch one `ticket-orchestrator`
+   with the ticket number, in the background, and nothing else in the payload. The ticket
+   orchestrator's pipeline agents are its own to dispatch. A ticket whose ledger is on disk under
+   your own claim is resumed, not claimed again (the resume rule below).
+4. **Handle each report as it arrives**; print it, the referrals and the rulings as they arrive.
+   Write its recommendations to the epic ledger.
+   - `ready`: read whether the target moved since the ticket went ready, per ship's check before a
+     merge: the target's current head is not an ancestor of the ticket's head
+     (`git merge-base --is-ancestor origin/<target> <branch>`, after a `git fetch`; the target's
+     current head is the reference, the commit ship's sync merged in). **Unmoved**: run
+     `/ship <n>` with no word, which merges a `ready` stop without re-running the checks, pushes
+     and runs the after-merge steps. **Moved**: resume that ticket orchestrator (never
+     re-dispatch it) with the word that the target moved; it runs `/ship <n> ready` again and
+     reports again; merge when the report is `ready` and the target is then unmoved, by the same
+     check.
+   - **One merge at a time.** Merges run one after another from this thread, never in parallel,
+     and no ticket orchestrator merges or pushes. A ticket that reported `ready` while another
+     merge was running waits its turn, and its moved check runs when its turn comes.
+   - `held`, `blocked`, `divergence`, `stopped`: a referral (next paragraph).
+   - **A deploy stop** on `/ship <n>`: ship reports `ready, awaiting review`. Record it as a deploy
+     stop and carry on. Passing it (`/ship <n> merge`) stays with the user; this run never does.
+5. **Next wave** once every ticket of the current wave has merged or stopped. A ticket with an
+   open referral, or at a deploy stop, counts as stopped: the next wave goes ahead, and only its
+   own blocker-dependents and the tickets overlap-sequenced behind it wait; they start once the
+   answer lets it merge, in this run if that happens before the run ends.
+6. **The run ends** when no ticket of the epic can start and no orchestrator is live. Print the
+   summary line `<n> merged, <n> referred, <n> deploy stop, <n> skipped`, set the ledger
+   `Status`, and say which tickets wait on the user and for what.
+
+**A referral.** The report's `Referral` is a brainstorm-format question. Rule on it yourself when
+the conversation already answers it: write the `Decision` entry to the epic ledger, print the
+ruling with a pointer to its entry (`.implement/epic-<e>.md`, `#<n>`), then resume the same
+ticket orchestrator with the ruling. Otherwise put the question to the user in brainstorm
+format (the situation, the options, a recommendation, the trade-off), and resume the same
+orchestrator with the answer, then write the answer as a `Decision` too. Never decide a stop the
+conversation does not answer, and never rule by taking the recommendation unasked. While the
+referral is open the rest of the wave carries on.
+
+**Resume.** When the command is run again after a restart, it recomputes the wave from GitHub (`done`,
+`in-progress`, open blockers) and the epic ledger. It re-dispatches one ticket orchestrator for
+each `in-progress` ticket that has not merged and that the ledger does not record as referred;
+each resumes from its stage ledgers. A ticket whose referral was still open is not
+re-dispatched: rule on it or put it to the user again, read from the stage ledger's stop, then
+resume or re-dispatch it.
 
 ## Formatting rules
 
