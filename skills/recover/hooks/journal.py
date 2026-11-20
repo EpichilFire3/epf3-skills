@@ -568,33 +568,45 @@ def command(argv):
     return 2
 
 
+@functools.lru_cache(maxsize=None)
+def run_guard():
+    """one-shot's run_guard.py, the one copy of what binds a run to a session and of how a
+    ledger's Status reads. None when it cannot be loaded."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "one-shot",
+                        "hooks", "run_guard.py")
+    try:
+        sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+        spec = importlib.util.spec_from_file_location("run_guard", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except Exception:
+        return None
+
+
 def run_command(session):
     """The command that restarts the epic run a dead ticket orchestrator belonged to. Its prompt
-    carries only the ticket number, so the command is read from disk: the one-shot run bound to this
-    session, else the one running epic ledger, else both forms."""
+    carries only the ticket number, so the command is read from disk through run_guard: the
+    one-shot run bound to this session (marker names it and its ledger reads running), else the
+    one running epic ledger, else both forms. Both forms too when run_guard cannot be loaded."""
+    both = "/implement epic <e> or /one-shot <slug>"
+    guard = run_guard()
+    if guard is None:
+        return both
     root = repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     try:
-        with open(os.path.join(root, ".oneshot", "active.json"), encoding="utf-8") as f:
-            marker = json.load(f)
-        if session and marker.get("session") == session and marker.get("slug"):
+        _, marker = guard.find_active_run({"session_id": session, "cwd": root})
+        if marker and marker.get("slug"):
             return f"/one-shot {marker['slug']}"
-    except (OSError, ValueError, AttributeError):
-        pass
-    running = []
-    ledgers = os.path.join(root, ".implement")
-    for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
-        if not (name.startswith("epic-") and name.endswith(".md")):
-            continue
-        try:
-            with open(os.path.join(ledgers, name), encoding="utf-8") as f:
-                head = f.read(4000)
-        except OSError:
-            continue
-        if re.search(r"^Status:\s*running\s*$", head, re.M):
-            running.append(name[len("epic-"):-len(".md")])
-    if len(running) == 1:
-        return f"/implement epic {running[0]}"
-    return "/implement epic <e> or /one-shot <slug>"
+        ledgers = os.path.join(root, ".implement")
+        running = []
+        for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
+            if name.startswith("epic-") and name.endswith(".md") and \
+                    guard.read_ledger_status(ledgers, name[:-len(".md")]) == "running":
+                running.append(name[len("epic-"):-len(".md")])
+    except Exception:
+        return both
+    return f"/implement epic {running[0]}" if len(running) == 1 else both
 
 
 def rerun_hint(session):
