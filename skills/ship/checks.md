@@ -29,20 +29,34 @@ under a project subdirectory such as `frontend/` or `backend/`):
 ```bash
 MAIN=$(git rev-parse --show-toplevel)     # run from the main checkout
 WT=<the worktree>
-for dep in node_modules .venv frontend/node_modules backend/node_modules backend/.venv; do
+for dep in node_modules frontend/node_modules backend/node_modules; do
   [ -d "$MAIN/$dep" ] && [ ! -e "$WT/$dep" ] || continue
-  lock=$(cd "$MAIN/$(dirname "$dep")" && ls package-lock.json requirements.txt poetry.lock uv.lock 2>/dev/null | head -1)
+  lock=$(cd "$MAIN/$(dirname "$dep")" && ls package-lock.json 2>/dev/null | head -1)
   if [ -n "$lock" ] && cmp -s "$MAIN/$(dirname "$dep")/$lock" "$WT/$(dirname "$dep")/$lock"; then
     ln -s "$MAIN/$dep" "$WT/$dep"          # same lockfile: share the install
   else
-    echo "$dep: lockfile differs in the worktree; install there with the repo's own command (npm ci, pip install -r ...)"
+    echo "$dep: lockfile differs in the worktree; install there with the repo's own command (npm ci, ...)"
+  fi
+done
+for venv in .venv backend/.venv; do
+  [ -d "$MAIN/$venv" ] && [ ! -e "$WT/$venv" ] || continue
+  dir="$WT/$(dirname "$venv")"
+  if [ -f "$dir/uv.lock" ]; then
+    (cd "$dir" && uv sync)                 # a fresh venv in the worktree, from uv's cache
+  else
+    echo "$venv: make a fresh venv in the worktree with the repo's own install command (pip install -e ., poetry install, ...)"
   fi
 done
 ```
 
-A link is only safe when the lockfile matches, because a branch that changes dependencies would
-otherwise run against the old ones. A differing lockfile means an install in the worktree, never
-a link. `git worktree remove` deletes the link, not what it points to.
+A `node_modules` link is only safe when the lockfile matches, because a branch that changes
+dependencies would otherwise run against the old ones. A differing lockfile means an install in
+the worktree, never a link. `git worktree remove` deletes the link, not what it points to.
+
+A Python venv is never linked, whatever the lockfile says. The venv holds the project's own
+editable install, and its `.pth` points at a single source tree, so a matching lockfile does not
+make it safe to share: the first `uv sync` or `pip install -e .` in any worktree repoints it, and
+every checkout then runs that worktree's code. Each worktree gets its own venv.
 
 ## Git state
 
