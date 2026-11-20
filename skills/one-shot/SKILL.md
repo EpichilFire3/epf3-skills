@@ -217,6 +217,7 @@ ONE-SHOT  <slug>  done | stopped
   Built:    #<n> <title>  <orchestrator status>  merged <short sha>
   Blocked:  #<n> <title>  <orchestrator status>  <reason>  -> <the command that picks it up>
   Skipped:  #<n> <title>  blocked by #<m>
+  Ambiguous: #<n> <row>  [.implement-tests/<n>.md]
   Needs:    <KEY> for <decision>
   Not committed: <tracked files the design stage changed>
   Ledgers: .oneshot/<slug>.md  .brainstorm/<slug>.md  .spec/<slug>.md
@@ -225,7 +226,9 @@ Next: <the one command worth typing first, or none>
 ```
 
 The Built and Blocked lines carry the status the ticket orchestrator reported; the Skipped line has
-no status slot, as a skipped ticket never had an orchestrator. Drop a line that would be empty.
+no status slot, as a skipped ticket never had an orchestrator. The Ambiguous lines are the
+`ambiguous` rows read from each built ticket's `.implement-tests/<n>.md` ledger, one per row.
+Drop a line that would be empty.
 
 ## Ledger
 
