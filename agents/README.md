@@ -20,6 +20,7 @@ case.
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
 | `test-triager.md` | no, new agent | before the first `run-tests` run that has a failure domain |
 | `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
+| `ticket-orchestrator.md` | no, new agent | before the first `/implement epic <e>` or one-shot build stage; not a pipeline role |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
 | `clean-room-documenter.md` | no, new agent | before the first `clean-room` run; the skill stops without it. Its barrier is the settings-level `guard-quarantine.py`, not a frontmatter hook |
 | `clean-room-reviewer.md` | no, new agent | with the documenter; the skill stops before release without it |
@@ -32,6 +33,7 @@ pins `effort: high`, so the session's effort setting does not reach it.
 | Role | Pin | Effort pin |
 |---|---|---|
 | `implementer`, `experimenter` | Sonnet | none |
+| `ticket-orchestrator` | Opus | none; 1-hour cache TTL (`experimental.cacheTtl`) |
 | `test-author`, `ship-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
 
 A dispatch that names a model other than the pin does it by a row of `MODEL_TABLE` in
