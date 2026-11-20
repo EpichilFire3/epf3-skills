@@ -1,9 +1,8 @@
 """Reading agent definitions for the ticket-orchestrator tests.
 
 An agent definition is agents/<name>.md: YAML frontmatter between `---` lines, then a Markdown
-body. The repo has no YAML library, so the frontmatter is read by a minimal reader that knows the
-shapes the definitions use: `key: value`, a flow list `[a, b]`, a flow mapping `{k: v}`, and an
-indented mapping or block list under a key with no value.
+body. The repo has no YAML library, so the frontmatter is read by regex for the four values the
+tests need: `name`, `model`, the flow list `tools`, and `cacheTtl` under the `experimental` mapping.
 """
 
 import re
@@ -16,23 +15,6 @@ AGENTS = REPO / "agents"
 ORCHESTRATOR = AGENTS / "ticket-orchestrator.md"
 
 
-def _scalar(raw):
-    value = raw.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-        return value[1:-1]
-    return value
-
-
-def _value(raw):
-    value = raw.strip()
-    if value.startswith("[") and value.endswith("]"):
-        return [_scalar(item) for item in value[1:-1].split(",") if item.strip()]
-    if value.startswith("{") and value.endswith("}"):
-        pairs = [item.split(":", 1) for item in value[1:-1].split(",") if ":" in item]
-        return {_scalar(k): _scalar(v) for k, v in pairs}
-    return _scalar(value)
-
-
 def _split(text):
     lines = [line.rstrip() for line in text.splitlines()]
     start = lines.index("---")
@@ -40,42 +22,44 @@ def _split(text):
     return lines[start + 1 : end], "\n".join(lines[end + 1 :])
 
 
-def _parse(lines):
-    data = {}
-    key = None
+def _top_level(lines, key):
+    """The text after `key:` on an unindented line, or None."""
     for line in lines:
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
+        match = re.fullmatch(rf"{key}:[ \t]*(.*)", line)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def _nested(lines, parent, key):
+    """The text after `key:` on a line indented under the unindented `parent:` line, or None."""
+    inside = False
+    for line in lines:
+        if line and line[0] not in " \t":
+            inside = line.startswith(f"{parent}:")
             continue
-        if line[0] in " \t":
-            nested = data.get(key)
-            if stripped.startswith("- ") and nested in ({}, []):
-                data[key] = [*nested, _scalar(stripped[2:])]
-            elif isinstance(nested, dict) and ":" in stripped:
-                k, v = stripped.split(":", 1)
-                nested[k.strip()] = _value(v)
-            continue
-        k, _, v = line.partition(":")
-        key = k.strip()
-        data[key] = _value(v) if v.strip() else {}
-    return data
+        match = re.fullmatch(rf"[ \t]+{key}:[ \t]*(.*)", line)
+        if inside and match:
+            return match.group(1).strip()
+    return None
 
 
 def read_definition(path):
+    """The keys the tests need: name, model, tools (a flow list) and experimental.cacheTtl."""
     lines, body = _split(path.read_text(encoding="utf-8"))
-    return _parse(lines), body
+    tools = _top_level(lines, "tools") or ""
+    frontmatter = {
+        "name": _top_level(lines, "name"),
+        "model": _top_level(lines, "model"),
+        "tools": [item.strip() for item in tools.strip("[]").split(",") if item.strip()],
+        "cacheTtl": _nested(lines, "experimental", "cacheTtl"),
+    }
+    return frontmatter, body
 
 
 def frontmatter_text(path):
     lines, _ = _split(path.read_text(encoding="utf-8"))
     return "\n".join(lines)
-
-
-def tools_of(frontmatter):
-    tools = frontmatter.get("tools", [])
-    if isinstance(tools, str):
-        return [item.strip() for item in tools.split(",") if item.strip()]
-    return list(tools)
 
 
 def section(body, title):
@@ -119,16 +103,13 @@ def orchestrator_frontmatter():
 
 @pytest.fixture
 def orchestrator_tools(orchestrator_frontmatter):
-    return tools_of(orchestrator_frontmatter)
+    return orchestrator_frontmatter["tools"]
 
 
 @pytest.fixture
 def orchestrator_cache_ttl(orchestrator_frontmatter):
     """`experimental.cacheTtl`, or None when the mapping or the key is absent."""
-    experimental = orchestrator_frontmatter.get("experimental", {})
-    if not isinstance(experimental, dict):
-        return None
-    return experimental.get("cacheTtl")
+    return orchestrator_frontmatter["cacheTtl"]
 
 
 @pytest.fixture
