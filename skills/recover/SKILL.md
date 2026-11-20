@@ -41,8 +41,11 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 
    `current` is this session (null when it has no journal), `others` every other session in the
    repo with unfinished work. In `current`: `unfinished` (each with `agent`, `type`, `description`,
-   `role`, `cmd`, `status`), `workflows`, `undelivered`, `skipped` (damaged lines). A journal call
-   in any later step that exits non-zero is reported with its error under could-not-recover.
+   `role`, `cmd`, `status`), `workflows`, `undelivered`, `skipped` (damaged lines). The journal
+   records the agent that dispatched each one (its parent): `unfinished` lists a dead ticket
+   orchestrator and not the cut-off agents beneath it, which `folded` holds. A folded agent is never
+   listed or retyped on its own. A journal call in any later step that exits non-zero is reported
+   with its error under could-not-recover.
 
 2. **For each entry in `current.unfinished`, by `status`:**
 
@@ -54,6 +57,12 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
      you stopped; check the state of any files you were changing before you continue." Never
      dispatch it again as a new Agent call. If the send fails, list it under could-not-recover
      with the error and run `handled <agent> "could not recover: <error>"`.
+   - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
+     `SendMessage`, and never dispatch one yourself. List it only: re-dispatch belongs to the epic
+     run, when the user runs its command again (`/implement epic <e>` or `/one-shot <slug>`), which
+     dispatches a fresh `ticket-orchestrator` unless the ticket is held or has an open referral;
+     that one resumes from the stage ledgers and runs no finished stage again. Then
+     `handled <agent> "handed back"`, and the same for each agent in `current.folded`.
    - `dead` or `paused`, role `pipeline` (with or without a restart): never continue or re-send it. List its `cmd` for the user
      to retype (`/implement 412` and so on; the skill picks the ticket up from its own ledger), or,
      with no `cmd`, "rerun the step in the skill that sent it". Then
@@ -75,8 +84,9 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 5. **Other sessions** (`others`): never act on them. For each, list its session ID, last-active
    time and each unfinished dispatch and workflow run. If its process is gone: "reopen it from
    Session history (by the time and descriptions above) or Ctrl+Shift+T, and type /recover
-   there", plus the `cmd` of each pipeline dispatch, which works from any session. If its process
-   is alive: "still running in process <pid>", and no commands.
+   there", plus the `cmd` of each pipeline dispatch, which works from any session, and for a
+   ticket orchestrator the line print_status prints: the epic run re-dispatches it when its command
+   runs again. If its process is alive: "still running in process <pid>", and no commands.
 
 6. **Lift the pause and report.**
 
@@ -95,6 +105,7 @@ RECOVERED
   Old-process report <type> <agent>: <report>
   Still running      <type> <agent> in old process <pid>   run /recover again later, or /recover kill
   Retype             /implement 412                         <description>
+  Ticket orchestrator <agent> (<description>)               the epic run re-dispatches it when its command runs again
   Workflows          <run> relaunched
   Could not recover  <type> <agent>: <error>
   Damaged lines      <n> skipped
