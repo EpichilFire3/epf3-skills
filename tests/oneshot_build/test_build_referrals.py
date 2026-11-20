@@ -39,7 +39,7 @@ def test_one_shot_never_puts_a_referral_to_the_user(build_unit_with):
     assert build_unit_with(r"\breferral", NOT_TO_USER)
 
 
-def test_run_ledger_records_held_tickets(sections_text):
-    assert re.search(r"\bheld\b", sections_text("ledger"), re.IGNORECASE), (
-        "the run ledger's shape has no held ticket"
+def test_run_ledger_records_held_tickets(unit_with_in):
+    assert unit_with_in(["stage 4: build", "ledger"], r"\bheld\b"), (
+        "neither the build stage nor the ledger section records a held ticket"
     )

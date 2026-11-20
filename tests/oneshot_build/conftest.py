@@ -26,23 +26,42 @@ _TABLE_SEPARATOR = re.compile(r"^\|[\s:|-]+\|$")
 def read_section(text, title):
     """The raw text under the heading `title`, up to the next heading of the same or higher level."""
     lines = text.splitlines()
+    headings = _headings_outside_fences(lines)
     start = None
     level = 0
-    for index, line in enumerate(lines):
-        match = _HEADING.match(line)
-        if match and match.group(2).strip().lower() == title.lower():
+    for index, match in headings:
+        if match.group(2).strip().lower() == title.lower():
             start = index + 1
             level = len(match.group(1))
             break
     if start is None:
         return ""
-    collected = []
-    for line in lines[start:]:
-        match = _HEADING.match(line)
-        if match and len(match.group(1)) <= level:
+    end = len(lines)
+    for index, match in headings:
+        if index >= start and len(match.group(1)) <= level:
+            end = index
             break
-        collected.append(line)
-    return "\n".join(collected)
+    return "\n".join(lines[start:end])
+
+
+def _headings_outside_fences(lines):
+    """(line index, match) for each heading line; a `# ` line inside a fenced code block is no heading."""
+    found = []
+    fence = None
+    for index, line in enumerate(lines):
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if marker:
+            if fence is None:
+                fence = marker.group(1)[0]
+            elif marker.group(1)[0] == fence:
+                fence = None
+            continue
+        if fence is not None:
+            continue
+        match = _HEADING.match(line)
+        if match:
+            found.append((index, match))
+    return found
 
 
 def units(raw):
@@ -65,7 +84,8 @@ def oneshot_text():
 
 @pytest.fixture
 def oneshot_headings(oneshot_text):
-    return [m.group(2).strip().lower() for m in map(_HEADING.match, oneshot_text.splitlines()) if m]
+    lines = oneshot_text.splitlines()
+    return [m.group(2).strip().lower() for _, m in _headings_outside_fences(lines)]
 
 
 @pytest.fixture

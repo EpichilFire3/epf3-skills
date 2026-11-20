@@ -20,9 +20,14 @@ REPORT = "stage 5: report and end"
 RUN_LEDGER = (
     r"\brun(?:'s)? ledger\b|\bone-shot(?:'s)? ledger\b|\bits ledger\b|\bthe ledger\b"
 )
+# The epic ledger is named in prose ("epic ledger") or by its path (`.implement/epic-<e>.md`). A gap
+# between the negation and the name runs to the end of a sentence, so a dot inside a code span does
+# not end it.
+EPIC_LEDGER = r"(?:\bepic ledger\b|\.implement/epic-\S*?\.md)"
+GAP = r"(?:`[^`]*`|[^.`])*"
 NEGATED_EPIC_LEDGER = (
-    r"\b(not|no|never|instead of|rather than|without)\b[^.]*\bepic ledger\b"
-    r"|\bepic ledger\b[^.]*\b(not|never)\b"
+    rf"\b(?:not|no|never|instead of|rather than|without)\b{GAP}`?{EPIC_LEDGER}"
+    rf"|{EPIC_LEDGER}`?{GAP}\b(?:not|never)\b"
 )
 
 
