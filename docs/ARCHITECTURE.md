@@ -42,7 +42,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   agents/README.md says when each is needed and how pins work.
 - skills/setup-skills/ is the installer and the always-on hooks.
   - setup.py installs, checks and removes. epf3-slot.py is a machine-wide slot wrapper for heavy
-    commands.
+    commands; it hands each command the slots it runs with in EPF3_SLOTS, at least 1.
   - hooks/ holds the session-wide hooks: session-brief.py (SessionStart context), guard-dispatch.py
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
     suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
@@ -90,6 +90,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   the decision ledger, held tickets and the deploy stop.
   tests/author_reuse/ checks the test-author, implement-tests, run-tests and core profile text for
   `existing` matrix rows and the smallest-input rule.
+  tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
+  strained, and checks the EPF3_SLOTS each command reads.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md

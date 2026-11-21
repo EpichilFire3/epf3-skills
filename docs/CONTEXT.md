@@ -125,6 +125,25 @@ broad excepts. Run as the test-author's Stop hook and as five of the test-unslop
 **Test-unslop pass.** `run-tests`' 20-sensor pass over new and changed tests
 (`unslop-tests.md`), the hygiene check included. Not the same as the hygiene check alone.
 
+## Suite runs
+
+**Focused run.** A test run over the ticket's test files and the tests the last full run kept.
+Always serial.
+
+**Full run.** The whole suite, run once per stage on a ready tree, through the slot wrapper. In
+parallel when the stack's runner supports it.
+
+**Suite history.** The per-repo record of full runs: date, ticket, sha, test count, workers and
+wall time.
+
+**Growth flag.** A report line saying the suite's wall time grew more than 10% over its baseline:
+the latest full run with the same worker count on an ancestor of the tree. Never a gate.
+
+**New-test time.** The summed durations of a ticket's own test files in its focused run.
+
+**Parallel-unsafe test.** A test that fails in a parallel full run and passes when rerun serially.
+A `HARNESS` verdict, not a failure of the ticket.
+
 ## Machine
 
 **Machine.** This WSL instance, not the Windows host.
