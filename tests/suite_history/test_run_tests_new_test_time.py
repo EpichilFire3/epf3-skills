@@ -23,6 +23,9 @@ _reader_spec.loader.exec_module(reader)
 
 NEW_TEST_TIME = r"new-test time"
 NEWTIME = r"\bnewtime\b"
+# A report row is "a label then a template"; the label wording is open, so a row counts by its
+# `New-test` label or by its reference to the history script's new-test line (`newtime`).
+NEW_TEST_ROW = r"\bnew-test\b|\bnewtime\b"
 OWN_FILES = r"--files\b"
 FOCUSED = r"\bfocus"
 GROWTH_ROW = r"(?i:\bgrowth\b)|^\s*Suite\b"
@@ -42,14 +45,14 @@ def report_block_lines(run_tests_text):
 
 
 def test_run_tests_report_has_a_new_test_time_row(run_tests_text):
-    rows = [line for line in report_block_lines(run_tests_text) if re.search(NEW_TEST_TIME, line, re.IGNORECASE)]
+    rows = [line for line in report_block_lines(run_tests_text) if re.search(NEW_TEST_ROW, line, re.IGNORECASE)]
 
     assert rows != [], "the run-tests Report block has no new-test time row"
 
 
 def test_new_test_time_row_sits_beside_the_growth_line(run_tests_text):
     lines = report_block_lines(run_tests_text)
-    new_rows = [index for index, line in enumerate(lines) if re.search(NEW_TEST_TIME, line, re.IGNORECASE)]
+    new_rows = [index for index, line in enumerate(lines) if re.search(NEW_TEST_ROW, line, re.IGNORECASE)]
     growth_rows = [index for index, line in enumerate(lines) if re.search(GROWTH_ROW, line)]
 
     beside = [(new, growth) for new in new_rows for growth in growth_rows if abs(new - growth) <= 1]
