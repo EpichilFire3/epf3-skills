@@ -220,7 +220,14 @@ missing agent is reported, and do not improvise the branch.
    line from `.run-tests/<n>.md`; a full run after a fix wave carries its own, which replaces that
    one. The line is a report line only: it never fails, holds or sends back a ticket.
 
-   A red suite stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
+   **Serial rerun.** A parallel full run of ship's own with failures gets `../run-tests/SKILL.md`
+   step 4's Serial rerun paragraph, unchanged, writing to this ledger: each test that passes
+   serially is a parallel-unsafe test, recorded as a `HARNESS` verdict here and named in ship's
+   report, and it does not fail the ticket. Only a failure still failing on the rerun, or a rerun
+   that itself crashes, makes the suite red. A parallel run with zero failures has no rerun. The
+   same applies to step 9's run on HEAD.
+
+   A red suite (after the serial rerun) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
    `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
    <branch>, then /ship <n>`. A hooks,
