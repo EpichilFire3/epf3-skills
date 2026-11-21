@@ -87,6 +87,7 @@ the one file the author may read.
 ```
 ROUND <k>/4  <model>  base <sha>  head <sha>
   run        <command>  ->  <summary line verbatim>
+  plugin check  pytest-xdist available | not available  (<command>)   [pytest, once per run, before the first full run]
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -121,12 +122,26 @@ the branch.
 
 4. **Run**, in the checkout, with a timeout: the profile's focused command over the ticket's
    test files, the tests cited on the matrix's `existing` rows, and the files of any test the last full-suite run kept (below), then, only when that
-   run has zero failures, the full-suite command once, taken from the profile with its `epf3-slot` wrapper. A core-only
-   run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
+   run has zero failures, the full-suite command once, taken from the profile with its `epf3-slot` wrapper, as the full
+   command below says.
    A red focused run is the round's failing set; the full suite waits for a round whose focused
    run is green, because it finds out about the whole tree, not about a failure already in hand.
    Paste the summary line of each run into the ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
    `HARNESS` finding for the whole suite.
+
+   **The full command, and whether it goes parallel.** Focused runs are always serial. The full
+   command is the profile's full run row, and the row depends on the stack:
+   - jest or vitest: always parallel, declaring the machine's slots and capping workers at
+     `$EPF3_SLOTS`; no plugin check.
+   - pytest: before the first full run of this run-tests run, run the profile's xdist check once,
+     through the same interpreter and runner prefix as the full command, and write
+     `plugin check  pytest-xdist  available | not available  (<command>)` to this ticket's ledger.
+     Available: the parallel row, `-n $EPF3_SLOTS`. Not available: the serial row, as before, with
+     no line in the report beyond the ledger's. Every later full run in the same run-tests run
+     reads that line and does not check again.
+   - any other stack, or none: serial, as before.
+   A core-only run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
+   `ship` uses this same full command and the ledger's check result (`../ship/SKILL.md`, step 5).
 
    Parse failures into a list of test ids with their message and the file. From the full
    suite, keep only failures in files the branch changed or in files that exercise the

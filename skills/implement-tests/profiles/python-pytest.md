@@ -20,8 +20,21 @@ not this skill's.
 | surface stubs | `python3 -m mypy.stubgen --include-docstrings -o .implement-tests/stubs <files>` | no mypy: `python3 -m pydoc <module>`, then `Explore` transcription, per `surface-bundle.md` |
 | contract | the repo's OpenAPI export (`make openapi`), sliced with `python3 -c` over `json` | no export target: the route decorators via `grep -n -E '@router\.(get|post|put|patch|delete)\('` |
 | focused run, for `run-tests` | `python3 -m pytest <files> -p no:cacheprovider -q -ra` | |
-| full run, for `run-tests` | `epf3-slot -- <the command in the test README or `Makefile`>`; else `epf3-slot -- python3 -m pytest -q -ra` | |
+| xdist check, for `run-tests`, once per run | `<the full command's runner prefix> -p xdist --version`, exit 0 is available | a prefix that cannot be read off the command (a Makefile target that hides it): not available |
+| full run, for `run-tests` and `ship`, xdist available | `epf3-slot --slots <N> -- sh -c '<full command> -n "$EPF3_SLOTS"'` | |
+| full run, for `run-tests` and `ship`, xdist not available | `epf3-slot -- <the command in the test README or `Makefile`>`; else `epf3-slot -- python3 -m pytest -q -ra` | |
 | flake probe, for `run-tests` | `python3 -m pytest <test id> -q --count 3` with `pytest-repeat`, else three plain runs | |
+
+The full command is the command in the test README or `Makefile`, else `python3 -m pytest -q -ra`.
+The xdist check runs the same interpreter and runner prefix as that command (`python3 -m`,
+`uv run`, `poetry run`, a virtualenv's `pytest`), because a tool that builds its own environment
+does not see a system-wide xdist; the check is `<prefix> pytest -p xdist --version`, which loads
+the plugin and exits before collecting. `<N>` is the `slots` figure of `epf3-slot --status`: the
+machine's slot count, which the wrapper caps at anyway. The worker count is `$EPF3_SLOTS`, which
+the wrapper sets to the slots the command runs with, never `-n auto`; a command that got no slot
+runs with 1. A command that reaches pytest through a Makefile target or script takes the count as
+`PYTEST_ADDOPTS="-n $EPF3_SLOTS"` in the `sh -c` instead of an appended `-n`. Focused runs never
+get `-n`. The skills never add xdist or edit the repo's pytest options.
 
 `-ra` prints the short summary of every non-pass. `--strict-markers` and `xfail_strict` belong
 to the repo's config, which is `setup-skills`'s; the hygiene sensor bans the markers
