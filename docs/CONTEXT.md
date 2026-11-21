@@ -68,8 +68,9 @@ Sonnet. Classified by the deliverable, never by how hard the work looks.
 
 **Merge gate.** The conditions under which `ship` merges a ticket branch without being asked: both
 review axes approved or every blocking finding addressed (a Standards-axis finding given a ruling
-at the breaker counts as addressed), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, or in the ship run that reported this
-head ready with the target unchanged since), and no CI readiness row that needs the user.
+at the breaker counts as addressed), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, in the ship run that reported this
+head ready with the target unchanged since, or in the `run-tests` round that recorded this tree
+green), and no CI readiness row that needs the user.
 
 **Deploy stop.** `ship` stopping at `ready, awaiting review`, with the merge gate held, because the
 merge would trigger a deploy from a push to `main`. A deploy from a push to `development` is not a
