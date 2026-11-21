@@ -26,14 +26,8 @@ units = reader.units
 sentences = reader.sentences
 unit_matches = reader.unit_matches
 sentence_matches = reader.sentence_matches
+run_tests_text = reader.run_tests_text
 run_tests_process_text = reader.run_tests_process_text
-
-RUN_TESTS_SKILL = reader.RUN_TESTS_SKILL
-
-
-@pytest.fixture
-def run_tests_text():
-    return RUN_TESTS_SKILL.read_text(encoding="utf-8")
 
 
 @pytest.fixture
