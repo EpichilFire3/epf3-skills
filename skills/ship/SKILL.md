@@ -187,9 +187,10 @@ missing agent is reported, and do not improvise the branch.
      `../implement/worker.md` step 3;
    - the full suite, once, unless it stands on `run-tests`' result (below), with the same full command `run-tests` uses (`../run-tests/SKILL.md`,
      step 4, The full command): through `epf3-slot`, parallel under the same conditions, by the
-     `implement-tests` stack profile's full run rows. For pytest, the xdist check result is read from
-     `.run-tests/<n>.md` when it holds one for this ticket; otherwise the check runs once and its
-     result goes to this ledger. Every later full run of this ship run reuses it;
+     `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
+     through the full command's own runner prefix, the full command as it stands after the fix wave,
+     and its result goes to this ledger as `plugin check  pytest-xdist  available | not available
+     (<command>)`. Every later full run of this ship run reuses it;
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No

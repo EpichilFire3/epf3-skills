@@ -1,7 +1,9 @@
 # Stack profile: TypeScript, Jest or Vitest, NestJS, Apollo GraphQL, Drizzle, Postgres
 
 Loaded after `core.md` when `@nestjs/core` is in `package.json`: the repo, or the app directory the
-ticket touches, is a TypeScript NestJS backend. Otherwise skip this profile. It carries only what
+ticket touches, is a TypeScript NestJS backend. Otherwise skip this profile, except
+that `run-tests` and `ship` read its Commands table for the full run row in any repo whose tests
+run on jest or vitest. It carries only what
 this stack adds: the commands the orchestrator runs, the rules that split on language, framework or
 runner, the docs-first API list, and the shape of each recurring kind of test. Where it is silent,
 `core.md` decides; where both are silent, the nearest sibling test file decides.
