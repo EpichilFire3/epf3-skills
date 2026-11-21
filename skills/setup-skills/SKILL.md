@@ -195,7 +195,8 @@ Once per repo. It commits, so it goes the way every change goes:
 `manage-tickets` file a standalone ticket, a `chore/<n>-onboard-skills` branch from
 `development`, one commit per step below per `../ship/commits.md`, then `/ship`. Install must be
 done in this checkout first, and `python3 <this skill's directory>/setup.py --check .` lists what
-is missing. Skip every step it does not list. Detect, never ask, except where a step says so.
+is missing. Skip every step it does not list, except step 8, which `--check` never lists and which
+runs in every pytest repo. Detect, never ask, except where a step says so.
 
 1. **`development` on the remote.** Missing: find the default branch with
    `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. Creating a long-lived branch
@@ -314,7 +315,7 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    API client) into `CLAUDE.md` as one short line. The commit body gives the reason per rule.
 7. **The first map.** A `recon` refresh; `docs/ARCHITECTURE.md` in its own `docs` commit.
 
-8. **The xdist note, pytest repos only.** Run the xdist check of
+8. **The xdist note, pytest repos only.** Always run, listed by `--check` or not. Run the xdist check of
    `../implement-tests/profiles/python-pytest.md`, Commands, against the repo's full command. When it
    reads not available, the report carries one line: `pytest-xdist not found; adding it as a dev
    dependency lets the full run go parallel`. Nothing is committed for it: the repo's dependencies and
