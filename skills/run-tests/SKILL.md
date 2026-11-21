@@ -175,7 +175,7 @@ the branch.
    **Serial rerun, after a parallel full run with failures.** Run only the failing tests again, once,
    serially, narrowed to those test ids: pytest takes the profile's serial full-run row (no `-n`); jest
    and vitest have no serial full-run row, so they take the focused row with `--maxWorkers=1` added,
-   never the runner's default pool. Never the whole suite. A test that passes is a parallel-unsafe test (`../../docs/CONTEXT.md`): write
+   never the runner's default pool. Never the whole suite. A test that passes is a parallel-unsafe test (`docs/CONTEXT.md`): write
    `serial rerun  <test id>  passed -> parallel-unsafe, HARNESS` to the ledger and name it in the report's
    `Parallel-unsafe` line. It is not a failure of the ticket, it is dispatched to no one, and no ticket,
    issue or follow-up is filed for it. A test that fails again is an ordinary failure: it enters the
