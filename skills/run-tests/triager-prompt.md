@@ -82,7 +82,6 @@ Findings:
     change     <one line from the triage: what must change on the code side>
 
 Run the named tests with: <focused command>
-Then the full suite with: <full command, `epf3-slot -- ` prefix included>
 You do not edit test files; a hook denies it and the orchestrator re-hashes them. A finding
 you believe is the test's fault is a divergence report quoting the spec line.
 ```

@@ -11,7 +11,7 @@ branch with every remaining failure adjudicated and written down, goes out. The 
 every disagreement between a test and the code; this skill's discretion is only in reading the
 spec correctly, and every ruling it makes says which spec line it rests on.
 
-It asks nothing. It fixes nothing in its own context. It runs the suite itself, every round,
+It asks nothing. It fixes nothing in its own context. It runs the tests itself, every round,
 and pastes the runner's summary line into the ledger, because a worker's "all green" is a
 claim and the runner's output is evidence.
 
@@ -120,9 +120,12 @@ the branch.
    still happens, because a suite with a `.only` in it tells you nothing about the rest.
 
 4. **Run**, in the checkout, with a timeout: the profile's focused command over the ticket's
-   test files, then the full-suite command once, taken from the profile with its `epf3-slot` wrapper. A core-only
+   test files and the files of any test the last full-suite run kept (below), then, only when that
+   run has zero failures, the full-suite command once, taken from the profile with its `epf3-slot` wrapper. A core-only
    run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
-   Paste the summary line of each into the ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
+   A red focused run is the round's failing set; the full suite waits for a round whose focused
+   run is green, because it finds out about the whole tree, not about a failure already in hand.
+   Paste the summary line of each run into the ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
    `HARNESS` finding for the whole suite.
 
    Parse failures into a list of test ids with their message and the file. From the full
