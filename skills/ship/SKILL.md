@@ -185,7 +185,12 @@ missing agent is reported, and do not improvise the branch.
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/worker.md` step 3;
-   - the full suite, once, through `epf3-slot` as the profile gives it, unless it stands on `run-tests`' result (below);
+   - the full suite, once, unless it stands on `run-tests`' result (below), with the same full command `run-tests` uses (`../run-tests/SKILL.md`,
+     step 4, The full command): through `epf3-slot`, parallel under the same conditions (a jest or vitest runner hidden behind a Makefile target or script runs unchanged, with `runner could not be read` in the ledger), by the
+     `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
+     through the full command's own runner prefix, the full command as it stands after the fix wave,
+     and its result goes to this ledger as `plugin check  pytest-xdist  available | not available
+     (<command>[; <error line>])`, the error line present when the check itself errored, which reads as not available. Every later full run of this ship run reuses it;
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
@@ -262,7 +267,7 @@ missing agent is reported, and do not improvise the branch.
 
    - **Re-check.** The profile's focused tests row over the test files the branch changes against
      the target (a core-only run uses the repo's own test command over those files); when the
-     branch changes no test file, the full suite through `epf3-slot` instead, and that run counts
+     branch changes no test file, the full suite, as step 5 gives the full command, instead, and that run counts
      as the full-suite run on HEAD for step 9. Otherwise the full suite runs once, after the last
      wave (step 9). The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
      the format check, lint and type check over the files changed in that range, and the size
@@ -307,8 +312,8 @@ missing agent is reported, and do not improvise the branch.
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
    after the user resolves it, reviews the change since, per step 6, A later run (`resume.md`).
 
-   When nothing holds and a fix wave committed after step 5, the full suite runs once, through
-   `epf3-slot`, on HEAD, because this is the tree that merges and this run is the last check
+   When nothing holds and a fix wave committed after step 5, the full suite runs once, with step 5's
+   full command, on HEAD, because this is the tree that merges and this run is the last check
    before a merge nobody asked for; it is skipped when a full-suite run already passed on HEAD in
    this run (a re-check after a target sync, or a re-check that ran the full suite). With no fix
    wave, step 5's suite source stands.

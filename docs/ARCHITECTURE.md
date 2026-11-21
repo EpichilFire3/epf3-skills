@@ -92,6 +92,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   `existing` matrix rows and the smallest-input rule.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
+  tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
+  plugin check, the full run sized by slots and the serial focused run.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
