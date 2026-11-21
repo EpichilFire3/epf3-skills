@@ -16,10 +16,12 @@ and then blocks on its stdin until the test's teardown closes it.
 """
 
 import concurrent.futures
+import importlib.util
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -96,11 +98,12 @@ def elsewhere(tmp_path):
 def slot_env(tmp_path, home, state_home):
     """The environment for a wrapper on a `calm` or `strained` machine, with no EPF3_SLOTS of its own."""
 
-    def build(level):
+    def build(level, **overrides):
         config_home = tmp_path / f"config-{level}"
         machine_json = config_home / "epf3" / "machine.json"
         machine_json.parent.mkdir(parents=True, exist_ok=True)
-        machine_json.write_text(json.dumps(LEVEL_CONFIGS[level]), encoding="utf-8")
+        config = {**LEVEL_CONFIGS[level], **overrides}
+        machine_json.write_text(json.dumps(config), encoding="utf-8")
         env = dict(os.environ)
         env.pop("EPF3_SLOTS", None)
         env["HOME"] = str(home)
@@ -120,23 +123,56 @@ def read_worker_count(tmp_path, elsewhere):
     assertion shows why.
     """
 
-    def run(env, *wrapper_args):
+    def run(env, *wrapper_args, while_running=None):
+        """`while_running(wrapper_process)`, when given, is called once the wrapper has started."""
         out = tmp_path / "worker-count.txt"
         command = [sys.executable, "-c", READ_WORKER_COUNT, str(out)]
-        result = subprocess.run(
+        proc = subprocess.Popen(
             [sys.executable, str(SLOT_SCRIPT), *wrapper_args, "--", *command],
             cwd=str(elsewhere),
             env=env,
             text=True,
-            capture_output=True,
-            check=False,
-            timeout=SUBPROCESS_TIMEOUT_S,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
         )
+        try:
+            if while_running is not None:
+                while_running(proc)
+            _, stderr = proc.communicate(timeout=SUBPROCESS_TIMEOUT_S)
+        except BaseException:
+            proc.kill()
+            proc.communicate()
+            raise
         if not out.exists():
-            return f"<command did not run: exit {result.returncode}: {result.stderr.strip()}>"
+            return f"<command did not run: exit {proc.returncode}: {stderr.strip()}>"
         return out.read_text(encoding="utf-8")
 
     return run
+
+
+@pytest.fixture
+def wait_until_another_waits(state_home):
+    """Return once a second wrapper has recorded itself beside the holder, so it is waiting on slots.
+
+    The holder records are read through machine.read_holders (ledger, Bundle, Signatures); the slot
+    state is XDG_STATE_HOME/epf3/slots (machine.get_slots_dir). A waiting wrapper writes its holder
+    record before it takes slots (plan_start). Raises when the wrapper ends first or never appears.
+    """
+    machine_path = REPO / "skills" / "setup-skills" / "hooks" / "machine.py"
+    spec = importlib.util.spec_from_file_location("slot_wrapper_machine", machine_path)
+    machine = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(machine)
+    slots_dir = state_home / "epf3" / "slots"
+
+    def wait(wrapper):
+        deadline = time.monotonic() + SUBPROCESS_TIMEOUT_S
+        while len(machine.read_holders(slots_dir)) < 2:
+            if wrapper.poll() is not None:
+                raise RuntimeError(f"the waiting wrapper ended first: exit {wrapper.returncode}")
+            if time.monotonic() > deadline:
+                raise RuntimeError("the waiting wrapper never recorded itself as a holder")
+
+    return wait
 
 
 def _holding_count(stream):

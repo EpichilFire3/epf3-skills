@@ -9,7 +9,8 @@ that ran with no slot (it waited, none freed, and it ran at the lowest priority)
 criteria 3 and 4.
 
 The machine has 3 slots (conftest MACHINE_SLOTS). Another wrapper holds some of them for the whole
-test, so the slots free when the command starts are 3 minus that holder's count.
+test, so the slots free when the command starts are 3 minus that holder's count. In the waiting case
+the holder holds all 3 when the command starts and lets them go while the command waits.
 """
 
 import pytest
@@ -30,6 +31,21 @@ def test_command_on_a_strained_machine_reads_the_slots_it_holds_at_start(
     count = read_worker_count(env, "--slots", declared)
 
     assert count == expected
+
+
+def test_command_that_waited_on_a_strained_machine_reads_the_slots_it_holds_once_it_starts(
+    hold_slots, slot_env, read_worker_count, wait_until_another_waits
+):
+    holder = hold_slots(3)
+    env = slot_env("strained", margin_s=30)
+
+    def free_the_slots_while_the_wrapper_waits(wrapper):
+        wait_until_another_waits(wrapper)
+        holder.stdin.close()
+
+    count = read_worker_count(env, "--slots", "2", while_running=free_the_slots_while_the_wrapper_waits)
+
+    assert count == "2"
 
 
 def test_command_on_a_strained_machine_that_got_no_slot_reads_1(
