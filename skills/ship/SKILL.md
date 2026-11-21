@@ -190,7 +190,7 @@ missing agent is reported, and do not improvise the branch.
      `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
      through the full command's own runner prefix, the full command as it stands after the fix wave,
      and its result goes to this ledger as `plugin check  pytest-xdist  available | not available
-     (<command>)`. Every later full run of this ship run reuses it;
+     (<command>[; <error line>])`, the error line present when the check itself errored, which reads as not available. Every later full run of this ship run reuses it;
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No

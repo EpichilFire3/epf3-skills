@@ -87,7 +87,7 @@ the one file the author may read.
 ```
 ROUND <k>/4  <model>  base <sha>  head <sha>
   run        <command>  ->  <summary line verbatim>
-  plugin check  pytest-xdist  available | not available  (<command>)
+  plugin check  pytest-xdist  available | not available  (<command>[; <error line if the check errored>])
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -135,8 +135,8 @@ the branch.
    whether or not the detection table loaded that profile, so a core-only run takes it too:
    - jest or vitest: always parallel, no plugin check.
    - pytest: before the first full run of this run-tests run, run the profile's xdist check once
-     and write `plugin check  pytest-xdist  available | not available  (<command>)` to this
-     ticket's ledger. Available: the profile's parallel row. Not available: its serial row. Every
+     and write `plugin check  pytest-xdist  available | not available  (<command>[; <error line>])` to this
+     ticket's ledger, with the check's error line when the check itself errored, which reads as not available. Available: the profile's parallel row. Not available: its serial row. Every
      later full run in the same run-tests run reads that line and does not check again.
    - any other stack, or none: serial, as before.
    A core-only run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
