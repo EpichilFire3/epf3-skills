@@ -31,6 +31,11 @@ The jest full run always declares the machine's slots, `<N>` being the `slots` f
 (never under 1). Jest's workers are built in, so there is no plugin check. Vitest takes
 `--maxWorkers` the same way. Focused runs never get it.
 
+When the full command hides its runner behind a Makefile target or a script that is not the
+`package.json` test script, the runner cannot be read and a flag appended to the target could be
+dropped silently. The command then runs unchanged through the wrapper, `epf3-slot -- <command>`:
+no worker cap, no extra slots, and the ledger says `runner could not be read`.
+
 `--ci` disables snapshot writing; `allowOnly` is off in CI for Vitest. Neither replaces the
 hygiene sensor, which runs on the files.
 

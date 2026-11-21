@@ -88,6 +88,7 @@ the one file the author may read.
 ROUND <k>/4  <model>  base <sha>  head <sha>
   run        <command>  ->  <summary line verbatim>
   plugin check  pytest-xdist  available | not available  (<command>[; <error line if the check errored>])
+  runner     runner could not be read  (<command>)   only for a jest or vitest full command behind a Makefile target or script
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -133,7 +134,9 @@ the branch.
    command is the full run row of the Commands table in `../implement-tests/profiles/python-pytest.md`
    for a pytest repo or `typescript-jest.md` for a jest or vitest repo, read for that table alone
    whether or not the detection table loaded that profile, so a core-only run takes it too:
-   - jest or vitest: always parallel, no plugin check.
+   - jest or vitest: parallel, no plugin check, unless the full command hides its runner behind a
+     Makefile target or a script: then it runs unchanged through `epf3-slot --`, no worker cap, no extra
+     slots, and the ledger says `runner could not be read` (the profile's paragraph under the Commands table).
    - pytest: before the first full run of this run-tests run, run the profile's xdist check once
      and write `plugin check  pytest-xdist  available | not available  (<command>[; <error line>])` to this
      ticket's ledger, with the check's error line when the check itself errored, which reads as not available. Available: the profile's parallel row. Not available: its serial row. Every

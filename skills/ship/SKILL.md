@@ -186,7 +186,7 @@ missing agent is reported, and do not improvise the branch.
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/worker.md` step 3;
    - the full suite, once, unless it stands on `run-tests`' result (below), with the same full command `run-tests` uses (`../run-tests/SKILL.md`,
-     step 4, The full command): through `epf3-slot`, parallel under the same conditions, by the
+     step 4, The full command): through `epf3-slot`, parallel under the same conditions (a jest or vitest runner hidden behind a Makefile target or script runs unchanged, with `runner could not be read` in the ledger), by the
      `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
      through the full command's own runner prefix, the full command as it stands after the fix wave,
      and its result goes to this ledger as `plugin check  pytest-xdist  available | not available
