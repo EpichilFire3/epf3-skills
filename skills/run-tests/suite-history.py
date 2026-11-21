@@ -10,6 +10,11 @@ history and the same run give the same answer, so no agent does the arithmetic.
       same line. It exits 0 for a readable or unreadable summary: no timing line fails a run.
   suite-history.py slowest --json FILE
       The 25 slowest test files of a jest or vitest JSON report, one `<seconds> <file>` per line.
+  suite-history.py newtime (--durations FILE | --json FILE) --files PATH...
+      The new-test time of a focused run: the summed per-test durations (pytest `--durations=0`
+      text, or a jest or vitest JSON report) of the tests whose file is one of PATH, the ticket's own
+      test files. Tests of any other file the run selected never count. Prints one `New-test time`
+      line; a report that cannot be read prints `New-test time  unparsed`. It always exits 0.
 
 The history is `<git common dir>/epf3-suite-history.tsv`: per repo, shared by its worktrees, and
 never part of a commit. The baseline of a run is the latest earlier line with the same worker
@@ -171,6 +176,40 @@ def slowest(args):
         print(f"{seconds.quantize(Decimal('0.01'), ROUND_HALF_UP):f} {name}")
 
 
+def own_file(name, files):
+    """Whether a test file path from a runner's report is one of the ticket's own files."""
+    name = Path(name).as_posix()
+    return any(name == f or name.endswith("/" + f) for f in (Path(p).as_posix().removeprefix("./") for p in files))
+
+
+def durations_of(args):
+    """(seconds, test ids) of the own-file tests in a pytest durations text or a jest/vitest JSON report."""
+    total, tests = Decimal(0), set()
+    if args.json:
+        for result in json.loads(Path(args.json).read_text()).get("testResults", []):
+            name = result.get("name") or result.get("testFilePath", "")
+            if own_file(name, args.files):
+                for case in result.get("assertionResults", []):
+                    total += Decimal(str(case.get("duration") or 0)) / 1000
+                    tests.add((name, case.get("fullName") or case.get("title")))
+    else:
+        for line in Path(args.durations).read_text().splitlines():
+            found = re.match(r"\s*(\d+(?:\.\d+)?)s\s+(?:setup|call|teardown)\s+(\S+?)::(\S.*)$", line)
+            if found and own_file(found.group(2), args.files):
+                total += Decimal(found.group(1))
+                tests.add((found.group(2), found.group(3)))
+    return total, tests
+
+
+def newtime(args):
+    try:
+        total, tests = durations_of(args)
+    except (OSError, ValueError):
+        print("New-test time  unparsed")
+        return
+    print(f"New-test time  {total.quantize(Decimal('0.01'), ROUND_HALF_UP):f} s over {len(tests)} tests")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -184,6 +223,12 @@ def main():
     slow = sub.add_parser("slowest")
     slow.add_argument("--json", required=True)
     slow.set_defaults(run=slowest)
+    new = sub.add_parser("newtime")
+    source = new.add_mutually_exclusive_group(required=True)
+    source.add_argument("--durations")
+    source.add_argument("--json")
+    new.add_argument("--files", nargs="+", required=True)
+    new.set_defaults(run=newtime)
     args = parser.parse_args()
     args.run(args)
 

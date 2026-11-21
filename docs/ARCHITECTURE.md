@@ -102,7 +102,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/serial_rerun/ checks the run-tests and ship text for the serial rerun of a parallel full
   run's failures and the parallel-unsafe tests it names.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
-  git directory, never committed), finds the baseline and prints the growth line; run-tests and ship call it.
+  git directory, never committed), finds the baseline and prints the growth line, and sums a focused
+  run's durations over the ticket's own test files (newtime); run-tests and ship call it.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
