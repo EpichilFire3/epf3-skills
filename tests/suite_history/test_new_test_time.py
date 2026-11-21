@@ -13,15 +13,9 @@ number of seconds, so no precision is assumed; pytest inputs carry only `call` l
 
 import json
 import re
-import subprocess
-import sys
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
-
-HISTORY_SCRIPT = Path(__file__).resolve().parents[2] / "skills" / "run-tests" / "suite-history.py"
-SUBPROCESS_TIMEOUT_S = 120
 
 NEW_TEST_TIME = "New-test time"
 UNPARSED_LINE = "New-test time  unparsed"
@@ -51,26 +45,6 @@ def new_test_seconds(stdout):
             value = Decimal(match.group(1))
             return value / 1000 if match.group(2) else value
     return stdout
-
-
-@pytest.fixture
-def run_newtime(tmp_path, git_env):
-    """Write `content` as the report (None leaves the file missing); run `newtime` on it with `files`."""
-
-    def run(flag, content, files):
-        report = tmp_path / ("report.json" if flag == "--json" else "durations.txt")
-        if content is not None:
-            report.write_text(content, encoding="utf-8")
-        return subprocess.run(
-            [sys.executable, str(HISTORY_SCRIPT), "newtime", flag, str(report), "--files", *files],
-            cwd=str(tmp_path),
-            env=git_env,
-            text=True,
-            capture_output=True,
-            timeout=SUBPROCESS_TIMEOUT_S,
-        )
-
-    return run
 
 
 def test_newtime_sums_the_durations_of_every_own_file(run_newtime):

@@ -2,7 +2,7 @@
 
 Spec test-time-budget, Behaviour 11 to 15 and Failure 25, 26, 27, 30.
 
-Script seam: `python3 skills/run-tests/suite-history.py record|slowest ...` (ledger, Bundle,
+Script seam: `python3 skills/run-tests/suite-history.py record|slowest|newtime ...` (ledger, Bundle,
 Signatures), run in a subprocess because the hyphen in its name gives it no importable name. It
 runs `git` in its working directory: the history is `<git common dir>/epf3-suite-history.tsv` and
 the baseline needs ancestry, so every test builds its own throwaway git repository under tmp_path,
@@ -207,6 +207,26 @@ def run_slowest(tmp_path, git_env):
     return run
 
 
+@pytest.fixture
+def run_newtime(tmp_path, git_env):
+    """Write `content` as the report (None leaves the file missing); run `suite-history.py newtime` on it with `files`."""
+
+    def run(flag, content, files):
+        report = tmp_path / ("report.json" if flag == "--json" else "durations.txt")
+        if content is not None:
+            report.write_text(content, encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, str(HISTORY_SCRIPT), "newtime", flag, str(report), "--files", *files],
+            cwd=str(tmp_path),
+            env=git_env,
+            text=True,
+            capture_output=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
+        )
+
+    return run
+
+
 def number(text):
     """A field as a Decimal, so `2457`, `2457.0` and `2457.00` compare equal; the text itself when not a number."""
     try:
@@ -342,6 +362,30 @@ def run_tests_section_units(run_tests_text):
         return units(read_section(run_tests_text, title))
 
     return section
+
+
+def fenced_lines(lines):
+    """The lines inside fenced blocks, fence markers left out. A fence closes on a line of the same
+    marker character at least as long as the one that opened it."""
+    inside = []
+    opener = None
+    for line in lines:
+        fence = re.match(r"\s*(`{3,}|~{3,})", line)
+        if opener is None:
+            if fence:
+                opener = fence.group(1)
+            continue
+        if fence and fence.group(1)[0] == opener[0] and len(fence.group(1)) >= len(opener) and line.strip() == fence.group(1):
+            opener = None
+            continue
+        inside.append(line)
+    return inside
+
+
+@pytest.fixture
+def run_tests_report_block_lines(run_tests_text):
+    """The lines inside the fenced blocks of run-tests' Report section, one per report row."""
+    return fenced_lines(read_section(run_tests_text, "report").splitlines())
 
 
 @pytest.fixture

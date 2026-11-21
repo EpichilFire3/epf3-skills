@@ -12,14 +12,7 @@ per report line. The growth line is the `Suite` row, which `record` prints, or a
 "beside" is the same row or the next one (ledger, Rulings).
 """
 
-import importlib.util
 import re
-from pathlib import Path
-
-_READER_PATH = Path(__file__).resolve().parents[1] / "parallel_full_run" / "conftest.py"
-_reader_spec = importlib.util.spec_from_file_location("new_test_time_markdown_reader", _READER_PATH)
-reader = importlib.util.module_from_spec(_reader_spec)
-_reader_spec.loader.exec_module(reader)
 
 NEW_TEST_TIME = r"new-test time"
 NEWTIME = r"\bnewtime\b"
@@ -33,25 +26,14 @@ NEGATION = r"\bnever\b|\bnot\b|\bno\b|\bnothing\b|n't"
 OUTCOME = r"\boutcome\b|\bgreen\b|\bgate\w*|\bfail\w*|\bverdict\b|\bbounc\w*|\bhold\w*"
 
 
-def report_block_lines(run_tests_text):
-    """The lines inside the fenced blocks of run-tests' Report section, fence markers left out."""
-    lines = reader.read_section(run_tests_text, "report").splitlines()
-    flags = reader._fence_flags(lines)
-    return [
-        line
-        for line, fenced in zip(lines, flags)
-        if fenced and not line.strip().startswith(("```", "~~~"))
-    ]
-
-
-def test_run_tests_report_has_a_new_test_time_row(run_tests_text):
-    rows = [line for line in report_block_lines(run_tests_text) if re.search(NEW_TEST_ROW, line, re.IGNORECASE)]
+def test_run_tests_report_has_a_new_test_time_row(run_tests_report_block_lines):
+    rows = [line for line in run_tests_report_block_lines if re.search(NEW_TEST_ROW, line, re.IGNORECASE)]
 
     assert rows != [], "the run-tests Report block has no new-test time row"
 
 
-def test_new_test_time_row_sits_beside_the_growth_line(run_tests_text):
-    lines = report_block_lines(run_tests_text)
+def test_new_test_time_row_sits_beside_the_growth_line(run_tests_report_block_lines):
+    lines = run_tests_report_block_lines
     new_rows = [index for index, line in enumerate(lines) if re.search(NEW_TEST_ROW, line, re.IGNORECASE)]
     growth_rows = [index for index, line in enumerate(lines) if re.search(GROWTH_ROW, line)]
 
