@@ -130,7 +130,7 @@ the branch.
    command below says.
    A red focused run is the round's failing set; the full suite waits for a round whose focused
    run is green, because it finds out about the whole tree, not about a failure already in hand.
-   Paste the summary line of each run into the ledger. Zero failures on both is green: go to step 10. A run that does not finish is a
+   Paste the summary line of each run into the ledger. Zero failures on both is green: go to step 10, and so is a full run whose every failure passed the serial rerun (below). A run that does not finish is a
    `HARNESS` finding for the whole suite.
 
    **The full command, and whether it goes parallel.** Focused runs are always serial. The full
@@ -173,8 +173,9 @@ the branch.
      parallel run's wall time alone.
 
    **Serial rerun, after a parallel full run with failures.** Run only the failing tests again, once,
-   serially: the profile's serial full-run row (no `-n`, no worker cap) narrowed to those test ids. Never
-   the whole suite. A test that passes is a parallel-unsafe test (`../../docs/CONTEXT.md`): write
+   serially, narrowed to those test ids: pytest takes the profile's serial full-run row (no `-n`); jest
+   and vitest have no serial full-run row, so they take the focused row with `--maxWorkers=1` added,
+   never the runner's default pool. Never the whole suite. A test that passes is a parallel-unsafe test (`../../docs/CONTEXT.md`): write
    `serial rerun  <test id>  passed -> parallel-unsafe, HARNESS` to the ledger and name it in the report's
    `Parallel-unsafe` line. It is not a failure of the ticket, it is dispatched to no one, and no ticket,
    issue or follow-up is filed for it. A test that fails again is an ordinary failure: it enters the
@@ -288,7 +289,7 @@ A `green` report ends at the `Ledger` line, with no `Next:` line: `ship` runs ne
 otherwise. A `SPEC` verdict leaves the divergence on #<n> to
 resolve.
 
-`green` needs both runs at zero failures in the last round and every `TEST` fix on disk
+`green` needs both runs at zero failures in the last round (a full run whose only failures were parallel-unsafe tests counts as zero) and every `TEST` fix on disk
 re-derived from a quoted spec line. `parked` is the breaker with everything written down.
 `blocked` is a harness that never ran.
 
