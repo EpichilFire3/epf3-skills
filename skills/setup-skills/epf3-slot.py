@@ -45,7 +45,7 @@ def say(text):
     print(f"epf3-slot: {text}", file=sys.stderr, flush=True)
 
 
-def with_worker_count(slots):
+def build_worker_env(slots):
     """The environment the command runs in: `EPF3_SLOTS` is the slots it runs with, never under 1,
     so a command that holds none runs serial."""
     return {**os.environ, SLOTS_ENV: str(max(1, slots))}
@@ -54,7 +54,7 @@ def with_worker_count(slots):
 def exec_direct(command):
     """Replace this process with the command, the wrapper out of the way, holding no slot. A command
     that cannot be started gets one line and the shell's 127 or 126."""
-    os.environ.update(with_worker_count(0))
+    os.environ.update(build_worker_env(0))
     try:
         os.execvp(command[0], command)
     except OSError as e:
@@ -206,7 +206,7 @@ def run_command(command, wanted):
         exec_direct(command)
     path = holder_path(slots_dir)
     try:
-        child = subprocess.Popen(command, env=with_worker_count(len(held)))
+        child = subprocess.Popen(command, env=build_worker_env(len(held)))
     except OSError as e:
         say(f"{command[0]}: {e.strerror}")
         release(slots_dir, held)
