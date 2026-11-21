@@ -137,8 +137,9 @@ the branch.
    **New-test time, from the focused run.** The focused run also reports per-test durations (pytest
    `--durations=0` added; jest or vitest `--json --outputFile=.run-tests/<n>.focused.json` added, vitest
    with `--reporter=default --reporter=json`), which change neither what it selects nor that it is serial. When
-   the round's focused run is green, take the ticket's own test files, the test files that differ from
-   `origin/<integration>` and that this ticket's `test(` commits added or changed, and run
+   the round's focused run is green, take the ticket's own test files, the test files this ticket's `test(` commits
+   added, that is, the files that differ from `origin/<integration>` and are not cited on an `existing` row or
+   written for another ticket (a repair of such a test does not make it an own file), and run
    `python3 .claude/skills/run-tests/suite-history.py newtime (--durations <saved text> | --json
    .run-tests/<n>.focused.json) --files <those files>`. Only tests in those files count: tests the last full run kept
    and tests cited on `existing` rows, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and

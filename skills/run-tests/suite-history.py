@@ -176,38 +176,36 @@ def slowest(args):
         print(f"{seconds.quantize(Decimal('0.01'), ROUND_HALF_UP):f} {name}")
 
 
-def own_file(name, files):
+def is_own_file(name, files):
     """Whether a test file path from a runner's report is one of the ticket's own files."""
     name = Path(name).as_posix()
     return any(name == f or name.endswith("/" + f) for f in (Path(p).as_posix().removeprefix("./") for p in files))
 
 
-def durations_of(args):
-    """(seconds, test ids) of the own-file tests in a pytest durations text or a jest/vitest JSON report."""
-    total, tests = Decimal(0), set()
-    if args.json:
-        for result in json.loads(Path(args.json).read_text()).get("testResults", []):
+def sum_own_durations(report, files, is_json):
+    """Seconds of the own-file tests in a pytest durations text or a jest/vitest JSON report."""
+    total = Decimal(0)
+    if is_json:
+        for result in json.loads(Path(report).read_text()).get("testResults", []):
             name = result.get("name") or result.get("testFilePath", "")
-            if own_file(name, args.files):
+            if is_own_file(name, files):
                 for case in result.get("assertionResults", []):
                     total += Decimal(str(case.get("duration") or 0)) / 1000
-                    tests.add((name, case.get("fullName") or case.get("title")))
     else:
-        for line in Path(args.durations).read_text().splitlines():
+        for line in Path(report).read_text().splitlines():
             found = re.match(r"\s*(\d+(?:\.\d+)?)s\s+(?:setup|call|teardown)\s+(\S+?)::(\S.*)$", line)
-            if found and own_file(found.group(2), args.files):
+            if found and is_own_file(found.group(2), files):
                 total += Decimal(found.group(1))
-                tests.add((found.group(2), found.group(3)))
-    return total, tests
+    return total
 
 
 def newtime(args):
     try:
-        total, tests = durations_of(args)
+        total = sum_own_durations(args.json or args.durations, args.files, bool(args.json))
     except (OSError, ValueError):
         print("New-test time  unparsed")
         return
-    print(f"New-test time  {total.quantize(Decimal('0.01'), ROUND_HALF_UP):f} s over {len(tests)} tests")
+    print(f"New-test time  {total.quantize(Decimal('0.01'), ROUND_HALF_UP):f} s")
 
 
 def main():
