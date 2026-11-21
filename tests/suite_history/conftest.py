@@ -33,6 +33,7 @@ reader = importlib.util.module_from_spec(_reader_spec)
 _reader_spec.loader.exec_module(reader)
 
 read_section = reader.read_section
+fence_flags = reader._fence_flags
 units = reader.units
 step_cell = reader.step_cell
 unit_matches = reader.unit_matches
@@ -364,28 +365,19 @@ def run_tests_section_units(run_tests_text):
     return section
 
 
-def fenced_lines(lines):
-    """The lines inside fenced blocks, fence markers left out. A fence closes on a line of the same
-    marker character at least as long as the one that opened it."""
-    inside = []
-    opener = None
-    for line in lines:
-        fence = re.match(r"\s*(`{3,}|~{3,})", line)
-        if opener is None:
-            if fence:
-                opener = fence.group(1)
-            continue
-        if fence and fence.group(1)[0] == opener[0] and len(fence.group(1)) >= len(opener) and line.strip() == fence.group(1):
-            opener = None
-            continue
-        inside.append(line)
-    return inside
-
-
 @pytest.fixture
 def run_tests_report_block_lines(run_tests_text):
-    """The lines inside the fenced blocks of run-tests' Report section, one per report row."""
-    return fenced_lines(read_section(run_tests_text, "report").splitlines())
+    """The lines inside the fenced blocks of run-tests' Report section, one per report row.
+
+    The reader's fence scanner flags fence markers and the lines between them; the markers
+    themselves are left out.
+    """
+    lines = read_section(run_tests_text, "report").splitlines()
+    return [
+        line
+        for line, fenced in zip(lines, fence_flags(lines))
+        if fenced and not line.lstrip().startswith(("```", "~~~"))
+    ]
 
 
 @pytest.fixture
