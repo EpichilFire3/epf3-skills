@@ -213,6 +213,13 @@ missing agent is reported, and do not improvise the branch.
    read as no changes. After a fix wave, the full suite runs again
    once, on the head that merges (step 9).
 
+   **Timing record.** Each full run ship makes records itself as `../run-tests/SKILL.md` step 4
+   says (the 25 slowest tests to this ledger, then `python3 ../run-tests/suite-history.py record` with
+   this ticket, the head's sha and the run's worker count), and its `Suite` line goes in this
+   ledger. A suite that stands on `run-tests`' result makes no run and carries `run-tests`' `Suite`
+   line from `.run-tests/<n>.md`; a full run after a fix wave carries its own, which replaces that
+   one. The line is a report line only: it never fails, holds or sends back a ticket.
+
    A red suite stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
    `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
@@ -334,7 +341,7 @@ missing agent is reported, and do not improvise the branch.
     acceptance criterion with the command that showed it, both review statuses and the rulings,
     a `Review first` section listing each Standards finding overruled at the breaker with its
     ruling (so it stays in the target's history after the ledger is gone), what could not run
-    here, and the deploy steps left for the user. `Refs: #<n>` is the last
+    here, the latest `Suite` line (the growth line of the step 5 timing record), and the deploy steps left for the user. `Refs: #<n>` is the last
     line, never `Closes`: the commits carry it, and it fires only on the default branch. Then
     `checks.md`, Before the merge. The hand-over takes the head (Ledger, above).
 
@@ -397,6 +404,7 @@ SHIPPED #<n>  <KEY> · <title>
   Messages   <k> checked, pass | <sha> <what>, reworded
   Hooks      prek over the range, both stages: pass | <hook>: <what>
   Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md, green at <sha>)
+  Suite      <the latest `Suite` line: run-tests' when the suite is reused, this run's otherwise>
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
   Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>

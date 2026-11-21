@@ -40,6 +40,9 @@ serial, so no `-n` is ever appended to it. A check that itself errors reads the 
 run serial, and the check's error line goes to the ledger beside the checked command. Focused runs never
 get `-n`. The skills never add xdist or edit the repo's pytest options.
 
+Every full run also records its timing (`../run-tests/SKILL.md`, step 4): the command gets `--durations=25`, and the
+runner's `in <seconds>s` summary line is what the history script reads.
+
 `-ra` prints the short summary of every non-pass. `--strict-markers` and `xfail_strict` belong
 to the repo's config, which is `setup-skills`'s; the hygiene sensor bans the markers
 anyway.
