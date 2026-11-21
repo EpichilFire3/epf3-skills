@@ -69,7 +69,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
-- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic.
+- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic, and a text
+  check of the Onboard section's missing pytest-xdist note.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
@@ -204,8 +205,8 @@ named paths:
 Python 3.9 or later, git and Claude Code are needed; setup installs prek and, for trail-code,
 needs Node.js 20. In Claude Code the same is /setup-skills; /sync-skills pulls and re-runs it.
 
-Tests. There is no pytest config file (no pytest.ini, pyproject.toml or conftest.py); the tests
-under tests/setup_skills/ load setup.py by path with importlib and use git in temp repos. pytest
+Tests. There is no pytest config file (no pytest.ini, pyproject.toml or conftest.py); the .gitignore
+tests under tests/setup_skills/ load setup.py by path with importlib and use git in temp repos. pytest
 is not a dependency of anything here, so run it through uv, from the repo root:
 
     uv run --no-project --with pytest python -m pytest -q -ra tests
