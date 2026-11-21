@@ -218,7 +218,9 @@ missing agent is reported, and do not improvise the branch.
    this ticket, the head's sha and the worker count the run actually got, read as `../run-tests/SKILL.md` says), and its `Suite` line goes in this
    ledger. A suite that stands on `run-tests`' result makes no run and carries `run-tests`' `Suite`
    line from `.run-tests/<n>.md`; a full run after a fix wave carries its own, which replaces that
-   one. The line is a report line only: it never fails, holds or sends back a ticket.
+   one. The line is a report line only: it never fails, holds or sends back a ticket. A summary that cannot
+   be read, a crash included, is `timing unparsed` and changes nothing else; a parallel run that is green
+   only through parallel-unsafe tests records the parallel run's wall time alone, not the serial rerun's.
 
    **Serial rerun.** A parallel full run of ship's own with failures gets `../run-tests/SKILL.md`
    step 4's Serial rerun paragraph, unchanged, writing to this ledger: each test that passes

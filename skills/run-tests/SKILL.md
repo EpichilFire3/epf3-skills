@@ -180,10 +180,15 @@ the branch.
      prints one `Suite` line: the test count change or `no baseline`, and `growth flag` when wall time
      grew more than 10% over the baseline, or `timing unparsed`. Copy that line verbatim into the
      ledger and the report. A line with `unknown` workers is never a baseline and prints `no baseline` itself; a missing
-     summary file is recorded as `unparsed`. Never compute a percentage or pick a baseline yourself.
+     summary file is recorded as `unparsed`, and so is a runner that crashed before printing any summary:
+     the line has `unparsed` wall time and test count, the report says `timing unparsed` with no test
+     count change and no growth flag, and the round's outcome is what it would be without the timing
+     lines. An `unparsed` line is never a baseline: when every earlier line at this worker count is
+     `unparsed`, the next readable run prints `no baseline`. Never compute a percentage or pick a baseline yourself.
    - Nothing fails on the `Suite` line or on a growth flag: a green run with the flag shown is green.
    - A run with failures that then count as green only through parallel-unsafe tests records the
-     parallel run's wall time alone.
+     parallel run's wall time alone: record it from the parallel run's summary, never from the serial
+     rerun's and never as the sum of the two.
 
    **Serial rerun, after a parallel full run with failures.** Run only the failing tests again, once,
    serially, narrowed to those test ids: pytest takes the profile's serial full-run row (no `-n`); jest
