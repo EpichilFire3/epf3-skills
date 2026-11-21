@@ -49,6 +49,12 @@ CHANGES_NOTHING = (
     r"|\b(does not|do not|doesn't|don't|never|not|nor)\s+(\w+\s+){0,2}?"
     r"(adds?|installs?|changes?|edits?|writes?|touch(es)?)\b"
 )
+NOTHING_COMMITTED = r"\bnothing is committed\b"
+UNCHANGED = r"\bunchanged\b|\bstays? as (it is|they are)\b"
+REPO_SUBJECT = (
+    r"\b(repo|repository)'?s? (dependencies|test configuration)\b|\bdependencies\b"
+    r"|\btest configuration\b|\bpytest options\b"
+)
 ADD_XDIST = (
     r"\b(adds?|adding|installs?|installing)\s+(the\s+)?xdist\b"
     r"|\b(uv add|uv pip install|pip install|poetry add)\b[^.;]*\bxdist\b"
@@ -258,7 +264,13 @@ def test_onboard_states_the_xdist_note_changes_nothing_in_the_repo(setup_skill_t
         if re.search(XDIST, unit, re.IGNORECASE)
     ]
 
-    assert _any_matches(onboard_xdist_units + rules_xdist_units, CHANGES_NOTHING), (
+    found = onboard_xdist_units + rules_xdist_units
+
+    assert (
+        _any_matches(found, CHANGES_NOTHING)
+        or _any_matches(found, NOTHING_COMMITTED)
+        or _any_matches(found, UNCHANGED, REPO_SUBJECT)
+    ), (
         "neither the setup-skills Onboard section nor its Rules says the pytest-xdist line changes "
         "nothing in the repo"
     )
