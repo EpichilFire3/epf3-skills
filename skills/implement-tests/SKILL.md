@@ -138,7 +138,7 @@ Resume payloads).
    seam, test id, the production change that would fail it, status; then writes the tests, one
    test per `covered` row. Before writing for a criterion it searches the test directory for
    its seam: a test of an earlier ticket that already proves it becomes an `existing` row citing
-   that test, and no new test is written. No test of another ticket is ever edited.
+   that test, and no new test is written. When writing new coverage, no test of another ticket is ever edited.
 
 6. **Handle the status.**
    - `done`, `done with concerns`: continue to step 7.
