@@ -205,8 +205,8 @@ missing agent is reported, and do not improvise the branch.
    missing, rewritten away (not an ancestor of HEAD) or malformed (not hex, or a name such as
    `HEAD` or a branch that merely resolves), and any commit in `<sha>..HEAD` other than that
    refresh commit: an empty commit, a docs-only commit, a sync merge. A failed command is never
-   read as no changes. A fix wave's re-check
-   (step 8) runs the suite regardless.
+   read as no changes. After a fix wave, the full suite runs again
+   once, on the head that merges (step 9).
 
    A red suite stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
    `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
@@ -260,8 +260,11 @@ missing agent is reported, and do not improvise the branch.
 
 8. **Re-check, re-review, and the waves after the first.** After each fix wave:
 
-   - **Re-check.** The full suite again, through `epf3-slot`, because this run is the last check before a merge nobody
-     asked for. The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
+   - **Re-check.** The profile's focused tests row over the test files the branch changes against
+     the target (a core-only run uses the repo's own test command over those files); when the
+     branch changes no test file, the full suite through `epf3-slot` instead, and that run counts
+     as the full-suite run on HEAD for step 9. Otherwise the full suite runs once, after the last
+     wave (step 9). The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
      the format check, lint and type check over the files changed in that range, and the size
      over the whole branch. The unslop command over that range runs when the re-review's fix diff
      is written (`reviewer-prompt.md`, Re-review), which carries its hits, unmarked as in step 5; a
@@ -303,6 +306,13 @@ missing agent is reported, and do not improvise the branch.
    When anything holds, there is no merge: the branch stays local and is not pushed, the ticket
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
    after the user resolves it, reviews the change since, per step 6, A later run (`resume.md`).
+
+   When nothing holds and a fix wave committed after step 5, the full suite runs once, through
+   `epf3-slot`, on HEAD, because this is the tree that merges and this run is the last check
+   before a merge nobody asked for; it is skipped when a full-suite run already passed on HEAD in
+   this run (a re-check after a target sync, or a re-check that ran the full suite). With no fix
+   wave, step 5's suite source stands.
+   A red suite goes to `run-tests`, or for a standalone ticket stops `blocked`, as in step 5.
 
 10. **CI readiness.** `checks.md`, CI readiness: what the merge, a push of the target, will trigger,
     every step of those pipelines that can run here, and the deploy readiness table. A row that
