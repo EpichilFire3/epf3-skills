@@ -95,16 +95,13 @@ def read_lines(path):
     return [row for row in rows if len(row) == 6]
 
 
-def is_ancestor(sha, tree):
+def usable_baseline(row, workers, tree):
+    _, _, sha, tests, row_workers, wall = row
+    if row_workers != workers or UNPARSED in (tests, wall) or workers == UNKNOWN:
+        return False
     done = subprocess.run(["git", "merge-base", "--is-ancestor", sha, tree],
                           capture_output=True, timeout=30)
     return done.returncode == 0
-
-
-def usable_baseline(row, workers, tree):
-    _, _, sha, tests, row_workers, wall = row
-    return (row_workers == workers and UNPARSED not in (tests, wall) and workers != UNKNOWN
-            and is_ancestor(sha, tree))
 
 
 def report_line(row, baseline):
