@@ -161,11 +161,12 @@ the branch.
      itself: `sh -c 'echo "$EPF3_SLOTS" > .run-tests/<n>.workers; <full command>'`, and the agent reads
      that file; `1` for a serial run, `unknown` for a runner that could not be read) and the sha of the
      tree under test, run from the repo under test:
-     `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha <HEAD> --workers <w> --summary <file>`. The script appends the line to the suite history
+     `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha HEAD --workers <w> --summary <file>`. The script appends the line to the suite history
      (`epf3-suite-history.tsv` in the repo's git directory, never committed), finds the baseline, and
      prints one `Suite` line: the test count change or `no baseline`, and `growth flag` when wall time
      grew more than 10% over the baseline, or `timing unparsed`. Copy that line verbatim into the
-     ledger and the report. Never compute a percentage or pick a baseline yourself.
+     ledger and the report. A line with `unknown` workers is never a baseline and prints `no baseline` itself; a missing
+     summary file is recorded as `unparsed`. Never compute a percentage or pick a baseline yourself.
    - Nothing fails on the `Suite` line or on a growth flag: a green run with the flag shown is green.
    - A run with failures that then count as green only through parallel-unsafe tests records the
      parallel run's wall time alone.

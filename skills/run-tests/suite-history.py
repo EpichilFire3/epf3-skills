@@ -94,6 +94,13 @@ def history_path():
     return Path(out.stdout.strip()) / HISTORY_NAME
 
 
+def resolve_sha(rev):
+    """The full commit sha a revision names; a revision git cannot resolve is kept as given."""
+    out = subprocess.run(["git", "rev-parse", "--verify", "--quiet", rev + "^{commit}"],
+                         capture_output=True, text=True, timeout=30)
+    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else rev
+
+
 def usable_baseline(row, workers, tree):
     if row.workers != workers or UNPARSED in (row.tests, row.wall) or workers == UNKNOWN:
         return False
@@ -120,10 +127,15 @@ def report_line(row, baseline):
 
 
 def record(args):
-    parsed = parse_summary(Path(args.summary).read_text())
+    try:
+        parsed = parse_summary(Path(args.summary).read_text())
+    except OSError:
+        parsed = None
+    workers = args.workers.strip() or UNKNOWN
+    sha = resolve_sha(args.sha)
     tests, wall = (str(parsed.tests), format(parsed.seconds.quantize(Decimal("0.01"), ROUND_HALF_UP), "f")) \
         if parsed else (UNPARSED, UNPARSED)
-    row = Row(args.date or date.today().isoformat(), str(args.ticket), args.sha, tests, args.workers, wall)
+    row = Row(args.date or date.today().isoformat(), str(args.ticket), sha, tests, workers, wall)
     path = history_path()
     lines = path.read_text().splitlines() if path.exists() else []
     rows = [Row(*fields) for fields in (line.split("\t") for line in lines if line.strip()) if len(fields) == 6]
@@ -135,9 +147,9 @@ def record(args):
         with path.open("a") as handle:
             handle.write("\t".join(row) + "\n")
     baseline = None
-    if UNPARSED not in (tests, wall) and args.workers != UNKNOWN:
+    if UNPARSED not in (tests, wall):
         for earlier in reversed(rows[:index]):
-            if usable_baseline(earlier, args.workers, args.sha):
+            if usable_baseline(earlier, workers, sha):
                 baseline = earlier
                 break
     print(report_line(row, baseline))
