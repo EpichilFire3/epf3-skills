@@ -83,7 +83,7 @@ removed, a new gate or question, a new prerequisite, a new environment variable,
 Commit bodies usually say; the diff of the skill's description and command table always does.
 
 In `check`, stop after this step and report what steps 4 to 6 would do; run the tool step (step 5) in
-its `check` form.
+its `check` form, and run the xdist note step (step 7), which `check` includes.
 
 ## 4. Re-run setup
 
