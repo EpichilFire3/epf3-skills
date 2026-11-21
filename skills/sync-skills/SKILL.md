@@ -83,7 +83,7 @@ removed, a new gate or question, a new prerequisite, a new environment variable,
 Commit bodies usually say; the diff of the skill's description and command table always does.
 
 In `check`, stop after this step and report what steps 4 to 6 would do; run the tool step (step 5) in
-its `check` form.
+its `check` form, and run the xdist note step (step 7), which `check` includes.
 
 ## 4. Re-run setup
 
@@ -158,7 +158,16 @@ A repo that differs is behind. That is a commit through a ticket and `/ship`,
 which is `/setup-skills onboard`, typed by the user in a session in that repo. Name the repo
 and the command, and list what differs. Do not commit it from here.
 
-## 7. Report
+## 7. The xdist note
+
+Every run, `check` included, for each installed repo that uses pytest, whether or not step 4 ran.
+Run the xdist check of `../implement-tests/profiles/python-pytest.md`, Commands, against that repo's
+full command. When it reads not available, the report carries one line under Yours:
+`<repo>: pytest-xdist not found; adding it as a dev dependency lets the full run go parallel`.
+Nothing is changed in the repo and no record is kept, so the line returns on every sync while xdist
+is missing. A repo with xdist, or a stack other than pytest, gets no line.
+
+## 8. Report
 
 ```
 epf3-skills  <OLD short> -> <NEW short>, <n> commits   (or: up to date)
@@ -176,6 +185,7 @@ Yours
 - open a new Claude session in each repo: the current one keeps the skills, agents and hooks it
   loaded at start           (only when something was installed, removed or re-hooked)
 - /setup-skills onboard in <repo>: <what differs>
+- <repo>: pytest-xdist not found; adding it as a dev dependency lets the full run go parallel
 - reload VS Code windows (only after wsl-notify was reinstalled)
 
 Problems
