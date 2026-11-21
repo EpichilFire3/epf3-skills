@@ -37,6 +37,7 @@ run_tests_text = reader.run_tests_text
 run_tests_process_text = reader.run_tests_process_text
 ship_text = ship_reader.ship_text
 ship_section_units = ship_reader.ship_section_units
+run_tests_section_units = ship_reader.run_tests_section_units
 
 
 @pytest.fixture
@@ -67,13 +68,3 @@ def run_tests_units(run_tests_text):
 def run_tests_sentences(run_tests_text):
     """The sentences of the whole of run-tests' SKILL.md, whitespace collapsed."""
     return sentences(run_tests_text)
-
-
-@pytest.fixture
-def run_tests_section_units(run_tests_text):
-    """The units of one section of run-tests' SKILL.md."""
-
-    def section(title):
-        return units(read_section(run_tests_text, title))
-
-    return section
