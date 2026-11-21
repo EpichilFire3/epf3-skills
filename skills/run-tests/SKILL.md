@@ -91,6 +91,7 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
   runner     runner could not be read  (<command>)   only for a jest or vitest full command behind a Makefile target or script
   slowest    the 25 slowest tests of the full run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
   suite      <the history script's line, verbatim>
+  new-test   <the history script's New-test time line, verbatim>   once per run, from the focused run
   serial rerun  <test id>  passed -> parallel-unsafe, HARNESS | failed -> triage   only after a parallel full run with failures
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
@@ -132,6 +133,18 @@ the branch.
    run is green, because it finds out about the whole tree, not about a failure already in hand.
    Paste the summary line of each run into the ledger. Zero failures on both is green: go to step 10, and so is a full run whose every failure passed the serial rerun (below). A run that does not finish is a
    `HARNESS` finding for the whole suite.
+
+   **New-test time, from the focused run.** The focused run also reports per-test durations (pytest
+   `--durations=0` added; jest or vitest `--json --outputFile=.run-tests/<n>.focused.json` added, vitest
+   with `--reporter=default --reporter=json`), which change neither what it selects nor that it is serial. When
+   the round's focused run is green, take the ticket's own test files, the test files this ticket's `test(` commits
+   added, that is, the files that differ from `origin/<integration>` and are not cited on an `existing` row or
+   written for another ticket (a repair of such a test does not make it an own file), and run
+   `python3 .claude/skills/run-tests/suite-history.py newtime (--durations <saved text> | --json
+   .run-tests/<n>.focused.json) --files <those files>`. Only tests in those files count: tests the last full run kept
+   and tests cited on `existing` rows, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and
+   the report beside the `Suite` line. Never sum durations yourself. Nothing fails on it: a large
+   new-test time rules the round exactly as a small one does.
 
    **The full command, and whether it goes parallel.** Focused runs are always serial. The full
    command is the full run row of the Commands table in `../implement-tests/profiles/python-pytest.md`
@@ -271,6 +284,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Run        <full-suite command>  ->  <summary line verbatim>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Suite      <the history script's line: test count change or no baseline, growth flag when it applies | timing unparsed>
+  New-test   <the history script's line: summed seconds over the ticket's own test files | unparsed>, beside the Suite line
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>

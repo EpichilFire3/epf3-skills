@@ -21,7 +21,7 @@ not this skill's.
 | lint on tests | `ruff check --select PT,B011,B017 <new test files>` | no ruff: skip, report it |
 | surface stubs | `python3 -m mypy.stubgen --include-docstrings -o .implement-tests/stubs <files>` | no mypy: `python3 -m pydoc <module>`, then `Explore` transcription, per `surface-bundle.md` |
 | contract | the repo's OpenAPI export (`make openapi`), sliced with `python3 -c` over `json` | no export target: the route decorators via `grep -n -E '@router\.(get|post|put|patch|delete)\('` |
-| focused run, for `run-tests` | `python3 -m pytest <files> -p no:cacheprovider -q -ra` | |
+| focused run, for `run-tests` | `python3 -m pytest <files> -p no:cacheprovider -q -ra --durations=0` | |
 | xdist check, for `run-tests` and `ship`, once per run | the full command's runner, up to and including `pytest`, then `--help`, piped to `grep -q -- --numprocesses`; exit 0 is available; any other result, including a check that itself errors, is not available | a full command whose runner cannot be read off it (a Makefile target or script that hides it): not available |
 | full run, for `run-tests` and `ship`, xdist available | `epf3-slot --slots <N> -- sh -c '<full command> -n "$EPF3_SLOTS"'` | |
 | full run, for `run-tests` and `ship`, xdist not available | `epf3-slot -- <the command in the test README or `Makefile`>`; else `epf3-slot -- python3 -m pytest -q -ra` | |

@@ -2,7 +2,7 @@
 
 Spec test-time-budget, Behaviour 11 to 15 and Failure 25, 26, 27, 30.
 
-Script seam: `python3 skills/run-tests/suite-history.py record|slowest ...` (ledger, Bundle,
+Script seam: `python3 skills/run-tests/suite-history.py record|slowest|newtime ...` (ledger, Bundle,
 Signatures), run in a subprocess because the hyphen in its name gives it no importable name. It
 runs `git` in its working directory: the history is `<git common dir>/epf3-suite-history.tsv` and
 the baseline needs ancestry, so every test builds its own throwaway git repository under tmp_path,
@@ -33,6 +33,7 @@ reader = importlib.util.module_from_spec(_reader_spec)
 _reader_spec.loader.exec_module(reader)
 
 read_section = reader.read_section
+fence_flags = reader._fence_flags
 units = reader.units
 step_cell = reader.step_cell
 unit_matches = reader.unit_matches
@@ -207,6 +208,26 @@ def run_slowest(tmp_path, git_env):
     return run
 
 
+@pytest.fixture
+def run_newtime(tmp_path, git_env):
+    """Write `content` as the report (None leaves the file missing); run `suite-history.py newtime` on it with `files`."""
+
+    def run(flag, content, files):
+        report = tmp_path / ("report.json" if flag == "--json" else "durations.txt")
+        if content is not None:
+            report.write_text(content, encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, str(HISTORY_SCRIPT), "newtime", flag, str(report), "--files", *files],
+            cwd=str(tmp_path),
+            env=git_env,
+            text=True,
+            capture_output=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
+        )
+
+    return run
+
+
 def number(text):
     """A field as a Decimal, so `2457`, `2457.0` and `2457.00` compare equal; the text itself when not a number."""
     try:
@@ -342,6 +363,21 @@ def run_tests_section_units(run_tests_text):
         return units(read_section(run_tests_text, title))
 
     return section
+
+
+@pytest.fixture
+def run_tests_report_block_lines(run_tests_text):
+    """The lines inside the fenced blocks of run-tests' Report section, one per report row.
+
+    The reader's fence scanner flags fence markers and the lines between them; the markers
+    themselves are left out.
+    """
+    lines = read_section(run_tests_text, "report").splitlines()
+    return [
+        line
+        for line, fenced in zip(lines, fence_flags(lines))
+        if fenced and not line.lstrip().startswith(("```", "~~~"))
+    ]
 
 
 @pytest.fixture
