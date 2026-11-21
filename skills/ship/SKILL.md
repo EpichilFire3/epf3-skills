@@ -412,6 +412,7 @@ SHIPPED #<n>  <KEY> · <title>
   Hooks      prek over the range, both stages: pass | <hook>: <what>
   Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md, green at <sha>)
   Suite      <the latest `Suite` line: run-tests' when the suite is reused, this run's otherwise>
+  Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
   Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>
