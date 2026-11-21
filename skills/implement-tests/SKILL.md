@@ -136,7 +136,9 @@ Resume payloads).
    directory; writes the **plan-and-matrix table**, one table with a row per criterion, per
    `Covers` item and per applicable checklist boundary and the columns criterion or Covers item,
    seam, test id, the production change that would fail it, status; then writes the tests, one
-   test per `covered` row.
+   test per `covered` row. Before writing for a criterion it searches the test directory for
+   its seam: a test of an earlier ticket that already proves it becomes an `existing` row citing
+   that test, and no new test is written. No test of another ticket is ever edited.
 
 6. **Handle the status.**
    - `done`, `done with concerns`: continue to step 7.
@@ -161,7 +163,7 @@ Resume payloads).
      file, now, and follow it.
 
 8. **Matrix check.** Reads the author's one plan-and-matrix table. Every acceptance criterion and every `Covers` item appears as a row; no
-   row is `missing` or `unsourced`; every `covered` row names a test that exists on disk
+   row is `missing` or `unsourced`; every `covered` or `existing` row names a test that exists on disk
    (grep the test id). A failed check resumes the author with the rows named.
 
 9. **Commit.** `git add` each test path by name, never `-A`. Subject
@@ -199,9 +201,10 @@ TESTS WRITTEN #<n>  <KEY> · <title>
   Base       <sha>
   Files      <path> (<k> tests); ...
   Seams      <route or contract per criterion>
-  Matrix     covered <n>  partial <n>  missing 0  ambiguous <n>  unsourced 0
+  Matrix     covered <n>  existing <n>  partial <n>  missing 0  ambiguous <n>  unsourced 0
     partial    <row>: <why>
     ambiguous  <row>: <the spec gap, as a question>
+  Not written  <criterion> -> <test id cited>, one per `existing` row, or none
   Bundle     <n> symbols, <n> routes, <n> fixtures; rebuilt <n> times
   Gate       collect ok, hygiene by Stop hook | collect ok, hygiene ok | <what failed and was fixed>
   Rulings    <n>, in the ledger
