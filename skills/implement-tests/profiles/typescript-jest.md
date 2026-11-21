@@ -36,6 +36,12 @@ When the full command hides its runner behind a Makefile target or a script that
 dropped silently. The command then runs unchanged through the wrapper, `epf3-slot -- <command>`:
 no worker cap, no extra slots, and the ledger says `runner could not be read`.
 
+Every full run also records its timing (`../run-tests/SKILL.md`, step 4): where the runner can be read jest gets
+`--json --outputFile=<ledger dir>/<n>.times.json` and vitest gets
+`--reporter=default --reporter=json --outputFile=<ledger dir>/<n>.times.json` (vitest has no `--json`, and
+the default reporter stays so its `Duration` line is printed), from which the 25 slowest test files are listed, and the
+runner's `Time:` (jest) or `Duration` (vitest) summary line is what the history script reads.
+
 `--ci` disables snapshot writing; `allowOnly` is off in CI for Vitest. Neither replaces the
 hygiene sensor, which runs on the files.
 

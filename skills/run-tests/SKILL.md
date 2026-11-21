@@ -89,6 +89,8 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
   run        <command>  ->  <summary line verbatim>
   plugin check  pytest-xdist  available | not available  (<command>[; <error line if the check errored>])
   runner     runner could not be read  (<command>)   only for a jest or vitest full command behind a Makefile target or script
+  slowest    the 25 slowest tests of the full run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
+  suite      <the history script's line, verbatim>
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -144,6 +146,30 @@ the branch.
    - any other stack, or none: serial, as before.
    A core-only run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
    `ship` uses this same full command and runs the check itself (`../ship/SKILL.md`, step 5).
+
+   **Timing record, after every full run.** Whatever the run's result, and never changing it:
+   - The 25 slowest tests go to the ledger's `slowest` line. pytest: add `--durations=25` to the full
+     command (when its runner can be read) and copy the runner's slowest-durations block. jest: add `--json
+     --outputFile=.run-tests/<n>.times.json` (when its runner can be read). vitest: add
+     `--reporter=default --reporter=json --outputFile=.run-tests/<n>.times.json`, which keeps the
+     `Duration` line on the terminal. For jest or vitest take
+     `python3 .claude/skills/run-tests/suite-history.py slowest --json .run-tests/<n>.times.json`.
+     A runner that could not be read has no such block, and the line says so.
+   - The runner's summary text (its last lines, saved to a scratch file) goes to the history script with the
+     worker count the run actually got (the wrapper sets `$EPF3_SLOTS` only in the command's own
+     environment, and a busy machine can give fewer than `--slots N`, so the command writes it out
+     itself: `sh -c 'echo "$EPF3_SLOTS" > .run-tests/<n>.workers; <full command>'`, and the agent reads
+     that file; `1` for a serial run, `unknown` for a runner that could not be read) and the sha of the
+     tree under test, run from the repo under test:
+     `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha HEAD --workers <w> --summary <file>`. The script appends the line to the suite history
+     (`epf3-suite-history.tsv` in the repo's git directory, never committed), finds the baseline, and
+     prints one `Suite` line: the test count change or `no baseline`, and `growth flag` when wall time
+     grew more than 10% over the baseline, or `timing unparsed`. Copy that line verbatim into the
+     ledger and the report. A line with `unknown` workers is never a baseline and prints `no baseline` itself; a missing
+     summary file is recorded as `unparsed`. Never compute a percentage or pick a baseline yourself.
+   - Nothing fails on the `Suite` line or on a growth flag: a green run with the flag shown is green.
+   - A run with failures that then count as green only through parallel-unsafe tests records the
+     parallel run's wall time alone.
 
    Parse failures into a list of test ids with their message and the file. From the full
    suite, keep only failures in files the branch changed or in files that exercise the
@@ -231,6 +257,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Branch     <branch>, local. head <sha>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
   Run        <full-suite command>  ->  <summary line verbatim>
+  Suite      <the history script's line: test count change or no baseline, growth flag when it applies | timing unparsed>
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>
