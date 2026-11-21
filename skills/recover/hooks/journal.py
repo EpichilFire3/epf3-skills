@@ -239,8 +239,9 @@ def state(events, me=(None, None)):
                 a["pending"] = True
             elif ev == "report":
                 a.update(report=e.get("text"), pending=False)
-            elif ev == "stop" and a.get("pending"):
+            elif ev == "stop" and a.get("pending") and a.get("type") != "fork":
                 # SubagentStop fires at every turn end; the shell's completion starts it again.
+                # A fork has no hand-back tool, so nothing would ever clear its pending: its stop finishes it.
                 a["waiting"] = True
             elif ev == "stop":
                 a.update(open=False, stopped_at=i, stopped_by=(e.get("pid"), e.get("pstart")))
