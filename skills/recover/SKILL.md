@@ -50,8 +50,10 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 2. **For each entry in `current.unfinished`, by `status`:**
 
    - `running`: still running in this process. Leave it.
-   - `orphan`: still running in an old Claude process. Leave it; list it. Running `/recover`
-     again later picks it up once it finishes or its process is gone.
+   - `orphan`: still running in an old Claude process, or waiting there on background work it
+     started (`waiting` is true; its turn ended, but it starts again when that work finishes and
+     has not reported). Leave it; list it. Running `/recover` again later picks it up once it
+     finishes or its process is gone.
    - `dead` or `paused`, role `ad hoc`: continue it with `SendMessage`, `to` set to the agent ID:
      "You were interrupted by a VS Code restart (or /pause). Carry on with your task from where
      you stopped; check the state of any files you were changing before you continue." Never

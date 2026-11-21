@@ -27,7 +27,8 @@ by relaunching it from its run ID in the session that started it.
 written by hooks whether or not the user paused.
 
 **Unfinished dispatch.** A dispatch with no stop line and no handled line in the journal after its
-latest start line. A stopped-by-pause line does not finish it.
+latest start line. A stopped-by-pause line does not finish it, and neither does a stop line while
+it waits on a background shell it started since its last report.
 
 **Handled.** Marked in the journal as dealt with without the agent finishing: handed back by
 `/recover` as a command to retype, could not be recovered, relaunched (a workflow run), dropped,

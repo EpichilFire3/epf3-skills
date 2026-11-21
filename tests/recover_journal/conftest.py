@@ -207,6 +207,43 @@ def dispatch(hook_event):
     return run
 
 
+@pytest.fixture
+def launch_suite(hook_event):
+    """The agent runs `task`'s command in the background (a Bash call with run_in_background); the
+    harness answers with `task`'s id as the background task id."""
+
+    def run(agent, agent_type, pid, task):
+        hook_event(
+            "PostToolUse",
+            pid,
+            tool_name="Bash",
+            tool_input={"command": task["command"], "run_in_background": True},
+            tool_response={"backgroundTaskId": task["id"]},
+            agent_id=agent,
+            agent_type=agent_type,
+        )
+
+    return run
+
+
+@pytest.fixture
+def stop(hook_event):
+    """SubagentStop: the agent ended its turn; `pending` is what the harness still runs."""
+
+    def run(agent, agent_type, pid, text, pending=()):
+        hook_event(
+            "SubagentStop",
+            pid,
+            agent_id=agent,
+            agent_type=agent_type,
+            last_assistant_message=text,
+            background_tasks=list(pending),
+            session_crons=[],
+        )
+
+    return run
+
+
 class _DoomedProcess:
     """A helper process alive until `end()`, so agents recorded under it become dead."""
 
@@ -235,3 +272,13 @@ def me():
     """This test process as the current Claude process: (pid, pstart) in the start line's form."""
     pid = os.getpid()
     return (pid, process_start(pid))
+
+
+@pytest.fixture
+def reloaded(hook_event, me):
+    """The session reloaded into this process: SessionStart writes its process line."""
+
+    def run():
+        hook_event("SessionStart", me[0], source="resume")
+
+    return run

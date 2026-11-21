@@ -83,12 +83,13 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration level
   and checks the brief and this file name the ticket orchestrator.
   tests/recover_journal/ feeds journal.py hook inputs and checks the parent field, recover's tree
-  folding and pause's stop list.
+  folding, pause's stop list and that an agent waiting on its own background work stays unfinished.
   tests/epic_orchestration/ checks the implement skill's epic orchestration text: mode selection,
   the wave loop, referrals and the merge of a ready ticket.
   tests/oneshot_build/ checks one-shot's build stage text: ticket orchestrators, the run ledger as
   the decision ledger, held tickets and the deploy stop.
-- docs/ holds CONTEXT.md, the glossary. This file lives here too.
+- docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
+  records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
   commit gate).

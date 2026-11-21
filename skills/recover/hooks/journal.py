@@ -11,9 +11,12 @@ Hook mode (no arguments, hook JSON on stdin), one line appended per event to
                                         parent (the agent that dispatched it, none from the main
                                         thread); then checks the start line landed, and says so if not
   PreToolUse SubagentHandback report    the agent's hand-back message
-  SubagentStop                stop      the agent finished
+  SubagentStop                stop      the agent ended its turn: finished, or waiting on
+                                        background work it started since its last report
   PostToolUse Workflow        workflow  run ID and task ID
-  PostToolUse Bash            shell     task ID of a main-thread background shell (not a subagent's)
+  PostToolUse Bash            shell     task ID of a main-thread background shell
+                              background  task ID of a subagent's background shell: the agent's
+                                        stops count as waits until its next report
   PreToolUse Agent            (none)    refuses the dispatch while the session is paused
 
 Command mode, called by the pause and recover skills:
@@ -226,14 +229,20 @@ def state(events, me=(None, None)):
                                         "cmd": None, "report": None})
             a.update(type=e.get("type"), pid=e.get("pid"), pstart=e.get("pstart"),
                      open=True, paused=False, handled=None, stopped_at=None, stopped_by=None,
-                     delivered=False)
+                     delivered=False, waiting=False)
         elif key in agents:
             a = agents[key]
             if ev == "detail":
                 a.update(description=e.get("description"), ledger=e.get("ledger"), cmd=e.get("cmd"),
                          parent=e.get("parent"))
+            elif ev == "background":
+                a["pending"] = True
             elif ev == "report":
-                a["report"] = e.get("text")
+                a.update(report=e.get("text"), pending=False)
+            elif ev == "stop" and a.get("pending") and a.get("type") != "fork":
+                # SubagentStop fires at every turn end; the shell's completion starts it again.
+                # A fork has no hand-back tool, so nothing would ever clear its pending: its stop finishes it.
+                a["waiting"] = True
             elif ev == "stop":
                 a.update(open=False, stopped_at=i, stopped_by=(e.get("pid"), e.get("pstart")))
                 a["report"] = a["report"] or e.get("text")
@@ -461,7 +470,9 @@ def hook(data):
     elif event == "PostToolUse" and tool == "Bash":
         tool_input = data.get("tool_input") or {}
         task = shell_task(data.get("tool_response")) if tool_input.get("run_in_background") is True else None
-        if task and not data.get("agent_id"):  # a subagent's shells die with it
+        if task and data.get("agent_id"):
+            append(path, {"ev": "background", "agent": data["agent_id"], "task": task})
+        elif task:  # a main-thread shell, for /pause to stop; a subagent's shells die with it
             command = tool_input.get("command")
             pid, start = claude_process()
             append(path, {"ev": "shell", "task": task, "pid": pid, "pstart": start,
@@ -624,7 +635,9 @@ def print_status(mine, own, others):
               + (f"; {own['skipped']} damaged journal line(s) skipped" if own["skipped"] else ""))
         for a in own["unfinished"]:
             line = f"  [{a['status']}] {a['role']}: {describe(a)}"
-            if a["role"] == "orchestrator":
+            if a["status"] == "orphan":  # still running there: a rerun or retype would race it
+                line += f" {'waiting' if a.get('waiting') else 'running'} (old process {a['pid']})"
+            elif a["role"] == "orchestrator":
                 line += rerun_hint(mine)
             elif a["role"] == "pipeline":
                 line += f" -> retype: {a['cmd']}" if a.get("cmd") else " -> rerun the step in the skill that sent it"
