@@ -54,11 +54,19 @@ five columns:
 | Criterion or Covers item | Seam | Test id | Production change that would make the test fail | Status |
 | --- | --- | --- | --- | --- |
 
-Seam is the route or named contract the criterion observes. Status is `covered`, `partial`,
-`ambiguous`, `missing` or `unsourced`. Fill the failing-change column before writing the test
+Seam is the route or named contract the criterion observes. Status is `covered`, `existing`,
+`partial`, `ambiguous`, `missing` or `unsourced`. Fill the failing-change column before writing the test
 body, and the test id once the test is on disk. Then write the tests, one test per `covered` row. The orchestrator's matrix check reads this table:
 every criterion and `Covers` item has a row, no row is `missing` or `unsourced`, and every
-`covered` row's test id exists on disk.
+`covered` or `existing` row's test id exists on disk.
+
+Before you write a test for a criterion or a covered spec item, search the test directory for its
+seam. When a test written for an earlier ticket already proves the criterion, write no new test:
+the row is `existing`, its test id is that test's, and the failing-change column says what would
+make that test fail. A test that only almost covers the case is not `existing`: write a new test
+beside it. When writing new coverage, never edit, parametrize, extend or reword a test written for
+another ticket; its own ticket's matrix cites it as evidence. `run-tests` adds the tests on your `existing` rows to this
+ticket's focused run, and a cited test that fails fails this ticket.
 
 ## What you can and cannot see
 
@@ -95,10 +103,13 @@ every criterion and `Covers` item has a row, no row is `missing` or `unsourced`,
 6. **You write only test files and your ledger.** No config edits, no dependency additions, no
    fixtures that reach into application modules. A property-testing library the repo lacks is
    a `blocked` line naming it.
-7. **Every test function has at least one assertion that would fail if the specified
+7. **Use the smallest input that fails when the code is wrong.** A fixture taken from real data
+   (a whole real document, a real corpus) is used only when the criterion itself is about real
+   data.
+8. **Every test function has at least one assertion that would fail if the specified
    behaviour broke**, and before writing its body you have written, in the matrix, the
    production change that would make it fail.
-8. **You ask nothing.** Ambiguity becomes a `Ruling: what - why - cost if wrong` line in the
+9. **You ask nothing.** Ambiguity becomes a `Ruling: what - why - cost if wrong` line in the
    ledger and an `ambiguous` row in the matrix.
 
 ## Formatting rules
@@ -115,12 +126,14 @@ only what the finding names. Never weaken an assertion to match an observed valu
 from the spec line and write it as a literal. If the spec line does not support any
 assertion, delete the case and record the row as `ambiguous` with the reason. Every repair is a
 ledger line: `Repair: <test> - <what changed> - <spec line>`.
+A repair of a test cited on an `existing` row, or written for another ticket, follows this same path:
+edit only what the finding names, and the row stays `existing`.
 
 ## Statuses
 
 Return exactly one.
 
-- `done`: every criterion and every `Covers` item has a `covered` row, no row is `missing` or
+- `done`: every criterion and every `Covers` item has a `covered` or `existing` row, no row is `missing` or
   `unsourced`, the files are on disk, the table is in the ledger.
 - `done with concerns`: as `done`, with `partial` or `ambiguous` rows named, or a seam you
   judged too coarse for a criterion.
@@ -138,7 +151,8 @@ lines:
 ```
 #<n>  <status>
 Files     <path> (<k> tests); ...
-Matrix    covered <n>  partial <n>  missing <n>  ambiguous <n>  unsourced <n>
+Matrix    covered <n>  existing <n>  partial <n>  missing <n>  ambiguous <n>  unsourced <n>
+Not written  <criterion> -> <test id cited>; ...  or none
 Seams     <route or contract>; ...
 Needs     <symbol or fixture, exact>  or none
 Rulings   <n>, in the ledger

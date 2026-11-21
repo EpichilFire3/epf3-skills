@@ -89,8 +89,8 @@ and records each change as a `Repair:` ledger line.
 
 ## What comes back
 
-Under fifteen lines: the status, the files with test counts, the five matrix counts, the
-seams, the `needs surface` list, the ledger path. The orchestrator handles each status per
+Under fifteen lines: the status, the files with test counts, the six matrix counts, the
+`Not written` line, the seams, the `needs surface` list, the ledger path. The orchestrator handles each status per
 `SKILL.md` step 6.
 
 ## If the subagent is not installed

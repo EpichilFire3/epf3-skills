@@ -88,6 +88,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   the wave loop, referrals and the merge of a ready ticket.
   tests/oneshot_build/ checks one-shot's build stage text: ticket orchestrators, the run ledger as
   the decision ledger, held tickets and the deploy stop.
+  tests/author_reuse/ checks the test-author, implement-tests, run-tests and core profile text for
+  `existing` matrix rows and the smallest-input rule.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
@@ -155,7 +157,7 @@ What must stay true. Absences have their own lines.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
   inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the
-  test paths and never reads the code under test.
+  test paths, never reads the code under test, and never edits a test written for another ticket.
 - Git hooks are never skipped, nothing is force-pushed, and nothing is squash- or rebase-merged
   (guard-git.py). Only main and development live on origin; ticket branches stay local.
 - This is a main-only repo. There is no development branch. Ticket branches merge into main with

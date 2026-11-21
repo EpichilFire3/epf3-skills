@@ -1,6 +1,6 @@
 # Core test profile
 
-Loaded on every `implement-tests` run, in every repo, before the stack profile. Twenty-eight
+Loaded on every `implement-tests` run, in every repo, before the stack profile. Twenty-nine
 rules. Each carries the mistake it prevents, so a rule whose mistake has stopped happening can
 be deleted. A rule the hygiene sensor or a linter enforces is listed there, not here. Read it
 whole; it is short on purpose.
@@ -52,7 +52,8 @@ that a strength instead of a handicap.
 ## Inputs
 
 10. Every applicable section of `edge-cases.md` has a matrix row, and every `covered` row has
-    a test. The happy path is one row among many. Prevents: the happy-path suite (three
+    a test. A criterion an earlier ticket's test already proves is an `existing` row citing
+    that test, and gets no new test. The happy path is one row among many. Prevents: the happy-path suite (three
     quarters of missed defects are missed for want of the triggering input).
 11. Edge cases go through a parametrised table with hand-written literal expectations and a
     readable id per row. No loop that computes expectations, no conditional in a test body.
@@ -120,6 +121,13 @@ that a strength instead of a handicap.
 28. Never edit, delete or weaken a test that exists to make a new one fit. A repair dispatch
     edits only the test its finding names, re-derives its expectation from the quoted spec
     line, and records the change. Prevents: the assertion adjusted to the observed value.
+
+## Size of inputs
+
+29. Use the smallest input that fails when the code is wrong. A fixture taken from real data (a
+    whole real document, a real corpus) is used only when the criterion itself is about real
+    data; anywhere else it is a breach of this rule. Prevents: a suite that spends minutes
+    parsing documents where a three-line input proves the same behaviour.
 
 ## The mutation check, before finishing
 

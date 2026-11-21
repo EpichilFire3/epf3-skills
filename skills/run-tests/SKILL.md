@@ -120,7 +120,7 @@ the branch.
    still happens, because a suite with a `.only` in it tells you nothing about the rest.
 
 4. **Run**, in the checkout, with a timeout: the profile's focused command over the ticket's
-   test files and the files of any test the last full-suite run kept (below), then, only when that
+   test files, the tests cited on the matrix's `existing` rows, and the files of any test the last full-suite run kept (below), then, only when that
    run has zero failures, the full-suite command once, taken from the profile with its `epf3-slot` wrapper. A core-only
    run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
    A red focused run is the round's failing set; the full suite waits for a round whose focused
