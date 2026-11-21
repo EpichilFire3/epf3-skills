@@ -38,59 +38,13 @@ SUITE = {
 
 
 @pytest.fixture
-def launch_suite(hook_event):
-    """The agent runs its suite in the background (a Bash call with run_in_background)."""
-
-    def run(agent, agent_type, pid):
-        hook_event(
-            "PostToolUse",
-            pid,
-            tool_name="Bash",
-            tool_input={"command": SUITE["command"], "run_in_background": True},
-            tool_response={"backgroundTaskId": SUITE["id"]},
-            agent_id=agent,
-            agent_type=agent_type,
-        )
-
-    return run
-
-
-@pytest.fixture
-def stop(hook_event):
-    """SubagentStop: the agent ended its turn; `pending` is what the harness still runs."""
-
-    def run(agent, agent_type, pid, text, pending=()):
-        hook_event(
-            "SubagentStop",
-            pid,
-            agent_id=agent,
-            agent_type=agent_type,
-            last_assistant_message=text,
-            background_tasks=list(pending),
-            session_crons=[],
-        )
-
-    return run
-
-
-@pytest.fixture
 def waiting_orchestrator(dispatch, launch_suite, stop, doomed):
     """A background ticket orchestrator in the old process doomed.pid ended its turn to wait on
     its own suite and has not reported."""
     dispatch(ORCHESTRATOR, "ticket-orchestrator", "Ticket: #76\nRun the chain.", doomed.pid)
-    launch_suite(ORCHESTRATOR, "ticket-orchestrator", doomed.pid)
+    launch_suite(ORCHESTRATOR, "ticket-orchestrator", doomed.pid, SUITE)
     stop(ORCHESTRATOR, "ticket-orchestrator", doomed.pid, WAITING, [SUITE])
     return doomed
-
-
-@pytest.fixture
-def reloaded(hook_event, me):
-    """The session reloaded into this process: SessionStart writes its process line."""
-
-    def run():
-        hook_event("SessionStart", me[0], source="resume")
-
-    return run
 
 
 def entries(result, agent):
@@ -145,7 +99,7 @@ def test_a_waiting_stop_from_the_old_process_is_not_an_undelivered_report(
 ):
     dispatch(ORCHESTRATOR, "ticket-orchestrator", "Ticket: #76\nRun the chain.", doomed.pid)
     reloaded()
-    launch_suite(ORCHESTRATOR, "ticket-orchestrator", doomed.pid)
+    launch_suite(ORCHESTRATOR, "ticket-orchestrator", doomed.pid, SUITE)
     stop(ORCHESTRATOR, "ticket-orchestrator", doomed.pid, WAITING, [SUITE])
 
     result = journal.summary(journal_path, me)
@@ -195,7 +149,7 @@ def test_a_wake_after_the_report_that_stops_without_one_is_still_finished(
 ):
     """A leftover background wait wakes an agent that already reported; it ends at once."""
     dispatch(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid)
-    launch_suite(IMPLEMENTER, "implementer", doomed.pid)
+    launch_suite(IMPLEMENTER, "implementer", doomed.pid, SUITE)
     hook_event(
         "PreToolUse",
         doomed.pid,
@@ -231,7 +185,7 @@ def test_a_continued_run_that_waits_on_its_own_suite_after_an_earlier_report_is_
     )
     stop(IMPLEMENTER, "implementer", doomed.pid, "")
     hook_event("SubagentStart", doomed.pid, agent_id=IMPLEMENTER, agent_type="implementer")
-    launch_suite(IMPLEMENTER, "implementer", doomed.pid)
+    launch_suite(IMPLEMENTER, "implementer", doomed.pid, SUITE)
     stop(IMPLEMENTER, "implementer", doomed.pid, "The fix is in. Waiting on the full suite.", [SUITE])
     reloaded()
 
