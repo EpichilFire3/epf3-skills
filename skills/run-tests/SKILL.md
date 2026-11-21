@@ -91,6 +91,7 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
   runner     runner could not be read  (<command>)   only for a jest or vitest full command behind a Makefile target or script
   slowest    the 25 slowest tests of the full run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
   suite      <the history script's line, verbatim>
+  serial rerun  <test id>  passed -> parallel-unsafe, HARNESS | failed -> triage   only after a parallel full run with failures
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -170,6 +171,16 @@ the branch.
    - Nothing fails on the `Suite` line or on a growth flag: a green run with the flag shown is green.
    - A run with failures that then count as green only through parallel-unsafe tests records the
      parallel run's wall time alone.
+
+   **Serial rerun, after a parallel full run with failures.** Run only the failing tests again, once,
+   serially: the profile's serial full-run row (no `-n`, no worker cap) narrowed to those test ids. Never
+   the whole suite. A test that passes is a parallel-unsafe test (`../../docs/CONTEXT.md`): write
+   `serial rerun  <test id>  passed -> parallel-unsafe, HARNESS` to the ledger and name it in the report's
+   `Parallel-unsafe` line. It is not a failure of the ticket, it is dispatched to no one, and no ticket,
+   issue or follow-up is filed for it. A test that fails again is an ordinary failure: it enters the
+   failure list below and goes to triage, and this path gives it no `HARNESS` verdict. When every failure
+   of the full run was a parallel-unsafe test, the full run counts as green. A serial full run has
+   nothing to rerun.
 
    Parse failures into a list of test ids with their message and the file. From the full
    suite, keep only failures in files the branch changed or in files that exercise the
@@ -257,6 +268,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Branch     <branch>, local. head <sha>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
   Run        <full-suite command>  ->  <summary line verbatim>
+  Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Suite      <the history script's line: test count change or no baseline, growth flag when it applies | timing unparsed>
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
