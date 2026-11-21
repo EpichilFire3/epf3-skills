@@ -95,6 +95,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
   plugin check, the full run sized by slots and the serial focused run.
+  tests/suite_history/ runs suite-history.py in temporary git repos and worktrees, and checks the
+  run-tests, ship and profile text for the timing record and the Suite line.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line; run-tests and ship call it.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
