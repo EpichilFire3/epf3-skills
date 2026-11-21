@@ -150,7 +150,8 @@ def is_live_session(journal, pid, proc_root="/proc"):
 
 def count_running(journal, repo, proc_root="/proc"):
     """{pid: running agents} from the repo's journals: open, unpaused entries whose process is
-    still alive, keyed by the Claude process that runs them, so each session counts its own. The
+    still alive (a waiting agent counts: its shell wakes it), keyed by the Claude process that
+    runs them, so each session counts its own. The
     agents inside a workflow run have their own start and stop lines, so they count one by one;
     a run itself has no end line and is not counted."""
     directory = os.path.join(repo, journal.JOURNAL_DIR)
