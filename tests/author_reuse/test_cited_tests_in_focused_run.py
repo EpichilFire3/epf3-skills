@@ -16,10 +16,21 @@ def test_run_step_adds_the_tests_cited_on_existing_rows(run_step, sentence_match
 
 
 def test_a_failing_cited_test_fails_like_any_test_of_the_ticket(
-    run_tests_process, sentence_matches
+    run_tests_process, run_step, sentence_matches, existing_status
 ):
-    like_any_other = r"\b(like|as) any\b|\bany other\b|\bsame (way|as)\b|\bexcus"
+    # F31 fixes a behaviour, not a wording: a cited test runs in the focused run, a red focused run
+    # is the round's failing set, and nothing in Process excludes or excuses a cited test.
+    cited = rf"\bcite[ds]?\b|{existing_status}"
+    exclusion = r"\b(exclud\w*|skip\w*|ignor\w*|exempt\w*|excus\w*|waiv\w*)\b"
+    no_negation = r"^(?!.*(\bnot\b|\bnever\b|\bno\b|n't))"
 
-    assert sentence_matches(
-        run_tests_process, r"\b(cited|existing)\b", r"\bfail", like_any_other
-    ), "run-tests Process does not say a failing cited test fails like any test of the ticket"
+    assert sentence_matches(run_step, cited), (
+        "the Run step does not put the cited `existing` tests in the focused run"
+    )
+    assert sentence_matches(run_tests_process, r"\b(fail\w*|red)\b", r"\b(focused|run)\b"), (
+        "run-tests Process does not make a red focused run the round's failing set"
+    )
+    assert not sentence_matches(run_tests_process, cited, exclusion, no_negation), (
+        "run-tests Process excludes or excuses a cited `existing` test, so it would not fail "
+        "like any other test of the ticket"
+    )
