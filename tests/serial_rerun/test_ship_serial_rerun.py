@@ -40,7 +40,10 @@ RERUN_FAILURE = (
     r"|\bfail\w*\s+(when|if)\s+re-?run\w*"
     r"|\bfail\w*\s+serially\b"
 )
-NEGATION = r"\bnot\b|\bnever\b|\bno\b|\bnothing\b|\bnor\b|n't"
+RED_SUITE = r"\bred\b|\bsuite\s+(is\s+)?(red|failing|failed)\b"
+RUN_TESTS = r"\brun-tests\b"
+STILL_FAILS = RERUN_FAILURE + r"|\bthose\s+that\s+fail\w*|\bremain\w*\s+(red|failing|failed)\b"
+NEGATION =r"\bnot\b|\bnever\b|\bno\b|\bnothing\b|\bnor\b|n't"
 
 
 def test_ship_process_reruns_only_the_failing_tests_of_its_full_run_serially(ship_section_units, unit_matches):
@@ -82,8 +85,21 @@ def test_ship_does_not_fail_the_ticket_for_a_parallel_unsafe_test(ship_section_u
 def test_ship_sends_a_test_failing_the_serial_rerun_down_its_ordinary_failure_path(
     ship_section_units, unit_matches
 ):
-    assert unit_matches(ship_section_units("process"), RERUN_OR_SERIAL, FAIL, ORDINARY), (
-        "ship Process does not send a test that fails the serial rerun too down its ordinary failure path"
+    # Ship does no triage of its own: its ordinary failure path is the red suite going back to run-tests
+    # (`Next: /run-tests <n>`), which triages. Either route is accepted: the ordinary/triage wording, the
+    # red-suite route in the rerun's own unit, or a unit about the serial rerun's still-failing tests read
+    # with a unit sending the red suite back to run-tests.
+    process = ship_section_units("process")
+    in_one_unit = unit_matches(process, RERUN_OR_SERIAL, FAIL, ORDINARY) or unit_matches(
+        process, RERUN_OR_SERIAL, FAIL, RED_SUITE, RUN_TESTS
+    )
+    across_units = unit_matches(process, RERUN_OR_SERIAL, STILL_FAILS) and unit_matches(
+        process, RED_SUITE, RUN_TESTS
+    )
+
+    assert in_one_unit or across_units, (
+        "ship Process does not send a test that fails the serial rerun too down its ordinary failure "
+        "path: neither the ordinary route nor the red suite going back to run-tests"
     )
 
 
