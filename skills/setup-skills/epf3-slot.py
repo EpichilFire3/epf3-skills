@@ -2,7 +2,8 @@
 """epf3-slot: run heavy commands through machine-wide slots. Setup links it onto the user's PATH
 as `epf3-slot`.
 
-  epf3-slot [--slots N] -- <command>   run the command by machine level, holding up to N slots
+  epf3-slot [--slots N] -- <command>   run the command by machine level, holding up to N slots,
+                                       with EPF3_SLOTS set to the slots it starts with (at least 1)
   epf3-slot --status                   the machine level, load and cores, available memory, the
                                        slot count, the holders, and every live Claude session
                                        with its repo and running agents
@@ -26,6 +27,7 @@ except Exception:  # fails open: with no machine view the command runs directly,
     machine = None
 
 POLL_S = 0.5
+SLOTS_ENV = "EPF3_SLOTS"  # the worker count the command is handed
 
 
 class Interrupted(BaseException):
@@ -43,9 +45,16 @@ def say(text):
     print(f"epf3-slot: {text}", file=sys.stderr, flush=True)
 
 
+def with_worker_count(slots):
+    """The environment the command runs in: `EPF3_SLOTS` is the slots it runs with, never under 1,
+    so a command that holds none runs serial."""
+    return {**os.environ, SLOTS_ENV: str(max(1, slots))}
+
+
 def exec_direct(command):
-    """Replace this process with the command, the wrapper out of the way. A command that cannot be
-    started gets one line and the shell's 127 or 126."""
+    """Replace this process with the command, the wrapper out of the way, holding no slot. A command
+    that cannot be started gets one line and the shell's 127 or 126."""
+    os.environ.update(with_worker_count(0))
     try:
         os.execvp(command[0], command)
     except OSError as e:
@@ -197,7 +206,7 @@ def run_command(command, wanted):
         exec_direct(command)
     path = holder_path(slots_dir)
     try:
-        child = subprocess.Popen(command)
+        child = subprocess.Popen(command, env=with_worker_count(len(held)))
     except OSError as e:
         say(f"{command[0]}: {e.strerror}")
         release(slots_dir, held)
