@@ -64,8 +64,8 @@ Before you write a test for a criterion or a covered spec item, search the test 
 seam. When a test written for an earlier ticket already proves the criterion, write no new test:
 the row is `existing`, its test id is that test's, and the failing-change column says what would
 make that test fail. A test that only almost covers the case is not `existing`: write a new test
-beside it. Never edit, parametrize, extend or reword a test written for another ticket; its own
-ticket's matrix cites it as evidence. `run-tests` adds the tests on your `existing` rows to this
+beside it. When writing new coverage, never edit, parametrize, extend or reword a test written for
+another ticket; its own ticket's matrix cites it as evidence. `run-tests` adds the tests on your `existing` rows to this
 ticket's focused run, and a cited test that fails fails this ticket.
 
 ## What you can and cannot see
@@ -126,6 +126,8 @@ only what the finding names. Never weaken an assertion to match an observed valu
 from the spec line and write it as a literal. If the spec line does not support any
 assertion, delete the case and record the row as `ambiguous` with the reason. Every repair is a
 ledger line: `Repair: <test> - <what changed> - <spec line>`.
+A repair of a test cited on an `existing` row, or written for another ticket, follows this same path:
+edit only what the finding names, and the row stays `existing`.
 
 ## Statuses
 

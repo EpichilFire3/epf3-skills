@@ -53,7 +53,7 @@ that a strength instead of a handicap.
 
 10. Every applicable section of `edge-cases.md` has a matrix row, and every `covered` row has
     a test. A criterion an earlier ticket's test already proves is an `existing` row citing
-    that test, and gets no new test; the earlier test is never edited. The happy path is one row among many. Prevents: the happy-path suite (three
+    that test, and gets no new test. The happy path is one row among many. Prevents: the happy-path suite (three
     quarters of missed defects are missed for want of the triggering input).
 11. Edge cases go through a parametrised table with hand-written literal expectations and a
     readable id per row. No loop that computes expectations, no conditional in a test body.
