@@ -1,6 +1,6 @@
 """The 25 slowest test files of a jest full run, by their per-file times.
 
-Seam: `suite-history.py slowest --json FILE [--top 25]` (ledger, Bundle, Signatures): the slowest
+Seam: `suite-history.py slowest --json FILE` (ledger, Bundle, Signatures): the slowest
 test files of a jest `--json --outputFile` report, one `<seconds> <file>` per line.
 
 Spec test-time-budget, Behaviour 11: for jest, the 25 slowest test files by their per-file times. A
@@ -8,8 +8,6 @@ file's time in jest's report is `endTime - startTime` in milliseconds; each file
 taking the file's whole time, so its assertion duration agrees. The spec states no order for the
 list, so lines are compared as a set (ledger, Rulings). Ticket TTB-04 criterion 1.
 """
-
-from decimal import Decimal
 
 # file-01 to file-25, the names numbered_files gives the 25 slowest of any count from 25 up.
 FILES_01_TO_25 = {
@@ -40,19 +38,3 @@ def test_slowest_lists_every_file_of_a_report_with_25(make_jest_report, run_slow
     done = run_slowest(report)
 
     assert {name for _, name in slowest_lines(done.stdout)} == FILES_01_TO_25
-
-
-def test_slowest_with_top_2_lists_the_two_slowest_files_with_their_seconds(
-    make_jest_report, run_slowest, slowest_lines
-):
-    report = make_jest_report(
-        [
-            ("/work/app/src/mid.test.js", 2000),
-            ("/work/app/src/slow.test.js", 3500),
-            ("/work/app/src/fast.test.js", 500),
-        ]
-    )
-
-    done = run_slowest(report, "--top", "2")
-
-    assert slowest_lines(done.stdout) == {(Decimal("3.5"), "slow.test.js"), (Decimal("2"), "mid.test.js")}

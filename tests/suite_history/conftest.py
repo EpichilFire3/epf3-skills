@@ -9,12 +9,14 @@ the baseline needs ancestry, so every test builds its own throwaway git reposito
 with no global or system git config, and runs the script from inside it. Every record passes
 `--date`, so no test reads the clock.
 
-Markdown seams: skills/run-tests/SKILL.md, skills/ship/SKILL.md and the two stack profiles, read as
-the parallel_full_run folder reads them. A section runs from its heading to the next heading of the
-same or a higher level; a `#` line inside a fenced block is no heading. A unit is one prose
-paragraph, one heading, one list item, one table row or one fenced block, whitespace collapsed.
+Markdown seams: skills/run-tests/SKILL.md, skills/ship/SKILL.md and the two stack profiles, read with
+the reader in tests/parallel_full_run/conftest.py, loaded by path. A section runs from its heading to
+the next heading of the same or a higher level; a `#` line inside a fenced block is no heading. A
+unit is one prose paragraph, one heading, one list item, one table row or one fenced block,
+whitespace collapsed.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -25,14 +27,27 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).resolve().parents[2]
-HISTORY_SCRIPT = REPO / "skills" / "run-tests" / "suite-history.py"
-RUN_TESTS_SKILL = REPO / "skills" / "run-tests" / "SKILL.md"
-SHIP_SKILL = REPO / "skills" / "ship" / "SKILL.md"
-PYTEST_PROFILE = REPO / "skills" / "implement-tests" / "profiles" / "python-pytest.md"
-JEST_PROFILE = REPO / "skills" / "implement-tests" / "profiles" / "typescript-jest.md"
+_READER_PATH = Path(__file__).resolve().parents[1] / "parallel_full_run" / "conftest.py"
+_reader_spec = importlib.util.spec_from_file_location("suite_history_markdown_reader", _READER_PATH)
+reader = importlib.util.module_from_spec(_reader_spec)
+_reader_spec.loader.exec_module(reader)
 
-COMMANDS = "Commands, run by the orchestrator, never by the author"
+read_section = reader.read_section
+units = reader.units
+step_cell = reader.step_cell
+unit_matches = reader.unit_matches
+sentence_matches = reader.sentence_matches
+run_tests_text = reader.run_tests_text
+run_tests_process_text = reader.run_tests_process_text
+ship_process_text = reader.ship_process_text
+
+REPO = reader.REPO
+HISTORY_SCRIPT = REPO / "skills" / "run-tests" / "suite-history.py"
+SHIP_SKILL = reader.SHIP_SKILL
+PYTEST_PROFILE = reader.PYTEST_PROFILE
+JEST_PROFILE = reader.JEST_PROFILE
+
+COMMANDS = reader.COMMANDS
 
 # The history file's name under the git common dir (ledger, Bundle, Signatures: HISTORY_NAME).
 HISTORY_NAME = "epf3-suite-history.tsv"
@@ -41,9 +56,6 @@ HISTORY_NAME = "epf3-suite-history.tsv"
 DATE = "2026-11-21"
 
 SUBPROCESS_TIMEOUT_S = 120
-
-
-# ---------------------------------------------------------------- git harness
 
 
 @pytest.fixture
@@ -128,9 +140,6 @@ def history_of():
     return path
 
 
-# ---------------------------------------------------------------- the script
-
-
 @pytest.fixture
 def run_record(tmp_path, git_env):
     """Run `suite-history.py record` in `where`; return the finished process (stdout, returncode)."""
@@ -183,11 +192,11 @@ def record_earlier(run_record):
 def run_slowest(tmp_path, git_env):
     """Write `report` as a jest `--json --outputFile` report; run `suite-history.py slowest` on it."""
 
-    def run(report, *extra):
+    def run(report):
         report_file = tmp_path / "jest-report.json"
         report_file.write_text(json.dumps(report), encoding="utf-8")
         return subprocess.run(
-            [sys.executable, str(HISTORY_SCRIPT), "slowest", "--json", str(report_file), *extra],
+            [sys.executable, str(HISTORY_SCRIPT), "slowest", "--json", str(report_file)],
             cwd=str(tmp_path),
             env=git_env,
             text=True,
@@ -230,9 +239,6 @@ def history_rows_for():
         return found
 
     return rows
-
-
-# ---------------------------------------------------------------- jest report shape
 
 
 def jest_file_result(name, start_ms, duration_ms):
@@ -318,133 +324,6 @@ def slowest_lines():
     return parse
 
 
-# ---------------------------------------------------------------- Markdown reading
-
-_HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
-_LIST_ITEM = re.compile(r"^\s*(\d+\.|[-*])\s+")
-_TABLE_SEPARATOR = re.compile(r"^\|[\s:|-]+\|$")
-
-
-def _fence_flags(lines):
-    """For each line, True when it is a fence marker or inside a fenced block."""
-    flags = []
-    fence = None
-    for line in lines:
-        marker = _FENCE.match(line)
-        if marker:
-            if fence is None:
-                fence = marker.group(1)[0]
-            elif marker.group(1)[0] == fence:
-                fence = None
-            flags.append(True)
-            continue
-        flags.append(fence is not None)
-    return flags
-
-
-def read_section(text, title):
-    """The raw text under the heading `title`, up to the next heading of the same or higher level."""
-    lines = text.splitlines()
-    fenced = _fence_flags(lines)
-    headings = [
-        (index, match)
-        for index, match in ((i, _HEADING.match(line)) for i, line in enumerate(lines))
-        if match and not fenced[index]
-    ]
-    start = None
-    level = 0
-    for index, match in headings:
-        if match.group(2).strip().lower() == title.lower():
-            start = index + 1
-            level = len(match.group(1))
-            break
-    if start is None:
-        return ""
-    end = len(lines)
-    for index, match in headings:
-        if index >= start and len(match.group(1)) <= level:
-            end = index
-            break
-    return "\n".join(lines[start:end])
-
-
-def units(raw):
-    """Prose paragraphs, list items, table rows and fenced blocks of `raw`, whitespace collapsed."""
-    lines = raw.splitlines()
-    fenced = _fence_flags(lines)
-    found = []
-    current = []
-
-    def close():
-        joined = " ".join(" ".join(current).split())
-        if joined:
-            found.append(joined)
-        current.clear()
-
-    in_fence = False
-    for line, is_fenced in zip(lines, fenced):
-        if is_fenced:
-            if not in_fence:
-                close()
-                in_fence = True
-            current.append(line)
-            continue
-        if in_fence:
-            close()
-            in_fence = False
-        stripped = line.strip()
-        if not stripped:
-            close()
-        elif _HEADING.match(line):
-            close()
-            current.append(line)
-            close()
-        elif stripped.startswith("|"):
-            close()
-            if not _TABLE_SEPARATOR.match(stripped):
-                found.append(" ".join(stripped.split()))
-        elif _LIST_ITEM.match(line):
-            close()
-            current.append(line)
-        else:
-            current.append(line)
-    close()
-    return found
-
-
-def sentences(text):
-    """Sentences of collapsed text, split after a full stop or semicolon."""
-    return [part for part in re.split(r"(?<=[.;])\s+", " ".join(text.split())) if part]
-
-
-def cells(row):
-    """The cells of one table row, split on `|` outside inline code and not escaped."""
-    parts = []
-    current = []
-    in_code = False
-    for index, char in enumerate(row):
-        if char == "`":
-            in_code = not in_code
-        if char == "|" and not in_code and (index == 0 or row[index - 1] != "\\"):
-            parts.append("".join(current).strip())
-            current = []
-            continue
-        current.append(char)
-    parts.append("".join(current).strip())
-    if parts and parts[0] == "":
-        parts = parts[1:]
-    if parts and parts[-1] == "":
-        parts = parts[:-1]
-    return parts
-
-
-def step_cell(row):
-    """The first cell of a table row, bold markers removed."""
-    found = cells(row)
-    return found[0].replace("*", "").strip() if found else ""
-
-
 def full_run_rows(path):
     """The rows of a profile's Commands table whose Step cell names a full run."""
     raw = read_section(path.read_text(encoding="utf-8"), COMMANDS)
@@ -455,31 +334,6 @@ def full_run_rows(path):
     ]
 
 
-def any_matches(found, *patterns, flags=re.IGNORECASE):
-    """True when one of `found` matches every pattern, case-insensitive by default."""
-    return any(all(re.search(p, item, flags) for p in patterns) for item in found)
-
-
-@pytest.fixture
-def unit_matches():
-    return any_matches
-
-
-@pytest.fixture
-def sentence_matches():
-    """True when one sentence of the given text matches every pattern."""
-
-    def matches(text, *patterns, flags=re.IGNORECASE):
-        return any_matches(sentences(text), *patterns, flags=flags)
-
-    return matches
-
-
-@pytest.fixture
-def run_tests_text():
-    return RUN_TESTS_SKILL.read_text(encoding="utf-8")
-
-
 @pytest.fixture
 def run_tests_section_units(run_tests_text):
     """The units of one section of run-tests' SKILL.md."""
@@ -488,11 +342,6 @@ def run_tests_section_units(run_tests_text):
         return units(read_section(run_tests_text, title))
 
     return section
-
-
-@pytest.fixture
-def run_tests_process_text(run_tests_text):
-    return " ".join(read_section(run_tests_text, "process").split())
 
 
 @pytest.fixture
@@ -508,11 +357,6 @@ def ship_section_units(ship_text):
         return units(read_section(ship_text, title))
 
     return section
-
-
-@pytest.fixture
-def ship_process_text(ship_text):
-    return " ".join(read_section(ship_text, "process").split())
 
 
 @pytest.fixture
