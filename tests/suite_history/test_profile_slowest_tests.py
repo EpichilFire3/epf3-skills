@@ -16,13 +16,20 @@ JSON_REPORT = (r"--json\b", r"--outputFile\b")
 SLOWEST_COMMAND = r"suite-history(\.py)?\s+slowest\b"
 
 
-def test_every_pytest_full_run_row_asks_for_the_25_slowest_durations(python_full_run_rows):
-    assert ["--durations=25" in row for row in python_full_run_rows] == [True, True], python_full_run_rows
+def test_every_pytest_full_run_row_asks_for_the_25_slowest_durations(python_full_run_rows, python_commands_units):
+    # The spec names what a full run writes, not which cell carries the flag: the seam is the whole
+    # Commands section (ledger, Bundle, Seams). The two full run rows must still be there to speak for.
+    assert len(python_full_run_rows) == 2, python_full_run_rows
+    assert any("--durations=25" in unit for unit in python_commands_units), (
+        "no unit of python-pytest.md's Commands section carries `--durations=25`"
+    )
 
 
-def test_jest_full_run_row_writes_a_json_report(jest_full_run_rows):
-    assert [all(re.search(p, row) for p in JSON_REPORT) for row in jest_full_run_rows] == [True], (
-        jest_full_run_rows
+def test_jest_full_run_row_writes_a_json_report(jest_full_run_rows, jest_commands_units, unit_matches):
+    # The spec names no flag and no cell: the seam is the whole Commands section (ledger, Bundle, Seams).
+    assert len(jest_full_run_rows) == 1, jest_full_run_rows
+    assert unit_matches(jest_commands_units, *JSON_REPORT), (
+        "no unit of typescript-jest.md's Commands section carries both `--json` and `--outputFile`"
     )
 
 

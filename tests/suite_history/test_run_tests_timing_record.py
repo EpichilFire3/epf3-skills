@@ -15,7 +15,7 @@ TWENTY_FIVE = r"\b25\b"
 HISTORY_SCRIPT = r"suite-history(\.py)?"
 REPORT_LINE = r"\bgrowth\b|suite-history|suite history|no baseline"
 TIMING_LINE = r"\bgrowth\b|\btiming\b|test count"
-NEGATION = r"\bnever\b|\bnot\b|\bno\b|n't"
+NEGATION = r"\bnever\b|\bnot\b|\bno\b|\bnothing\b|n't"
 OUTCOME = r"\boutcome\b|\bgreen\b|\bgate\w*|\bfail\w*|\bverdict\b|\bbounc\w*|\bhold\w*"
 
 

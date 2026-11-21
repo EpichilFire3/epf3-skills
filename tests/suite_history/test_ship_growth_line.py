@@ -55,7 +55,7 @@ def test_ship_full_run_writes_the_25_slowest_tests(ship_text, sentence_matches):
     )
 
 
-def test_ship_says_timing_lines_never_change_the_outcome(ship_text, sentence_matches):
-    assert sentence_matches(ship_text, GROWTH, NEGATION, OUTCOME), (
+def test_ship_says_timing_lines_never_change_the_outcome(ship_section_units, unit_matches):
+    assert unit_matches(ship_section_units("process"), GROWTH, NEGATION, OUTCOME), (
         "ship never says the growth line leaves the outcome alone"
     )

@@ -527,5 +527,17 @@ def jest_full_run_rows():
 
 
 @pytest.fixture
+def python_commands_units():
+    """The units of python-pytest.md's Commands section: its table rows and the prose around them."""
+    return units(read_section(PYTEST_PROFILE.read_text(encoding="utf-8"), COMMANDS))
+
+
+@pytest.fixture
+def jest_commands_units():
+    """The units of typescript-jest.md's Commands section: its table rows and the prose around them."""
+    return units(read_section(JEST_PROFILE.read_text(encoding="utf-8"), COMMANDS))
+
+
+@pytest.fixture
 def jest_profile_units():
     return units(JEST_PROFILE.read_text(encoding="utf-8"))
