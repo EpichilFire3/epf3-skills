@@ -314,7 +314,13 @@ is missing. Skip every step it does not list. Detect, never ask, except where a 
    API client) into `CLAUDE.md` as one short line. The commit body gives the reason per rule.
 7. **The first map.** A `recon` refresh; `docs/ARCHITECTURE.md` in its own `docs` commit.
 
-Report the ticket, the branch, the commits and `/ship`'s result.
+8. **The xdist note, pytest repos only.** Run the xdist check of
+   `../implement-tests/profiles/python-pytest.md`, Commands, against the repo's full command. When it
+   reads not available, the report carries one line: `pytest-xdist not found; adding it as a dev
+   dependency lets the full run go parallel`. Nothing is committed for it: the repo's dependencies and
+   pytest options stay as they are. A repo with xdist, or a stack other than pytest, gets no line.
+
+Report the ticket, the branch, the commits, the xdist line when step 8 gave one, and `/ship`'s result.
 
 ### Not yet
 
