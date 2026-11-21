@@ -91,7 +91,6 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
   runner     runner could not be read  (<command>)   only for a jest or vitest full command behind a Makefile target or script
   slowest    the 25 slowest tests of the full run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
   suite      <the history script's line, verbatim>
-  new-test time  <seconds> over the ticket's own test files in the focused run
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -150,22 +149,24 @@ the branch.
 
    **Timing record, after every full run.** Whatever the run's result, and never changing it:
    - The 25 slowest tests go to the ledger's `slowest` line. pytest: add `--durations=25` to the full
-     command and copy the runner's slowest-durations block. jest or vitest: add `--json
-     --outputFile=.run-tests/<n>.times.json` to the full command (when its runner can be read) and
-     take `python3 ../run-tests/suite-history.py slowest --json .run-tests/<n>.times.json`. A runner that
-     could not be read has no such block, and the line says so.
+     command (when its runner can be read) and copy the runner's slowest-durations block. jest: add `--json
+     --outputFile=.run-tests/<n>.times.json` (when its runner can be read). vitest: add
+     `--reporter=default --reporter=json --outputFile=.run-tests/<n>.times.json`, which keeps the
+     `Duration` line on the terminal. For jest or vitest take
+     `python3 .claude/skills/run-tests/suite-history.py slowest --json .run-tests/<n>.times.json`.
+     A runner that could not be read has no such block, and the line says so.
    - The runner's summary text (its last lines, saved to a scratch file) goes to the history script with the
-     worker count the run used (`$EPF3_SLOTS` as the wrapper set it, `1` for a serial run, `unknown`
-     for a runner that could not be read) and the sha of the tree under test:
-     `python3 ../run-tests/suite-history.py record --ticket <n> --sha <HEAD> --workers <w> --summary <file>`
-     (the path is relative to this skill's directory). The script appends the line to the suite history
+     worker count the run actually got (the wrapper sets `$EPF3_SLOTS` only in the command's own
+     environment, and a busy machine can give fewer than `--slots N`, so the command writes it out
+     itself: `sh -c 'echo "$EPF3_SLOTS" > .run-tests/<n>.workers; <full command>'`, and the agent reads
+     that file; `1` for a serial run, `unknown` for a runner that could not be read) and the sha of the
+     tree under test, run from the repo under test:
+     `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha <HEAD> --workers <w> --summary <file>`. The script appends the line to the suite history
      (`epf3-suite-history.tsv` in the repo's git directory, never committed), finds the baseline, and
      prints one `Suite` line: the test count change or `no baseline`, and `growth flag` when wall time
      grew more than 10% over the baseline, or `timing unparsed`. Copy that line verbatim into the
      ledger and the report. Never compute a percentage or pick a baseline yourself.
-   - The new-test time is the summed per-test durations of the ticket's own test files in the
-     focused run (`--durations=0` for pytest, the per-file times for jest), written beside the `Suite`
-     line. Nothing fails on it, on the `Suite` line or on a growth flag: a green run with the flag shown is green.
+   - Nothing fails on the `Suite` line or on a growth flag: a green run with the flag shown is green.
    - A run with failures that then count as green only through parallel-unsafe tests records the
      parallel run's wall time alone.
 
@@ -256,7 +257,6 @@ TESTS RUN #<n>  <KEY> · <title>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
   Run        <full-suite command>  ->  <summary line verbatim>
   Suite      <the history script's line: test count change or no baseline, growth flag when it applies | timing unparsed>
-  New-test time  <seconds>, the ticket's own test files in the focused run
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>

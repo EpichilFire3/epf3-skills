@@ -139,8 +139,6 @@ wall time.
 **Growth flag.** A report line saying the suite's wall time grew more than 10% over its baseline:
 the latest full run with the same worker count on an ancestor of the tree. Never a gate.
 
-**New-test time.** The summed durations of a ticket's own test files in its focused run.
-
 **Parallel-unsafe test.** A test that fails in a parallel full run and passes when rerun serially.
 A `HARNESS` verdict, not a failure of the ticket.
 
