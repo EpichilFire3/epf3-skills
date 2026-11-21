@@ -11,7 +11,7 @@ branch with every remaining failure adjudicated and written down, goes out. The 
 every disagreement between a test and the code; this skill's discretion is only in reading the
 spec correctly, and every ruling it makes says which spec line it rests on.
 
-It asks nothing. It fixes nothing in its own context. It runs the suite itself, every round,
+It asks nothing. It fixes nothing in its own context. It runs the tests itself, every round,
 and pastes the runner's summary line into the ledger, because a worker's "all green" is a
 claim and the runner's output is evidence.
 
