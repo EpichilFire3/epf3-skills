@@ -13,6 +13,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 AGENTS = REPO / "agents"
 ORCHESTRATOR = AGENTS / "ticket-orchestrator.md"
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 
 def _split(text):
@@ -93,6 +94,22 @@ def collapse(text):
 def headings(body):
     heading = re.compile(r"^#{1,6}\s+(.*?)\s*#*\s*$")
     return [m.group(1).strip().lower() for m in map(heading.match, body.splitlines()) if m]
+
+
+@pytest.fixture
+def has_sentence_with():
+    """True when one sentence of the given collapsed text matches every pattern.
+
+    A sentence ends at a `.`, `!` or `?` followed by whitespace.
+    """
+
+    def matches(text, *patterns):
+        return any(
+            all(re.search(pattern, sentence) for pattern in patterns)
+            for sentence in SENTENCE_END.split(text)
+        )
+
+    return matches
 
 
 @pytest.fixture
