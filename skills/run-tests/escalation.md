@@ -3,8 +3,9 @@
 Read from `SKILL.md` (steps 8 and 9) when a domain has a failure that persisted, or the round after a
 failed hash check, and not before. A round whose failures are all new, with every hash intact, never reads it.
 
-- **After a failed hash check** (step 8), the domain's next round goes to `opus` on the
-  `run-tests escalation` row (`triager-prompt.md`) with the violation named in the payload.
+- **After a failed hash check** (step 8), the next round dispatches every worker of that round
+  (implementer or test-author) fresh on `opus` with `Model row: run-tests escalation`, the ledger's
+  round history and the violation named in the payload.
 - **A failure that persisted** (a test dispatched in an earlier round that still fails) escalates its
   domain: dispatch every worker of that domain's round (implementer or test-author) fresh on `opus`
   with `Model row: run-tests escalation` and the ledger's round history in the payload. Read the
