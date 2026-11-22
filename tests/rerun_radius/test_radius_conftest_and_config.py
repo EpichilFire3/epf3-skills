@@ -10,6 +10,9 @@ Behaviour 9 (the dependency manifest, the lockfile, the interpreter version file
 runner's configuration select all), Behaviour 10 (a root conftest change means the wide run), and
 Behaviour 8's last line (behaviour 9 wins over the data file rule for the files it names, so the
 test file here names every configuration file). Ticket RR-03 criterion 4.
+
+Epic ruling (Decisions #153, 1a): a conftest whose directory holds the whole test tree
+(tests/conftest.py when every test lives under tests/) is the root conftest and means the wide run.
 """
 
 import re
@@ -98,6 +101,40 @@ def test_root_conftest_change_selects_all(base_and_head, run_radius, selection_l
         },
         {
             "conftest.py": """
+                import pytest
+
+
+                @pytest.fixture
+                def seat():
+                    return 2
+                """,
+        },
+    )
+
+    done = run_radius(base, head)
+
+    assert re.fullmatch(r"Selection all \S.*", selection_line(done.stdout)), done.stdout
+
+
+def test_conftest_holding_the_whole_test_tree_change_selects_all(base_and_head, run_radius, selection_line):
+    base, head = base_and_head(
+        {
+            "tests/conftest.py": """
+                import pytest
+
+
+                @pytest.fixture
+                def seat():
+                    return 1
+                """,
+            "tests/test_alpha.py": ROOT_TEST,
+            "tests/sub/test_beta.py": """
+                def test_banana(seat):
+                    assert seat > 0
+                """,
+        },
+        {
+            "tests/conftest.py": """
                 import pytest
 
 

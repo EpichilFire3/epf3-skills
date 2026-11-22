@@ -11,6 +11,7 @@ transitively, across every source root; a package initialiser reaches every impo
 package), Behaviour 7 (any module also selects every test file whose text holds its dotted name or
 repo path) and Behaviour 1 (each selected test is printed with its rule). The bundle's help: the
 selection is `none` only when the changes reach no test, and says why. Ticket RR-03 criterion 3.
+Ruling 2a: plain containment of the dotted name selects, one-word names included.
 """
 
 import re
@@ -120,6 +121,35 @@ def test_module_named_in_test_text_runs_that_test(base_and_head, run_radius, ran
     base, head = base_and_head(
         {**SHOP, "tests/test_gamma.py": reader, "tests/test_delta.py": UNRELATED},
         SHOP_MOD_HEAD,
+    )
+
+    done = run_radius(base, head)
+
+    assert ran_among(done.stdout, ["tests/test_gamma.py", "tests/test_delta.py"]) == [
+        "tests/test_gamma.py"
+    ], done.stdout
+
+
+def test_one_word_module_named_bare_in_test_text_runs_that_test(base_and_head, run_radius, ran_among):
+    base, head = base_and_head(
+        {
+            "pricing.py": """
+                def total():
+                    return 10
+                """,
+            "tests/test_gamma.py": """
+                def test_cherry():
+                    # pricing is exercised through the shop's command line
+                    assert 1 + 1 == 2
+                """,
+            "tests/test_delta.py": UNRELATED,
+        },
+        {
+            "pricing.py": """
+                def total():
+                    return 11
+                """,
+        },
     )
 
     done = run_radius(base, head)

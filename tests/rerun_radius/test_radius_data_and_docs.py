@@ -16,6 +16,9 @@ tests whose text names it, and a Python module is a module whatever its stem. Be
 documentation file whose repo path a test file's text holds is a data file and selects that test;
 one no test names selects nothing. The wide run Behaviour 48 and 49 make due has no printed shape in
 the spec, so it is not asserted (ledger, Round 2 Rulings).
+
+Ruling 4: "README" means a prose README file (README, README.md, .rst, .txt); a module named
+readme.py is a source module.
 """
 
 import re
@@ -156,6 +159,17 @@ def test_documentation_change_selects_none(base_and_head, run_radius, selection_
     assert re.fullmatch(r"Selection none \S.*", selection_line(done.stdout)), done.stdout
 
 
+def test_readme_txt_change_no_test_names_selects_none(base_and_head, run_radius, selection_line):
+    base, head = base_and_head(
+        {"README.txt": "Shop\n", "tests/test_beta.py": UNRELATED},
+        {"README.txt": "Shop\n\nMore prose about the shop.\n"},
+    )
+
+    done = run_radius(base, head)
+
+    assert re.fullmatch(r"Selection none \S.*", selection_line(done.stdout)), done.stdout
+
+
 @pytest.mark.parametrize("path", DOC_PATHS)
 def test_documentation_file_a_test_names_runs_that_test(base_and_head, run_radius, ran_among, path):
     base, head = base_and_head(
@@ -196,7 +210,10 @@ def test_markdown_outside_documentation_paths_runs_the_test_naming_it(
     ], done.stdout
 
 
-@pytest.mark.parametrize("stem", [pytest.param("authors", id="authors"), pytest.param("license", id="license")])
+@pytest.mark.parametrize(
+    "stem",
+    [pytest.param("authors", id="authors"), pytest.param("license", id="license"), pytest.param("readme", id="readme")],
+)
 def test_module_named_like_a_doc_stem_runs_its_importers(base_and_head, run_radius, ran_among, stem):
     base, head = base_and_head(
         {
