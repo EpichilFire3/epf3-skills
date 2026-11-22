@@ -100,9 +100,10 @@ History:      rounds <list of the rounds that ran> by prior workers did not clea
 One per domain with `TEST` or test-side `HARNESS` verdicts. Background. Before dispatching,
 append the findings block to `.implement-tests/<n>.md` under `## Round <k>`, because that
 ledger is the one file the author may read outside the test directory. Then extend the bundle:
-when code changed since it was last built or refreshed (a `CODE` dispatch in an earlier round, a ship fix wave),
-refresh the entries for the source files changed in that range per `../implement-tests/surface-bundle.md`
-(Refreshing it after a code change); then resolve each `surface` name of the findings to a stub
+when code changed since it was last built or refreshed (a `CODE` dispatch in an earlier round, a
+ship fix wave), refresh the entries for the source files changed since the ledger's `Bundle at:`
+commit per `../implement-tests/surface-bundle.md` (Refreshing it after a code change), which
+moves that line to HEAD; then resolve each `surface` name of the findings to a stub
 per the same file. The orchestrator adds names and stubs, never a statement of what the code does.
 
 ```
@@ -152,8 +153,8 @@ Findings:
 A persisted failure, or the round after a failed hash check: add `Model row: run-tests escalation`
 after `Skill dir:` and, after `Ledger:`, a `History:` line naming the rounds that ran; their
 findings are the `## Round <k>` sections of the ledger the author already reads, and nothing else
-is added to its read list. A repair with only `TEST` findings, none persisted: add `Model row: repair step-down`
-after `Skill dir:`.
+is added to its read list. A repair with only `TEST` findings, none persisted: add
+`Model row: repair step-down` after `Skill dir:`.
 
 Read only the findings, the failing test file, the files defining its fixtures and the ledger's
 `## Bundle` sections. Do not read the profiles, `edge-cases.md` or the rest of the ledger.

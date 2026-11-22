@@ -126,11 +126,11 @@ message, the triage verdict `TEST` or `HARNESS`, the spec line the verdict rests
 triager's surface names. A repair reads only the findings block (the ledger's `## Round <k>`
 section), the failing test file, the files that define the fixtures it uses, and the ledger's
 `## Bundle` sections, which already carry the surface names and the refreshed entries. It does
-not read the core and stack profiles, `edge-cases.md`, or the rest of the ledger. An escalated repair's `History:` line adds nothing to this list: the earlier rounds are the
-`## Round <k>` sections already read. A name the
-bundle still lacks is `needs surface`, as for a first dispatch. Repair only what the finding
-names. Never weaken an assertion to match an observed value; re-derive it from the spec line
-and write it as a literal. If the spec line does not support any
+not read the core and stack profiles, `edge-cases.md`, or the rest of the ledger. An escalated
+repair's `History:` line adds nothing to this list: the earlier rounds are the `## Round <k>`
+sections already read. A name the bundle still lacks is `needs surface`, as for a first dispatch.
+Repair only what the finding names. Never weaken an assertion to match an observed value;
+re-derive it from the spec line and write it as a literal. If the spec line does not support any
 assertion, delete the case and record the row as `ambiguous` with the reason. Every repair is a
 ledger line: `Repair: <test> - <what changed> - <spec line>`.
 A repair of a test cited on an `existing` row, or written for another ticket, follows this same path:

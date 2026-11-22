@@ -74,7 +74,8 @@ helper module in the test directory. The author can read these files itself; the
 so it knows they exist.
 
 **5. Write the bundle** into the ledger, one section per row of the table above, each entry
-prefixed by its source path.
+prefixed by its source path. The first line under `## Bundle` is `Bundle at: <sha>`, the output of
+`git rev-parse HEAD` as the bundle is written. Every refresh range starts there.
 
 **6. Check it.** Before handing over, run over the bundle text:
 
@@ -92,13 +93,15 @@ might, and that is what the grep is for.
 
 Before any test-author dispatch that follows a code change (a `run-tests` round after a `CODE`
 dispatch, a `ship` fix wave), rebuild the entries for the source files changed since the bundle
-was last built or refreshed, the one range every caller uses: `git diff --name-only <sha>..HEAD`,
-where `<sha>` is the commit the ledger's `## Bundle` header names as built or refreshed at (a
-refresh updates it to HEAD). Take the files among the files the bundle's entries came from, then steps 3 and 6
-above for those files only, replacing their old entries under `## Bundle, round <k>`. A public
-signature that changed in that range shows its new form before the author starts. The result is
-names, signatures and stubs, never a body: the check of step 6 runs over the refreshed entries
-and a hit is rebuilt.
+was last built or refreshed. Every caller uses one range, `git diff --name-only <sha>..HEAD`,
+where `<sha>` is the ledger's `Bundle at:` line (step 5). A bundle written before step 5 recorded
+that line starts the range at the ledger's `Base:`, the head the bundle was built from. Keep the
+changed files the bundle's entries came from, then run steps 3 and 6 above for those files only,
+replacing their old entries under `## Bundle, round <k>`. A public signature that changed in that
+range shows its new form before the author starts. The result is names, signatures and stubs,
+never a body: the check of step 6 runs over the refreshed entries and a hit is rebuilt. Once it
+passes, rewrite the `Bundle at:` line to `git rev-parse HEAD`, so the next refresh starts there;
+a range that touches none of the bundle's files changes that line and nothing else.
 
 The `surface` names a triager returns for a `TEST` or `HARNESS` verdict are resolved the same
 way: each name to its stub, appended under `## Bundle, round <k>`.
