@@ -25,12 +25,12 @@ SOURCE = {"src/app.py": "def total(rows):\n    return sum(rows)\n"}
     ],
 )
 def test_run_recorded_with_a_kind_appends_one_line_carrying_tree_kind_selection_and_outcome(
-    kind, outcome, selection, recorded_selection, repo, git, write_commit, history_of, record_kind_run
+    kind, outcome, selection, recorded_selection, repo, git, write_commit, history_of, run_record
 ):
     sha = write_commit(repo, SOURCE, "tree under test")
     tree = git(repo, "rev-parse", f"{sha}^{{tree}}")
 
-    record_kind_run(repo, sha=sha, kind=kind, outcome=outcome, selection=selection)
+    run_record(repo, sha=sha, kind=kind, outcome=outcome, selection=selection)
 
     rows = [line.split("\t") for line in history_of(repo).read_text(encoding="utf-8").splitlines() if sha in line]
     assert [(len(fields), fields[2], *fields[6:]) for fields in rows] == [
@@ -47,10 +47,10 @@ def test_run_recorded_with_a_kind_appends_one_line_carrying_tree_kind_selection_
     ],
 )
 def test_record_rejects_a_run_kind_or_outcome_outside_the_named_values(
-    kind, outcome, repo, write_commit, history_of, record_kind_run
+    kind, outcome, repo, write_commit, history_of, run_record
 ):
     sha = write_commit(repo, SOURCE, "tree under test")
 
-    done = record_kind_run(repo, sha=sha, kind=kind, outcome=outcome)
+    done = run_record(repo, sha=sha, kind=kind, outcome=outcome)
 
     assert (done.returncode, history_of(repo).exists()) == (2, False), done.stderr

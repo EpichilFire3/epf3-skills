@@ -42,12 +42,12 @@ def test_old_line_is_the_baseline_of_a_run_recorded_without_a_kind(
     assert (done.returncode, NO_BASELINE in done.stdout, GROWTH_FLAG in done.stdout) == (0, False, True), done.stdout
 
 
-def test_old_line_is_the_baseline_of_a_full_run(repo, write_commit, history_of, record_kind_run):
+def test_old_line_is_the_baseline_of_a_full_run(repo, write_commit, history_of, run_record):
     earlier = write_commit(repo, SOURCE, "earlier tree")
     history_of(repo).write_text(old_line(earlier), encoding="utf-8")
     later = write_commit(repo, SOURCE_CHANGE, "tree under test")
 
-    done = record_kind_run(repo, sha=later, kind="full", outcome="green", summary=PYTEST_12_IN_2750)
+    done = run_record(repo, sha=later, kind="full", outcome="green", summary=PYTEST_12_IN_2750)
 
     assert (done.returncode, NO_BASELINE in done.stdout, GROWTH_FLAG in done.stdout) == (0, False, True), done.stdout
 
@@ -60,13 +60,13 @@ def test_old_line_is_the_baseline_of_a_full_run(repo, write_commit, history_of, 
     ],
 )
 def test_old_line_is_not_the_baseline_of_a_wide_or_radius_run(
-    kind, selection, repo, write_commit, history_of, record_kind_run
+    kind, selection, repo, write_commit, history_of, run_record
 ):
     earlier = write_commit(repo, SOURCE, "earlier tree")
     history_of(repo).write_text(old_line(earlier), encoding="utf-8")
     later = write_commit(repo, SOURCE_CHANGE, "tree under test")
 
-    done = record_kind_run(repo, sha=later, kind=kind, outcome="green", selection=selection, summary=PYTEST_12_IN_2750)
+    done = run_record(repo, sha=later, kind=kind, outcome="green", selection=selection, summary=PYTEST_12_IN_2750)
 
     assert NO_BASELINE in done.stdout, done.stdout
 
@@ -84,18 +84,18 @@ def test_covers_over_a_history_of_old_lines_answers_no(repo, write_commit, histo
     sha = write_commit(repo, SOURCE, "tree under test")
     history_of(repo).write_text(old_line(sha), encoding="utf-8")
 
-    done = run_history(repo, "covers", "--kind", "full")
+    done = run_history(repo, "covers")
 
     assert (done.returncode, done.stdout.splitlines()) == (0, ["no"])
 
 
 def test_result_finds_a_recorded_run_among_old_lines(
-    repo, write_commit, history_of, record_kind_earlier, run_history, ten_field_line
+    repo, write_commit, history_of, record_earlier, run_history, ten_field_line
 ):
     earlier = write_commit(repo, SOURCE, "earlier tree")
     sha = write_commit(repo, SOURCE_CHANGE, "tree under test")
     history_of(repo).write_text(old_line(earlier) + old_line(sha), encoding="utf-8")
-    record_kind_earlier(repo, sha=sha, kind="wide", outcome="green")
+    record_earlier(repo, sha=sha, kind="wide", outcome="green")
 
     done = run_history(repo, "result", "--kind", "wide")
 

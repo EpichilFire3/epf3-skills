@@ -1,8 +1,8 @@
 """Harness for the suite history: the history script run as a program, and the instructions around it.
 
-Spec test-time-budget, Behaviour 11 to 15 and Failure 25, 26, 27, 30.
+Spec test-time-budget, Behaviour 11 to 15 and Failure 25, 26, 27, 30; spec rerun-radius, Behaviour 22.
 
-Script seam: `python3 skills/run-tests/suite-history.py record|slowest|newtime ...` (ledger, Bundle,
+Script seam: `python3 skills/run-tests/suite-history.py record|result|covers|slowest|newtime ...` (ledger, Bundle,
 Signatures), run in a subprocess because the hyphen in its name gives it no importable name. It
 runs `git` in its working directory: the history is `<git common dir>/epf3-suite-history.tsv` and
 the baseline needs ancestry, so every test builds its own throwaway git repository under tmp_path,
@@ -57,6 +57,9 @@ HISTORY_NAME = "epf3-suite-history.tsv"
 DATE = "2026-11-21"
 
 SUBPROCESS_TIMEOUT_S = 120
+
+# A readable pytest summary for a record that passes no summary of its own: 12 tests in 2,457 s.
+KIND_RUN_SUMMARY = "12 passed in 2457.00s (0:40:57)\n"
 
 
 @pytest.fixture
@@ -143,29 +146,43 @@ def history_of():
 
 @pytest.fixture
 def run_record(tmp_path, git_env):
-    """Run `suite-history.py record` in `where`; return the finished process (stdout, returncode)."""
+    """Run `suite-history.py record` in `where`; return the finished process (stdout, returncode).
+
+    With `kind` and `outcome` (and `selection` for a radius run) the line also carries the tree, run
+    kind, selection and outcome; without them it is the six-field line. Ticket, workers and summary
+    default to ticket 151, one worker and KIND_RUN_SUMMARY.
+    """
     written = []
 
-    def run(where, *, ticket, sha, workers, summary, date=DATE):
+    def run(
+        where, *, sha, ticket="151", workers="1", summary=KIND_RUN_SUMMARY, date=DATE, kind=None, outcome=None, selection=None
+    ):
         summary_file = tmp_path / f"summary-{len(written)}.txt"
         summary_file.write_text(summary, encoding="utf-8")
         written.append(summary_file)
+        args = [
+            sys.executable,
+            str(HISTORY_SCRIPT),
+            "record",
+            "--ticket",
+            ticket,
+            "--sha",
+            sha,
+            "--workers",
+            workers,
+            "--summary",
+            str(summary_file),
+            "--date",
+            date,
+        ]
+        if kind is not None:
+            args += ["--kind", kind]
+        if outcome is not None:
+            args += ["--outcome", outcome]
+        if selection is not None:
+            args += ["--selection", selection]
         return subprocess.run(
-            [
-                sys.executable,
-                str(HISTORY_SCRIPT),
-                "record",
-                "--ticket",
-                ticket,
-                "--sha",
-                sha,
-                "--workers",
-                workers,
-                "--summary",
-                str(summary_file),
-                "--date",
-                date,
-            ],
+            args,
             cwd=str(where),
             env=git_env,
             text=True,
@@ -423,14 +440,6 @@ def jest_profile_units():
     return units(JEST_PROFILE.read_text(encoding="utf-8"))
 
 
-# Runs recorded with a tree, run kind and outcome, and the `result` and `covers` lookups over them
-# (spec rerun-radius, Behaviour 22). Shared by test_tree_result_line.py, test_result_by_tree.py,
-# test_wide_run_covers.py and test_old_history_lines.py.
-
-# A readable pytest summary for every kind-carrying record: 12 tests in 2,457 s.
-KIND_RUN_SUMMARY = "12 passed in 2457.00s (0:40:57)\n"
-
-
 @pytest.fixture
 def write_commit(git):
     """Write `files` (path relative to `where` -> text) in `where`, stage everything, commit; return the full sha."""
@@ -460,52 +469,6 @@ def run_history(git_env):
             capture_output=True,
             timeout=SUBPROCESS_TIMEOUT_S,
         )
-
-    return run
-
-
-@pytest.fixture
-def record_kind_run(tmp_path, run_history):
-    """Run `suite-history.py record` with `--kind` and `--outcome` (and `--selection` when given) in `where`."""
-    written = []
-
-    def run(where, *, sha, kind, outcome, selection=None, ticket="151", workers="1", summary=KIND_RUN_SUMMARY, date=DATE):
-        summary_file = tmp_path / f"kind-summary-{len(written)}.txt"
-        summary_file.write_text(summary, encoding="utf-8")
-        written.append(summary_file)
-        args = [
-            "record",
-            "--ticket",
-            ticket,
-            "--sha",
-            sha,
-            "--workers",
-            workers,
-            "--summary",
-            str(summary_file),
-            "--date",
-            date,
-            "--kind",
-            kind,
-            "--outcome",
-            outcome,
-        ]
-        if selection is not None:
-            args += ["--selection", selection]
-        return run_history(where, *args)
-
-    return run
-
-
-@pytest.fixture
-def record_kind_earlier(record_kind_run):
-    """Record a kind-carrying run as arrangement. Raises when the script does not exit 0."""
-
-    def run(where, **kwargs):
-        done = record_kind_run(where, **kwargs)
-        if done.returncode != 0:
-            raise RuntimeError(f"arranging a recorded run failed: exit {done.returncode}: {done.stderr.strip()}")
-        return done
 
     return run
 
