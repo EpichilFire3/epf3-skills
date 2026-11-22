@@ -105,6 +105,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   fix round goes out on: escalation for a failure that persisted, never by round number alone.
   tests/ship_resume/ checks ship's resume text for the checks a resumed run reuses and the
   reused and ran ledger lines.
+  tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
+  tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
+  json-rag's block, read from its checkout on this machine.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
   run's durations over the ticket's own test files (newtime); run-tests and ship call it.
