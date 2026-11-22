@@ -46,8 +46,11 @@ def test_a_failure_first_seen_in_round_3_or_4_with_a_test_verdict_takes_the_repa
 ):
     item = escalation_item(FIRST_SEEN)
 
-    assert re.search(TEST_VERDICT, item) and re.search(STEP_DOWN_ROW, item), (
-        f"escalation.md has no item '{FIRST_SEEN}' sending a TEST verdict to the repair step-down row: "
+    assert re.search(TEST_VERDICT, item), (
+        f"escalation.md's item '{FIRST_SEEN}' does not name the TEST verdict: {item!r}"
+    )
+    assert re.search(STEP_DOWN_ROW, item), (
+        f"escalation.md's item '{FIRST_SEEN}' does not send a TEST verdict to the repair step-down row: "
         f"{item!r}"
     )
 
@@ -57,9 +60,14 @@ def test_a_failure_first_seen_in_round_3_or_4_with_a_code_verdict_takes_the_pinn
 ):
     item = escalation_item(FIRST_SEEN)
 
-    assert re.search(CODE_VERDICT, item) and re.search(PINNED, item) and re.search(IMPLEMENTER, item), (
-        f"escalation.md has no item '{FIRST_SEEN}' sending a CODE verdict to the pinned implementer: "
-        f"{item!r}"
+    assert re.search(CODE_VERDICT, item), (
+        f"escalation.md's item '{FIRST_SEEN}' does not name the CODE verdict: {item!r}"
+    )
+    assert re.search(PINNED, item), (
+        f"escalation.md's item '{FIRST_SEEN}' does not pin the CODE verdict's implementer: {item!r}"
+    )
+    assert re.search(IMPLEMENTER, item), (
+        f"escalation.md's item '{FIRST_SEEN}' does not send a CODE verdict to the implementer: {item!r}"
     )
 
 
@@ -77,17 +85,25 @@ def test_a_failure_that_persisted_is_a_test_dispatched_in_an_earlier_round_that_
 ):
     item = escalation_item(PERSISTED)
 
-    assert re.search(DISPATCHED, item) and re.search(EARLIER_ROUND, item) and re.search(STILL_FAILS, item), (
-        f"escalation.md's item '{PERSISTED}' does not define it as a test dispatched in an earlier round "
-        f"that still fails: {item!r}"
+    assert re.search(DISPATCHED, item), (
+        f"escalation.md's item '{PERSISTED}' does not define it as a test that was dispatched: {item!r}"
+    )
+    assert re.search(EARLIER_ROUND, item), (
+        f"escalation.md's item '{PERSISTED}' does not place the dispatch in an earlier round: {item!r}"
+    )
+    assert re.search(STILL_FAILS, item), (
+        f"escalation.md's item '{PERSISTED}' does not say the test still fails: {item!r}"
     )
 
 
 def test_the_round_after_a_failed_hash_check_escalates(escalation_item):
     item = escalation_item(HASH_CHECK)
 
-    assert re.search(NEXT_ROUND, item) and re.search(ESCALATION_ROW, item), (
-        f"escalation.md has no item '{HASH_CHECK}' escalating the next round for that domain: {item!r}"
+    assert re.search(NEXT_ROUND, item), (
+        f"escalation.md's item '{HASH_CHECK}' does not name the next round: {item!r}"
+    )
+    assert re.search(ESCALATION_ROW, item), (
+        f"escalation.md's item '{HASH_CHECK}' does not escalate that round for the domain: {item!r}"
     )
 
 
