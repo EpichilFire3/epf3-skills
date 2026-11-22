@@ -15,8 +15,8 @@ history and the same run give the same answer, so no agent does the arithmetic.
       The first recorded result for the tree of REV (default HEAD), the run kind and, for a radius
       run, the selection: prints `<outcome>  <recorded line>`, or `none`. A tree differing only in
       the architecture map document, docs/ARCHITECTURE.md, is the same tree.
-  suite-history.py covers [--kind wide|full] [--at REV]
-      Whether a green run of that kind covers the tree of REV: one recorded on that tree, or on an
+  suite-history.py covers [--at REV]
+      Whether a green wide run covers the tree of REV: one recorded on that tree, or on an
       earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree
       differs only in test files and documentation files (prose: .md, .mdx, .rst, .adoc). Prints `yes  <recorded line>` or `no`.
   suite-history.py slowest --json FILE
@@ -254,7 +254,7 @@ def covers(args):
     history = git_out("log", "--format=%T", head)
     branch_trees = set(history.split()) if history else set()
     for row in load_rows(history_path()):
-        if row.kind != args.kind or row.outcome != "green" or row.tree == UNKNOWN or head_tree == UNKNOWN:
+        if row.kind != "wide" or row.outcome != "green" or row.tree == UNKNOWN or head_tree == UNKNOWN:
             continue
         if same_tree_key(row.tree) == same_tree_key(head_tree):
             print(f"yes  {row.line()}")
@@ -334,7 +334,6 @@ def main():
     res.add_argument("--at", default="HEAD")
     res.set_defaults(run=result)
     cov = sub.add_parser("covers")
-    cov.add_argument("--kind", choices=("wide", "full"), default="wide")
     cov.add_argument("--at", default="HEAD")
     cov.set_defaults(run=covers)
     slow = sub.add_parser("slowest")
