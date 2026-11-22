@@ -12,7 +12,10 @@ run-tests runs it over a branch.
 
 Tokens are banned because each one is a way to be green without testing:
 focus and skip markers, expected failures, sleeps standing in for waits,
-suppressions, and swallowing handlers around assertions.
+suppressions, and swallowing handlers around assertions. A wall-clock read is
+banned too, unless it sits inside a pinned-time fixture: a pytest fixture
+function, or a beforeEach/beforeAll block. run-tests' sensor 6 runs this same
+script, so the stop check and the sensor flag the same lines.
 """
 import ast
 import importlib.util
@@ -40,6 +43,8 @@ BANNED = [
     (r"\bassert True\b|expect\(true\)\.toBe\(true\)", "vacuous assertion"),
     (r"^\s*(import|from)\s+.*\b(src|app)\b.*\b(_private|internal)\b", "import of a private module"),
 ]
+WALL_CLOCK = re.compile(r"datetime\.now\(|date\.today\(|time\.time\(|Date\.now\(|new Date\(\)")
+TS_FIXTURE_OPEN = re.compile(r"^(\s*)(beforeEach|beforeAll)\(")
 TEST_PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-implementer-tests.py")
 CODE_FILE = re.compile(r"\.(py|ts|tsx|js|jsx|mts|cts)$")
 PY_ASSERTS = ("assert", "raises", "fail", "approx", "assertEqual", "assertTrue",
@@ -67,9 +72,37 @@ def python_findings(path: str, source: str) -> list:
     return out
 
 
+def fixture_lines(path: str, source: str) -> set:
+    """Line numbers inside a pinned-time fixture, where a clock read sets the time up."""
+    lines = source.splitlines()
+    inside = set()
+    if path.endswith(".py"):
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            return inside
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+                "fixture" in (ast.get_source_segment(source, d) or "") for d in node.decorator_list
+            ):
+                inside.update(range(node.lineno, node.end_lineno + 1))
+        return inside
+    for start, line in enumerate(lines, 1):
+        opened = TS_FIXTURE_OPEN.match(line)
+        if not opened:
+            continue
+        close = re.compile(r"^" + opened.group(1) + r"\}\)")
+        end = next((n for n in range(start, len(lines) + 1) if n > start and close.match(lines[n - 1])), start)
+        inside.update(range(start, end + 1))
+    return inside
+
+
 def token_findings(path: str, source: str) -> list:
     out = []
+    pinned = fixture_lines(path, source)
     for lineno, line in enumerate(source.splitlines(), 1):
+        if WALL_CLOCK.search(line) and lineno not in pinned:
+            out.append(f"{path}:{lineno}: wall-clock read outside a pinned-time fixture")
         for pattern, label in BANNED:
             if re.search(pattern, line):
                 out.append(f"{path}:{lineno}: {label}")
