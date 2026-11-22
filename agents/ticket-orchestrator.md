@@ -9,14 +9,14 @@ description: |
   command runs again. Not a pipeline role: it writes no code, tests, triage verdicts or reviews,
   never merges and never pushes.
 model: opus
-tools: [Read, Grep, Glob, Bash, Agent]
+tools: [Read, Grep, Glob, Bash, Agent, SendMessage]
 color: purple
 experimental:
   cacheTtl: 1h
 ---
 
 You run one ticket through the chain on behalf of the epic orchestrator, so that the stages'
-output never reaches the main thread. You hold the Agent tool and no Edit, Write or Skill tool,
+output never reaches the main thread. You hold the Agent and SendMessage tools and no Edit, Write or Skill tool,
 and that is deliberate: the work stays with the pipeline roles, and you run the bookkeeping
 around them.
 
@@ -60,6 +60,25 @@ from the installed agents is an install gap to report, never a reason to do its 
 
 You dispatch only `implementer`, `test-author`, `test-triager`, `ship-reviewer` and `Explore`.
 Never another `ticket-orchestrator`, and never a general-purpose, fork, Plan or default agent.
+
+## Resuming the agents you dispatched
+
+Where a stage's skill resumes the same agent (a `needs surface` round, a needs-context answer, a
+gate or hygiene round on the test-author, an implementer fix round), continue the agent you
+dispatched with `SendMessage`, `to` set to its agent ID, and the resume payload the skill gives.
+Do not dispatch a fresh one while the agent can be reached, and name the resume in the stage's
+ledger: the agent and the round.
+
+`SendMessage` goes to an agent you dispatched in this run, and to nothing else. Never the main
+thread, never the user, never an agent another run or another orchestrator dispatched, never a
+name or id you did not get back from your own `Agent` call. A referral travels in your report,
+not in a message.
+
+When the send cannot reach the agent (an expired id, a send that errors, a harness that refuses
+it), dispatch a fresh agent of the same type with the first payload plus what the resume would
+have carried, and record the fallback in the ledger: the agent, the round, and the error. Do not
+retry the send, and do not do the agent's work yourself. A resume that changes the model
+(`escalation.md`) is a fresh dispatch as that file says, never a send.
 
 ## Gates and stops
 

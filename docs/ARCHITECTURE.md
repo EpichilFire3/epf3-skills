@@ -101,6 +101,15 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   every sync.
   tests/serial_rerun/ checks the run-tests and ship text for the serial rerun of a parallel full
   run's failures and the parallel-unsafe tests it names.
+  tests/run_tests_escalation/ checks the run-tests escalation and dispatch text for the model row a
+  fix round goes out on: escalation for a failure that persisted, never by round number alone.
+  tests/ship_resume/ checks ship's resume text for the checks a resumed run reuses and the
+  reused and ran ledger lines.
+  tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
+  tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
+  json-rag's block, read from its checkout on this machine.
+  tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
+  repair read list and the surface bundle's refresh after a code change, in the agent and skill text.
   tests/wall_clock_stop_check/ runs check-test-hygiene.py as the test author's Stop hook in a
   throwaway git repo and as a command on sample files, for wall-clock reads refused outside a
   pinned-time fixture, and checks run-tests' sensor 6 names that script.
@@ -169,6 +178,8 @@ What must stay true. Absences have their own lines.
 - A pipeline agent never asks the user, never dispatches another agent, and hands back one report.
   The ticket orchestrator is the one subagent that dispatches other agents, and not a leaf worker:
   it writes no code, tests, verdicts or reviews, and runs the stage bookkeeping itself.
+  It continues an agent it dispatched with SendMessage, and sends to no one else: not the main
+  thread, not the user, not an agent of another run.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
   inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the
