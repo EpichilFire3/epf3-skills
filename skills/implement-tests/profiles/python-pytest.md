@@ -25,6 +25,7 @@ not this skill's.
 | xdist check, for `run-tests` and `ship`, once per run | the full command's runner, up to and including `pytest`, then `--help`, piped to `grep -q -- --numprocesses`; exit 0 is available; any other result, including a check that itself errors, is not available | a full command whose runner cannot be read off it (a Makefile target or script that hides it): not available |
 | full run, for `run-tests` and `ship`, xdist available | `epf3-slot --slots <N> -- sh -c '<full command> -n "$EPF3_SLOTS"'` | |
 | full run, for `run-tests` and `ship`, xdist not available | `epf3-slot -- <the command in the test README or `Makefile`>`; else `epf3-slot -- python3 -m pytest -q -ra` | |
+| wide run, for `run-tests` and `ship` | the command named by the `Wide-run command:` line of the repo's `## Agent workflow` block, run as written; no such line: the full run above | |
 | flake probe, for `run-tests` | `python3 -m pytest <test id> -q --count 3` with `pytest-repeat`, else three plain runs | |
 
 The full command is the command in the test README or `Makefile`, else `python3 -m pytest -q -ra`.
