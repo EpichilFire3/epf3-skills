@@ -28,8 +28,8 @@ _reader_spec.loader.exec_module(reader)
 
 read_section = reader.read_section
 units = reader.units
-sentences = reader.sentences
-any_unit_matches = reader.any_unit_matches
+unit_matches = reader.unit_matches
+sentence_matches = reader.sentence_matches
 
 REPO = reader.REPO
 TEST_TRIAGER = REPO / "agents" / "test-triager.md"
@@ -50,22 +50,6 @@ def _fenced_block(raw, opener):
 
 def _collapsed(raw):
     return " ".join(raw.split())
-
-
-@pytest.fixture
-def unit_matches():
-    """True when one of the given units matches every pattern, case-insensitive by default."""
-    return any_unit_matches
-
-
-@pytest.fixture
-def sentence_matches():
-    """True when one sentence of the given collapsed text matches every pattern."""
-
-    def matches(text, *patterns, flags=0):
-        return any_unit_matches(sentences(text), *patterns, flags=flags)
-
-    return matches
 
 
 @pytest.fixture
