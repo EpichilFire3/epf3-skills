@@ -18,7 +18,7 @@ history and the same run give the same answer, so no agent does the arithmetic.
   suite-history.py covers [--kind wide|full] [--at REV]
       Whether a green run of that kind covers the tree of REV: one recorded on that tree, or on an
       earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree
-      differs only in test files (and the architecture map). Prints `yes  <recorded line>` or `no`.
+      differs only in test files and documentation files (prose: .md, .mdx, .rst, .adoc). Prints `yes  <recorded line>` or `no`.
   suite-history.py slowest --json FILE
       The 25 slowest test files of a jest or vitest JSON report, one `<seconds> <file>` per line.
   suite-history.py newtime (--durations FILE | --json FILE) --files PATH...
@@ -53,6 +53,7 @@ ARCHITECTURE_MAP = "docs/ARCHITECTURE.md"
 KINDS = ("radius", "wide", "full")
 OUTCOMES = ("green", "red")
 TEST_FILE = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.[cm]?[jt]sx?|__tests__/[^/]+\.[cm]?[jt]sx?)$")
+DOC_FILE = re.compile(r"\.(md|mdx|rst|adoc)$", re.I)
 PYTEST_COUNTED = {"passed", "failed", "skipped", "xfailed", "xpassed", "error", "errors"}
 
 
@@ -242,11 +243,11 @@ def result(args):
 
 
 def test_only_change(old_tree, new_tree):
-    """Whether the two trees differ only in test files and the architecture map document."""
+    """Whether the two trees differ only in test files and documentation files."""
     names = git_out("diff", "--name-only", "--no-renames", "-z", old_tree, new_tree)
     if names is None:
         return False
-    return all(TEST_FILE.search(name) or name == ARCHITECTURE_MAP for name in names.split("\0") if name)
+    return all(TEST_FILE.search(name) or DOC_FILE.search(name) for name in names.split("\0") if name)
 
 
 def covers(args):
