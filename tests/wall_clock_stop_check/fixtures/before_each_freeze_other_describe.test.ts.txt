@@ -1,0 +1,15 @@
+describe('pinned', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: 0 });
+  });
+
+  test('stamp is pinned', () => {
+    expect(Date.now()).toBe(0);
+  });
+});
+
+describe('real', () => {
+  test('stamp is positive', () => {
+    expect(Date.now() > 0).toBe(true);
+  });
+});

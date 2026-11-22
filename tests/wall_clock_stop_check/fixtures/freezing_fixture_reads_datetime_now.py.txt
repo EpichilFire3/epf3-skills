@@ -1,0 +1,14 @@
+from datetime import datetime
+
+import pytest
+from freezegun import freeze_time
+
+
+@pytest.fixture
+def started():
+    with freeze_time("2024-01-01"):
+        yield datetime.now()
+
+
+def test_start_is_pinned(started):
+    assert started.year == 2024

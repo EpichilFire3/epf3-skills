@@ -2,6 +2,7 @@ import time
 from datetime import date, datetime
 
 import pytest
+from freezegun import freeze_time
 
 
 @pytest.fixture
@@ -11,6 +12,11 @@ def started():
 
 def test_start_is_before_stamp(started):
     assert started.timestamp() <= time.time()
+
+
+@freeze_time("2024-01-01")
+def test_today_is_pinned():
+    assert date.today().year == 2024
 
 
 def test_today_is_recent():

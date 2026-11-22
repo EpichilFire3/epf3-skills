@@ -1,0 +1,4 @@
+test('stamp is pinned', () => {
+  jest.useFakeTimers({ now: 0 });
+  expect(Date.now()).toBe(0);
+});

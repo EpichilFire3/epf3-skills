@@ -1,0 +1,6 @@
+import { expect, test, vi } from 'vitest';
+
+test('year is pinned', () => {
+  vi.setSystemTime(1704067200000);
+  expect(new Date().getFullYear()).toBe(2024);
+});

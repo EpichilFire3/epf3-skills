@@ -1,0 +1,6 @@
+from datetime import datetime
+
+
+def test_start_is_pinned(freezer):
+    freezer.move_to("2024-01-01")
+    assert datetime.now().year == 2024

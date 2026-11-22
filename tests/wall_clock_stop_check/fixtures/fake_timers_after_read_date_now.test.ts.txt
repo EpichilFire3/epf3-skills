@@ -1,0 +1,5 @@
+test('stamp is taken before the clock is pinned', () => {
+  const before = Date.now();
+  jest.useFakeTimers({ now: 0 });
+  expect(before > 0).toBe(true);
+});

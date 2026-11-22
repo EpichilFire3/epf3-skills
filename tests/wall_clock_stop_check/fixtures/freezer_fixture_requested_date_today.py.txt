@@ -1,0 +1,12 @@
+from datetime import date
+
+import pytest
+
+
+@pytest.fixture
+def pinned(freezer):
+    freezer.move_to("2024-01-01")
+
+
+def test_today_is_pinned(pinned):
+    assert date.today().year == 2024
