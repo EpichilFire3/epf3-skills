@@ -14,12 +14,14 @@ history and the same run give the same answer, so no agent does the arithmetic.
   suite-history.py result --kind K [--selection TESTS] [--at REV]
       The first recorded result for the tree of REV (default HEAD), the run kind and, for a radius
       run, the selection: prints `<outcome>  <recorded line>`, or `none`. A tree differing only in
-      the architecture map document, docs/ARCHITECTURE.md, is the same tree.
+      the architecture map document, docs/ARCHITECTURE.md, is the same tree, unless a test file
+      names the map.
   suite-history.py covers [--at REV]
       Whether a green wide run covers the tree of REV: one recorded on that tree, or on an
       earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree
       differs only in test files and documentation files (decided by path: a README at any level,
-      anything under docs/, the architecture map; other Markdown is data). Prints `yes  <recorded line>` or `no`.
+      anything under docs/, the architecture map; other Markdown is data), and no test file names the
+      documentation file (a documentation file a test names is data). Prints `yes  <recorded line>` or `no`.
   suite-history.py slowest --json FILE
       The 25 slowest test files of a jest or vitest JSON report, one `<seconds> <file>` per line.
   suite-history.py newtime (--durations FILE | --json FILE) --files PATH...
@@ -144,8 +146,18 @@ def tree_of(rev):
     return out.strip() if out and out.strip() else UNKNOWN
 
 
+def named_by_test(tree, path):
+    """Whether a test file of the tree contains the repo path: one fixed-string search."""
+    out = git_out("grep", "-l", "-F", "-e", path, tree)
+    if not out:
+        return False
+    return any(TEST_FILE.search(line.split(":", 1)[-1]) for line in out.splitlines())
+
+
 def same_tree_key(tree):
-    """A key equal for trees differing only in the architecture map document."""
+    """A key equal for trees differing only in the architecture map document, when no test names it."""
+    if named_by_test(tree, ARCHITECTURE_MAP):
+        return tree
     listing = git_out("ls-tree", "-r", tree)
     if listing is None:
         return tree
@@ -246,7 +258,8 @@ def test_only_change(old_tree, new_tree):
     names = git_out("diff", "--name-only", "--no-renames", "-z", old_tree, new_tree)
     if names is None:
         return False
-    return all(TEST_FILE.search(name) or DOC_FILE.search(name) for name in names.split("\0") if name)
+    return all(TEST_FILE.search(name) or (DOC_FILE.search(name) and not named_by_test(new_tree, name))
+               for name in names.split("\0") if name)
 
 
 def covers(args):
