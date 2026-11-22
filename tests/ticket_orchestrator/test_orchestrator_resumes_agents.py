@@ -21,7 +21,6 @@ import re
 import pytest
 
 RESUMING = "resuming the agents you dispatched"
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 NEGATION = r"(?i)(\b(never|not|no)\b|n't\b|\bcannot\b)"
 SEND_MESSAGE = r"\bSendMessage\b"
@@ -29,21 +28,6 @@ RESUME = r"(?i)\bresum\w*"
 LEDGER = r"(?i)\bledgers?\b"
 FRESH = r"(?i)\bfresh\b"
 NEEDS_SURFACE = r"(?i)\bneeds[- ]surface\b"
-
-
-def has_sentence_with(text, *patterns):
-    """True when one sentence of `text` matches every pattern."""
-    return any(
-        all(re.search(pattern, sentence) for pattern in patterns)
-        for sentence in SENTENCE_END.split(text)
-    )
-
-
-def has_window_with(text, *patterns):
-    """True when one sentence, or two consecutive sentences, of `text` match every pattern."""
-    sentences = SENTENCE_END.split(text)
-    windows = sentences + [" ".join(pair) for pair in zip(sentences, sentences[1:])]
-    return any(all(re.search(pattern, window) for pattern in patterns) for window in windows)
 
 
 def test_ticket_orchestrator_definition_grants_send_message(orchestrator_tools):
@@ -61,7 +45,7 @@ def test_instructions_carry_the_resuming_section(orchestrator_headings):
 
 
 def test_resuming_section_resumes_with_send_message_instead_of_a_fresh_dispatch(
-    orchestrator_section,
+    orchestrator_section, has_sentence_with
 ):
     section_text = orchestrator_section(RESUMING)
 
@@ -87,20 +71,22 @@ def test_resuming_section_names_each_resume_rule(orchestrator_section, rule):
     assert re.search(rule, orchestrator_section(RESUMING)), f"{rule} is not named"
 
 
-def test_resuming_section_resumes_the_test_author_on_a_needs_surface_round(orchestrator_section):
+def test_resuming_section_resumes_the_test_author_on_a_needs_surface_round(
+    orchestrator_section, has_sentence_with
+):
     assert has_sentence_with(orchestrator_section(RESUMING), NEEDS_SURFACE, RESUME), (
         "no sentence resumes the agent on a needs-surface round"
     )
 
 
-def test_resuming_section_records_the_resume_in_the_ledger(orchestrator_section):
+def test_resuming_section_records_the_resume_in_the_ledger(orchestrator_section, has_sentence_with):
     assert has_sentence_with(orchestrator_section(RESUMING), LEDGER, RESUME), (
         "no sentence says the resume is named in the ledger"
     )
 
 
 def test_resuming_section_falls_back_to_a_fresh_dispatch_when_the_send_fails(
-    orchestrator_section,
+    orchestrator_section, has_sentence_with
 ):
     assert has_sentence_with(
         orchestrator_section(RESUMING),
@@ -123,14 +109,16 @@ def test_resuming_section_names_each_failed_send(orchestrator_section, cause):
 
 
 def test_resuming_section_gives_the_fresh_dispatch_the_first_payload_and_the_resume(
-    orchestrator_section,
+    orchestrator_section, has_sentence_with
 ):
     assert has_sentence_with(
         orchestrator_section(RESUMING), r"(?i)\bfirst payload\b", r"(?i)\bresume\b"
     ), "no sentence gives the fresh dispatch the first payload plus what the resume carried"
 
 
-def test_resuming_section_records_the_fallback_in_the_ledger(orchestrator_section):
+def test_resuming_section_records_the_fallback_in_the_ledger(
+    orchestrator_section, has_sentence_with
+):
     assert has_sentence_with(
         orchestrator_section(RESUMING),
         LEDGER,
@@ -138,8 +126,10 @@ def test_resuming_section_records_the_fallback_in_the_ledger(orchestrator_sectio
     ), "no sentence says the fresh-dispatch fallback is recorded in the ledger"
 
 
-def test_resuming_section_sends_only_to_agents_dispatched_in_this_run(orchestrator_section):
-    assert has_window_with(
+def test_resuming_section_sends_only_to_agents_dispatched_in_this_run(
+    orchestrator_section, has_sentence_with
+):
+    assert has_sentence_with(
         orchestrator_section(RESUMING),
         r"(?i)\b(only|no other|nothing else|no one else|nobody else|never|nothing but|"
         r"anything but|anyone but|except|other than|solely)\b",
@@ -155,7 +145,9 @@ def test_resuming_section_sends_only_to_agents_dispatched_in_this_run(orchestrat
         pytest.param(r"(?i)\buser\b", id="user"),
     ],
 )
-def test_resuming_section_never_sends_to_the_named_target(orchestrator_section, target):
+def test_resuming_section_never_sends_to_the_named_target(
+    orchestrator_section, has_sentence_with, target
+):
     assert has_sentence_with(orchestrator_section(RESUMING), NEGATION, target), (
         f"no sentence forbids sending to {target}"
     )
