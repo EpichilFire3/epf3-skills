@@ -99,7 +99,7 @@ def fixture_lines(path: str, source: str) -> set:
         opened = TS_FIXTURE_OPEN.match(line)
         if not opened:
             continue
-        if re.search(r"\}\s*(,\s*\d+\s*)?\)\s*;?\s*$", line):
+        if line.count("(") <= line.count(")") and line.count("{") <= line.count("}"):
             inside.add(start)
             continue
         close = re.compile(r"^" + opened.group(1) + r"\}\s*[,)]")
