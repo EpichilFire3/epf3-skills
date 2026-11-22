@@ -10,7 +10,8 @@ keeps its results. Technical constraint: recorded results are keyed by tree hash
 selection and outcome; reuse keyed by commit ancestry alone is ruled out. The bundle's signature: the
 first recorded result for the tree of REV (default HEAD) prints `<outcome>  <recorded line>`, or
 `none`; the architecture map is docs/ARCHITECTURE.md; both lookups only ever print and exit 0.
-Behaviour 21: a green full run recorded on the same tree is reused. Ticket RR-01 (#151) criteria 1, 2, 4
+Behaviour 21: a green full run recorded on the same tree is reused. Addendum 2, Behaviour 49: the
+architecture map's same-tree allowance applies only when no test file names the map. Ticket RR-01 (#151) criteria 1, 2, 4
 and 5, and its demo.
 """
 
@@ -139,6 +140,53 @@ def test_result_matches_a_tree_differing_only_in_the_architecture_map(
     done = run_history(repo, "result", "--kind", "wide", "--at", shas[asked_on])
 
     assert (done.returncode, done.stdout.splitlines()) == (0, [f"green  {ten_field_line(repo, shas[recorded_on])}"])
+
+
+MAP = "docs/ARCHITECTURE.md"
+MAP_TEXT = "# Architecture\n\nsrc/app.py sums rows.\n"
+MAP_EDITED = "# Architecture\n\nsrc/app.py sums rows; tests/ checks it.\n"
+
+
+@pytest.mark.parametrize(
+    ("recorded_on", "asked_on"),
+    [
+        pytest.param("first", "second", id="recorded-before-a-map-edit-asked-after"),
+        pytest.param("second", "first", id="recorded-after-a-map-edit-asked-before"),
+    ],
+)
+def test_result_does_not_match_a_tree_differing_only_in_an_architecture_map_a_test_names(
+    recorded_on, asked_on, repo, write_commit, record_earlier, run_history, naming_test
+):
+    shas = {"first": write_commit(repo, {**BASE, MAP: MAP_TEXT, **naming_test(MAP)}, "first tree")}
+    shas["second"] = write_commit(repo, {MAP: MAP_EDITED}, "architecture map only")
+    record_earlier(repo, sha=shas[recorded_on], kind="wide", outcome="green")
+
+    done = run_history(repo, "result", "--kind", "wide", "--at", shas[asked_on])
+
+    assert (done.returncode, done.stdout.splitlines()) == (0, ["none"])
+
+
+def test_result_matches_a_tree_differing_only_in_an_architecture_map_when_a_test_names_another_document(
+    repo, write_commit, record_earlier, run_history, ten_field_line, naming_test
+):
+    first = write_commit(repo, {**BASE, MAP: MAP_TEXT, **naming_test("README.md")}, "first tree")
+    second = write_commit(repo, {MAP: MAP_EDITED}, "architecture map only")
+    record_earlier(repo, sha=first, kind="wide", outcome="green")
+
+    done = run_history(repo, "result", "--kind", "wide", "--at", second)
+
+    assert (done.returncode, done.stdout.splitlines()) == (0, [f"green  {ten_field_line(repo, first)}"])
+
+
+def test_result_on_a_tree_whose_map_a_test_names_still_answers_for_the_tree_itself(
+    repo, write_commit, record_earlier, run_history, ten_field_line, naming_test
+):
+    sha = write_commit(repo, {**BASE, MAP: MAP_TEXT, **naming_test(MAP)}, "tree T")
+    record_earlier(repo, sha=sha, kind="wide", outcome="green")
+
+    done = run_history(repo, "result", "--kind", "wide")
+
+    assert (done.returncode, done.stdout.splitlines()) == (0, [f"green  {ten_field_line(repo, sha)}"])
 
 
 def test_result_does_not_match_a_tree_differing_in_another_document(

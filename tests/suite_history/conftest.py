@@ -488,3 +488,13 @@ def ten_field_line():
         return found[0]
 
     return line
+
+
+@pytest.fixture
+def naming_test():
+    """The files of a test file whose text holds `path`, to merge into a commit's files."""
+
+    def files(path):
+        return {"tests/test_names_doc.py": f"def test_reads_doc():\n    assert open({path!r}).read()\n"}
+
+    return files

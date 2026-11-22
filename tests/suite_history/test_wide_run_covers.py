@@ -13,7 +13,9 @@ commit of the branch REV reaches (or a rewrite of one with the same tree) whose 
 test files and documentation files (decided by path: a README at any level, anything under docs/, the
 architecture map; other Markdown is data); prints `yes  <recorded line>` or `no`. Addendum 2, Behaviour
 48: Markdown outside those paths (skill text, agent definitions, profiles) is a data file and makes the
-wide run due; test files match TEST_FILE (test_*.py, *_test.py, *.test|spec.[cm][jt]sx?, __tests__/*). Ticket
+wide run due; test files match TEST_FILE (test_*.py, *_test.py, *.test|spec.[cm][jt]sx?, __tests__/*).
+Addendum 2, Behaviour 49: a documentation file whose repo path appears in the text of a test file is a
+data file and makes the wide run due; a documentation file no test names selects nothing. Ticket
 RR-01 (#151) criteria 3 and 4.
 """
 
@@ -36,6 +38,14 @@ BASE = {
 TEST_BODY = {"tests/test_app.py": "from app import total\n\n\ndef test_total():\n    assert total([1, 2, 3]) == 6\n"}
 SOURCE_BODY = {"src/app.py": "def total(rows):\n    return sum(rows) + 0\n"}
 README_EDIT = {"README.md": "# demo\n\nSums rows.\n"}
+
+DOC_BASE = {**BASE, "docs/guide.md": "# Guide\n", "packages/web/README.md": "# web\n"}
+DOC_EDITS = {
+    "README.md": "# demo\n\nSums rows.\n",
+    "docs/guide.md": "# Guide\n\nMore.\n",
+    "packages/web/README.md": "# web\n\nMore.\n",
+    "docs/ARCHITECTURE.md": "# Architecture\n\nsrc/app.py sums rows; tests/ checks it.\n",
+}
 
 
 @pytest.mark.parametrize(
@@ -108,6 +118,42 @@ def test_green_wide_run_does_not_cover_a_later_tree_reached_by_a_change_outside_
     done = run_history(repo, "covers")
 
     assert (done.returncode, done.stdout.splitlines()) == (0, ["no"])
+
+
+@pytest.mark.parametrize(
+    "edited", [pytest.param(path, id=path) for path in DOC_EDITS]
+)
+def test_green_wide_run_does_not_cover_a_later_tree_reached_by_a_change_to_a_documentation_file_a_test_names(
+    edited, repo, write_commit, record_earlier, run_history, naming_test
+):
+    recorded = write_commit(repo, {**DOC_BASE, **naming_test(edited)}, "tree T")
+    record_earlier(repo, sha=recorded, kind="wide", outcome="green")
+    write_commit(repo, {edited: DOC_EDITS[edited]}, "documentation change")
+
+    done = run_history(repo, "covers")
+
+    assert (done.returncode, done.stdout.splitlines()) == (0, ["no"])
+
+
+@pytest.mark.parametrize(
+    ("edited", "named"),
+    [
+        pytest.param("README.md", "docs/guide.md", id="readme-edited-guide-named"),
+        pytest.param("docs/guide.md", "README.md", id="guide-edited-readme-named"),
+        pytest.param("packages/web/README.md", "docs/guide.md", id="subdirectory-readme-edited-guide-named"),
+        pytest.param("docs/ARCHITECTURE.md", "docs/guide.md", id="architecture-map-edited-guide-named"),
+    ],
+)
+def test_green_wide_run_covers_a_later_tree_reached_by_a_change_to_a_documentation_file_no_test_names(
+    edited, named, repo, write_commit, record_earlier, run_history, ten_field_line, naming_test
+):
+    recorded = write_commit(repo, {**DOC_BASE, **naming_test(named)}, "tree T")
+    record_earlier(repo, sha=recorded, kind="wide", outcome="green")
+    write_commit(repo, {edited: DOC_EDITS[edited]}, "documentation change")
+
+    done = run_history(repo, "covers")
+
+    assert (done.returncode, done.stdout.splitlines()) == (0, [f"yes  {ten_field_line(repo, recorded)}"])
 
 
 def test_green_wide_run_covers_its_own_tree(repo, write_commit, record_earlier, run_history, ten_field_line):
