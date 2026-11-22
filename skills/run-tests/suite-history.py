@@ -149,8 +149,6 @@ def same_tree_key(tree):
     if listing is None:
         return tree
     kept = [entry for entry in listing.splitlines() if entry.split("\t", 1)[-1] != ARCHITECTURE_MAP]
-    if len(kept) == len(listing.splitlines()):
-        return tree
     return hashlib.sha1("\n".join(kept).encode()).hexdigest()
 
 
