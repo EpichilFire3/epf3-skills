@@ -7,9 +7,15 @@ it, a node id in it, or a directory holding it (ledger Rulings 1 and 2). "All" i
 
 Spec rerun-radius, Behaviour 8 (a data file selects the test files whose text holds its repo path or
 basename, plus the test files importing a source module whose text holds it; no match selects all)
-and Behaviour 8a (a documentation file selects no tests; a docs-only change runs no tests). The docs
-test file names every doc path, so a docs change read as data would select it. Ticket RR-03
-criteria 5 and 6.
+and Behaviour 8a (a documentation file selects no tests; a docs-only change runs no tests). Ticket
+RR-03 criteria 5 and 6.
+
+Addendum 2, Behaviour 48: a documentation file is decided by path (a README at any level, any file
+under `docs/`, the architecture map); Markdown outside those paths is a data file and selects the
+tests whose text names it, and a Python module is a module whatever its stem. Behaviour 49: a
+documentation file whose repo path a test file's text holds is a data file and selects that test;
+one no test names selects nothing. The wide run Behaviour 48 and 49 make due has no printed shape in
+the spec, so it is not asserted (ledger, Round 2 Rulings).
 """
 
 import re
@@ -141,10 +147,75 @@ def test_data_file_named_nowhere_selects_all(base_and_head, run_radius, selectio
 @pytest.mark.parametrize("path", DOC_PATHS)
 def test_documentation_change_selects_none(base_and_head, run_radius, selection_line, path):
     base, head = base_and_head(
-        {path: "# Shop\n", "tests/test_alpha.py": DOCS_NAMING_TEST},
+        {path: "# Shop\n", "tests/test_beta.py": UNRELATED},
         {path: "# Shop\n\nMore prose about the shop.\n"},
     )
 
     done = run_radius(base, head)
 
     assert re.fullmatch(r"Selection none \S.*", selection_line(done.stdout)), done.stdout
+
+
+@pytest.mark.parametrize("path", DOC_PATHS)
+def test_documentation_file_a_test_names_runs_that_test(base_and_head, run_radius, ran_among, path):
+    base, head = base_and_head(
+        {path: "# Shop\n", "tests/test_alpha.py": DOCS_NAMING_TEST, "tests/test_beta.py": UNRELATED},
+        {path: "# Shop\n\nMore prose about the shop.\n"},
+    )
+
+    done = run_radius(base, head)
+
+    assert ran_among(done.stdout, ["tests/test_alpha.py", "tests/test_beta.py"]) == [
+        "tests/test_alpha.py"
+    ], done.stdout
+
+
+MARKDOWN_OUTSIDE_DOCS = [
+    pytest.param("skills/shop/SKILL.md", id="skill-text"),
+    pytest.param("agents/shop-reviewer.md", id="agent-definition"),
+]
+
+
+@pytest.mark.parametrize("path", MARKDOWN_OUTSIDE_DOCS)
+def test_markdown_outside_documentation_paths_runs_the_test_naming_it(
+    base_and_head, run_radius, ran_among, path
+):
+    base, head = base_and_head(
+        {
+            path: "# Shop\n",
+            "tests/test_alpha.py": PATH_READER.format(path=path),
+            "tests/test_beta.py": UNRELATED,
+        },
+        {path: "# Shop\n\nOne more rule for the shop.\n"},
+    )
+
+    done = run_radius(base, head)
+
+    assert ran_among(done.stdout, ["tests/test_alpha.py", "tests/test_beta.py"]) == [
+        "tests/test_alpha.py"
+    ], done.stdout
+
+
+@pytest.mark.parametrize("stem", [pytest.param("authors", id="authors"), pytest.param("license", id="license")])
+def test_module_named_like_a_doc_stem_runs_its_importers(base_and_head, run_radius, ran_among, stem):
+    base, head = base_and_head(
+        {
+            "shop/__init__.py": "",
+            f"shop/{stem}.py": "NAMES = ['A1']\n",
+            "tests/test_alpha.py": f"""
+                from shop.{stem} import NAMES
+
+
+                def test_apple():
+                    assert NAMES == ['A1']
+                """,
+            "tests/test_beta.py": UNRELATED,
+        },
+        {f"shop/{stem}.py": "NAMES = ['A1', 'B2']\n"},
+    )
+
+    done = run_radius(base, head)
+
+    assert ran_among(done.stdout, ["tests/test_alpha.py", "tests/test_beta.py"]) == [
+        "tests/test_alpha.py"
+    ], done.stdout

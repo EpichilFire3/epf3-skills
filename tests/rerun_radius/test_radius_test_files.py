@@ -203,7 +203,7 @@ def test_module_level_change_runs_the_whole_file(base_and_head, run_radius, ran_
     ) == ["tests/test_alpha.py::test_apple", "tests/test_alpha.py::test_banana"], done.stdout
 
 
-def test_selection_imports_no_test_module(base_and_head, run_radius, scratch_repo):
+def test_selection_imports_no_test_module(base_and_head, run_radius, repo):
     base, head = base_and_head(
         {
             "tests/conftest.py": MARKING_CONFTEST,
@@ -215,6 +215,6 @@ def test_selection_imports_no_test_module(base_and_head, run_radius, scratch_rep
 
     run_radius(base, head)
 
-    assert not (scratch_repo / "tests" / "COLLECTED").exists(), (
+    assert not (repo / "tests" / "COLLECTED").exists(), (
         "tests/conftest.py was imported: the selector collected or imported the test tree"
     )

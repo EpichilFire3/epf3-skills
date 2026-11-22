@@ -15,7 +15,7 @@ row or one fenced block, whitespace collapsed. A table row's cells are split on 
 code.
 """
 
-import os
+import importlib.util
 import re
 import subprocess
 import sys
@@ -262,11 +262,24 @@ def profile_rows(request):
 # repository it selects for. Every test builds its own repository under tmp_path, with no global or
 # system git config, commits a base and a head, and reads stdout. The checkout is left at the head.
 #
+# The throwaway-repository harness is suite_history's (git_env, git, repo), loaded by path the way
+# tests/suite_history/conftest.py loads tests/parallel_full_run/conftest.py; radius_env adds only
+# what the selector runs need on top of git_env.
+#
 # A test counts as run when the line(s) of stdout naming `pytest` (the command) carry its node id,
 # its file, or a directory holding it. Node ids are relative to the repo root.
 
+_HARNESS_PATH = Path(__file__).resolve().parents[1] / "suite_history" / "conftest.py"
+_harness_spec = importlib.util.spec_from_file_location("rerun_radius_git_harness", _HARNESS_PATH)
+harness = importlib.util.module_from_spec(_harness_spec)
+_harness_spec.loader.exec_module(harness)
+
+git_env = harness.git_env
+git = harness.git
+repo = harness.repo
+
 RADIUS_SCRIPT = REPO / "skills" / "run-tests" / "radius.py"
-RADIUS_TIMEOUT_S = 120
+RADIUS_TIMEOUT_S = harness.SUBPROCESS_TIMEOUT_S
 
 _BEFORE = r"(?<![\w./:-])"
 _AFTER = r"(?![\w./\[-])(?!::)"
@@ -280,61 +293,13 @@ class Radius(NamedTuple):
 
 
 @pytest.fixture
-def radius_env(tmp_path):
-    """An environment where git reads no user, global or system config, inherits no repository, and
-    looks for none above tmp_path. PYTHONHASHSEED is dropped so each run gets its own hash seed."""
-    home = tmp_path / "home"
-    home.mkdir()
-    env = dict(os.environ)
-    for name in (
-        "GIT_DIR",
-        "GIT_WORK_TREE",
-        "GIT_INDEX_FILE",
-        "GIT_COMMON_DIR",
-        "GIT_CEILING_DIRECTORIES",
-        "PYTHONHASHSEED",
-    ):
-        env.pop(name, None)
-    env["HOME"] = str(home)
-    env["XDG_CONFIG_HOME"] = str(home / ".config")
-    env["GIT_CONFIG_NOSYSTEM"] = "1"
-    env["GIT_CONFIG_GLOBAL"] = os.devnull
+def radius_env(git_env, tmp_path):
+    """git_env for the selector runs: git looks for no repository above tmp_path, and PYTHONHASHSEED
+    is dropped so each run gets its own hash seed."""
+    env = dict(git_env)
+    env.pop("PYTHONHASHSEED", None)
     env["GIT_CEILING_DIRECTORIES"] = str(tmp_path)
-    env["GIT_AUTHOR_NAME"] = "radius test"
-    env["GIT_AUTHOR_EMAIL"] = "radius@example.invalid"
-    env["GIT_COMMITTER_NAME"] = "radius test"
-    env["GIT_COMMITTER_EMAIL"] = "radius@example.invalid"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
     return env
-
-
-@pytest.fixture
-def scratch_git(radius_env):
-    """Run one git command in `where`; return its stripped stdout. Raises when git fails."""
-
-    def run(where, *args):
-        done = subprocess.run(
-            ["git", *args],
-            cwd=str(where),
-            env=radius_env,
-            text=True,
-            capture_output=True,
-            timeout=RADIUS_TIMEOUT_S,
-        )
-        if done.returncode != 0:
-            raise RuntimeError(f"git {' '.join(args)} failed: {done.stderr.strip()}")
-        return done.stdout.strip()
-
-    return run
-
-
-@pytest.fixture
-def scratch_repo(tmp_path, scratch_git):
-    """A fresh repository on branch main, with no commit yet."""
-    path = tmp_path / "repo"
-    path.mkdir()
-    scratch_git(path, "-c", "init.defaultBranch=main", "init", "-q")
-    return path
 
 
 def write_files(root, files):
@@ -346,14 +311,14 @@ def write_files(root, files):
 
 
 @pytest.fixture
-def base_and_head(scratch_repo, scratch_git):
+def base_and_head(repo, git):
     """Commit `base_files`, then write `head_files` over them and commit again; return (base, head)."""
 
     def commit(files, message):
-        write_files(scratch_repo, files)
-        scratch_git(scratch_repo, "add", "-A")
-        scratch_git(scratch_repo, "commit", "-q", "--allow-empty", "-m", message)
-        return scratch_git(scratch_repo, "rev-parse", "HEAD")
+        write_files(repo, files)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "--allow-empty", "-m", message)
+        return git(repo, "rev-parse", "HEAD")
 
     def make(base_files, head_files):
         return commit(base_files, "base"), commit(head_files, "head")
@@ -362,9 +327,9 @@ def base_and_head(scratch_repo, scratch_git):
 
 
 @pytest.fixture
-def run_radius(scratch_repo, radius_env):
+def run_radius(repo, radius_env):
     """Run radius.py with `--base base --head head`, plus `--failing *failing` when given, in the
-    scratch repository or in `where`; return its exit code, raw stdout, decoded stdout and stderr."""
+    throwaway repository or in `where`; return its exit code, raw stdout, decoded stdout and stderr."""
 
     def run(base, head, *failing, where=None):
         command = [sys.executable, str(RADIUS_SCRIPT), "--base", base, "--head", head]
@@ -372,7 +337,7 @@ def run_radius(scratch_repo, radius_env):
             command += ["--failing", *failing]
         done = subprocess.run(
             command,
-            cwd=str(where or scratch_repo),
+            cwd=str(where or repo),
             env=radius_env,
             capture_output=True,
             timeout=RADIUS_TIMEOUT_S,
