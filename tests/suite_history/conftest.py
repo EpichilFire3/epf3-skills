@@ -421,3 +421,107 @@ def jest_commands_units():
 @pytest.fixture
 def jest_profile_units():
     return units(JEST_PROFILE.read_text(encoding="utf-8"))
+
+
+# Runs recorded with a tree, run kind and outcome, and the `result` and `covers` lookups over them
+# (spec rerun-radius, Behaviour 22). Shared by test_tree_result_line.py, test_result_by_tree.py,
+# test_wide_run_covers.py and test_old_history_lines.py.
+
+# A readable pytest summary for every kind-carrying record: 12 tests in 2,457 s.
+KIND_RUN_SUMMARY = "12 passed in 2457.00s (0:40:57)\n"
+
+
+@pytest.fixture
+def write_commit(git):
+    """Write `files` (path relative to `where` -> text) in `where`, stage everything, commit; return the full sha."""
+
+    def make(where, files, message):
+        for name, text in files.items():
+            path = Path(where) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        git(where, "add", "-A")
+        git(where, "commit", "-q", "-m", message)
+        return git(where, "rev-parse", "HEAD")
+
+    return make
+
+
+@pytest.fixture
+def run_history(git_env):
+    """Run `suite-history.py <args>` in `where`; return the finished process (stdout, returncode)."""
+
+    def run(where, *args):
+        return subprocess.run(
+            [sys.executable, str(HISTORY_SCRIPT), *args],
+            cwd=str(where),
+            env=git_env,
+            text=True,
+            capture_output=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
+        )
+
+    return run
+
+
+@pytest.fixture
+def record_kind_run(tmp_path, run_history):
+    """Run `suite-history.py record` with `--kind` and `--outcome` (and `--selection` when given) in `where`."""
+    written = []
+
+    def run(where, *, sha, kind, outcome, selection=None, ticket="151", workers="1", summary=KIND_RUN_SUMMARY, date=DATE):
+        summary_file = tmp_path / f"kind-summary-{len(written)}.txt"
+        summary_file.write_text(summary, encoding="utf-8")
+        written.append(summary_file)
+        args = [
+            "record",
+            "--ticket",
+            ticket,
+            "--sha",
+            sha,
+            "--workers",
+            workers,
+            "--summary",
+            str(summary_file),
+            "--date",
+            date,
+            "--kind",
+            kind,
+            "--outcome",
+            outcome,
+        ]
+        if selection is not None:
+            args += ["--selection", selection]
+        return run_history(where, *args)
+
+    return run
+
+
+@pytest.fixture
+def record_kind_earlier(record_kind_run):
+    """Record a kind-carrying run as arrangement. Raises when the script does not exit 0."""
+
+    def run(where, **kwargs):
+        done = record_kind_run(where, **kwargs)
+        if done.returncode != 0:
+            raise RuntimeError(f"arranging a recorded run failed: exit {done.returncode}: {done.stderr.strip()}")
+        return done
+
+    return run
+
+
+@pytest.fixture
+def ten_field_line():
+    """The one ten-field line holding `sha` in the history of the plain repository at `repo_path`."""
+
+    def line(repo_path, sha):
+        found = [
+            text
+            for text in (repo_path / ".git" / HISTORY_NAME).read_text(encoding="utf-8").splitlines()
+            if sha in text and len(text.split("\t")) == 10
+        ]
+        if len(found) != 1:
+            raise RuntimeError(f"expected one ten-field history line for {sha}, found {found!r}")
+        return found[0]
+
+    return line
