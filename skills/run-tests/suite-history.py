@@ -17,8 +17,8 @@ history and the same run give the same answer, so no agent does the arithmetic.
       the architecture map document, docs/ARCHITECTURE.md, is the same tree.
   suite-history.py covers [--kind wide|full] [--at REV]
       Whether a green run of that kind covers the tree of REV: one recorded on that tree, or on an
-      earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree differs only in test files (and the
-      architecture map). Prints `yes  <recorded line>` or `no`.
+      earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree
+      differs only in test files (and the architecture map). Prints `yes  <recorded line>` or `no`.
   suite-history.py slowest --json FILE
       The 25 slowest test files of a jest or vitest JSON report, one `<seconds> <file>` per line.
   suite-history.py newtime (--durations FILE | --json FILE) --files PATH...
@@ -133,13 +133,11 @@ def resolve_sha(rev):
 
 
 def git_out(*args):
-    """Stdout of one git command, or None when it fails."""
     out = subprocess.run(["git", *args], capture_output=True, text=True, timeout=120)
     return out.stdout if out.returncode == 0 else None
 
 
 def tree_of(rev):
-    """The tree hash a revision (commit or tree) names, or UNKNOWN."""
     out = git_out("rev-parse", "--verify", "--quiet", rev + "^{tree}")
     return out.strip() if out and out.strip() else UNKNOWN
 
@@ -156,7 +154,6 @@ def same_tree_key(tree):
 
 
 def normal_selection(text):
-    """A radius selection as its sorted distinct whitespace-separated tokens, `-` for none."""
     return " ".join(sorted(set((text or "").split()))) or NO_SELECTION
 
 
@@ -239,8 +236,8 @@ def find_result(rows, tree, kind, selection):
 
 def result(args):
     selection = normal_selection(args.selection)
-    found = find_result(load_rows(history_path()), tree_of(args.at), args.kind, selection) \
-        if tree_of(args.at) != UNKNOWN else None
+    tree = tree_of(args.at)
+    found = find_result(load_rows(history_path()), tree, args.kind, selection) if tree != UNKNOWN else None
     print(f"{found.outcome}  {found.line()}" if found else "none")
 
 
