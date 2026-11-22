@@ -39,11 +39,6 @@ TRIAGER_PROMPT = REPO / "skills" / "run-tests" / "triager-prompt.md"
 RUN_TESTS_SKILL = reader.RUN_TESTS_SKILL
 
 
-def _bare(cell):
-    """A table cell without bold markers or backticks."""
-    return cell.replace("*", "").replace("`", "").strip()
-
-
 @pytest.fixture
 def escalation_item():
     """The list item of escalation.md whose bold title opens with `title`, whitespace collapsed.
@@ -82,7 +77,7 @@ def model_rows(triager_section):
         for unit in units(triager_section(title)):
             if not unit.startswith("|"):
                 continue
-            row = [_bare(cell) for cell in cells(unit)]
+            row = [re.sub(r"[*`]", "", cell).strip() for cell in cells(unit)]
             if row and row[0].lower() == "row":
                 continue
             found.add(tuple(row[:3]))
