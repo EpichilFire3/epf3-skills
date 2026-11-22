@@ -50,12 +50,13 @@ Agent(
 )
 ```
 
-Round 1 and 2: no model named; the agent pins `sonnet`. Round 3 and 4, or the round after a
-failed hash check: `model: opus`, on this row of the model table, quoted:
+A domain with no persisted failure, whatever the round: no model named; the agent pins `sonnet`.
+A domain with a persisted failure (a test dispatched in an earlier round that still fails), or the
+round after a failed hash check: `model: opus`, on this row of the model table, quoted:
 
 | Row | Role | Named model | Licensed when |
 |---|---|---|---|
-| run-tests escalation | implementer or test-author as a run-tests worker | Opus | run-tests round 3 or later, or the round after a failed hash check |
+| run-tests escalation | implementer or test-author as a run-tests worker | Opus | a test dispatched in an earlier round that still fails, or the round after a failed hash check |
 
 The machine-readable table is `MODEL_TABLE` in `skills/setup-skills/hooks/guard-dispatch.py`.
 The round after a failed hash check escalates every worker of that round, not only the failing
@@ -86,7 +87,7 @@ You do not edit test files; a hook denies it and the orchestrator re-hashes them
 you believe is the test's fault is a divergence report quoting the spec line.
 ```
 
-Round 3 and 4, and the round after a failed hash check, add `Model row: run-tests escalation`
+A persisted failure, and the round after a failed hash check, add `Model row: run-tests escalation`
 after `Skill dir:`, and, after `Rounds:`:
 
 ```
@@ -113,17 +114,17 @@ The model is set by the round, from these rows of the model table, quoted:
 
 | Row | Role | Named model | Licensed when |
 |---|---|---|---|
-| repair step-down | test-author | Sonnet | a repair of a test ruled wrong, in run-tests rounds 1 and 2 |
-| run-tests escalation | implementer or test-author as a run-tests worker | Opus | run-tests round 3 or later, or the round after a failed hash check |
+| repair step-down | test-author | Sonnet | a repair of a test ruled wrong, in a run-tests round with no persisted failure in the domain |
+| run-tests escalation | implementer or test-author as a run-tests worker | Opus | a test dispatched in an earlier round that still fails, or the round after a failed hash check |
 
 The machine-readable table is `MODEL_TABLE` in `skills/setup-skills/hooks/guard-dispatch.py`.
 
-A repair dispatch in round 1 or 2 whose findings are all `TEST`: `model: sonnet` and the payload
-line `Model row: repair step-down`. A repair in round 3 or later, or the round after a failed
+A repair dispatch whose findings are all `TEST` and none persisted (a failure first seen in round 3 or 4 counts): `model: sonnet` and the payload
+line `Model row: repair step-down`. A repair with a persisted failure in its domain, or the round after a failed
 hash check (every worker of that round): `model: opus` and
 `Model row: run-tests escalation`, never the step-down row, with the round history in the
 payload as for a CODE fix. Both are fresh dispatches that name no effort. A dispatch carrying any
-`HARNESS` finding in round 1 or 2 names no model (the agent pins `opus`); from round 3 it takes
+`HARNESS` finding names no model (the agent pins `opus`) unless a failure persisted; then it takes
 the escalation row like any other repair.
 
 ```
@@ -143,9 +144,9 @@ Findings:
     authority  L<level>: "<the spec, ticket or bundle line, quoted>"
     change     <one line from the triage: what must change on the test side>
 
-Round 3 and later, or the round after a failed hash check: add `Model row: run-tests escalation`
+A persisted failure, or the round after a failed hash check: add `Model row: run-tests escalation`
 after `Skill dir:` and, after `Ledger:`, the `History:` line of the CODE fix payload, naming the
-rounds that ran. Round 1 and 2 repair with only `TEST` findings: add `Model row: repair step-down`
+rounds that ran. A repair with only `TEST` findings, none persisted: add `Model row: repair step-down`
 after `Skill dir:`.
 
 Repair only what is named. Re-derive every expected value from the quoted line. Record each
