@@ -53,7 +53,7 @@ names no model.
 kind and the model it names. A pipeline dispatch names a model only by a row.
 
 **Escalation.** A dispatch named a stronger model than the work would otherwise get, licensed by
-evidence from a failed attempt on the same work (a `blocked` report, a failed fix wave, run-tests round 3), never by a
+evidence from a failed attempt on the same work (a `blocked` report, a failed fix wave, a run-tests failure that persisted), never by a
 prediction about the work.
 
 **Step-down.** A dispatch named one model below the pin for narrow re-work over work a pinned run
