@@ -13,9 +13,15 @@ run-tests runs it over a branch.
 Tokens are banned because each one is a way to be green without testing:
 focus and skip markers, expected failures, sleeps standing in for waits,
 suppressions, and swallowing handlers around assertions. A wall-clock read is
-banned too, unless it sits inside a pinned-time fixture: a pytest fixture
-function, or a beforeEach/beforeAll block. run-tests' sensor 6 runs this same
-script, so the stop check and the sensor flag the same lines.
+banned too, unless a clock freeze surrounds it in the same file: a freeze_time
+or time_machine.travel context manager or decorator, the freezer fixture, an
+earlier monkeypatch.setattr of the clock function it calls, an earlier
+useFakeTimers or setSystemTime in the same test or hook, or a freeze in the
+test's setup (a freezing beforeEach/beforeAll covers its describe block; a
+freezing pytest fixture covers the tests that request it). A fixture or hook
+gets no exemption of its own. A freeze entered in an imported helper is not
+seen. run-tests' sensor 6 runs this same script, so the stop check and the
+sensor flag the same lines.
 """
 import ast
 import importlib.util
@@ -44,7 +50,9 @@ BANNED = [
     (r"^\s*(import|from)\s+.*\b(src|app)\b.*\b(_private|internal)\b", "import of a private module"),
 ]
 WALL_CLOCK = re.compile(r"datetime\.now\(|date\.today\(|time\.time\(|Date\.now\(|new Date\(\)")
-TS_FIXTURE_OPEN = re.compile(r"^(\s*)(beforeEach|beforeAll)\(")
+FREEZE_CALL = re.compile(r"\b(useFakeTimers|setSystemTime)\(")
+TS_BLOCK_OPEN = re.compile(r"^(\s*)(describe|it|test|beforeEach|beforeAll|afterEach|afterAll)(\.\w+)*\(")
+CLOCK_NAME = {"datetime.now(": "now", "date.today(": "today", "time.time(": "time"}
 TEST_PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-implementer-tests.py")
 CODE_FILE = re.compile(r"\.(py|ts|tsx|js|jsx|mts|cts)$")
 PY_ASSERTS = ("assert", "raises", "fail", "approx", "assertEqual", "assertTrue",
@@ -72,48 +80,172 @@ def python_findings(path: str, source: str) -> list:
     return out
 
 
+def call_target(node):
+    return node.func if isinstance(node, ast.Call) else node
+
+
+def is_freeze(node) -> bool:
+    """A freeze_time or time_machine.travel expression, bare or called."""
+    target = call_target(node)
+    if isinstance(target, ast.Name):
+        return target.id == "freeze_time"
+    if isinstance(target, ast.Attribute):
+        owner = target.value
+        owner_name = owner.id if isinstance(owner, ast.Name) else getattr(owner, "attr", "")
+        return target.attr == "freeze_time" or (target.attr == "travel" and owner_name == "time_machine")
+    return False
+
+
 def is_fixture_decorator(node) -> bool:
     """The pytest fixture decorator itself, bare or called: fixture, pytest.fixture, with or without ()."""
-    if isinstance(node, ast.Call):
-        node = node.func
-    return (isinstance(node, ast.Name) and node.id == "fixture") or (
-        isinstance(node, ast.Attribute) and node.attr == "fixture")
+    target = call_target(node)
+    return (isinstance(target, ast.Name) and target.id == "fixture") or (
+        isinstance(target, ast.Attribute) and target.attr == "fixture")
 
 
-def fixture_lines(path: str, source: str) -> set:
-    """Line numbers inside a pinned-time fixture, where a clock read sets the time up."""
+def arg_names(fn) -> set:
+    args = fn.args
+    return {a.arg for a in args.posonlyargs + args.args + args.kwonlyargs}
+
+
+def fixture_name(fn) -> str:
+    for dec in fn.decorator_list:
+        if is_fixture_decorator(dec) and isinstance(dec, ast.Call):
+            for kw in dec.keywords:
+                if kw.arg == "name" and isinstance(kw.value, ast.Constant):
+                    return str(kw.value.value)
+    return fn.name
+
+
+def enters_freeze(fn) -> bool:
+    """A function that freezes the clock for what it yields or returns: the freezer fixture, a freeze
+    decorator, or a freeze context manager around a yield or return."""
+    if "freezer" in arg_names(fn) or any(is_freeze(d) for d in fn.decorator_list):
+        return True
+    for node in ast.walk(fn):
+        if isinstance(node, (ast.With, ast.AsyncWith)) and any(is_freeze(i.context_expr) for i in node.items):
+            if any(isinstance(n, (ast.Yield, ast.YieldFrom, ast.Return)) for b in node.body for n in ast.walk(b)):
+                return True
+    return False
+
+
+def patched_name(call):
+    """The clock function a monkeypatch.setattr call names, matched by the function's name, or None."""
+    func = call.func
+    if not (isinstance(func, ast.Attribute) and func.attr == "setattr"
+            and isinstance(func.value, ast.Name) and func.value.id == "monkeypatch"):
+        return None
+    first = call.args[0] if call.args else None
+    second = call.args[1] if len(call.args) > 1 else None
+    if isinstance(first, ast.Constant) and isinstance(first.value, str):
+        return first.value.split(".")[-1]
+    if isinstance(second, ast.Constant) and isinstance(second.value, str):
+        return second.value
+    return None
+
+
+def python_unfrozen(source: str, reads: dict):
+    """The lines of `reads` (line -> clock function names) with no clock freeze in the file."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set(reads)
+    functions = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    frozen = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.With, ast.AsyncWith)) and any(is_freeze(i.context_expr) for i in node.items):
+            frozen.update(range(node.body[0].lineno, node.end_lineno + 1))
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and any(
+            is_freeze(d) for d in node.decorator_list
+        ):
+            frozen.update(range(node.lineno, node.end_lineno + 1))
+    freezing = {fixture_name(f) for f in functions
+                if any(is_fixture_decorator(d) for d in f.decorator_list) and enters_freeze(f)}
+    freezing.add("freezer")
+    grew = True
+    while grew:
+        grew = False
+        for fn in functions:
+            if any(is_fixture_decorator(d) for d in fn.decorator_list) and arg_names(fn) & freezing \
+                    and fixture_name(fn) not in freezing:
+                freezing.add(fixture_name(fn))
+                grew = True
+    for fn in functions:
+        used = arg_names(fn)
+        for dec in fn.decorator_list:
+            if isinstance(dec, ast.Call) and getattr(dec.func, "attr", "") == "usefixtures":
+                used |= {a.value for a in dec.args if isinstance(a, ast.Constant)}
+        if used & freezing:
+            frozen.update(range(fn.lineno, fn.end_lineno + 1))
+    patches = []
+    for fn in functions:
+        for node in ast.walk(fn):
+            if isinstance(node, ast.Call) and patched_name(node):
+                patches.append((fn.lineno, fn.end_lineno, node.lineno, patched_name(node)))
+    out = set()
+    for lineno, names in reads.items():
+        if lineno in frozen:
+            continue
+        if all(any(lo <= lineno <= hi and at < lineno and got == name for lo, hi, at, got in patches)
+               for name in names):
+            continue
+        out.add(lineno)
+    return out
+
+
+def block_end(lines: list, start: int, indent: str) -> int:
+    line = lines[start - 1]
+    if line.count("(") <= line.count(")") and line.count("{") <= line.count("}"):
+        return start
+    close = re.compile(r"^" + indent + r"\}\s*[,)]")
+    return next((n for n in range(start + 1, len(lines) + 1) if close.match(lines[n - 1])), start)
+
+
+def ts_unfrozen(source: str, reads: dict):
+    """The lines of `reads` with no clock freeze in the file: after useFakeTimers or setSystemTime
+    earlier in the same test or hook, or in a test covered by a freezing beforeEach/beforeAll."""
     lines = source.splitlines()
-    inside = set()
-    if path.endswith(".py"):
-        try:
-            tree = ast.parse(source)
-        except SyntaxError:
-            return inside
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
-                is_fixture_decorator(d) for d in node.decorator_list
-            ):
-                inside.update(range(node.lineno, node.end_lineno + 1))
-        return inside
+    blocks = []
     for start, line in enumerate(lines, 1):
-        opened = TS_FIXTURE_OPEN.match(line)
-        if not opened:
+        opened = TS_BLOCK_OPEN.match(line)
+        if opened:
+            blocks.append((start, block_end(lines, start, opened.group(1)), opened.group(2)))
+    frozen = set()
+    for at, line in enumerate(lines, 1):
+        if not FREEZE_CALL.search(line):
             continue
-        if line.count("(") <= line.count(")") and line.count("{") <= line.count("}"):
-            inside.add(start)
+        inner = [b for b in blocks if b[2] != "describe" and b[0] <= at <= b[1]]
+        if not inner:
             continue
-        close = re.compile(r"^" + opened.group(1) + r"\}\s*[,)]")
-        end = next((n for n in range(start, len(lines) + 1) if n > start and close.match(lines[n - 1])), start)
-        inside.update(range(start, end + 1))
-    return inside
+        lo, hi, kind = min(inner, key=lambda b: b[1] - b[0])
+        frozen.update(range(at + 1, hi + 1))
+        if kind in ("beforeEach", "beforeAll"):
+            scopes = [b for b in blocks if b[2] == "describe" and b[0] <= lo and hi <= b[1]]
+            s_lo, s_hi = (min(scopes, key=lambda b: b[1] - b[0])[:2]) if scopes else (1, len(lines))
+            for b_lo, b_hi, b_kind in blocks:
+                if b_kind in ("it", "test") and s_lo <= b_lo and b_hi <= s_hi:
+                    frozen.update(range(b_lo, b_hi + 1))
+    return {n for n in reads if n not in frozen}
+
+
+def unfrozen_reads(path: str, source: str) -> list:
+    """The lines whose wall-clock read has no clock freeze around it in the file."""
+    reads = {}
+    for lineno, line in enumerate(source.splitlines(), 1):
+        if WALL_CLOCK.search(line):
+            reads[lineno] = {CLOCK_NAME.get(m.group(0), "") for m in WALL_CLOCK.finditer(line)}
+    if not reads:
+        return []
+    bad = python_unfrozen(source, reads) if path.endswith(".py") else ts_unfrozen(source, reads)
+    return sorted(bad)
 
 
 def token_findings(path: str, source: str) -> list:
     out = []
-    pinned = fixture_lines(path, source)
+    refused = set(unfrozen_reads(path, source))
     for lineno, line in enumerate(source.splitlines(), 1):
-        if WALL_CLOCK.search(line) and lineno not in pinned:
-            out.append(f"{path}:{lineno}: wall-clock read outside a pinned-time fixture")
+        if lineno in refused:
+            out.append(f"{path}:{lineno}: wall-clock read outside a clock freeze")
         for pattern, label in BANNED:
             if re.search(pattern, line):
                 out.append(f"{path}:{lineno}: {label}")
