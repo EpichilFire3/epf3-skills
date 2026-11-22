@@ -7,18 +7,19 @@ library and git only: the same diff always prints the same block, and no test is
       rule it hit and the number of tests it selected, the always-run additions, the selection with
       the rule of each test, and the pytest command. The stage appends the command's summary line.
 
-Selection is read from the head tree, never the working tree (the `Always-run tests:` line is the one
-exception, read from the checkout's CLAUDE.md):
+Selection is read from the head tree, never the working tree (the `Always-run tests:` line is read
+from the head tree's CLAUDE.md):
   test file          changed test bodies, else changed fixtures' users, else the whole file
-  conftest           every test in its directory and below; a root conftest means all, whether it
-                     changed or only a data file or module reaches it
+  conftest           every test in its directory and below; a root conftest (the repo-root one, or one
+                     whose directory holds every test file) means all, whether it changed or only a
+                     data file or module reaches it
   test helper        the test files that import it, directly or transitively
   source module      the test files that import it, directly or transitively, over every source root
   any module         plus the test files whose text holds its dotted name or repo path
   data file          the test files whose text holds its path or basename, plus the importers of a
                      module whose text does; no match means all. Any other extension, Markdown
                      outside the documentation paths included
-  documentation      a README at any level, a file under docs/: nothing, unless a test file's text holds
+  documentation      a README file (no extension, .md, .rst or .txt) at any level, a file under docs/: nothing, unless a test file's text holds
                      its repo path, then it is a data file and selects those tests
   root configuration all
 "All" is the wide run: a line `Selection  all  <reason>`. A git failure, a file that does not parse
@@ -32,7 +33,6 @@ import re
 import shlex
 import subprocess
 import sys
-from pathlib import Path
 from typing import NamedTuple
 
 sys.dont_write_bytecode = True
@@ -109,7 +109,7 @@ def classify(path):
     if (not parent and name in ROOT_CONFIG) or re.fullmatch(r"requirements[^/]*\.txt", name) \
             or path.startswith("requirements/"):
         return "root-config"
-    if stem.upper() == "README" or path.startswith("docs/"):
+    if (stem.upper() == "README" and suffix in ("", ".md", ".rst", ".txt")) or path.startswith("docs/"):
         return "docs"
     if suffix != ".py":
         return "data"
@@ -325,6 +325,10 @@ def build_radius_block(base, head, failing):
 
     wide = []
 
+    def is_root_conftest(path):
+        directory = posixpath.dirname(path)
+        return not directory or (bool(tests) and all(t.startswith(directory + "/") for t in tests))
+
     def select_tests_under(directory):
         return {t for t in tests if t.startswith(directory + "/")}
 
@@ -336,7 +340,7 @@ def build_radius_block(base, head, failing):
                 queue.append(dependent)
         found = {f for f in seen if is_test_file(f)}
         for conftest in (f for f in seen if posixpath.basename(f) == "conftest.py"):
-            if posixpath.dirname(conftest) == "":
+            if is_root_conftest(conftest):
                 reason = f"the root conftest is reached from {start} and covers the whole test tree"
                 if reason not in wide:
                     wide.append(reason)
@@ -356,8 +360,7 @@ def build_radius_block(base, head, failing):
 
     def reach_module(path, rule):
         exact = re.escape(names[path])
-        # a one-word module name is too common in prose to match bare: only quoted or after -m
-        pattern = re.compile(rf"(?<![\w.]){exact}(?!\w)" if "." in names[path] else rf"(?:['\"]|-m\s+){exact}(?!\w)")
+        pattern = re.compile(rf"(?<![\w.]){exact}(?!\w)")
         pick(path, rule, find_reached_tests(path), f"import-graph({path})")
         pick(path, rule, {t for t in tests if pattern.search(text[t])}, f"dotted-name({path})")
         pick(path, rule, select_tests_with(path), f"repo-path({path})")
@@ -375,7 +378,7 @@ def build_radius_block(base, head, failing):
             rules[path] = {"root-config"}
             wide.append(f"{path} is root configuration")
         elif kind == "conftest":
-            if posixpath.dirname(path) == "":
+            if is_root_conftest(path):
                 rules[path] = {"root-conftest"}
                 wide.append("the root conftest covers the whole test tree")
             else:
@@ -416,7 +419,8 @@ def build_radius_block(base, head, failing):
     if wide:
         return lines + [f"Selection  all  wide run: {'; '.join(wide)}"]
 
-    if has_source_change and (entries := read_always_run_entries(read_claude_md())):
+    if has_source_change and (entries := read_always_run_entries(
+            read_blobs(head, ["CLAUDE.md"])["CLAUDE.md"].decode(errors="replace") if "CLAUDE.md" in tree_paths else "")):
         for entry in entries:
             target = entry.split("::")[0]
             if target in tree_paths or any(p.startswith(target.rstrip("/") + "/") for p in tree_paths):
@@ -436,12 +440,6 @@ def build_radius_block(base, head, failing):
     lines.append("Selection")
     lines += [f"  {i}  {', '.join(sorted(picks[i]))}" for i in sorted(picks)]
     return lines + ["Command  pytest " + " ".join(shlex.quote(i) for i in sorted(picks))]
-
-
-def read_claude_md():
-    top = git("rev-parse", "--show-toplevel").decode().strip()
-    path = Path(top) / "CLAUDE.md"
-    return path.read_text(errors="replace") if path.exists() else ""
 
 
 def main():
