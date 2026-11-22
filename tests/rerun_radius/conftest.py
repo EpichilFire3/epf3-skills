@@ -8,7 +8,6 @@ agent:
 - skills/sync-skills/SKILL.md, section "6. Onboard drift" (its step number may change).
 - skills/implement-tests/profiles/python-pytest.md and typescript-jest.md, section "Commands, run by
   the orchestrator, never by the author", a table with columns Step, Command, If absent.
-- /home/sahil/projects/json-rag/CLAUDE.md, section "Agent workflow".
 
 A section runs from its heading to the next heading of the same or a higher level; a `#` line inside
 a fenced block is no heading. A unit is one prose paragraph, one heading, one list item, one table
@@ -28,13 +27,11 @@ PROFILES = {
     "python-pytest": REPO / "skills" / "implement-tests" / "profiles" / "python-pytest.md",
     "typescript-jest": REPO / "skills" / "implement-tests" / "profiles" / "typescript-jest.md",
 }
-JSON_RAG_CLAUDE = Path("/home/sahil/projects/json-rag/CLAUDE.md")
 
 COMMANDS = r"^commands, run by the orchestrator, never by the author$"
 ONBOARD = r"^onboard$"
 NOT_YET = r"^not yet$"
 ONBOARD_DRIFT = r"^(\d+\.\s*)?onboard drift$"
-AGENT_WORKFLOW = r"^agent workflow$"
 AGENT_WORKFLOW_LINE = "## Agent workflow"
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -251,11 +248,3 @@ def profile_rows(request):
     """The Commands table rows of one stack profile, header rows left out, each split into its
     plain cells."""
     return [[plain(cell) for cell in cells(row)] for row in _command_rows(PROFILES[request.param])]
-
-
-@pytest.fixture
-def json_rag_block_units():
-    """Plain units of json-rag's `## Agent workflow` section: one per bulleted line, wrapped lines
-    joined."""
-    text = JSON_RAG_CLAUDE.read_text(encoding="utf-8")
-    return [plain(unit) for raw in sections_where(text, AGENT_WORKFLOW) for unit in units(raw)]
