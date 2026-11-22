@@ -10,8 +10,10 @@ a reshape of commits that keeps the tree keeps its results. Epic ruling, Decisio
 lookup treats a change to any documentation file like the architecture map, so a docs-only change keeps
 a green wide run covering the tree. The bundle's signature: one recorded on that tree, or on an earlier
 commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree differs only in
-test files and documentation files (prose: .md, .mdx, .rst, .adoc); prints `yes  <recorded line>` or
-`no`; test files match TEST_FILE (test_*.py, *_test.py, *.test|spec.[cm][jt]sx?, __tests__/*). Ticket
+test files and documentation files (decided by path: a README at any level, anything under docs/, the
+architecture map; other Markdown is data); prints `yes  <recorded line>` or `no`. Addendum 2, Behaviour
+48: Markdown outside those paths (skill text, agent definitions, profiles) is a data file and makes the
+wide run due; test files match TEST_FILE (test_*.py, *_test.py, *.test|spec.[cm][jt]sx?, __tests__/*). Ticket
 RR-01 (#151) criteria 3 and 4.
 """
 
@@ -57,6 +59,7 @@ README_EDIT = {"README.md": "# demo\n\nSums rows.\n"}
             [{"docs/ARCHITECTURE.md": "# Architecture\n\nsrc/app.py sums rows; tests/ checks it.\n"}],
             id="architecture-map-edited",
         ),
+        pytest.param([{"packages/web/README.md": "# web\n"}], id="readme-in-a-subdirectory"),
         pytest.param([{"docs/design.rst": "Design\n======\n"}], id="rst-added"),
         pytest.param([{"docs/guide.adoc": "= Guide\n"}], id="adoc-added"),
         pytest.param([{"docs/page.mdx": "# Page\n"}], id="mdx-added"),
@@ -87,6 +90,11 @@ def test_green_wide_run_covers_a_later_tree_reached_by_changes_confined_to_test_
         pytest.param([{"tests/helpers.py": "def rows():\n    return [1, 2, 3]\n"}], id="test-helper-module"),
         pytest.param([{"pyproject.toml": '[project]\nname = "demo"\nversion = "1"\n'}], id="configuration"),
         pytest.param([{"data/rows.csv": "a,b\n1,3\n"}], id="data-file"),
+        pytest.param([{"skills/demo/SKILL.md": "# demo skill\n\nRun the checks.\n"}], id="skill-text-markdown"),
+        pytest.param([{"agents/reviewer.md": "# reviewer\n\nRead the diff.\n"}], id="agent-definition-markdown"),
+        pytest.param([{"skills/demo/profiles/core.md": "# core\n\nRule 1.\n"}], id="profile-markdown"),
+        pytest.param([{"notes/design.rst": "Design\n======\n"}], id="rst-outside-docs"),
+        pytest.param([TEST_BODY, {"skills/demo/SKILL.md": "# demo skill\n"}], id="test-body-and-skill-text"),
     ],
 )
 def test_green_wide_run_does_not_cover_a_later_tree_reached_by_a_change_outside_test_files(
