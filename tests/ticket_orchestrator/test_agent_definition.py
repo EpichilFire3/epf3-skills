@@ -2,8 +2,13 @@
 
 Expected values come from spec two-level-orchestration, Behaviour 12 and the technical constraint
 "Only ticket-orchestrator sets the 1-hour cache TTL", and ticket TLO-02 criterion 1: a named agent
-`ticket-orchestrator`, pinned to Opus, with exactly the tools Read, Grep, Glob, Bash and Agent, a
-1-hour prompt cache TTL in its definition, installed by setup beside the pipeline roles.
+`ticket-orchestrator`, pinned to Opus, with exactly the tools Read, Grep, Glob, Bash, Agent and
+SendMessage, and no Edit, Write or Skill, a 1-hour prompt cache TTL in its definition, installed
+by setup beside the pipeline roles.
+
+SendMessage joins the five original tools by rerun-radius Behaviour 35 ("The ticket orchestrator
+can continue an agent it dispatched in the same run with SendMessage") and its acceptance
+criterion 1 ("Given the orchestrator's tool list, then it includes SendMessage"), ticket #165.
 """
 
 import importlib.util
@@ -33,10 +38,18 @@ def test_ticket_orchestrator_definition_pins_opus(orchestrator_frontmatter):
     assert "opus" in model.lower(), f"model is {model!r}, not an Opus pin"
 
 
-def test_ticket_orchestrator_definition_grants_exactly_read_grep_glob_bash_and_agent(
+def test_ticket_orchestrator_definition_grants_exactly_read_grep_glob_bash_agent_and_send_message(
     orchestrator_tools,
 ):
-    assert sorted(orchestrator_tools) == sorted(["Read", "Grep", "Glob", "Bash", "Agent"])
+    assert sorted(orchestrator_tools) == sorted(
+        ["Read", "Grep", "Glob", "Bash", "Agent", "SendMessage"]
+    )
+
+
+def test_ticket_orchestrator_definition_grants_no_edit_write_or_skill(orchestrator_tools):
+    granted = set(orchestrator_tools)
+
+    assert not granted & {"Edit", "Write", "Skill"}
 
 
 def test_ticket_orchestrator_definition_sets_a_one_hour_cache_ttl(orchestrator_cache_ttl):
