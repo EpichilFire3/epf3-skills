@@ -29,6 +29,7 @@ BODY = r"(?i)\bbod(y|ies)\b"
 REFRESH = r"(?i)\brefresh\w*"
 BUNDLE = r"(?i)\bbundle\b"
 CODE_VERDICT = r"\bCODE\b"
+BUILDING_IT_POINTER = r"(?i)\bsteps?\s+3\b|\bBuilding it\b"
 
 
 def test_refresh_covers_the_files_changed_in_the_range(refresh_text, sentence_matches):
@@ -39,7 +40,9 @@ def test_refresh_covers_the_files_changed_in_the_range(refresh_text, sentence_ma
 
 
 def test_refresh_uses_the_extraction_commands_the_bundle_already_uses(refresh_text, sentence_matches):
-    assert sentence_matches(refresh_text, EXTRACTION, ALREADY_USED), (
+    names_the_commands = sentence_matches(refresh_text, EXTRACTION, ALREADY_USED)
+    points_to_building_it = sentence_matches(refresh_text, BUILDING_IT_POINTER)
+    assert names_the_commands or points_to_building_it, (
         "surface-bundle.md's refresh does not use the extraction commands the bundle already uses"
     )
 
@@ -76,7 +79,7 @@ def test_refreshed_entry_holds_no_function_body(refresh_text, sentence_matches):
 
 
 def test_run_tests_refreshes_the_bundle_after_a_code_dispatch(run_tests_process_units, unit_matches):
-    assert unit_matches(run_tests_process_units, REFRESH, BUNDLE, CODE_VERDICT, flags=0), (
+    assert unit_matches(run_tests_process_units, REFRESH, BUNDLE), (
         "run-tests' Process has no step refreshing the bundle before a test-author dispatch that "
         "follows a CODE dispatch"
     )

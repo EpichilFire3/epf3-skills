@@ -38,15 +38,20 @@ def test_repair_dispatch_reads(author_section_text, sentence_matches, item):
 @pytest.mark.parametrize(
     "item",
     [
-        (r"(?i)\bcore\b", r"(?i)\bprofiles?\b"),
-        (r"(?i)\bstack\b", r"(?i)\bprofiles?\b"),
-        (r"(?i)\bedge-cases(\.md)?\b|\bedge[- ]case\s+catalog(ue)?\b",),
-        (r"(?i)\b(whole|entire|full)\s+ledger\b",),
+        [(r"(?i)\bcore\b", r"(?i)\bprofiles?\b")],
+        [(r"(?i)\bstack\b", r"(?i)\bprofiles?\b")],
+        [(r"(?i)\bedge-cases(\.md)?\b|\bedge[- ]case\s+catalog(ue)?\b",)],
+        [
+            (r"(?i)\b(whole|entire|full)\s+ledger\b",),
+            (r"(?i)\brest\s+of\s+the\s+ledger\b",),
+        ],
     ],
     ids=["core-profile", "stack-profile", "edge-case-catalogue", "whole-ledger"],
 )
 def test_repair_dispatch_does_not_read(author_section_text, sentence_matches, item):
-    assert sentence_matches(author_section_text(REPAIR), NEGATION, *item), (
+    text = author_section_text(REPAIR)
+
+    assert any(sentence_matches(text, NEGATION, *wording) for wording in item), (
         f"test-author.md's '{REPAIR}' section does not tell a repair to leave {item!r} unread"
     )
 

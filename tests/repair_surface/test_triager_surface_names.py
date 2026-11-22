@@ -44,8 +44,9 @@ def test_triager_names_the_surface_for_the_verdict(triager_prose_units, unit_mat
     [r"\bsymbols?\b", r"\bfixtures?\b", r"\bconstants?\b", r"\broutes?\b"],
     ids=["symbols", "fixtures", "constants", "routes"],
 )
-def test_triager_surface_lists_the_kind(triager_prose_units, unit_matches, kind):
-    assert unit_matches(triager_prose_units, SURFACE, kind), (
+def test_triager_surface_lists_the_kind(triager_prose_units, triage_output_block, unit_matches, kind):
+    # The kinds may be named in prose or in the Output template's `surface` line (the fenced block).
+    assert unit_matches([*triager_prose_units, triage_output_block], SURFACE, kind), (
         f"test-triager.md's description of the surface does not name the kind {kind!r}"
     )
 
