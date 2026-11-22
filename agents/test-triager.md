@@ -93,9 +93,15 @@ TRIAGE  #<n>  domain: <name>
     evidence   <what the output shows, one line>
     authority  <level 1-5>: <the spec, ticket or bundle line, quoted>
     change     <one line: what must change, and on which side>
+    surface    <TEST and HARNESS only: the symbols, fixtures, constants or routes the repair needs, names only>
 
   Shared cause  <test id> with <test id outside this domain>: <why>   or none
 ```
+
+A `TEST` or `HARNESS` verdict carries a `surface` line: the names the repairing author must see
+to write the fix, taken from the code you read. Names only, never a signature, a body, a value or a
+description of behaviour; the orchestrator resolves each name to a stub. `none` when the
+repair needs no surface the bundle lacks. `CODE`, `SPEC` and `FLAKY` verdicts carry no such line.
 
 Return that block and nothing else. If you returned `blocked`, give the reason in place of the
 verdicts.

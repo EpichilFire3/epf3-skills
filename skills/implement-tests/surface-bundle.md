@@ -88,6 +88,19 @@ either a default value in a signature (fine) or a leak (rebuild). A stub with a 
 (`stubgen` emits `...`, `tsc` emits nothing) never trips the first grep; a transcription
 might, and that is what the grep is for.
 
+## Refreshing it after a code change
+
+Before any test-author dispatch that follows a code change (a `run-tests` round after a `CODE`
+dispatch, a `ship` fix wave), rebuild the entries for the source files changed in that range:
+`git diff --name-only <range>` over the files the bundle's entries came from, then steps 3 and 6
+above for those files only, replacing their old entries under `## Bundle, round <k>`. A public
+signature that changed in the range shows its new form before the author starts. The result is
+names, signatures and stubs, never a body: the check of step 6 runs over the refreshed entries
+and a hit is rebuilt.
+
+The `surface` names a triager returns for a `TEST` or `HARNESS` verdict are resolved the same
+way: each name to its stub, appended under `## Bundle, round <k>`.
+
 ## Extending it on `needs surface`
 
 The author names a symbol, a route, a fixture or a shape. Resolve it with the map and

@@ -232,7 +232,8 @@ the branch.
      ledger. One `implementer` dispatch per domain, per `triager-prompt.md`, with the
      findings block. Domains touching the same source file go to one dispatch.
    - `TEST` and test-side `HARNESS`: one `test-author` dispatch per domain with the findings
-     block appended to the `implement-tests` ledger.
+     block appended to the `implement-tests` ledger, after the bundle refresh and the triager's
+     surface names are added, per `triager-prompt.md`.
    - Code-side `HARNESS` (a seam the fixture needs does not exist): `implementer`, with the
      finding phrased as the missing surface.
    All dispatches for a round go out together, in the background, and the orchestrator waits
