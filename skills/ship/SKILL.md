@@ -39,7 +39,8 @@ the first write.
 
 ## Goals
 
-1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` on the same tree.
+1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` on the same tree
+   and, on a resume, a check passed on commits that have not changed (`resume.md`, Reuse on resume).
    A worker's "green" is a claim; the runner's summary line is evidence, from this run or, for the
    reused suite, the runner's own output recorded by `run-tests` on this tree.
 2. **The judgement on the diff comes from eyes that did not write it.**
@@ -134,7 +135,10 @@ nowhere else, and stop without it. Then the check results, the hook run, every v
 with its summary line, the size, the CI readiness table, the reviewed head and patch-id, both review
 blocks verbatim, each fix wave numbered with its kind, each fix diff `.ship/<n>.fix.diff`, each
 re-review, the rulings (the breaker's included), the line `Escalation: implementer escalation, ship,
-<date>` when the row was used (the record of the once-per-stage limit), the commits, the hand-over
+<date>` when the row was used (the record of the once-per-stage limit), the check lines and the
+`Checks passed:` line (`resume.md`, Reuse on resume, which holds their formats: a check line is
+`Check <name>  ran|reused  <range>`, its result on the verification command's own line, and the
+`ran` line carries the date), the commits, the hand-over
 (the head, and the stop reasons when the run stopped), the merge SHA, the post-merge build and the
 report.
 
@@ -180,7 +184,8 @@ missing agent is reported, and do not improvise the branch.
    branch, so the reviewers see it and every commit stays fast.
 
 5. **Verify, fresh.** All of it, in the checkout, with timeouts, each command and summary line in
-   the ledger:
+   the ledger, each check line saying `ran` or `reused` with its range (`resume.md`, Reuse on
+   resume, which a resumed run applies to the checks below except the suite):
    - the hooks over the range, both stages (`checks.md`, Hooks over the range);
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
@@ -198,6 +203,11 @@ missing agent is reported, and do not improvise the branch.
      as it is; ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
+
+   The ledger gets a `Checks passed:` line for the head, naming each check above, the suite
+   apart, that passed, as soon as the checks of this step have run: a failed check stays off the
+   line, and a red suite, or a static failure that goes to a fix wave, does not stop the passed
+   ones from being recorded (`resume.md`, Reuse on resume).
 
    **The suite stands on `run-tests`' result** when a pipeline ticket's `.run-tests/<n>.md`
    status reads `green at <sha>`, `<sha>` is a hex commit id (as `run-tests` writes it) and passes
@@ -289,7 +299,9 @@ missing agent is reported, and do not improvise the branch.
      the format check, lint and type check over the files changed in that range, and the size
      over the whole branch. The unslop command over that range runs when the re-review's fix diff
      is written (`reviewer-prompt.md`, Re-review), which carries its hits, unmarked as in step 5; a
-     static fix wave has no re-review to read them, and ship judges none itself. Code that was
+     static fix wave has no re-review to read them, and ship judges none itself. Each check of this
+     re-check that passes is written to a `Checks passed:` line for the new head, as step 5 does
+     (`resume.md`, Reuse on resume), so a later resume does not run it again. Code that was
      checked and has not changed is not checked again. A red suite goes to `run-tests`, or for a
      standalone ticket stops `blocked` as in step 5.
    - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
