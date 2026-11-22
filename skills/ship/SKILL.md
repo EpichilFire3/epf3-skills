@@ -39,7 +39,8 @@ the first write.
 
 ## Goals
 
-1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` on the same tree.
+1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` on the same tree
+   and, on a resume, a check passed on commits that have not changed (`resume.md`, Reuse on resume).
    A worker's "green" is a claim; the runner's summary line is evidence, from this run or, for the
    reused suite, the runner's own output recorded by `run-tests` on this tree.
 2. **The judgement on the diff comes from eyes that did not write it.**
@@ -180,7 +181,8 @@ missing agent is reported, and do not improvise the branch.
    branch, so the reviewers see it and every commit stays fast.
 
 5. **Verify, fresh.** All of it, in the checkout, with timeouts, each command and summary line in
-   the ledger:
+   the ledger, each check line saying `ran` or `reused` with its range (`resume.md`, Reuse on
+   resume, which a resumed run applies to the checks below except the suite):
    - the hooks over the range, both stages (`checks.md`, Hooks over the range);
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
@@ -198,6 +200,8 @@ missing agent is reported, and do not improvise the branch.
      as it is; ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
+
+   The ledger gets `Checks passed: <head>` once every check above has passed.
 
    **The suite stands on `run-tests`' result** when a pipeline ticket's `.run-tests/<n>.md`
    status reads `green at <sha>`, `<sha>` is a hex commit id (as `run-tests` writes it) and passes

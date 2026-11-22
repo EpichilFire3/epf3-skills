@@ -32,3 +32,35 @@ once and unchanged since is not reviewed again. It is a full first review instea
 review was `blocked` or `not run`, or when the change since is over half the branch, by
 `git diff --shortstat`. When the target moved, `moved-target.md` decides instead. Steps 7 to 9
 follow as usual: up to two review fix waves and five fix waves in all, then the breaker.
+
+**Reuse on resume.** Every resume that runs checks (a hold the user resolved, a ready stop with a
+new commit, a return from `run-tests`) reuses what already passed on commits that have not
+changed. Step 5 writes `Checks passed: <head>` when every check of it passed, and a re-check
+(step 8) rewrites it for its head. The resumed run takes `<H>`, the head of the last such line, and
+reuses when `<H>` is an ancestor of HEAD (`git merge-base --is-ancestor`) and `origin/<target>` has
+not moved since the ledger's base. Then, over `<H>..HEAD` only:
+
+- the hooks, both stages (`--from-ref <H> --to-ref HEAD`);
+- the commit messages of `git rev-list --no-merges <H>..HEAD`, and the `Closes` trailer from the
+  ledger's result unless a new commit carries it;
+- the format check, lint and type check, over the files changed in `<H>..HEAD`;
+- the per-commit type check of a series, over the new commits;
+- the unslop command (`../implement/unslop-code.md`, One command over the range), whose hits for
+  `<H>..HEAD` are appended, unmarked, to the earlier ones in `.ship/<n>.sensors`.
+
+The size is recounted over the whole branch, and the suite follows step 5's own rule, never this
+one. Nothing is reused when `<H>` is not an ancestor of HEAD (a reshape rewrote it), when no
+`Checks passed:` line exists, for a check whose line records a failure, or when the target moved:
+that run takes `moved-target.md` as written above, and its checks run as they do today. The review
+is not covered here: it reviews only the change since the reviewed head, per A later run.
+
+Each check line of a resumed run says what it did and over what, so a reader sees which results
+carry over:
+
+```
+Check hooks            reused  origin/<target>..<H>   (ran <date>)
+Check hooks            ran     <H>..HEAD
+Check commit messages  ran     <H>..HEAD
+```
+
+A fresh run writes `ran origin/<target>..HEAD` on each line.
