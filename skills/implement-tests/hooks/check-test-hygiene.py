@@ -72,6 +72,14 @@ def python_findings(path: str, source: str) -> list:
     return out
 
 
+def is_fixture_decorator(node) -> bool:
+    """The pytest fixture decorator itself, bare or called: fixture, pytest.fixture, with or without ()."""
+    if isinstance(node, ast.Call):
+        node = node.func
+    return (isinstance(node, ast.Name) and node.id == "fixture") or (
+        isinstance(node, ast.Attribute) and node.attr == "fixture")
+
+
 def fixture_lines(path: str, source: str) -> set:
     """Line numbers inside a pinned-time fixture, where a clock read sets the time up."""
     lines = source.splitlines()
@@ -83,7 +91,7 @@ def fixture_lines(path: str, source: str) -> set:
             return inside
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
-                "fixture" in (ast.get_source_segment(source, d) or "") for d in node.decorator_list
+                is_fixture_decorator(d) for d in node.decorator_list
             ):
                 inside.update(range(node.lineno, node.end_lineno + 1))
         return inside
@@ -91,7 +99,10 @@ def fixture_lines(path: str, source: str) -> set:
         opened = TS_FIXTURE_OPEN.match(line)
         if not opened:
             continue
-        close = re.compile(r"^" + opened.group(1) + r"\}\)")
+        if re.search(r"\}\s*(,\s*\d+\s*)?\)\s*;?\s*$", line):
+            inside.add(start)
+            continue
+        close = re.compile(r"^" + opened.group(1) + r"\}\s*[,)]")
         end = next((n for n in range(start, len(lines) + 1) if n > start and close.match(lines[n - 1])), start)
         inside.update(range(start, end + 1))
     return inside
