@@ -101,6 +101,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   every sync.
   tests/serial_rerun/ checks the run-tests and ship text for the serial rerun of a parallel full
   run's failures and the parallel-unsafe tests it names.
+  tests/run_tests_escalation/ checks the run-tests escalation and dispatch text for the model row a
+  fix round goes out on: escalation for a failure that persisted, never by round number alone.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
   run's durations over the ticket's own test files (newtime); run-tests and ship call it.
