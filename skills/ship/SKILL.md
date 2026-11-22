@@ -277,8 +277,8 @@ missing agent is reported, and do not improvise the branch.
      branch, per its fix-round contract. Hash the test files first and check them after, as
      `run-tests` step 7 does.
    - `TEST`: one `test-author` dispatch with the findings appended to its ledger, as `run-tests`
-     routes `TEST`, after the bundle entries for the source files this branch's fix waves changed
-     are refreshed per `../implement-tests/surface-bundle.md` (Refreshing it after a code change).
+     routes `TEST`, after the bundle entries for the source files changed since the bundle was last built or
+     refreshed (whatever the change came from) are refreshed per `../implement-tests/surface-bundle.md` (Refreshing it after a code change).
    - `SPEC`: `manage-tickets` divergence quoting both readings. It parks, and the ticket does not
      merge while it is open.
    - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.

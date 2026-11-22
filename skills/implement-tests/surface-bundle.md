@@ -91,10 +91,12 @@ might, and that is what the grep is for.
 ## Refreshing it after a code change
 
 Before any test-author dispatch that follows a code change (a `run-tests` round after a `CODE`
-dispatch, a `ship` fix wave), rebuild the entries for the source files changed in that range:
-`git diff --name-only <range>` over the files the bundle's entries came from, then steps 3 and 6
+dispatch, a `ship` fix wave), rebuild the entries for the source files changed since the bundle
+was last built or refreshed, the one range every caller uses: `git diff --name-only <sha>..HEAD`,
+where `<sha>` is the commit the ledger's `## Bundle` header names as built or refreshed at (a
+refresh updates it to HEAD). Take the files among the files the bundle's entries came from, then steps 3 and 6
 above for those files only, replacing their old entries under `## Bundle, round <k>`. A public
-signature that changed in the range shows its new form before the author starts. The result is
+signature that changed in that range shows its new form before the author starts. The result is
 names, signatures and stubs, never a body: the check of step 6 runs over the refreshed entries
 and a hit is rebuilt.
 
