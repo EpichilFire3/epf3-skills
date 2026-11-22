@@ -53,7 +53,7 @@ names no model.
 kind and the model it names. A pipeline dispatch names a model only by a row.
 
 **Escalation.** A dispatch named a stronger model than the work would otherwise get, licensed by
-evidence from a failed attempt on the same work (a `blocked` report, a failed fix wave, run-tests round 3), never by a
+evidence from a failed attempt on the same work (a `blocked` report, a failed fix wave, a run-tests failure that persisted), never by a
 prediction about the work.
 
 **Step-down.** A dispatch named one model below the pin for narrow re-work over work a pinned run
@@ -127,21 +127,29 @@ broad excepts. Run as the test-author's Stop hook and as five of the test-unslop
 
 ## Suite runs
 
-**Focused run.** A test run over the ticket's test files and the tests the last full run kept.
-Always serial.
+**Radius run.** A test run over the tests a change can reach, selected by rule from the diff,
+with the rule that picked each test recorded. Not the ticket's whole test set.
 
-**Full run.** The whole suite, run once per stage on a ready tree, through the slot wrapper. In
-parallel when the stack's runner supports it.
+**Always-run list.** Tests every radius run over a source change includes, because nothing in
+the diff reaches what they read: tests that read the repo's source or data as text.
 
-**Suite history.** The per-repo record of full runs: date, ticket, sha, test count, workers and
-wall time.
+**Wide run.** The repo's fast whole-tree command, such as the suite without its slow tests: the
+widest run that ticket work and merges into the integration branch get.
+
+**Full run.** The whole suite, slow tests included, run only before a merge into main, through
+the slot wrapper. In parallel when the stack's runner supports it.
+
+**Suite history.** The per-repo record of radius, wide and full runs: date, ticket, sha, tree,
+run kind, outcome, test count, workers and wall time. A stage reuses a result recorded for its
+tree instead of running again.
 
 **Growth flag.** A report line saying the suite's wall time grew more than 10% over its baseline:
 the latest full run with the same worker count on an ancestor of the tree. Never a gate.
 
-**New-test time.** The summed durations of a ticket's own test files in its focused run.
+**New-test time.** The summed durations of a ticket's own test files in its first radius run.
 
-**Parallel-unsafe test.** A test that fails in a parallel full run and passes when rerun serially.
+**Parallel-unsafe test.** A test that fails in a parallel wide or full run and passes when rerun
+serially.
 A `HARNESS` verdict, not a failure of the ticket.
 
 ## Machine
