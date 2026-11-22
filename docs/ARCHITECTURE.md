@@ -108,6 +108,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
   tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
   json-rag's block, read from its checkout on this machine.
+  tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
+  repair read list and the surface bundle's refresh after a code change, in the agent and skill text.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
   run's durations over the ticket's own test files (newtime); run-tests and ship call it.
@@ -177,6 +179,8 @@ What must stay true. Absences have their own lines.
 - A pipeline agent never asks the user, never dispatches another agent, and hands back one report.
   The ticket orchestrator is the one subagent that dispatches other agents, and not a leaf worker:
   it writes no code, tests, verdicts or reviews, and runs the stage bookkeeping itself.
+  It continues an agent it dispatched with SendMessage, and sends to no one else: not the main
+  thread, not the user, not an agent of another run.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
   inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the
