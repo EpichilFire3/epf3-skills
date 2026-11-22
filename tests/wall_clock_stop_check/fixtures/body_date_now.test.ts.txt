@@ -1,0 +1,5 @@
+test('stamp is positive', () => {
+  const floor = 0;
+  const stamp = Date.now();
+  expect(stamp > floor).toBe(true);
+});

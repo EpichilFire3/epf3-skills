@@ -1,0 +1,17 @@
+import time
+from datetime import date, datetime
+
+import pytest
+
+
+@pytest.fixture
+def started():
+    return datetime.now()
+
+
+def test_start_is_before_stamp(started):
+    assert started.timestamp() <= time.time()
+
+
+def test_today_is_recent():
+    assert date.today().year > 2000

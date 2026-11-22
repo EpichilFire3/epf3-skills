@@ -1,0 +1,9 @@
+import time
+
+
+def make_stamp():
+    return time.time()
+
+
+def test_stamp_is_positive():
+    assert make_stamp() > 0

@@ -1,0 +1,6 @@
+from datetime import datetime
+
+
+def test_year_is_recent():
+    year = datetime.now().year
+    assert year > 2000

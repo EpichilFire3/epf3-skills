@@ -1,0 +1,12 @@
+from datetime import datetime
+
+import pytest
+
+
+@pytest.fixture
+def started():
+    return datetime.now()
+
+
+def test_start_year_is_recent(started):
+    assert started.year > 2000
