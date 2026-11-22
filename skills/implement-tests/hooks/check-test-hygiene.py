@@ -80,13 +80,9 @@ def python_findings(path: str, source: str) -> list:
     return out
 
 
-def call_target(node):
-    return node.func if isinstance(node, ast.Call) else node
-
-
 def is_freeze(node) -> bool:
     """A freeze_time or time_machine.travel expression, bare or called."""
-    target = call_target(node)
+    target = node.func if isinstance(node, ast.Call) else node
     if isinstance(target, ast.Name):
         return target.id == "freeze_time"
     if isinstance(target, ast.Attribute):
@@ -98,7 +94,7 @@ def is_freeze(node) -> bool:
 
 def is_fixture_decorator(node) -> bool:
     """The pytest fixture decorator itself, bare or called: fixture, pytest.fixture, with or without ()."""
-    target = call_target(node)
+    target = node.func if isinstance(node, ast.Call) else node
     return (isinstance(target, ast.Name) and target.id == "fixture") or (
         isinstance(target, ast.Attribute) and target.attr == "fixture")
 
