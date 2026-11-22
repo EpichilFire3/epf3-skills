@@ -111,6 +111,10 @@ Module level. Each module is a folder; see .recon/index.md for the files.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
   run's durations over the ticket's own test files (newtime); run-tests and ship call it.
+- skills/run-tests/radius.py is the radius selector for pytest repos: given a base and a head it
+  prints the radius block (each changed file with its rule, the selection with each test's rule,
+  always-run additions, the pytest command), or `all` with the reason. Standard library and git only,
+  reading the head tree and its syntax trees; no test collection runs.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
