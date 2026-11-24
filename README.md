@@ -341,7 +341,7 @@ sequenceDiagram
   end
   U->>R: /run-tests <n>
   loop rounds, up to 4, never asks you
-    R->>R: run, triage, route fixes, verify
+    R->>R: radius run, wide run when due, triage, route fixes, verify
   end
   alt green
     R->>H: carries on into ship in the same run, no Next line

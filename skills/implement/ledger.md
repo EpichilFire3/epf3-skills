@@ -23,7 +23,7 @@ Skill dir: <absolute path>
 - `Status:` is rewritten in place whenever the status changes. Nothing else in the ledger repeats
   it, and nothing is written above it.
 - Status values are the stage's own report statuses, no new words. A run-tests ledger that ends
-  green reads `Status: green at <sha>`, the head the last suite run tested.
+  green reads `Status: green at <sha> tree <tree>`, the head the last suite run tested and its tree hash.
 - A stage's own keys follow the five; each stage's `Ledger` section names them.
 - The report copied into a ledger has no `Status` row, since the header owns it. The printed
   report keeps the row.

@@ -94,7 +94,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
-  plugin check, the full run sized by slots, and the serial focused run and its per-test durations.
+  plugin check, the full run sized by slots, and the serial radius run and its per-test durations.
   tests/suite_history/ runs suite-history.py in temporary git repos and worktrees (including the
   tree, run kind and outcome lines and the result and covers lookups), and checks the run-tests,
   ship and profile text for the timing record, the Suite line and the new-test time.
@@ -116,7 +116,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   throwaway git repo and as a command on sample files, for wall-clock reads refused with no clock
   freeze around them, and checks run-tests' sensor 6 names that script.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
-  git directory, never committed), finds the baseline and prints the growth line, and sums a focused
+  git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
   may also carry tree, run kind (radius, wide, full), selection and outcome; `result` and `covers`
   answer reuse by tree from those lines.

@@ -18,7 +18,7 @@ Every command below is an existing tool. There is no wrapper script.
 | Models | the pydantic or DTO classes the seams take and return, as stubs | same |
 | Harness | the test runner config file verbatim; the list of fixtures and helpers in the test directory with their signatures; the app factory or bootstrap signature; the settings model stub; the database fixture, if one exists, with its signature | the test directory and the stubs |
 | Externals | each third-party boundary the seams cross (an HTTP client, a queue, a file store), as the adapter's signature, so the author knows where a fake is legal | the stubs, narrowed by the map |
-| Runner | the exact focused-test and full-suite commands from the stack profile, the full-suite one with its `epf3-slot --` wrapper | the profile plus the repo's scripts |
+| Runner | the exact radius-run, wide-run and full-run commands from the stack profile, the wide and full ones with their `epf3-slot --` wrapper | the profile plus the repo's scripts and its `Wide-run command:` line |
 
 Each section names the file each entry came from, because the author needs import paths.
 
