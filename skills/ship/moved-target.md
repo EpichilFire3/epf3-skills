@@ -29,7 +29,7 @@ ticket's own added and removed lines count. A recorded patch-id taken with conte
   `reviewer-prompt.md`, Re-review, which owns the fix diff (the difference between the two
   ticket diffs), the fix range and which axes go. It is a full first
   review instead when the change to the ticket's own diff is over half the branch: the count
-  `diff .ship/<n>.prev.diff .ship/<n>.diff | grep -c '^[<>]'` over half the added plus deleted
+  `diff "$SHIP/<n>.prev.diff" "$SHIP/<n>.diff" | grep -c '^[<>]'` (`SHIP` as in `SKILL.md`, Ledger) over half the added plus deleted
   lines of `git diff --shortstat origin/<target>...HEAD`, the ticket's own diff after the sync,
   never a range that carries the target's merge. The re-review is not itself a fix wave. Its
   blocking findings go to the run's next review fix wave when one of the two is left, and to

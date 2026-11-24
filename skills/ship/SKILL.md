@@ -157,6 +157,17 @@ pair after the arrow. `run-tests` reads it at its step 4.
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
 
+**Where ship files go.** The ledger and the files beside it (`<n>.diff`, `<n>.prev.diff`,
+`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`) are written in the main checkout's `.ship/`,
+whatever directory the step runs in. A step often runs in the ticket's worktree, and a `.ship/`
+written there is a folder no later stage reads. Prose in this skill and its branch files names a
+file by its short path; a command that writes or reads one by a redirect or a `-F` path sets
+`SHIP` first, in the same Bash call, and names it `"$SHIP/<n>.<ext>"`:
+
+```bash
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+```
+
 The reviewed head is written once, beside its patch-id. The hand-over's head is that same value
 when no commit followed the review, and then it points to the `Reviewed:` line; after a later
 commit it is a different head and is written. Any step that needs the head reads it from the
@@ -323,11 +334,13 @@ missing agent is reported, and do not improvise the branch.
 6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`:
 
    ```bash
+   SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
    { git log --oneline origin/<target>..HEAD; echo; git diff --stat origin/<target>...HEAD; echo;
-     git diff -U10 origin/<target>...HEAD; echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.diff
+     git diff -U10 origin/<target>...HEAD; echo; echo '## Unslop sensor hits'; cat "$SHIP/<n>.sensors"; } > "$SHIP/<n>.diff"
    ```
 
-   `.ship/<n>.sensors` holds step 5's sensor output, or `none`, or the `SENSOR RUN FAILED` line.
+   `.ship/<n>.sensors` is the ticket's one sensor file, overwritten by every run: step 5's sensor
+   output, or `none`, or the `SENSOR RUN FAILED` line.
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
    The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of
@@ -440,7 +453,7 @@ missing agent is reported, and do not improvise the branch.
 
 11. **Hand over.** Nothing is pushed: the ticket branch stays on this machine
     (`../manage-tickets/github.md`, Branch flow). Write the merge message to
-    `.ship/<n>.merge.md`, with a quoted heredoc. Its subject is
+    `"$SHIP/<n>.merge.md"`, with a quoted heredoc. Its subject is
     `Merge branch '<branch>' into <target>`. Its body is what a PR body would have been: the agent
     line `> *AI agent: ship | <KEY or #n> | <branch>*`, what the change is in plain words, each
     acceptance criterion with the command that showed it, both review statuses and the rulings,
@@ -456,9 +469,10 @@ missing agent is reported, and do not improvise the branch.
     - otherwise: merge, in a detached worktree at the target so no checkout is disturbed:
 
     ```bash
+    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
     git fetch origin
     git worktree add --detach .worktrees/merge-<n> origin/<target>
-    git -C .worktrees/merge-<n> merge --no-ff <branch> -F "$PWD/.ship/<n>.merge.md"
+    git -C .worktrees/merge-<n> merge --no-ff <branch> -F "$SHIP/<n>.merge.md"
     git -C .worktrees/merge-<n> push origin HEAD:refs/heads/<target>
     ```
 
@@ -470,23 +484,43 @@ missing agent is reported, and do not improvise the branch.
     `git merge-base --is-ancestor <head> origin/<target>`, the head read from the hand-over (Ledger,
     above): the branch's head must be on the target, or stop. Then `checks.md`, After the merge: the
     build the merge triggered, read to its result. `manage-tickets` done, ticking each criterion
-    with the evidence in the merge commit's body, as one Bash call. Then the local cleanup, one Bash
-    call too, under the prelude of `manage-tickets/github.md`, One call per operation, with
-    `cleanup` as its name and a one-line summary. Each item is skipped when absent, never `--force`
-    and never `-D`:
+    with the evidence in the merge commit's body, as one Bash call. Then the local cleanup, by
+    `../setup-skills/cleanup-policy.md`, one Bash call too, under the prelude of
+    `manage-tickets/github.md`, One call per operation, with `cleanup` as its name and a one-line
+    summary. Each item is skipped when absent, never `--force` and never `-D`. A worktree is
+    removed only when it is clean and no live session works in it (`sweep.py live` answers
+    `free`). A refusal, whether the policy's or git's (a live session, a dirty or locked
+    worktree, a branch `git branch -d` will not delete), is no error: it goes on the `left` list,
+    the rest of the cleanup runs, and the call prints the list. The prelude's `ERR` trap would end
+    the call at a bare refusal, so each command that can refuse is tested. The ticket's derived
+    ship files go here and its ledgers stay:
 
     ```bash
-    if [ -d .worktrees/<branch> ]; then git worktree remove .worktrees/<branch>; fi
+    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+    left=
+    drop_worktree() {
+      [ -d "${1}" ] || return 0
+      if [ "$(python3 .claude/skills/setup-skills/hooks/sweep.py live "${1}")" != free ]; then
+        left="$left worktree ${1} (a live session, or the process table is unreadable);"
+      elif ! msg=$(git worktree remove "${1}" 2>&1); then
+        left="$left worktree ${1} (${msg//$'\n'/ });"
+      fi
+    }
+    drop_worktree .worktrees/<branch>
     if [ "$(git branch --show-current)" = <branch> ]; then   # working-tree mode
       git switch <target>; git merge --ff-only origin/<target>
     fi
-    if git show-ref -q --verify refs/heads/<branch>; then
-      git -C .worktrees/merge-<n> branch -d <branch>   # its HEAD holds the merge
+    if git show-ref -q --verify refs/heads/<branch>; then   # its HEAD holds the merge
+      if ! msg=$(git -C .worktrees/merge-<n> branch -d <branch> 2>&1); then
+        left="$left branch <branch> kept (${msg//$'\n'/ });"
+      fi
     fi
-    if [ -d .worktrees/merge-<n> ]; then git worktree remove .worktrees/merge-<n>; fi
+    drop_worktree .worktrees/merge-<n>
     if git ls-remote --exit-code --heads origin <branch> >/dev/null; then   # pushed before check 6
       git push origin --delete <branch>
     fi
+    rm -f "$SHIP/<n>.diff" "$SHIP/<n>.prev.diff" "$SHIP/<n>.fix.diff" "$SHIP/<n>.sensors" "$SHIP/<n>.merge.md"
+    echo "cleanup: left in place:${left:- nothing}"
     ```
 
     An open PR for a branch pushed before this rule is closed with a comment naming the merge SHA.
@@ -522,6 +556,7 @@ SHIPPED #<n>  <KEY> · <title>
   CI         triggers <pipelines>. ran here: <steps>. not run here: <steps>
   Deploy     env to add: <names> | none. manual steps: <steps> | none
   Build      <job> #<b> <result> on <sha> | no pipeline | not reachable
+  Cleanup    <worktrees and branches removed> | left in place: <worktree path or branch, and why> ...   (merged only)
   Rulings    <k>, in the ledger
   Filed      #<m> <kind> <title> ... | none
   Gaps       <hooks not installed | guard not wired | .ship/ not ignored> | none

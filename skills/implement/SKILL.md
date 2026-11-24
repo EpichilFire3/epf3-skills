@@ -217,7 +217,7 @@ result as its round, per `../run-tests/SKILL.md` step 12, and only its breaker e
 
 Worktrees: the `Agent` tool's `isolation: worktree`, or, without it,
 `git worktree add .worktrees/<branch> -b <branch> origin/<integration>`. Worktrees are removed
-after the merge (`ship`'s after-merge run), not here. Every worktree shares the clone, so the
+after the merge (`ship`'s after-merge run, by `../setup-skills/cleanup-policy.md`), not here. Every worktree shares the clone, so the
 local branch is visible to `implement-tests`, `run-tests` and `ship` without a push.
 
 ## Epic orchestration
