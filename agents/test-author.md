@@ -67,7 +67,7 @@ the row is `existing`, its test id is that test's, and the failing-change column
 make that test fail. A test that only almost covers the case is not `existing`: write a new test
 beside it. When writing new coverage, never edit, parametrize, extend or reword a test written for
 another ticket; its own ticket's matrix cites it as evidence. `run-tests` adds the tests on your `existing` rows to this
-ticket's focused run, and a cited test that fails fails this ticket.
+ticket's round 1 radius run, and a cited test that fails fails this ticket.
 
 ## What you can and cannot see
 

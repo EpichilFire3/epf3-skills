@@ -1,6 +1,7 @@
 """run-tests reports the ticket's new-test time beside the growth line; it never changes an outcome.
 
-Expected values come from spec test-time-budget, Behaviour 16 and Failure 30, data flow "Full run in
+Expected values come from spec B25 ("The first radius run's per-test durations give the ticket's
+new-test time") and from spec test-time-budget, Behaviour 16 and Failure 30, data flow "Full run in
 run-tests" step 7 and "Focused run to new-test time" step 3, Addendum 1, and ticket TTB-05 criteria 1,
 2 and 3. The new-test time is summed by `suite-history.py newtime` over the ticket's own test files in
 the focused run's durations; it goes to the ticket's ledger and to the run-tests report, beside the
@@ -20,7 +21,7 @@ NEWTIME = r"\bnewtime\b"
 # `New-test` label or by its reference to the history script's new-test line (`newtime`).
 NEW_TEST_ROW = r"\bnew-test\b|\bnewtime\b"
 OWN_FILES = r"--files\b"
-FOCUSED = r"\bfocus"
+FIRST_RADIUS_RUN = r"\bradius run\b"
 GROWTH_ROW = r"(?i:\bgrowth\b)|^\s*Suite\b"
 NEGATION = r"\bnever\b|\bnot\b|\bno\b|\bnothing\b|n't"
 OUTCOME = r"\boutcome\b|\bgreen\b|\bgate\w*|\bfail\w*|\bverdict\b|\bbounc\w*|\bhold\w*"
@@ -57,8 +58,8 @@ def test_run_tests_process_runs_newtime_over_the_own_files(run_tests_section_uni
 
 
 def test_run_tests_process_takes_new_test_time_from_the_focused_run(run_tests_section_units, unit_matches):
-    assert unit_matches(run_tests_section_units("process"), NEWTIME, FOCUSED), (
-        "run-tests Process never feeds `newtime` the focused run's durations"
+    assert unit_matches(run_tests_section_units("process"), NEWTIME, FIRST_RADIUS_RUN), (
+        "run-tests Process never feeds `newtime` the first radius run's durations"
     )
 
 

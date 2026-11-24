@@ -1,6 +1,6 @@
 ---
 name: run-tests
-description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the test-unslop pass and the suite itself, groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
+description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the test-unslop pass and the suite itself (each round the radius run of what changed, the wide run once and only when due), groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
 disable-model-invocation: true
 ---
 
@@ -79,20 +79,24 @@ mechanisms this loop is built on.
 
 `.run-tests/<n>.md`, gitignored, one per ticket. Header and line formats per
 `../implement/ledger.md`, plus `Profile:` and `Tests ledger:` (the `implement-tests` ledger path).
-Then one block per round in the grammar below, and the report. The `implement-tests` ledger is
+A ledger that ends green reads `Status: green at <sha> tree <tree>` (step 4). Then one block per
+round in the grammar below, and the report. The `implement-tests` ledger is
 appended to, never rewritten:
 every round's findings for the author go there under `## Round <k>`, because that ledger is
 the one file the author may read.
 
 ```
 ROUND <k>/4  <model>  base <sha>  head <sha>
-  run        <command>  ->  <summary line verbatim>
+  radius     <the radius block, verbatim: base and head, each changed file with its rule and the tests it selected, the always-run tests added, the selection, the command>
+             <round 1 only: the tests cited on the matrix's `existing` rows, added>
+             <the command's summary line, verbatim>   none when the selection is none or all
+  wide       <command>  ->  <summary line verbatim> | not due, covered by <the covering run's recorded line> | not run: the radius run is red
   plugin check  pytest-xdist  available | not available  (<command>[; <error line if the check errored>])
-  runner     runner could not be read  (<command>)   only for a jest or vitest full command behind a Makefile target or script
-  slowest    the 25 slowest tests of the full run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
-  suite      <the history script's line, verbatim>
-  new-test   <the history script's New-test time line, verbatim>   once per run, from the focused run
-  serial rerun  <test id>  passed -> parallel-unsafe, HARNESS | failed -> triage   only after a parallel full run with failures
+  runner     runner could not be read  (<command>)   only for a jest or vitest wide command that is the full command behind a Makefile target or script
+  slowest    the 25 slowest tests of the wide run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
+  suite      <the history script's line for the wide run, verbatim>   only when the wide run ran
+  new-test   <the history script's New-test time line, verbatim | New-test time  unparsed, when round 1 selected all>   once per run, from the first radius run
+  serial rerun  <test id>  passed -> parallel-unsafe, HARNESS | failed -> triage   only after a parallel wide run with failures
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
   domains    <name> (<k> tests) ...
@@ -125,61 +129,98 @@ the branch.
    authority; they are dispatched with the round's other `TEST` findings, and the round's run
    still happens, because a suite with a `.only` in it tells you nothing about the rest.
 
-4. **Run**, in the checkout, with a timeout: the profile's focused command over the ticket's
-   test files, the tests cited on the matrix's `existing` rows, and the files of any test the last full-suite run kept (below), then, only when that
-   run has zero failures, the full-suite command once, taken from the profile with its `epf3-slot` wrapper, as the full
-   command below says.
-   A red focused run is the round's failing set; the full suite waits for a round whose focused
-   run is green, because it finds out about the whole tree, not about a failure already in hand.
-   Paste the summary line of each run into the ledger. Zero failures on both is green: go to step 10, and so is a full run whose every failure passed the serial rerun (below). A run that does not finish is a
-   `HARNESS` finding for the whole suite.
+4. **Run**, in the checkout, with a timeout, serially: the radius run of what changed, then, when it
+   is green and the wide run is due, the wide run once. Never the full run: that belongs to a merge
+   into main (`devops` Release, a main-only `ship`), not to a round.
 
-   **New-test time, from the focused run.** The focused run also reports per-test durations (pytest
-   `--durations=0` added; jest or vitest `--json --outputFile=.run-tests/<n>.focused.json` added, vitest
-   with `--reporter=default --reporter=json`), which change neither what it selects nor that it is serial. When
-   the round's focused run is green, take the ticket's own test files, the test files this ticket's `test(` commits
-   added, that is, the files that differ from `origin/<integration>` and are not cited on an `existing` row or
-   written for another ticket (a repair of such a test does not make it an own file), and run
+   **The radius run.** Round 1 runs the radius of the ticket's diff, `origin/<integration>` to HEAD,
+   plus the tests cited on the matrix's `existing` rows. A later round runs the radius of the previous
+   round's head (the `head` of its `ROUND` line) to the current head, plus the previous round's
+   failing set: every test its radius run and its wide run left failing, which includes the tests the
+   last wide run kept (below). The selector decides, never judgement:
+   - pytest, jest and vitest: `python3 .claude/skills/run-tests/radius.py --base <rev> --head HEAD [--failing <test
+     id>...]`, from the repo under test. It prints the radius block and reads the repo's `Always-run
+     tests:` line itself. In a jest or vitest repo the block's `Command` is the runner's own related-test
+     command, and a change to the runner's configuration, the TypeScript configuration, the package
+     manifest, the lockfile or a setup file selects all. Paste the block verbatim into the ledger, add the
+     `existing` tests (round 1) to the selection (for jest or vitest, their files to the command's file
+     list) and list them in the block as added, and run the profile's radius row: over that selection for
+     pytest, the printed command for jest or vitest.
+   - any other stack, or none: there is no selector, so the radius is all.
+   `Selection  all` is the wide run: no radius run is made, and the wide run below takes its place,
+   whatever the history holds, its failures the round's failing set. `Selection  none`, with no `existing` tests to add, runs
+   nothing and counts as zero failures.
+   Paste the radius run's summary line into the ledger. A red radius run is the round's failing set;
+   the wide run waits for a round whose radius run is green, because it finds out about the whole
+   tree, not about a failure already in hand.
+
+   **The wide run, when due.** Only after a radius run with zero failures, or in place of one. A
+   selection of all always runs the wide run once, with the profile's wide-run row, and never asks
+   `covers`: no radius run was made, so a tree changed only in test files since a green wide run would
+   otherwise run no test and read green. After a radius run, whether it is due is the history's answer,
+   never judgement: `python3 .claude/skills/run-tests/suite-history.py covers`, from
+   the repo under test. `yes  <line>` means a green wide run on record covers this tree, because only
+   tests and fixtures inside test files have changed since it (the implementer's wide run, an earlier
+   round's): no wide run runs, and the ledger writes `wide  not due, covered by <that line>`. `no` means
+   a source module, configuration, a data file, a conftest or a test helper module changed since the
+   last green wide run, or none is on record: run it once, with the profile's wide-run row, and paste its
+   summary line.
+
+   **New-test time, from the first radius run.** The radius run also reports per-test durations (pytest
+   `--durations=0` added; jest or vitest `--json --outputFile=.run-tests/<n>.radius.json` added, vitest
+   with `--reporter=default --reporter=json`), which change neither what it selects nor that it is serial.
+   Round 1's radius run is the first, and the only one that selects every test file the ticket added; a
+   later round selects only what a fix reached. Whatever that run's result, take the ticket's own test
+   files, the test files this ticket's `test(` commits added, that is, the files that differ from
+   `origin/<integration>` and are not cited on an `existing` row or written for another ticket (a repair
+   of such a test does not make it an own file), and run
    `python3 .claude/skills/run-tests/suite-history.py newtime (--durations <saved text> | --json
-   .run-tests/<n>.focused.json) --files <those files>`. Only tests in those files count: tests the last full run kept
-   and tests cited on `existing` rows, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and
+   .run-tests/<n>.radius.json) --files <those files>`. Only tests in those files count: tests cited on
+   `existing` rows and tests the last wide run kept, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and
    the report beside the `Suite` line. Never sum durations yourself. Nothing fails on it: a large
-   new-test time rules the round exactly as a small one does.
+   new-test time rules the round exactly as a small one does. A round 1 that selected all made no radius
+   run, so no new-test time is parsed from it: the New-test line reads `New-test time  unparsed`. The rule above
+   applies when round 1 made a radius run.
 
-   **The full command, and whether it goes parallel.** Focused runs are always serial. The full
-   command is the full run row of the Commands table in `../implement-tests/profiles/python-pytest.md`
+   **The wide command, and whether it goes parallel.** Radius runs are always serial. The wide
+   command is the wide run row of the Commands table in `../implement-tests/profiles/python-pytest.md`
    for a pytest repo or `typescript-jest.md` for a jest or vitest repo, read for that table alone
-   whether or not the detection table loaded that profile, so a core-only run takes it too:
+   whether or not the detection table loaded that profile, so a core-only run takes it too: the repo's
+   `Wide-run command:` line, run as written behind `epf3-slot --`, no slots declared and no flag
+   appended, so serial, with no plugin check, no serial rerun and no `runner could not be read` line;
+   with no such line, the full command, which is the full run row of the same table:
    - jest or vitest: parallel, no plugin check, unless the full command hides its runner behind a
      Makefile target or a script: then it runs unchanged through `epf3-slot --`, no worker cap, no extra
      slots, and the ledger says `runner could not be read` (the profile's paragraph under the Commands table).
-   - pytest: before the first full run of this run-tests run, run the profile's xdist check once
+   - pytest: run the profile's xdist check once per run-tests run, before the first wide run that is the full command,
      and write `plugin check  pytest-xdist  available | not available  (<command>[; <error line>])` to this
      ticket's ledger, with the check's error line when the check itself errored, which reads as not available. Available: the profile's parallel row. Not available: its serial row. Every
-     later full run in the same run-tests run reads that line and does not check again.
+     later such run in the same run-tests run reads that line and does not check again.
    - any other stack, or none: serial, as before.
-   A core-only run, with no stack profile, names `epf3-slot --` before whatever full-suite command it uses.
+   A core-only run, with no stack profile, names `epf3-slot --` before whatever whole-suite command it uses.
    `ship` uses this same full command and runs the check itself (`../ship/SKILL.md`, step 5).
 
-   **Timing record, after every full run.** Whatever the run's result, and never changing it:
-   - The 25 slowest tests go to the ledger's `slowest` line. pytest: add `--durations=25` to the full
+   **Timing record, after every radius run and wide run.** Whatever the run's result, and never changing it:
+   - The 25 slowest tests of a wide run go to the ledger's `slowest` line. pytest: add `--durations=25` to the full
      command (when its runner can be read) and copy the runner's slowest-durations block. jest: add `--json
      --outputFile=.run-tests/<n>.times.json` (when its runner can be read). vitest: add
      `--reporter=default --reporter=json --outputFile=.run-tests/<n>.times.json`, which keeps the
      `Duration` line on the terminal. For jest or vitest take
      `python3 .claude/skills/run-tests/suite-history.py slowest --json .run-tests/<n>.times.json`.
-     A runner that could not be read has no such block, and the line says so.
+     A runner that could not be read, and a `Wide-run command:` that runs as written, have no such block, and the line says so.
    - The runner's summary text (its last lines, saved to a scratch file) goes to the history script with the
      worker count the run actually got (the wrapper sets `$EPF3_SLOTS` only in the command's own
      environment, and a busy machine can give fewer than `--slots N`, so the command writes it out
      itself: `sh -c 'echo "$EPF3_SLOTS" > .run-tests/<n>.workers; <full command>'`, and the agent reads
-     that file; `1` for a serial run, `unknown` for a runner that could not be read) and the sha of the
-     tree under test, run from the repo under test:
-     `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha HEAD --workers <w> --summary <file>`. The script appends the line to the suite history
+     that file; `1` for a serial run, a radius run and a `Wide-run command:` included, `unknown` for a runner that could not be read), the sha of the
+     tree under test, and the run's kind and outcome (`green` at zero failures, `red` otherwise, a wide run with only pre-existing failures included), run from the repo under test:
+     `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha HEAD --workers <w> --summary <file> --kind radius|wide --outcome green|red`,
+     with `--selection "<the selected test ids>"` for a radius run. The script appends the line to the suite history
      (`epf3-suite-history.tsv` in the repo's git directory, never committed), finds the baseline, and
      prints one `Suite` line: the test count change or `no baseline`, and `growth flag` when wall time
-     grew more than 10% over the baseline, or `timing unparsed`. Copy that line verbatim into the
-     ledger and the report. A line with `unknown` workers is never a baseline and prints `no baseline` itself; a missing
+     grew more than 10% over the baseline, or `timing unparsed`. Copy the wide run's line verbatim into the
+     ledger and the report; a radius run's line is not copied, because its selection changes from round to round and
+     its count and time compare with nothing. A line with `unknown` workers is never a baseline and prints `no baseline` itself; a missing
      summary file is recorded as `unparsed`, and so is a runner that crashed before printing any summary:
      the line has `unparsed` wall time and test count, the report says `timing unparsed` with no test
      count change and no growth flag, and the round's outcome is what it would be without the timing
@@ -190,21 +231,32 @@ the branch.
      parallel run's wall time alone: record it from the parallel run's summary, never from the serial
      rerun's and never as the sum of the two.
 
-   **Serial rerun, after a parallel full run with failures.** Run only the failing tests again, once,
+   **Serial rerun, after a parallel wide run with failures.** Run only the failing tests again, once,
    serially, narrowed to those test ids: pytest takes the profile's serial full-run row (no `-n`); jest
-   and vitest have no serial full-run row, so they take the focused row with `--maxWorkers=1` added,
+   and vitest have no serial full-run row, so they take the radius row with `--maxWorkers=1` added,
    never the runner's default pool. Never the whole suite. A test that passes is a parallel-unsafe test (`docs/CONTEXT.md`): write
    `serial rerun  <test id>  passed -> parallel-unsafe, HARNESS` to the ledger and name it in the report's
    `Parallel-unsafe` line. It is not a failure of the ticket, it is dispatched to no one, and no ticket,
    issue or follow-up is filed for it. A test that fails again is an ordinary failure: it enters the
    failure list below and goes to triage, and this path gives it no `HARNESS` verdict. When every failure
-   of the full run was a parallel-unsafe test, the full run counts as green. A serial full run has
+   of the wide run was a parallel-unsafe test, the wide run counts as green. A serial wide run has
    nothing to rerun.
 
-   Parse failures into a list of test ids with their message and the file. From the full
-   suite, keep only failures in files the branch changed or in files that exercise the
-   ticket's seams; a pre-existing failure elsewhere is listed under `pre-existing` in the
-   report, filed as a `bug` ticket if none exists, and never enters the loop.
+   Parse failures into a list of test ids with their message and the file. From the wide
+   run, keep only failures in files the branch changed or in files that exercise the
+   ticket's seams; a pre-existing failure elsewhere (outside the ticket's radius and failing on the
+   ticket's base) is listed under `pre-existing` in the report, filed as a `bug` ticket if none exists,
+   and never enters the loop. A radius run's failures are all kept: its selection is what the change
+   reaches.
+
+   Zero failures in the radius run and a green wide run covering the tree (run now or covered; a wide run
+   whose every failure passed the serial rerun counts, and so does one whose only failures are
+   pre-existing, which do not block the ticket) is green: write `Status: green at <sha> tree <tree>` into
+   the ledger header, `<sha>` being HEAD and `<tree>` its `git rev-parse HEAD^{tree}`, and go to step 10.
+   A wide run with only pre-existing failures is still recorded `--outcome red` for its tree (the timing
+   record below), and the green that stands on it says so: a `Ruling:` line in the ledger naming the test
+   ids, `green stands on pre-existing failures only`, and the report's `Pre-existing` row. A run that
+   does not finish is a `HARNESS` finding for the whole suite.
 
 5. **Group into domains.** Same test file, or same seam, or same error message, is one
    domain. Different files with unrelated messages are separate domains. When unsure, one
@@ -246,7 +298,8 @@ the branch.
    Then run again, step 4, and write `result`.
 
 9. **Next round, or stop.** The loop is per ticket, rounds are numbered across all domains.
-   - Failing set empty: green. Step 10.
+   - Failing set empty (a wide run's pre-existing failures never enter it): green, as step 4 defines it.
+     Step 10.
    - Round 4 done, or two consecutive rounds with an unchanged failing set: **the breaker.**
      For each open failure the orchestrator adjudicates, in the ledger, one of: park with a
      ruling (the test is right, the code is wrong, and the fix needs a decision or a change
@@ -286,19 +339,20 @@ the branch.
 TESTS RUN #<n>  <KEY> · <title>
 
   Status     green | parked | blocked
-  Branch     <branch>, local. head <sha>
+  Branch     <branch>, local. head <sha>, tree <tree>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
-  Run        <full-suite command>  ->  <summary line verbatim>
+  Radius     <the last round's radius command>  ->  <summary line verbatim> | selection none | selection all (the wide run)
+  Wide       <command>  ->  <summary line verbatim> | not due, covered by <the covering run's recorded line>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
-  Suite      <the history script's line: test count change or no baseline, growth flag when it applies | timing unparsed>
-  New-test   <the history script's line: summed seconds over the ticket's own test files | unparsed>, beside the Suite line
+  Suite      <the history script's line for the last wide run this run made: test count change or no baseline, growth flag when it applies | timing unparsed | none: no wide run made>
+  New-test   <the history script's line: summed seconds over the ticket's own test files | New-test time  unparsed, when round 1 selected all>, beside the Suite line
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>
   Hash check ok every round | CHANGED in round <k>: <file>, reverted
   Parked     <test id>: <ruling>  ...  or none
   Filed      #<m> bug <title> ... or none
-  Pre-existing  <n> failures outside the ticket, #<m> filed | none
+  Pre-existing  <n> failures outside the ticket, #<m> filed; green stands on them alone when nothing else failed | none
   Ledger     .run-tests/<n>.md
 
 Next: none
@@ -310,8 +364,10 @@ A `green` report ends at the `Ledger` line, with no `Next:` line: `ship` runs ne
 otherwise. A `SPEC` verdict leaves the divergence on #<n> to
 resolve.
 
-`green` needs both runs at zero failures in the last round (a full run whose only failures were parallel-unsafe tests counts as zero) and every `TEST` fix on disk
-re-derived from a quoted spec line. `parked` is the breaker with everything written down.
+`green` needs the last round's radius run at zero failures and a green wide run covering the tree, run or
+covered (a wide run whose only failures were parallel-unsafe tests counts as zero, and one whose only
+failures were pre-existing counts as green, its `Pre-existing` row saying so), written as `green at <sha> tree <tree>`,
+and every `TEST` fix on disk re-derived from a quoted spec line. `parked` is the breaker with everything written down.
 `blocked` is a harness that never ran.
 
 ## Formatting rules

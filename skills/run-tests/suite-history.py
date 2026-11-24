@@ -25,7 +25,7 @@ history and the same run give the same answer, so no agent does the arithmetic.
   suite-history.py slowest --json FILE
       The 25 slowest test files of a jest or vitest JSON report, one `<seconds> <file>` per line.
   suite-history.py newtime (--durations FILE | --json FILE) --files PATH...
-      The new-test time of a focused run: the summed per-test durations (pytest `--durations=0`
+      The new-test time of a ticket's first radius run: the summed per-test durations (pytest `--durations=0`
       text, or a jest or vitest JSON report) of the tests whose file is one of PATH, the ticket's own
       test files. Tests of any other file the run selected never count. Prints one `New-test time`
       line; a report that cannot be read prints `New-test time  unparsed`. It always exits 0.

@@ -139,6 +139,11 @@ def sentences(text):
 
 def step(process_raw, title):
     """The collapsed text of the numbered step whose bold title is `title`, or "" when absent."""
+    return " ".join(step_raw(process_raw, title).split())
+
+
+def step_raw(process_raw, title):
+    """The raw lines of the numbered step whose bold title is `title`, or "" when absent."""
     lines = process_raw.splitlines()
     opening = re.compile(rf"^(\s*)\d+\.\s+\*\*{re.escape(title)}[.:]?\*\*", re.IGNORECASE)
     start = None
@@ -157,7 +162,7 @@ def step(process_raw, title):
         if match and len(match.group(1)) <= indent:
             break
         collected.append(line)
-    return " ".join(" ".join(collected).split())
+    return "\n".join(collected)
 
 
 def any_unit_matches(found, *patterns, flags=re.IGNORECASE):

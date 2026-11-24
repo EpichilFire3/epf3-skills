@@ -94,8 +94,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
-  plugin check, the full run sized by slots, and the serial focused run (the jest radius run) and
-  its per-test durations.
+  plugin check, the full run sized by slots, and the serial radius run and its per-test durations.
   tests/suite_history/ runs suite-history.py in temporary git repos and worktrees (including the
   tree, run kind and outcome lines and the result and covers lookups), and checks the run-tests,
   ship and profile text for the timing record, the Suite line and the new-test time.
@@ -123,8 +122,11 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   on the merged tree before the promotion PR, a recorded green reused, a red run's stop, the hotfix.
   tests/implementer_verify/ checks the implement worker's Verify step, the implementer's fix rounds
   and the implement stack profiles' Verify tables for the radius run, one wide run and no full run.
+  tests/radius_rounds/ checks run-tests' step 4, its ROUND block and report, the ledger grammar,
+  the profiles, the surface bundle's Runner row and the glossary-facing text for radius rounds,
+  the wide run only when due, and green written with a sha and a tree.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
-  git directory, never committed), finds the baseline and prints the growth line, and sums a focused
+  git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship and the implementer
   call it. A line may also carry tree, run kind (radius, wide, full), selection and outcome;
   `result` and `covers` answer reuse by tree from those lines.
