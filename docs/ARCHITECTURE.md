@@ -117,6 +117,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   freeze around them, and checks run-tests' sensor 6 names that script.
   tests/invariant_divergence/ checks recon's refresh, the implement worker and the implementer
   text for an invariant conflict raised as a divergence, the map left as it is.
+  tests/radius_rounds/ checks run-tests' step 4, its ROUND block and report, the ledger grammar,
+  the profiles, the surface bundle's Runner row and the glossary-facing text for radius rounds,
+  the wide run only when due, and green written with a sha and a tree.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
