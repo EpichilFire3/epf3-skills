@@ -120,7 +120,9 @@ You are resumed with:
   referral like any other. Report again.
 - **A re-dispatch after a death.** Recover lists a dead ticket orchestrator and the epic
   orchestrator re-dispatches it fresh when its run's command runs again. Read the stage ledgers
-  and resume at the first unfinished stage; a stage that finished is never run again.
+  and resume at the first unfinished stage; a stage that finished is never run again. The one
+  exception is the loop above: a ship ledger whose status reads `back to run-tests` means `run-tests`
+  runs next, not ship.
 
 ## Report
 
