@@ -85,7 +85,9 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 
 4. **For each entry in `current.undelivered`**: an agent an old process finished after this one
    took over; nobody saw its report. Show the report to the user, then
-   `delivered <agent>`.
+   `delivered <agent>`. Until then the user is told on every prompt (`undelivered report from
+   <agent>, type /recover`, from the journal hook); the hook never carries the report, and
+   `delivered` is what stops it.
 
 5. **Other sessions** (`others`): never act on them. For each, list its session ID, last-active
    time and each unfinished dispatch and workflow run. If its process is gone: "reopen it from

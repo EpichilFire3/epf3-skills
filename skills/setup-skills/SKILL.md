@@ -59,8 +59,8 @@ What it writes, all untracked:
   this file, and `PreToolUse` runs `ship/hooks/guard-git.py` and, advisory only, `hooks/suite-advice.py` on `Bash`,
   `hooks/guard-dispatch.py` on `Agent`, `hooks/guard-limits.py` on `Agent` and `Workflow`,
   `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
-  `SubagentStart`, `SubagentStop`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
-  (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`. The agents' own guards stay in their frontmatter and
+  `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
+  (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
 - A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot -- <command>` and `epf3-slot --status` run from any
   repo and worktree. Machine-wide, not per repo, and kept by `--remove`.

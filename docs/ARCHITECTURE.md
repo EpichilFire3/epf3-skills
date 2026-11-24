@@ -148,6 +148,8 @@ What triggers execution, and what crosses each boundary.
   - SubagentStart, SubagentStop, PostToolUse (Agent, Task, Workflow, Bash): journal.py.
   - PostToolUse (Agent, Task, Workflow and Edit, Write, NotebookEdit) and UserPromptSubmit:
     edit-counter.py.
+  - UserPromptSubmit also runs journal.py, which tells the user of a report an old process's agent
+    finished and /recover has not delivered. Advisory: it never denies and never carries the report.
   - Stop: context-nudge.py.
   - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
     guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:

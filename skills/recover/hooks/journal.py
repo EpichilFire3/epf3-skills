@@ -18,6 +18,8 @@ Hook mode (no arguments, hook JSON on stdin), one line appended per event to
                               background  task ID of a subagent's background shell: the agent's
                                         stops count as waits until its next report
   PreToolUse Agent            (none)    refuses the dispatch while the session is paused
+  UserPromptSubmit            (none)    tells the user, one line per agent, of a report an old process
+                                        finished that /recover has not delivered; never the report
 
 Command mode, called by the pause and recover skills:
 
@@ -438,6 +440,13 @@ def hook(data):
         message = (data.get("tool_input") or {}).get("message")
         if data.get("agent_id") and isinstance(message, str):
             append(path, {"ev": "report", "agent": data["agent_id"], "text": message[:REPORT_CAP]})
+    elif event == "UserPromptSubmit":
+        # The user's turn is the only moment an old process's report can be pointed out: nothing
+        # in this conversation starts on its own when an agent in another process finishes.
+        unseen = summary(path, claude_process())["undelivered"]
+        if unseen:
+            print(json.dumps({"systemMessage": "\n".join(
+                f"undelivered report from {a['agent']}, type /recover" for a in unseen)}))
     elif event == "PreToolUse" and tool in ("Agent", "Task"):
         if state(read(path)[0])[2]:
             print(json.dumps({"hookSpecificOutput": {
