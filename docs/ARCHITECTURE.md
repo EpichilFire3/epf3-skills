@@ -136,6 +136,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   in a main-only repo.
   tests/red_recheck/ checks ship's red-suite stop, run-tests' round that takes ship's red result,
   the ticket orchestrator's and implement's restart of run-tests, and one-shot's stop table.
+  tests/blockers_gate_merge/ checks the claim, implement's input gate and wave loop, one-shot's
+  build stage, the ticket orchestrator's waiting stop, ship's open-blocker gate and the docs for a
+  blocker that gates the merge and never the build.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
