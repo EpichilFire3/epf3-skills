@@ -441,7 +441,7 @@ time the ticket's target moved. It runs the chain (implement, implement-tests, r
 
 The point is context: the stages' diffs, test output and review text stay in the ticket
 orchestrator and only its report reaches the main thread. It also needs its own tool set, which a
-template cannot give: `Agent` to dispatch the pipeline roles, `SendMessage` to resume them, and `Bash` for the bookkeeping, and no
+template cannot give: `Agent` to dispatch the pipeline roles and `Bash` for the bookkeeping, and no
 `Edit`, `Write` or `Skill`, so it cannot do an implementer's, test-author's or reviewer's work
 itself. Only the main thread talks to the user, so it asks nothing and reports referrals instead.
 
@@ -449,7 +449,7 @@ itself. Only the main thread talks to the user, so it asks nothing and reports r
 
 ```yaml
 model: opus
-tools: [Read, Grep, Glob, Bash, Agent, SendMessage]
+tools: [Read, Grep, Glob, Bash, Agent]
 experimental:
   cacheTtl: 1h
 ```

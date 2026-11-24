@@ -108,8 +108,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   reused and ran ledger lines.
   tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
   tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
-  json-rag's block, read from its checkout on this machine. It also drives the pytest radius
-  selector, skills/run-tests/radius.py, in throwaway git repos it builds.
+  json-rag's block, read from its checkout on this machine. It also drives the radius selector,
+  skills/run-tests/radius.py, in throwaway pytest, jest and vitest git repos it builds, and checks
+  the jest profile's radius-run row.
   tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
   repair read list and the surface bundle's refresh after a code change, in the agent and skill text.
   tests/wall_clock_stop_check/ runs check-test-hygiene.py as the test author's Stop hook in a
@@ -117,18 +118,25 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   freeze around them, and checks run-tests' sensor 6 names that script.
   tests/invariant_divergence/ checks recon's refresh, the implement worker and the implementer
   text for an invariant conflict raised as a divergence, the map left as it is.
+  tests/release_full_run/ checks devops release.md for the full run before a merge into main:
+  on the merged tree before the promotion PR, a recorded green reused, a red run's stop, the hotfix.
+  tests/implementer_verify/ checks the implement worker's Verify step, the implementer's fix rounds
+  and the implement stack profiles' Verify tables for the radius run, one wide run and no full run.
   tests/radius_rounds/ checks run-tests' step 4, its ROUND block and report, the ledger grammar,
   the profiles, the surface bundle's Runner row and the glossary-facing text for radius rounds,
   the wide run only when due, and green written with a sha and a tree.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
-  run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
-  may also carry tree, run kind (radius, wide, full), selection and outcome; `result` and `covers`
-  answer reuse by tree from those lines.
-- skills/run-tests/radius.py is the radius selector for pytest repos: given a base and a head it
-  prints the radius block (each changed file with its rule, the selection with each test's rule,
-  always-run additions, the pytest command), or `all` with the reason. Standard library and git only,
-  reading the head tree and its syntax trees; no test collection runs.
+  run's durations over the ticket's own test files (newtime); run-tests, ship and the implementer
+  call it. A line may also carry tree, run kind (radius, wide, full), selection and outcome;
+  `result` and `covers` answer reuse by tree from those lines.
+- skills/run-tests/radius.py is the radius selector: given a base and a head it prints the radius
+  block (each changed file with its rule, the selection with each test's rule, always-run additions,
+  the runner command), or `all` with the reason. For a pytest repo it reads the head tree and its
+  syntax trees; for a repo whose root names jest or vitest it hands the changed files to the runner's
+  own `jest --findRelatedTests` or `vitest related ... --run`, and runner or TypeScript
+  configuration, the package manifest, a lockfile or a setup file means all. Standard library and git
+  only; no test collection runs.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
@@ -191,8 +199,8 @@ What must stay true. Absences have their own lines.
 - A pipeline agent never asks the user, never dispatches another agent, and hands back one report.
   The ticket orchestrator is the one subagent that dispatches other agents, and not a leaf worker:
   it writes no code, tests, verdicts or reviews, and runs the stage bookkeeping itself.
-  It continues an agent it dispatched with SendMessage, and sends to no one else: not the main
-  thread, not the user, not an agent of another run.
+  It has no SendMessage tool and never continues an agent by messaging it: each resume round is
+  a fresh background dispatch of the same agent type, with the first payload plus the resume.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
   inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the

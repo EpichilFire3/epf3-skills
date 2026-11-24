@@ -99,7 +99,7 @@ The group that matters most. Every rule below it is cheaper to follow once these
 
 28. Never edit, skip or delete a test to make a suite pass. A wrong test is a divergence.
     Prevents: green by deletion.
-29. Run the formatter, the linter, the type check and the focused tests before reporting. Report
+29. Run the formatter, the linter, the type check and the radius run before reporting. Report
     the command and what it printed, never that it worked. Prevents: claimed success.
 30. Never hand-edit a generated file; regenerate it in the same commit. No new file at the repo
     root; no notes, plans or summaries written as files; scratch deleted before the commit;
