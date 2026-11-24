@@ -540,10 +540,10 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
                      "<path>` and no --force. A dirty or locked one only after two confirmations: "
                      "say what would be lost (`git -C <path> status --short`), try without --force "
                      "and, if git refuses, force only after the user confirms a second time."]
-            for title, items in (("Dirty, uncommitted work, never removed on its own:", dirty),
-                                 ("Clean:", clean)):
+            for title, items, mark in (("Dirty, uncommitted work, never removed on its own:", dirty, "  dirty"),
+                                       ("Clean:", clean, "")):
                 if items:
-                    lines += [title, *(describe(item, targets, deadline) for item in items)]
+                    lines += [title, *(describe(item, targets, deadline) + mark for item in items)]
         big = list_big_folders(root, deadline)
         if big:
             lines.append(f"WORKING FOLDERS OVER {BIG_FOLDER_GB} GB (nothing is deleted for size): " + ", ".join(
