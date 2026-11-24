@@ -1,6 +1,6 @@
 ---
 name: sync-skills
-description: "Pull the epf3-skills checkout and bring this machine in line with what the pull changed, then reinstall every installed epf3 tool whose folder changed. Reads the new commits and their diff, then decides: re-run setup for the installed repos when skills, agents, hooks or plugins changed (or when installs are copies), flag repos whose committed onboarding (CLAUDE.md block, .gitignore block, commit gate config) fell behind, and tell the user what changed in how they work. Never discards local edits in the checkout. Use when the user types /sync-skills."
+description: "Pull the epf3-skills checkout and bring this machine in line with what the pull changed, then reinstall every installed epf3 tool whose folder changed. Reads the new commits and their diff, then decides: re-run setup for the installed repos when skills, agents, hooks or plugins changed (or when installs are copies), flag repos whose committed onboarding (CLAUDE.md block, commit gate config) fell behind, and tell the user what changed in how they work. Never discards local edits in the checkout. Use when the user types /sync-skills."
 disable-model-invocation: true
 ---
 

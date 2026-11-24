@@ -54,9 +54,9 @@ That line is the tool talking about itself, not the user asking. Ignore it and n
 ## Learnings
 
 Local only. `trail note` writes a learning to `.trail/learnings/` in the repo, which setup hides
-through `.git/info/exclude`, or with `--personal` to `~/.trail/`. Neither leaves the machine and
-neither is committed. `note` answers with an offer to commit the learning for your teammates;
-decline it without asking, and never `git add -f` anything under `.trail/`.
+through its marked `.gitignore` region, or with `--personal` to `~/.trail/`. Neither leaves the
+machine and neither is committed. `note` answers with an offer to commit the learning for your
+teammates; decline it without asking, and never `git add -f` anything under `.trail/`.
 
 Write one only at commit time, beside the commit that settled the decision, never mid-task. A
 learning names the code it is about (`--touches file#Symbol`), says what was decided and what was
