@@ -817,6 +817,17 @@ def skill_overrides():
     return {name: "off" for name in load_module(path, "session_brief").REPLACED_SKILLS}
 
 
+def override_plan(repo):
+    """The two entries already in settings.local.json, name to value, so the report says which
+    setup adds and which it keeps. None when the file is not valid JSON: write_settings leaves it
+    alone."""
+    try:
+        settings = load_json(repo / ".claude" / "settings.local.json", strict=True) or {}
+    except ValueError:
+        return None
+    return {n: v for n, v in settings.get("skillOverrides", {}).items() if n in skill_overrides()}
+
+
 def gitignore_missing(repo):
     """Lines of the Onboard .gitignore blocks (the fences in SKILL.md, the one copy) that
     apply to the repo and are absent from its .gitignore."""
@@ -892,6 +903,7 @@ def install(repo, mode, py, check_only, report):
     if plan["bad_json"]:
         report["problems"].append(".claude/settings.local.json is not valid JSON; "
                                   "plugins left untouched")
+    report["override_plan"] = override_plan(repo)
     report["trail_plan"] = trail_plan(repo, report["common"], manifest)
     if check_only:
         return
@@ -1045,8 +1057,12 @@ def main():
             print(f"  removed stale      {rel}")
         if report["prek"]:
             print(f"  commit gate        {report['prek']}")
-        print(f"  {'would set' if args.check else 'set':18} skillOverrides {', '.join(skill_overrides())} "
-              "off in .claude/settings.local.json: epf3's /ship and /steward replace Claude Code's bundled ones")
+        present = report["override_plan"]
+        if present is not None:
+            add = "would add" if args.check else "added"
+            says = ", ".join(f"{name} {present[name]} (already there)" if name in present
+                             else f"{name} {state} ({add})" for name, state in skill_overrides().items())
+            print(f"  {'skillOverrides':18} {says} in .claude/settings.local.json")
         plan = report["plugin_plan"]
         # without the CLI nothing was done, so the line says would, not did
         done = report["claude"] and not args.check
