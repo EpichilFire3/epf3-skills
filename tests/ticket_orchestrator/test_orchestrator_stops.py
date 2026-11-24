@@ -32,9 +32,7 @@ SHIP = r"(?i)\bship\b(?!-)"
         pytest.param((RUN_TESTS, r"(?i)\bparked\b", STOPPED), True, id="run_tests_parked"),
         pytest.param((RUN_TESTS, BLOCKED, STOPPED), True, id="run_tests_blocked"),
         pytest.param((SHIP, BLOCKED, STOPPED), True, id="ship_blocked"),
-        pytest.param(
-            (r"(?i)\bback to run-tests\b", STOPPED), True, id="ship_back_to_run_tests"
-        ),
+        # No `back to run-tests` case: rerun-radius Behaviour 28 made it no longer a stop.
     ],
 )
 def test_gates_and_stops_section_gives_each_stage_end_its_status(

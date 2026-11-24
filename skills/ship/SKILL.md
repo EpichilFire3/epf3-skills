@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the full verification over the whole range (the suite fresh, or reused from `run-tests`' green line on an unchanged tree), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with up to two review fix waves, static fix waves for lint and type failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with up to two review fix waves, static fix waves for lint and type failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -23,7 +23,8 @@ It asks nothing, and it merges on its own when the **merge gate** holds: both ax
 every blocking finding addressed on the re-review (a Standards finding given a ruling at the
 breaker, step 9, counts as addressed), the suite and every other check passed on
 this tree (in this run, in the ship run that recorded this head at a stop with the target
-unchanged since (`resume.md`), or in the `run-tests` round that recorded this tree green, step 5), no `SPEC` finding open, no CI readiness row that needs the user, and
+unchanged since (`resume.md`), or in the `run-tests` or `diagnose` run that recorded this tree
+green, step 5; in a main-only repo the suite is a green full run on this tree), no `SPEC` finding open, no CI readiness row that needs the user, and
 `checks.md`, Before the merge, passed. This is the one definition; other files point here.
 Three things stop it at `ready, awaiting review` with the gate held: a **deploy stop**, when the
 push of `main` would run a deploy step (step 10), `/ship <n> ready`, and a target that moved
@@ -39,7 +40,7 @@ the first write.
 
 ## Goals
 
-1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` on the same tree
+1. **Nothing reaches a shared branch unchecked as a whole,** and every check is from this run, except a suite reused from `run-tests` or `diagnose` on the same tree
    and, on a resume, a check passed on commits that have not changed (`resume.md`, Reuse on resume).
    A worker's "green" is a claim; the runner's summary line is evidence, from this run or, for the
    reused suite, the runner's own output recorded by `run-tests` on this tree.
@@ -118,8 +119,9 @@ Skip the ticket and say why when any of these holds:
 - **`ship-reviewer`** in `.claude/agents/` or `~/.claude/agents/`. Missing: say so and stop, per
   `reviewer-prompt.md`. Never a `general-purpose` reviewer, never a main-thread review.
 - **prek**, or pre-commit, on the path. Missing: install prek per `hooks.md`; it is one binary.
-- **`guard-git.py`** wired in `.claude/settings.json`. Missing: continue, and the report names it
-  as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
+- **`guard-git.py`** wired in `.claude/settings.local.json`, where `setup-skills` writes it, or in
+  `.claude/settings.json`, which Claude Code reads too. Missing from both: continue, and the report
+  names it as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
   else.
 - **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
@@ -138,9 +140,15 @@ re-review, the rulings (the breaker's included), the line `Escalation: implement
 <date>` when the row was used (the record of the once-per-stage limit), the check lines and the
 `Checks passed:` line (`resume.md`, Reuse on resume, which holds their formats: a check line is
 `Check <name>  ran|reused  <range>`, its result on the verification command's own line, and the
-`ran` line carries the date), the commits, the hand-over
+`ran` line carries the date), the `Red run` line of a suite sent back to `run-tests` (step 5), the
+commits, the hand-over
 (the head, and the stop reasons when the run stopped), the merge SHA, the post-merge build and the
 report.
+
+A `Red run` line is `Red run  <kind>  <selected test ids>  ->  <test id>  "<message>" ...`: `<kind>` is
+`radius`, `wide` or `full`, the selected test ids belong to a radius run alone (the field is left out
+for the other kinds), and each failing test that keeps the suite red is one `<test id>  "<message>"`
+pair after the arrow. `run-tests` reads it at its step 4.
 
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
@@ -182,6 +190,9 @@ missing agent is reported, and do not improvise the branch.
    `.recon/index.md` is regenerated and never committed. No `docs/ARCHITECTURE.md`: skip, and say so.
    This is the refresh `recon` decision 5 put in the pre-commit hook; it runs here, once per
    branch, so the reviewers see it and every commit stays fast.
+   A refresh that reports a divergence, a change that contradicts an invariant of the map, is held as
+   a divergence (`manage-tickets` divergence quoting the invariant and the changed lines, status
+   `held`); ship never edits the map to fit.
 
 5. **Verify, fresh.** All of it, in the checkout, with timeouts, each command and summary line in
    the ledger, each check line saying `ran` or `reused` with its range (`resume.md`, Reuse on
@@ -190,12 +201,9 @@ missing agent is reported, and do not improvise the branch.
    - every commit message in the range (`checks.md`, Commit messages);
    - the stack profile's format check, lint and type check, picked by the detection table in
      `../implement/worker.md` step 3;
-   - the full suite, once, unless it stands on `run-tests`' result (below), with the same full command `run-tests` uses (`../run-tests/SKILL.md`,
-     step 4, The full command): through `epf3-slot`, parallel under the same conditions (a jest or vitest runner hidden behind a Makefile target or script runs unchanged, with `runner could not be read` in the ledger), by the
-     `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
-     through the full command's own runner prefix, the full command as it stands after the fix wave,
-     and its result goes to this ledger as `plugin check  pytest-xdist  available | not available
-     (<command>[; <error line>])`, the error line present when the check itself errored, which reads as not available. Every later full run of this ship run reuses it;
+   - the suite, sized to the change (The suite, below): a result recorded for this tree is reused,
+     else the radius run and the wide run when due, and in a main-only repo the full run before the
+     merge;
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
      to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
@@ -209,38 +217,100 @@ missing agent is reported, and do not improvise the branch.
    line, and a red suite, or a static failure that goes to a fix wave, does not stop the passed
    ones from being recorded (`resume.md`, Reuse on resume).
 
-   **The suite stands on `run-tests`' result** when a pipeline ticket's `.run-tests/<n>.md`
-   status reads `green at <sha>`, `<sha>` is a hex commit id (as `run-tests` writes it) and passes
-   `git merge-base --is-ancestor <sha> HEAD`, and `git rev-list <sha>..HEAD` lists no commit, or
-   exactly one: the refresh commit this run made in step 4 (ship knows its sha), which touches only
-   `docs/ARCHITECTURE.md` (`git diff-tree --no-commit-id --name-only -r <refresh sha>`). Then no suite runs;
-   the ledger quotes the green line and names the ledger. That round is the suite source for the
-   merge gate. Every other case runs the suite: a target sync that merged new commits, any other
-   commit after `<sha>`, a standalone ticket, a green line with no head, and a head that is
-   missing, rewritten away (not an ancestor of HEAD) or malformed (not hex, or a name such as
-   `HEAD` or a branch that merely resolves), and any commit in `<sha>..HEAD` other than that
-   refresh commit: an empty commit, a docs-only commit, a sync merge. A failed command is never
-   read as no changes. After a fix wave, the full suite runs again
-   once, on the head that merges (step 9).
+   **The suite** costs what the change can break, and a result recorded for this tree is never
+   computed again. Each lookup below calls `python3 .claude/skills/run-tests/suite-history.py`
+   (`same-tree`, `result` or `covers`) from the repo under test, and every run ship makes is recorded with its
+   tree, kind and outcome (Timing record, below). A repo with an integration branch gets no full
+   run from ship: a merge into it is not a merge into `main`.
 
-   **Timing record.** Each full run ship makes records itself as `../run-tests/SKILL.md` step 4
-   says (the 25 slowest tests to this ledger, then `python3 .claude/skills/run-tests/suite-history.py record` with
-   this ticket, the head's sha and the worker count the run actually got, read as `../run-tests/SKILL.md` says), and its `Suite` line goes in this
-   ledger. A suite that stands on `run-tests`' result makes no run and carries `run-tests`' `Suite`
-   line from `.run-tests/<n>.md`; a full run after a fix wave carries its own, which replaces that
+   1. **A recorded green stands for its tree.** A pipeline ticket's `.run-tests/<n>.md`, or the
+      `.diagnose/<n>.md` of a bug ticket `diagnose` fixed, has the status `green at <sha> tree
+      <tree>`. When `suite-history.py same-tree <tree>` prints `yes`, HEAD's tree is that tree by
+      the rule `result` and `covers` apply too (the architecture map document aside, which the
+      refresh commit of step 4 changes), no radius or wide run is made here: the ledger quotes the
+      green line and names the ledger, and the `Suite` line of that ledger stands. `<sha>` is not
+      compared, so commits reshaped to the same tree keep the result. That run is the suite source
+      for the merge gate, and step 9 still asks whether a green wide run covers the head that
+      merges. Every other case takes item 2: a standalone ticket, a green line with no tree, and
+      any tree `same-tree` answers `no` for: a target sync that merged new commits or any other
+      change of tree, a tree that is missing or malformed (not hex, or a name such as `HEAD` that
+      merely resolves), and a command that fails.
+   2. **Otherwise the radius run of the ticket's diff against the target, then the wide run when
+      due.** The selector, the profile's radius row, the serial run, the radius block and the `all`
+      and `none` answers are `../run-tests/SKILL.md` step 4's, with no `existing` rows to add and no
+      failing set to carry: `radius.py --base origin/<target> --head HEAD`, its block pasted into the
+      ledger verbatim, then the command's summary line. Ask the history for the printed selection
+      first: `result --kind radius --selection "<the selected test ids>"` prints `<outcome>  <line>`
+      for a result recorded on this tree and that selection, or `none`, and a green or a red is
+      reused, not run again. A sync with a moved target adds the radius run of the incoming diff
+      and the wide run, which follows whether or not one is due (`checks.md`, Sync with the target);
+      the radius run of the ticket's own diff is still made. The wide run comes only after a
+      radius run with zero failures, or in place of one that answered `all`, and only when due:
+      `covers --at HEAD` prints `yes  <line>` when a green wide
+      run recorded on this tree, or on an earlier tree of the branch that only tests and fixtures
+      inside test files have changed since (the implementer's, `run-tests`', an earlier check of this
+      run), covers it, and the ledger writes `wide  not due, covered by <line>`. `no` runs it once,
+      the wide command `../run-tests/SKILL.md` step 4 gives (its `Wide-run command:` line as
+      written, else the full command with item 3's plugin check). A sync and a selection of `all`
+      skip that question and ask `result --kind wide --at HEAD`: `green` is reused, anything else
+      runs the wide run. A wide result recorded red is never reused, whichever lookup finds it,
+      because the suite history does not tell a pre-existing red from a real one: `run-tests`
+      records a wide run whose only failures are pre-existing as red for its tree and calls the
+      ticket green on it, so ship runs the wide run again before the merge (step 9) and judges that
+      run's failures itself (Pre-existing failures, below). A recorded green is reused, and so is a
+      recorded red radius result. A main-only repo makes no wide run: item 3.
+   3. **The full run, in a main-only repo only.** Every merge there is a merge into `main`, so the
+      merge needs a green full run on the tree, in place of the wide run, and never a wide-run
+      green. It runs once, on the head that merges (step 9): a sync or a re-check on the way runs
+      its radius run and leaves the wide run to it, and a green `run-tests` result does not stand in
+      for it (item 1 spares the radius and wide runs, not this). `result --kind full --at HEAD`
+      prints `green`, which is reused, or `red` or `none`, which runs it (a recorded red is not
+      reused, as for the wide run it replaces) with the same full command `run-tests` uses
+      (`../run-tests/SKILL.md`, step 4, The wide command, and whether it goes parallel): through `epf3-slot`, parallel under the same conditions
+      (a jest or vitest runner hidden behind a Makefile target or script runs unchanged, with `runner could not be read` in the ledger), by the
+      `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
+      through the full command's own runner prefix, the full command as it stands after the fix wave,
+      and its result goes to this ledger as `plugin check  pytest-xdist  available | not available
+      (<command>[; <error line>])`, the error line present when the check itself errored, which reads as not available. Every later run of this ship run that is the full command reuses it.
+
+   **Timing record.** Each wide or full run ship makes records itself as `../run-tests/SKILL.md`
+   step 4 says (the 25 slowest tests to this ledger, then `python3 .claude/skills/run-tests/suite-history.py record` with
+   this ticket, the head's sha, the worker count the run actually got, read as `../run-tests/SKILL.md` says, and `--kind wide|full --outcome green|red`), and its `Suite` line goes in this
+   ledger. A radius run records the same way with `--kind radius --selection "<the selected test
+   ids>"` and copies no `Suite` line. A suite that stands on a recorded green makes no run and carries that run's `Suite`
+   line from `.run-tests/<n>.md` or `.diagnose/<n>.md`; a wide or full run after a fix wave carries its own, which replaces that
    one. The line is a report line only: it never fails, holds or sends back a ticket. A summary that cannot
    be read, a crash included, is `timing unparsed` and changes nothing else; a parallel run that is green
    only through parallel-unsafe tests records the parallel run's wall time alone, not the serial rerun's.
 
-   **Serial rerun.** A parallel full run of ship's own with failures gets `../run-tests/SKILL.md`
+   **Serial rerun.** A parallel full run (or wide run) of ship's own with failures gets `../run-tests/SKILL.md`
    step 4's Serial rerun paragraph, unchanged, writing to this ledger: each test that passes
    serially is a parallel-unsafe test, recorded as a `HARNESS` verdict here and named in ship's
    report, and it does not fail the ticket. Only a failure still failing on the rerun, or a rerun
    that itself crashes, makes the suite red. A parallel run with zero failures has no rerun. The
    same applies to step 9's run on HEAD.
 
-   A red suite (after the serial rerun) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
-   `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
+   **Pre-existing failures.** A wide run of ship's own, or the full run that takes its place in a
+   main-only repo, judges its failures by `run-tests`' rule (`../run-tests/SKILL.md` step 4): a
+   failure outside the ticket's radius that also fails on the ticket's base is pre-existing, and
+   pre-existing failures do not make the suite red. The run is still recorded `--outcome red` for
+   its tree (Timing record), the ledger names the test ids and writes `green stands on pre-existing
+   failures only`, the report's `Pre-existing` row lists them, and the suite does not hold the
+   merge. Any other failure, after the serial rerun, stays red.
+
+   A red radius, wide or full run (after the serial rerun, and for a wide or full run once the
+   pre-existing failures are set aside) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
+   the status is `back to run-tests`. The red run is recorded in the suite history for HEAD's tree
+   with its kind and `--outcome red` (Timing record), and a `Red run` line in this ledger names that
+   kind, the selection of a radius run, and every failing test with its message: `run-tests` takes
+   that result as its next round and runs no suite (`../run-tests/SKILL.md`, step 4), and its green
+   carries on into ship, which resumes (`resume.md`, Reuse on resume). `run-tests` starts at once,
+   with no user command. The run that called ship starts it (`run-tests` carrying on into ship, or the
+   ticket orchestrator, which `/implement epic` and one-shot's build stage run). A `/ship <n>` typed by
+   hand starts it itself, the way `../run-tests/SKILL.md` step 12 carries on into ship: after this report, read
+   `../run-tests/SKILL.md` and follow it as `/run-tests <n>`, in this run, as its own skill with its own ledger
+   and four-round cap, never running its steps inline here. Only `run-tests`' breaker ends that loop.
+   A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
    <branch>, then /ship <n>`. A hooks,
    format, lint or type failure in the diff is a `CODE` finding for the first fix wave; a first
@@ -293,11 +363,15 @@ missing agent is reported, and do not improvise the branch.
 
 8. **Re-check, re-review, and the waves after the first.** After each fix wave:
 
-   - **Re-check.** The profile's focused tests row over the test files the branch changes against
-     the target (a core-only run uses the repo's own test command over those files); when the
-     branch changes no test file, the full suite, as step 5 gives the full command, instead, and that run counts
-     as the full-suite run on HEAD for step 9. Otherwise the full suite runs once, after the last
-     wave (step 9). The hooks over `<reviewed sha>..HEAD`, the commit messages of the new commits,
+   - **Re-check.** The radius run of the reviewed head to HEAD, then the wide run when due, as
+     step 5 gives both: `radius.py --base <reviewed head> --head HEAD`, the head of the ledger's
+     `Reviewed:` line. A fix wave that changed only tests and fixtures inside test files is covered
+     by its radius run: `covers` answers `yes`, and no wide run is made. One that changed a source
+     module, configuration, a data file, a conftest or a test helper module gets the wide run too,
+     once, after a green radius run. After a target sync the re-check adds the incoming diff's radius
+     run and the wide run (`checks.md`, Sync with the target). In a main-only repo it is the radius
+     run alone: the full run waits for the head that merges (step 9). The hooks over
+     `<reviewed sha>..HEAD`, the commit messages of the new commits,
      the format check, lint and type check over the files changed in that range, and the size
      over the whole branch. The unslop command over that range runs when the re-review's fix diff
      is written (`reviewer-prompt.md`, Re-review), which carries its hits, unmarked as in step 5; a
@@ -342,12 +416,16 @@ missing agent is reported, and do not improvise the branch.
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
    after the user resolves it, reviews the change since, per step 6, A later run (`resume.md`).
 
-   When nothing holds and a fix wave committed after step 5, the full suite runs once, with step 5's
-   full command, on HEAD, because this is the tree that merges and this run is the last check
-   before a merge nobody asked for; it is skipped when a full-suite run already passed on HEAD in
-   this run (a re-check after a target sync, or a re-check that ran the full suite). With no fix
-   wave, step 5's suite source stands.
-   A red suite goes to `run-tests`, or for a standalone ticket stops `blocked`, as in step 5.
+   When nothing holds, the head that merges has its suite result before the merge, because this is
+   the tree that merges and this run is the last check before a merge nobody asked for. In a repo
+   with an integration branch that is a green wide run covering HEAD: `covers --at HEAD` prints
+   `yes` and nothing runs, or `no`, because a source module, configuration, a data file, a conftest
+   or a test helper module changed since the last green wide run or because the only wide result
+   recorded is red (step 5, item 2), and the wide run runs now. In a main-only repo it is a green
+   full run on HEAD (step 5, item 3), the one full run of this ship run. A green result already
+   recorded on HEAD's tree, in this run or before, is not run again. A red suite goes to `run-tests`, or for
+   a standalone ticket stops `blocked`, as in step 5; a run whose only failures are pre-existing is
+   not red, and merges with those failures on the report's `Pre-existing` row.
 
 10. **CI readiness.** `checks.md`, CI readiness: what the merge, a push of the target, will trigger,
     every step of those pipelines that can run here, and the deploy readiness table. A row that
@@ -426,9 +504,10 @@ SHIPPED #<n>  <KEY> · <title>
   Git        branch ok; local only; synced by merging <target> at <sha> | already level; tags none
   Messages   <k> checked, pass | <sha> <what>, reworded
   Hooks      prek over the range, both stages: pass | <hook>: <what>
-  Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md, green at <sha>)
+  Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md or .diagnose/<n>.md, green at <sha> tree <tree> | recorded on this tree: <history line>)
   Suite      <the latest `Suite` line: run-tests' when the suite is reused, this run's otherwise>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
+  Pre-existing  <test id> ... outside the ticket's radius, failing on its base: the suite is green on them alone | none
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
   Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>
@@ -448,10 +527,11 @@ Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff, or the merg
 Merging    ready only: say merge or run /ship <n> merge (a ready stop also merges on /ship <n>).
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 
-Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | /run-tests <n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
+Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
 ```
 
-The report ends with the one that applies.
+The report ends with the one that applies. `back to run-tests` ends with no `Next:` line: `run-tests`
+starts at once (step 5).
 
 `ready, awaiting review` needs the merge gate to hold and a deploy stop, a `ready` word or a
 `moved` stop to stop the merge. Never with a parked finding. `done after merge` needs the merge

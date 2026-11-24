@@ -5,8 +5,8 @@ Prints one row per check, `ok`, `WARN` or `FAIL`, with the fix for anything not 
 when any row fails. It changes nothing except `git fetch origin`. It never prints a secret: an
 API key row says present or missing, never the value.
 
-Checks: the checkout (GitHub origin over SSH, clean tree, the integration branch and how far
-behind it is), the install and onboarding gaps the session brief reports, the
+Checks: the checkout (GitHub origin over SSH, clean tree, the integration branch, development or
+main in a main-only repo, and how far it is from origin), the install and onboarding gaps the session brief reports, the
 identity (git user, the SSH login and the gh login agree with the origin's owner), the tools the
 pipeline runs (gh, prek), memory and disk, the API keys the repo declares in an env example file,
 and the session (no /pause, no other one-shot run bound to another session). Credentials inside a
@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.normpath(os.path.join(HERE, ".."))
 JOURNAL = os.path.join(SKILLS, "recover", "hooks", "journal.py")
 SESSION_BRIEF = os.path.join(SKILLS, "setup-skills", "hooks", "session-brief.py")
+GUARD_GIT = os.path.join(SKILLS, "ship", "hooks", "guard-git.py")
 URL_CREDENTIALS = re.compile(r"(://)[^/@\s]+@")
 ENV_EXAMPLES = (".env.example", ".env.sample", ".env.template", ".env.dist", "example.env")
 MEM_WARN_GB, MEM_FAIL_GB = 4.0, 1.5
@@ -78,22 +79,28 @@ def check_checkout(root):
     if code != 0:
         row("FAIL", "fetch", out.splitlines()[-1] if out else "git fetch origin failed",
             "fix network or SSH access to GitHub")
-    if git(root, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/development"):
-        local = git(root, "rev-parse", "--verify", "--quiet", "refs/heads/development")
+    guard = run_guard.load_module(GUARD_GIT, "guard_git")
+    integration = "main" if guard.main_only(root) else "development"
+    if git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{integration}"):
+        local = git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{integration}")
         if not local:
-            row("WARN", "integration branch", "no local development branch",
-                "git branch development origin/development")
+            row("WARN", "integration branch", f"no local {integration} branch",
+                f"git branch {integration} origin/{integration}")
         else:
-            behind = git(root, "rev-list", "--count", "development..origin/development")
-            ahead = git(root, "rev-list", "--count", "origin/development..development")
+            behind = git(root, "rev-list", "--count", f"{integration}..origin/{integration}")
+            ahead = git(root, "rev-list", "--count", f"origin/{integration}..{integration}")
             if ahead and ahead != "0":
-                row("FAIL", "integration branch", f"local development is {ahead} commit(s) ahead "
-                    "of origin", "push or reset it deliberately before the run")
+                row("FAIL", "integration branch", f"local {integration} is {ahead} commit(s) "
+                    "ahead of origin", "push or reset it deliberately before the run")
             elif behind and behind != "0":
-                row("WARN", "integration branch", f"local development is {behind} behind origin",
-                    "git fetch origin development:development")
+                # git refuses to fetch into the branch the checkout has open, so that one merges.
+                fix = (f"git merge --ff-only origin/{integration}"
+                       if git(root, "branch", "--show-current") == integration
+                       else f"git fetch origin {integration}:{integration}")
+                row("WARN", "integration branch", f"local {integration} is {behind} behind origin",
+                    fix)
             else:
-                row("ok", "integration branch", "development matches origin")
+                row("ok", "integration branch", f"{integration} matches origin")
 
     return owner
 

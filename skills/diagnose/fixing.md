@@ -66,7 +66,7 @@ The Fix dispatch works in the worktree, on the plan the gate approved.
   sighting: the lint rule, type, helper or check goes into this fix, at the strongest rung that
   works (`mistakes.md`).
 - **Run** the regression test (green), the loop (green), and the focused tests of the modules you
-  touched. The full suite is `diagnose`'s job, once.
+  touched. The radius run and the wide run are `diagnose`'s job, once, on the commit (step 8).
 - **A failed fix** means the hypothesis was wrong or incomplete. Say which evidence shows it, mark
   the hypothesis ruled out in the ledger, and form a new one with its own prediction, never a
   variation of the same theory. The third failure is a design signal.

@@ -82,7 +82,7 @@ Findings:
     authority  L<level>: "<the spec, ticket or bundle line, quoted>"
     change     <one line from the triage: what must change on the code side>
 
-Run the named tests with: <focused command>
+Run the named tests with: <the profile's radius run row over the named test ids>
 You do not edit test files; a hook denies it and the orchestrator re-hashes them. A finding
 you believe is the test's fault is a divergence report quoting the spec line.
 ```

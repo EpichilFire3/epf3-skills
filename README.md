@@ -124,8 +124,9 @@ their findings addressed, every check green in its run, nothing that needs you. 
 for your review only when the merge would deploy from `main`, or when you ran `/ship <n> ready`;
 then you say merge (`/ship <n> merge`). Each merge report carries its `git revert -m 1` line.
 Ticket branches never leave your machine: only `main` and
-`development` live on origin, and the merge commit is what reaches GitHub. `devops` Release takes `development` to `main` through a promotion PR, then runs the production
-deploy, each on your explicit yes to its gate block.
+`development` live on origin, and the merge commit is what reaches GitHub. `devops` Release takes `development` to `main` through a promotion PR, opened only after the full
+suite runs green on the merged tree, then runs the production deploy, each on your explicit yes to its
+gate block.
 
 ```mermaid
 flowchart TB
@@ -341,7 +342,7 @@ sequenceDiagram
   end
   U->>R: /run-tests <n>
   loop rounds, up to 4, never asks you
-    R->>R: run, triage, route fixes, verify
+    R->>R: radius run, wide run when due, triage, route fixes, verify
   end
   alt green
     R->>H: carries on into ship in the same run, no Next line
@@ -362,7 +363,7 @@ sequenceDiagram
     H->>H: merge --no-ff, push the target, then after-merge steps
     H->>U: done after merge, with the revert line
   else suite red
-    H->>U: Next: /run-tests <n>
+    H->>R: back to run-tests, started at once. It takes ship's red result as its round
   else held: a blocking finding or SPEC divergence survived
     H->>U: held, what is parked and why
     Note over U: resolve it, then /ship <n> again, reviews the change since

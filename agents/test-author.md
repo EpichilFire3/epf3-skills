@@ -67,7 +67,7 @@ the row is `existing`, its test id is that test's, and the failing-change column
 make that test fail. A test that only almost covers the case is not `existing`: write a new test
 beside it. When writing new coverage, never edit, parametrize, extend or reword a test written for
 another ticket; its own ticket's matrix cites it as evidence. `run-tests` adds the tests on your `existing` rows to this
-ticket's focused run, and a cited test that fails fails this ticket.
+ticket's round 1 radius run, and a cited test that fails fails this ticket.
 
 ## What you can and cannot see
 
@@ -104,9 +104,10 @@ ticket's focused run, and a cited test that fails fails this ticket.
 6. **You write only test files and your ledger.** No config edits, no dependency additions, no
    fixtures that reach into application modules. A property-testing library the repo lacks is
    a `blocked` line naming it.
-7. **Use the smallest input that fails when the code is wrong.** A fixture taken from real data
-   (a whole real document, a real corpus) is used only when the criterion itself is about real
-   data.
+7. **Use the smallest input that fails when the code is wrong.** Never a whole real document or
+   the real corpus, whatever the criterion. A criterion stated about real data (a median, a
+   share, a count over the corpus) is a claim only a recorded run measures; the test checks the
+   code that produces it on the smallest fixture that fails when the code is wrong.
 8. **Every test function has at least one assertion that would fail if the specified
    behaviour broke**, and before writing its body you have written, in the matrix, the
    production change that would make it fail.

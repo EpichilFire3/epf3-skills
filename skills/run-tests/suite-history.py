@@ -12,10 +12,14 @@ history and the same run give the same answer, so no agent does the arithmetic.
       `Suite  timing unparsed`. Running it twice with the same arguments appends once and prints the
       same line. It exits 0 for a readable or unreadable summary: no timing line fails a run.
   suite-history.py result --kind K [--selection TESTS] [--at REV]
-      The first recorded result for the tree of REV (default HEAD), the run kind and, for a radius
+      The newest recorded result for the tree of REV (default HEAD), the run kind and, for a radius
       run, the selection: prints `<outcome>  <recorded line>`, or `none`. A tree differing only in
       the architecture map document, docs/ARCHITECTURE.md, is the same tree, unless a test file
       names the map.
+  suite-history.py same-tree TREE [--at REV]
+      Whether TREE is the tree of REV (default HEAD) by the rule `result` applies: equal, or
+      differing only in the architecture map document unless a test file names the map. Prints `yes`
+      or `no`; a name that is not a tree id (a commit, a branch, `HEAD`) or does not resolve is `no`.
   suite-history.py covers [--at REV]
       Whether a green wide run covers the tree of REV: one recorded on that tree, or on an
       earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree
@@ -25,7 +29,7 @@ history and the same run give the same answer, so no agent does the arithmetic.
   suite-history.py slowest --json FILE
       The 25 slowest test files of a jest or vitest JSON report, one `<seconds> <file>` per line.
   suite-history.py newtime (--durations FILE | --json FILE) --files PATH...
-      The new-test time of a focused run: the summed per-test durations (pytest `--durations=0`
+      The new-test time of a ticket's first radius run: the summed per-test durations (pytest `--durations=0`
       text, or a jest or vitest JSON report) of the tests whose file is one of PATH, the ticket's own
       test files. Tests of any other file the run selected never count. Prints one `New-test time`
       line; a report that cannot be read prints `New-test time  unparsed`. It always exits 0.
@@ -233,10 +237,11 @@ def record(args):
 
 
 def find_result(rows, tree, kind, selection):
-    """The first row recorded on this tree (or its architecture-map twin) for the kind and selection."""
+    """The newest row recorded on this tree (or its architecture-map twin) for the kind and selection,
+    so a green run after a red one on the same tree replaces it."""
     key = same_tree_key(tree)
     keys = {}
-    for row in rows:
+    for row in reversed(rows):
         if row.kind != kind or (kind == "radius" and row.selection != selection) or row.tree == UNKNOWN:
             continue
         if row.tree not in keys:
@@ -251,6 +256,13 @@ def result(args):
     tree = tree_of(args.at)
     found = find_result(load_rows(history_path()), tree, args.kind, selection) if tree != UNKNOWN else None
     print(f"{found.outcome}  {found.line()}" if found else "none")
+
+
+def same_tree(args):
+    named = git_out("cat-file", "-t", args.tree)
+    tree, head = tree_of(args.tree), tree_of(args.at)
+    is_tree = named is not None and named.strip() == "tree" and UNKNOWN not in (tree, head)
+    print("yes" if is_tree and same_tree_key(tree) == same_tree_key(head) else "no")
 
 
 def test_only_change(old_tree, new_tree):
@@ -347,6 +359,10 @@ def main():
     res.add_argument("--selection", default="")
     res.add_argument("--at", default="HEAD")
     res.set_defaults(run=result)
+    same = sub.add_parser("same-tree")
+    same.add_argument("tree")
+    same.add_argument("--at", default="HEAD")
+    same.set_defaults(run=same_tree)
     cov = sub.add_parser("covers")
     cov.add_argument("--at", default="HEAD")
     cov.set_defaults(run=covers)
