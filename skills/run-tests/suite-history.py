@@ -16,6 +16,10 @@ history and the same run give the same answer, so no agent does the arithmetic.
       run, the selection: prints `<outcome>  <recorded line>`, or `none`. A tree differing only in
       the architecture map document, docs/ARCHITECTURE.md, is the same tree, unless a test file
       names the map.
+  suite-history.py same-tree TREE [--at REV]
+      Whether TREE is the tree of REV (default HEAD) by the rule `result` applies: equal, or
+      differing only in the architecture map document unless a test file names the map. Prints `yes`
+      or `no`; a name that is not a tree id (a commit, a branch, `HEAD`) or does not resolve is `no`.
   suite-history.py covers [--at REV]
       Whether a green wide run covers the tree of REV: one recorded on that tree, or on an
       earlier commit of the branch REV reaches (or a rewrite of one with the same tree) whose tree
@@ -254,6 +258,13 @@ def result(args):
     print(f"{found.outcome}  {found.line()}" if found else "none")
 
 
+def same_tree(args):
+    named = git_out("cat-file", "-t", args.tree)
+    tree, head = tree_of(args.tree), tree_of(args.at)
+    is_tree = named is not None and named.strip() == "tree" and UNKNOWN not in (tree, head)
+    print("yes" if is_tree and same_tree_key(tree) == same_tree_key(head) else "no")
+
+
 def test_only_change(old_tree, new_tree):
     """Whether the two trees differ only in test files and documentation files."""
     names = git_out("diff", "--name-only", "--no-renames", "-z", old_tree, new_tree)
@@ -348,6 +359,10 @@ def main():
     res.add_argument("--selection", default="")
     res.add_argument("--at", default="HEAD")
     res.set_defaults(run=result)
+    same = sub.add_parser("same-tree")
+    same.add_argument("tree")
+    same.add_argument("--at", default="HEAD")
+    same.set_defaults(run=same_tree)
     cov = sub.add_parser("covers")
     cov.add_argument("--at", default="HEAD")
     cov.set_defaults(run=covers)

@@ -195,7 +195,9 @@ The subject style follows the history: Conventional where the repo uses it, sent
 - **Size.** A property of the branch against its ticket. A per-commit cap only teaches more
   commits. `checks.md`, Size.
 - **Reuse, too thin, too built, style beyond lint, the spec.** Judgement: `ship-reviewer`.
-- **The full suite.** Minutes. `implement`, `run-tests` and `ship` run it.
+- **The full suite.** Minutes. Only a merge into `main` runs it: `devops` Release and a hotfix
+  before their merges, and `ship` in a main-only repo. `implement` and `run-tests` run a radius
+  run and a wide run.
 - **The recon refresh.** Moved to `ship` (`recon`, Refresh).
 - **Rewrite files.** No fixers: a whitespace or format fixer reformats the whole of every touched
   file and mixes formatting into behaviour commits.

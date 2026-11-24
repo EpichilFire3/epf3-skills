@@ -89,10 +89,15 @@ generated files are regenerated, never hand-merged. Where the two intents cannot
 Never resolve a whole file with `--ours` or `--theirs`. (mattpocock `resolving-merge-conflicts`,
 with a stop where it says never abort.)
 
-The merge changed the tree, so what was verified before it is stale. When a review already
-stands, the `SKILL.md` step 8 re-check runs, with the full suite in place of the focused run, and `moved-target.md`, When the
-target moved, decides whether anything is reviewed again. When no review stands yet, `SKILL.md`
-step 5 runs in full.
+The merge changed the tree, so what was verified before it is stale, and the target's new code
+can interact with the ticket. A sync adds to the suite the radius run of the incoming diff, the
+head before the merge to HEAD (`radius.py --base <that head, the merge commit's first parent>
+--head HEAD`), and the wide run, whether or not `covers` says one is due (`SKILL.md` step 5, The
+suite; a main-only repo leaves the wide run to the full run before the merge). It replaces nothing:
+when a review already stands, the `SKILL.md` step 8 re-check runs, its radius run of the reviewed
+head to HEAD with the sync's runs added, and `moved-target.md`, When the target moved, decides
+whether anything is reviewed again. When no review stands yet, `SKILL.md` step 5 runs in full,
+its radius run of the ticket's diff with the sync's runs added.
 
 ## Commit messages
 
