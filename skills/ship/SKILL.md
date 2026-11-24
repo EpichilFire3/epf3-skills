@@ -232,10 +232,11 @@ missing agent is reported, and do not improvise the branch.
       ledger verbatim, then the command's summary line. Ask the history for the printed selection
       first: `result --kind radius --selection "<the selected test ids>"` prints `<outcome>  <line>`
       for a result recorded on this tree and that selection, or `none`, and a green or a red is
-      reused, not run again. After a sync with a moved target the radius run is the incoming diff's
-      and the wide run follows whether or not one is due (`checks.md`, Sync with the target).
-      The wide run comes only after a radius run with zero failures, or in place of one that
-      answered `all`, and only when due: `covers --at HEAD` prints `yes  <line>` when a green wide
+      reused, not run again. A sync with a moved target adds the radius run of the incoming diff
+      and the wide run, which follows whether or not one is due (`checks.md`, Sync with the target);
+      the radius run of the ticket's own diff is still made. The wide run comes only after a
+      radius run with zero failures, or in place of one that answered `all`, and only when due:
+      `covers --at HEAD` prints `yes  <line>` when a green wide
       run recorded on this tree, or on an earlier tree of the branch that only tests and fixtures
       inside test files have changed since (the implementer's, `run-tests`', an earlier check of this
       run), covers it, and the ledger writes `wide  not due, covered by <line>`. `no` runs it once,
@@ -337,7 +338,7 @@ missing agent is reported, and do not improvise the branch.
      `Reviewed:` line. A fix wave that changed only tests and fixtures inside test files is covered
      by its radius run: `covers` answers `yes`, and no wide run is made. One that changed a source
      module, configuration, a data file, a conftest or a test helper module gets the wide run too,
-     once, after a green radius run. After a target sync the re-check is the incoming diff's radius
+     once, after a green radius run. After a target sync the re-check adds the incoming diff's radius
      run and the wide run (`checks.md`, Sync with the target). In a main-only repo it is the radius
      run alone: the full run waits for the head that merges (step 9). The hooks over
      `<reviewed sha>..HEAD`, the commit messages of the new commits,

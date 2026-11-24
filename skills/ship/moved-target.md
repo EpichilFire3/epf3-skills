@@ -20,8 +20,8 @@ ticket's own added and removed lines count. A recorded patch-id taken with conte
 - **A review that was `blocked` or `not run`** on either axis is a full first review of that
   axis, whatever the patch-id says; an `Identical` result never carries a `not run` axis across.
 - **Identical:** no re-review; the earlier review stands. The step 8 re-check runs over the
-  files changed between the reviewed head and HEAD, with the suite of a sync (`checks.md`, Sync
-  with the target): the radius run of the incoming diff and the wide run, because the target's
+  files changed between the reviewed head and HEAD, with the runs of a sync added (`checks.md`,
+  Sync with the target): the radius run of the incoming diff and the wide run, because the target's
   new code can still interact with the ticket and the suite is what catches that.
 - **Different:** keep the old package as `.ship/<n>.prev.diff`, write the new package after
   the unslop command has run over the synced range (step 5 did, in a later run; the
