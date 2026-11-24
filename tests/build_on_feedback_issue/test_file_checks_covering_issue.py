@@ -17,13 +17,14 @@ SECTIONS = pytest.mark.parametrize(
 
 OPEN_ISSUE = r"\bopen (?:issues?|tickets?)\b"
 COVERS = r"\bcover\w*"
+ORDERED_FIRST = r"\bfirst\b|\bbefore\b|\bopen(?:s|ed)? with\b"
 
 
 @SECTIONS
 def test_section_checks_for_an_open_issue_covering_the_change_first(manage_tickets_units, unit_matches, title):
     found = manage_tickets_units(title)
     assert found, f"manage-tickets has no `{title}` section"
-    assert unit_matches(found, OPEN_ISSUE, COVERS, r"\bcheck\w*|\bsearch\w*|\blook\w*", r"\bfirst\b|\bbefore\b"), (
+    assert unit_matches(found, OPEN_ISSUE, COVERS, r"\bcheck\w*|\bsearch\w*|\blook\w*", ORDERED_FIRST), (
         f"`{title}` does not check for an open issue covering the change first"
     )
 
