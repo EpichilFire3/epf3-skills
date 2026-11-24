@@ -226,6 +226,9 @@ def gaps(root):
         out.append("skillOverrides in .claude/settings.local.json lacks " + ", ".join(missing)
                    + ", so Claude Code's bundled /ship may answer instead of epf3's /ship "
                    f"({SETUP})")
+    if "disableBundledSkills" not in local:
+        out.append("disableBundledSkills is missing from .claude/settings.local.json, so the bundled "
+                   f"/ship keeps the name even while switched off and epf3's /ship never loads ({SETUP})")
 
     if not os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL"):
         out.append("no default subagent model: set CLAUDE_CODE_SUBAGENT_MODEL=sonnet in the env block "

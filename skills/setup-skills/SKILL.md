@@ -67,6 +67,10 @@ What it writes, all untracked:
   takes the name of a skill of yours otherwise). Merged with what is there: an entry already
   present is left as it is, and `--remove` drops the two `off` entries. The session brief names a
   repo that lacks either as a gap.
+- `"disableBundledSkills": true` in that same file, because switched off the bundled `/ship` still
+  holds the name and epf3's `/ship` never loads. It turns off every skill bundled with Claude Code;
+  none is used by epf3. A value already there (`false` included) is kept, `--remove` drops it only
+  when setup added it, and the session brief names a repo that lacks it as a gap.
 - A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot -- <command>` and `epf3-slot --status` run from any
   repo and worktree. Machine-wide, not per repo, and kept by `--remove`.
 - `enabledPlugins` in that same `.claude/settings.local.json`, through
