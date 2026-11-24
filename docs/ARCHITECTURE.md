@@ -119,11 +119,15 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   freeze around them, and checks run-tests' sensor 6 names that script.
   tests/invariant_divergence/ checks recon's refresh, the implement worker and the implementer
   text for an invariant conflict raised as a divergence, the map left as it is.
+  tests/release_full_run/ checks devops release.md for the full run before a merge into main:
+  on the merged tree before the promotion PR, a recorded green reused, a red run's stop, the hotfix.
+  tests/implementer_verify/ checks the implement worker's Verify step, the implementer's fix rounds
+  and the implement stack profiles' Verify tables for the radius run, one wide run and no full run.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
-  run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
-  may also carry tree, run kind (radius, wide, full), selection and outcome; `result` and `covers`
-  answer reuse by tree from those lines.
+  run's durations over the ticket's own test files (newtime); run-tests, ship and the implementer
+  call it. A line may also carry tree, run kind (radius, wide, full), selection and outcome;
+  `result` and `covers` answer reuse by tree from those lines.
 - skills/run-tests/radius.py is the radius selector: given a base and a head it prints the radius
   block (each changed file with its rule, the selection with each test's rule, always-run additions,
   the runner command), or `all` with the reason. For a pytest repo it reads the head tree and its
