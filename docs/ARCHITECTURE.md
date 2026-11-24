@@ -46,6 +46,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     commands; it hands each command the slots it runs with in EPF3_SLOTS, at least 1.
   - hooks/ holds the session-wide hooks: session-brief.py (SessionStart context), guard-dispatch.py
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
+    typed-commands.py (UserPromptSubmit: names the commands typed on a message's later lines),
     suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
     session and load view).
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
@@ -70,8 +71,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
-- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic, and a text
-  check of the Onboard section's missing pytest-xdist note.
+- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic and of its
+  typed-commands.py wiring, and a text check of the Onboard section's missing pytest-xdist note.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
@@ -139,6 +140,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/blockers_gate_merge/ checks the claim, implement's input gate and wave loop, one-shot's
   build stage, the ticket orchestrator's waiting stop, ship's open-blocker gate and the docs for a
   blocker that gates the merge and never the build.
+  tests/typed_commands/ runs typed-commands.py on UserPromptSubmit inputs in a temporary project
+  with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
@@ -163,7 +166,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
 What triggers execution, and what crosses each boundary.
 
 - Slash commands and model-invoked skills. A skill with `disable-model-invocation: true` can
-  only be started by the user typing its command; Claude names the command and stops. Without it
+  only be started by the user typing its command; Claude names the command and stops, unless the
+  user typed it on a line of their own message, where typed-commands.py has it run. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
   ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
@@ -176,6 +180,9 @@ What triggers execution, and what crosses each boundary.
     edit-counter.py.
   - UserPromptSubmit also runs journal.py, which tells the user of a report an old process's agent
     finished and /recover has not delivered. Advisory: it never denies and never carries the report.
+  - UserPromptSubmit also runs typed-commands.py. Claude Code starts a command only at the start of
+    a message, so it adds context naming each installed skill's /<name> typed at the start of a
+    later line (outside a code fence), in order, as the user's own commands to run one after the other.
   - Stop: context-nudge.py.
   - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
     guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
@@ -231,7 +238,7 @@ What must stay true. Absences have their own lines.
 - This is a main-only repo. There is no development branch. Ticket branches merge into main with
   --no-ff, and pushes to main are allowed (never forced).
 - Hook scripts are stdlib-only Python and fail open: a hook that errors must not block the user.
-  Advisory hooks (edit-counter, context-nudge, suite-advice) never deny.
+  Advisory hooks (edit-counter, context-nudge, suite-advice, typed-commands) never deny.
 - No hook command points into a linked worktree: a tool installer run from one refuses a real
   install (its --dry-run still works).
 - No script that runs as a hook during a session imports skills/setup-skills/shared/. Shared code
