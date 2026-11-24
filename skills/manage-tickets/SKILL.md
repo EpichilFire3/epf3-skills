@@ -179,7 +179,8 @@ ledger reads `running`) there is no user to ask, so the main thread files its ow
 items; fold-in and overlap still apply, and plain `Noticed` items stay in the report.
 
 Every filing but `to-tickets`' opens with the check under `file`: an open issue that already covers
-the change is scoped or claimed instead of a new ticket being cut.
+the change is scoped or claimed instead of a new ticket being cut. A filing made anyway names the
+issues it checked and why none covered the change.
 
 ### file
 
