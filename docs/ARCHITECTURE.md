@@ -70,8 +70,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
-- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic, and a text
-  check of the Onboard section's missing pytest-xdist note.
+- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic and of its
+  typed-commands.py wiring, and a text check of the Onboard section's missing pytest-xdist note.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
@@ -136,6 +136,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   in a main-only repo.
   tests/red_recheck/ checks ship's red-suite stop, run-tests' round that takes ship's red result,
   the ticket orchestrator's and implement's restart of run-tests, and one-shot's stop table.
+  tests/typed_commands/ runs typed-commands.py on UserPromptSubmit inputs in a temporary project
+  with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
