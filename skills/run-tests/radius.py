@@ -391,10 +391,8 @@ def build_radius_block(base, head, failing):
     pick = functools.partial(record_pick, picks, rules, per_file)
 
     def reach_module(path, rule):
-        exact = re.escape(names[path])
-        pattern = re.compile(rf"(?<![\w.]){exact}(?!\w)")
         pick(path, rule, find_reached_tests(path), f"import-graph({path})")
-        pick(path, rule, {t for t in tests if pattern.search(text[t])}, f"dotted-name({path})")
+        pick(path, rule, select_tests_with(names[path]), f"dotted-name({path})")
         pick(path, rule, select_tests_with(path), f"repo-path({path})")
 
     has_source_change = False
