@@ -692,7 +692,7 @@ def strip_exclude(common):
         path.write_text(body.strip("\n") + "\n" if body.strip() else "", encoding="utf-8")
 
 
-def ignore_region(repo):
+def render_region(repo):
     """The marked region for this repo: the fences of SKILL.md (the one copy), the cache blocks
     only where the repo's stack calls for them."""
     text = (SKILLS_ROOT / "skills/setup-skills/SKILL.md").read_text(encoding="utf-8")
@@ -705,7 +705,7 @@ def ignore_region(repo):
     return "\n".join([REGION_START, "\n\n".join(blocks), REGION_END]) + "\n"
 
 
-def region_span(lines):
+def find_region(lines):
     """The index range of the marked region in .gitignore's lines, None when there is none. A start
     marker with no end after it raises: the region's extent is unknown, and a guess would rewrite
     lines that are the repo's own."""
@@ -718,21 +718,21 @@ def region_span(lines):
     return start, marks.index(REGION_END, start) + 1
 
 
-def with_region(old, region):
+def set_region(old, region):
     """`old` with its marked region replaced by `region`, or with `region` added at the end."""
     lines = old.splitlines(keepends=True)
-    span = region_span(lines)
+    span = find_region(lines)
     if span is None:
         head = old if old.endswith("\n") or not old else old + "\n"
         return head + ("\n" if head else "") + region
     return "".join(lines[:span[0]]) + region + "".join(lines[span[1]:])
 
 
-def without_region(old):
+def drop_region(old):
     """`old` without its marked region, and without the blank line before it when the region ended
-    the file: that line is the one with_region put there."""
+    the file: that line is the one set_region put there."""
     lines = old.splitlines(keepends=True)
-    span = region_span(lines)
+    span = find_region(lines)
     if span is None:
         return old
     start, end = span
@@ -747,7 +747,7 @@ def apply_region(repo, check_only, report):
     path = repo / ".gitignore"
     try:
         old = path.read_bytes().decode("utf-8") if path.exists() else ""
-        new = with_region(old, ignore_region(repo))
+        new = set_region(old, render_region(repo))
     except ValueError as e:  # a start marker with no end, or text that is not UTF-8
         report["problems"].append(f".gitignore left as it is: {e}")
         return
@@ -769,7 +769,7 @@ def strip_region(repo):
     if not path.exists():
         return False
     old = path.read_bytes().decode("utf-8")
-    new = without_region(old)
+    new = drop_region(old)
     if new == old:
         return False
     if not new and not git(repo, "ls-files", ".gitignore"):
