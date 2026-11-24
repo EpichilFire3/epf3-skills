@@ -83,13 +83,14 @@ baseline's wide run apart (step 3). `<integration>` below is the repo's integrat
    checkout's root, `python3 .claude/skills/run-tests/suite-history.py result --kind wide
    --at <integration>`, then `--kind full --at <integration>`. A `green` from either means a green
    run is recorded on the integration branch's tree: run no suite, and write the recorded line
-   into the ledger's Prereqs, naming it. A `red` from either is reused the same way, as
+   into the ledger's Prereqs, naming it. A `red` from the wide lookup is reused the same way, as
    `../implement/worker.md` step 6 reuses a recorded result green or red: run no suite, name the
-   recorded line in the Prereqs, and the baseline is a `FAIL`. Only `none` from both runs the
-   wide run as `../run-tests/SKILL.md` step 4 takes it, in a detached worktree at `<integration>`
-   the way `ship`'s merge does (`git worktree add --detach .worktrees/baseline-<slug>
-   <integration>`, its dependencies per `../ship/checks.md`, Worktree dependencies, removed after
-   the run). Record it from the main checkout's root, `python3
+   recorded line in the Prereqs, and the baseline is a `FAIL`. A `red` from the full lookup is
+   ignored: it says nothing about the wide run, which leaves the slow tests out. Otherwise the
+   wide run runs as `../run-tests/SKILL.md` step 4 takes it, in a detached worktree at
+   `<integration>` the way `ship`'s merge does (`git worktree add --detach
+   .worktrees/baseline-<slug> <integration>`, its dependencies per `../ship/checks.md`, Worktree
+   dependencies, removed after the run). Record it from the main checkout's root, `python3
    .claude/skills/run-tests/suite-history.py record --ticket <slug> --sha <integration>
    --workers <w> --summary <file> --kind wide --outcome green|red` (`<w>` and `<file>` as
    `../implement/worker.md` step 6 takes them, the file under the main checkout's `.oneshot/`),
