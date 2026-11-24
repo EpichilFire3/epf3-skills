@@ -118,8 +118,9 @@ Skip the ticket and say why when any of these holds:
 - **`ship-reviewer`** in `.claude/agents/` or `~/.claude/agents/`. Missing: say so and stop, per
   `reviewer-prompt.md`. Never a `general-purpose` reviewer, never a main-thread review.
 - **prek**, or pre-commit, on the path. Missing: install prek per `hooks.md`; it is one binary.
-- **`guard-git.py`** wired in `.claude/settings.json`. Missing: continue, and the report names it
-  as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
+- **`guard-git.py`** wired in `.claude/settings.local.json`, where `setup-skills` writes it, or in
+  `.claude/settings.json`, which Claude Code reads too. Missing from both: continue, and the report
+  names it as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
   else.
 - **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
