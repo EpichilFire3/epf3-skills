@@ -97,8 +97,9 @@ claim, the input gate and the ledger of each ticket belong to its ticket orchest
 `/implement <n>` and `/implement <n> <m> ...` dispatch no ticket orchestrator.
 
 **Dispatched, always.** One `implementer` per ticket, a single ticket included, in the
-background, each in its own worktree. See Dispatch. The orchestrator claims, dispatches and reads
-reports, and edits nothing itself. There is no inline mode.
+background, each in its own worktree, which the orchestrator makes. See Dispatch. The orchestrator
+claims, makes the worktree, dispatches and reads reports, and edits nothing itself. There is no
+inline mode.
 
 **A ticket cut from a clean-room spec** (a `Clean room: clean` header) is dispatched like any
 other. `guard-dispatch.py` refuses the dispatch from a session that ran `clean-room`, which is
@@ -108,8 +109,9 @@ the main checkout, like the spec.
 
 ## Ledger
 
-`.implement/<n>.md`, gitignored, one per ticket, kept by the worker per `worker.md` and
-`ledger.md`. An epic run adds `.implement/epic-<e>.md`, one per epic (Epic orchestration). When
+`.implement/<n>.md` in the main checkout, never in a worktree, gitignored, one per ticket, kept by
+the worker per `worker.md` and `ledger.md` and handed to it by absolute path, with the ticket's
+worker sidecar `.implement/<n>.workers` beside it. An epic run adds `.implement/epic-<e>.md`, one per epic (Epic orchestration). When
 the implementer escalation row is used, the orchestrator adds one line
 `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage limit.
 
@@ -151,13 +153,20 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 3. **Claim each ticket first**, per `manage-tickets`: it checks state, adds `in-progress`, and
    comments with the role (`implement worker`), the key and the branch name
    `<type>/<n>-<slug>`. Record the base SHA (`origin/<integration>` at the claim) and create the
-   ledger. Workers never claim. The orchestrator does not create the branch: the worker creates it
-   in its own worktree from `origin/<integration>`. A ticket whose
+   ledger. Workers never claim. A ticket whose
    ledger is already on disk under your own claim is not claimed again: dispatch the worker to
    resume.
-4. **Dispatch**, one per ticket, background, worktree-isolated, the payload from
-   `implementer-prompt.md`. The payload is the ticket number, the repo, the branch, the
-   integration branch, the spec path (none for an `origin=minidiff` ticket), the skill directory and the ledger path. Never a summary
+4. **Make the worktree, then dispatch**, one per ticket, background. The orchestrator makes the
+   ticket's worktree itself, before the dispatch, from the main checkout:
+   `git worktree add -b <branch> .worktrees/<dir> origin/<integration>`, `<dir>` being the branch
+   with each `/` replaced by `-`, so branch `fix/100-x` gets the folder `.worktrees/fix-100-x` and
+   no parent folder is nested. A
+   ticket whose branch `git worktree list` already shows in a worktree (a resume) keeps that one.
+   Never `isolation: worktree`: Claude Code's worktree lands under `.claude/worktrees/`, outside
+   every rule that finds and cleans worktrees, and `guard-dispatch.py` refuses the call. The
+   payload is from `implementer-prompt.md`: the ticket number, the repo, the worktree's absolute
+   path, the branch, the integration branch, the spec path (none for an `origin=minidiff`
+   ticket), the skill directory, and the ledger and worker sidecar paths. Never a summary
    of the conversation, never the other tickets' history.
 5. **Carry on.** Read reports as they arrive. Waiting is bounded; between waits, list the live
    dispatches and chase any that finished without reporting.
@@ -215,8 +224,7 @@ result as its round, per `../run-tests/SKILL.md` step 12, and only its breaker e
 
 **Several tickets chain independently.** A ticket that stops stops only itself.
 
-Worktrees: the `Agent` tool's `isolation: worktree`, or, without it,
-`git worktree add .worktrees/<branch> -b <branch> origin/<integration>`. Worktrees are removed
+Worktrees: made by the orchestrator, Dispatch step 4, under `.worktrees/`. They are removed
 after the merge (`ship`'s after-merge run), not here. Every worktree shares the clone, so the
 local branch is visible to `implement-tests`, `run-tests` and `ship` without a push.
 
