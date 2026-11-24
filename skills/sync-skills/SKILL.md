@@ -73,6 +73,7 @@ Decide from what the diff does, not from the file name alone:
 | `skills/<x>/` or `agents/<x>.md` added, removed or renamed | a link to add or a stale one to drop | setup |
 | text inside an existing skill or agent | already live through the links | none; copies: setup |
 | `skills/setup-skills/setup.py` | hook entries, plugins or the `.gitignore` region may differ | setup |
+| the `gitignore` fences in `skills/setup-skills/SKILL.md` | the region template changed, so every installed region is behind | setup |
 | hook scripts (`skills/*/hooks/*.py`, `agents/*.md` frontmatter hooks) | live through the links, unless the change adds a hook event | setup when a hook event or matcher is new; else none |
 | the `CLAUDE.md` block in `skills/setup-skills/SKILL.md`, or `skills/ship/hooks/pre-commit-config.yaml` | every onboarded repo's committed copy is now behind | onboard drift, step 6 |
 | `README.md`, `.research/` | documentation | none |
