@@ -2,10 +2,9 @@
 
 Seam: `python3 skills/run-tests/radius.py --base REV --head REV`, run inside a throwaway git
 repository holding a small jest or vitest project (ledger 154, Bundle, Seams). The selector never
-runs node, jest or vitest; it prints the command. The related-tests command is the stdout line
-naming `jest ... --findRelatedTests` or `vitest related ... --run`; a file is handed to the runner
-when that line names its repo path. "All" is the line `Selection  all  <reason>` (bundle, the
-script's help).
+runs node, jest or vitest; it prints the command. The related-tests command and the files handed to
+the runner are read by conftest.py (command_text, handed_to_runner). "All" is the line
+`Selection  all  <reason>` (bundle, the script's help).
 
 Spec rerun-radius, Behaviour 13 (for jest and vitest repos the selector is the runner's own
 related-test selection, `jest --findRelatedTests <files>`, `vitest related <files> --run`; a change
@@ -22,11 +21,6 @@ import re
 import pytest
 
 RUNNERS = ["jest", "vitest"]
-
-RELATED = {
-    "jest": r"\bjest\b.*(?<![\w-])--findRelatedTests(?![\w-])",
-    "vitest": r"\bvitest\s+related\b.*(?<![\w-])--run(?![\w-])",
-}
 
 PRICE = "src/price.ts"
 
@@ -286,44 +280,26 @@ ALL_CHANGES = [
 _NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.])")
 
 
-def _path_token(path):
-    """A repo path as a whole token, with or without a leading `./`."""
-    return r"(?<![\w./:-])(?:\./)?" + re.escape(path) + r"(?![\w./-])"
-
-
-def related_command(stdout, runner):
-    """The stdout line or lines carrying the runner's related-tests command."""
-    return "\n".join(line for line in stdout.splitlines() if re.search(RELATED[runner], line))
-
-
-def files_on(command, candidates):
-    """The candidates, in their given order, that `command` names."""
-    return [path for path in candidates if re.search(_path_token(path), command)]
-
-
-def rule_text(stdout, path):
-    """The first non-command stdout line naming `path`, with the path and bare numbers cut out,
-    whitespace collapsed; empty when there is none."""
-    for line in stdout.splitlines():
-        if any(re.search(pattern, line) for pattern in RELATED.values()):
-            continue
-        if re.search(_path_token(path), line):
-            rest = _NUMBER.sub(" ", re.sub(_path_token(path), " ", line))
-            return " ".join(rest.split())
-    return ""
+def without_counts(rules):
+    """`rules` with bare numbers cut out of each text, whitespace collapsed, empty texts left out."""
+    return {" ".join(_NUMBER.sub(" ", rule).split()) for rule in rules} - {""}
 
 
 @pytest.mark.parametrize("runner", RUNNERS)
-def test_one_changed_source_file_goes_to_the_related_tests_command(base_and_head, run_radius, runner):
+def test_one_changed_source_file_goes_to_the_related_tests_command(
+    base_and_head, run_radius, handed_to_runner, runner
+):
     base, head = base_and_head(PROJECTS[runner], {PRICE: PRICE_HEAD})
 
     done = run_radius(base, head)
 
-    assert files_on(related_command(done.stdout, runner), CANDIDATES) == [PRICE], done.stdout
+    assert handed_to_runner(done.stdout, runner, CANDIDATES) == [PRICE], done.stdout
 
 
 @pytest.mark.parametrize("runner", RUNNERS)
-def test_changed_source_and_test_file_both_go_to_the_related_tests_command(base_and_head, run_radius, runner):
+def test_changed_source_and_test_file_both_go_to_the_related_tests_command(
+    base_and_head, run_radius, handed_to_runner, runner
+):
     base, head = base_and_head(
         PROJECTS[runner],
         {PRICE: PRICE_HEAD, "test/cart.test.ts": CART_TEST_HEAD[runner]},
@@ -331,7 +307,7 @@ def test_changed_source_and_test_file_both_go_to_the_related_tests_command(base_
 
     done = run_radius(base, head)
 
-    assert files_on(related_command(done.stdout, runner), CANDIDATES) == [PRICE, "test/cart.test.ts"], done.stdout
+    assert handed_to_runner(done.stdout, runner, CANDIDATES) == [PRICE, "test/cart.test.ts"], done.stdout
 
 
 @pytest.mark.parametrize("runner", RUNNERS)
@@ -348,15 +324,17 @@ def test_changed_source_file_line_counts_the_one_file_handed_to_the_runner(
     )
 
 
-def test_changed_source_file_and_typescript_configuration_are_named_by_different_rules(base_and_head, run_radius):
+def test_changed_source_file_and_typescript_configuration_are_named_by_different_rules(
+    base_and_head, run_radius, rules_beside
+):
     base, head = base_and_head(PROJECTS["jest"], {PRICE: PRICE_HEAD, "tsconfig.json": TSCONFIG_HEAD})
 
     done = run_radius(base, head)
 
-    source_rule = rule_text(done.stdout, PRICE)
-    config_rule = rule_text(done.stdout, "tsconfig.json")
-    assert (source_rule != "", config_rule != "", source_rule != config_rule) == (True, True, True), (
-        f"the source rule {source_rule!r} and the configuration rule {config_rule!r} are not two named "
+    source_rules = without_counts(rules_beside(done.stdout, PRICE, "jest"))
+    config_rules = without_counts(rules_beside(done.stdout, "tsconfig.json", "jest"))
+    assert (source_rules != set(), config_rules != set(), source_rules & config_rules) == (True, True, set()), (
+        f"the source rule {source_rules} and the configuration rule {config_rules} are not two named "
         f"rules:\n{done.stdout}"
     )
 
