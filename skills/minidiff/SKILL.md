@@ -38,8 +38,11 @@ upgrades the path. Nothing downgrades.
 
 Stop, revert what you have written, close the ticket (`manage-tickets`: a bounced minidiff closes
 as not planned; on the hand-off path see Handing off), and hand to `brainstorm` the moment any of
-these appear. Only a ticket this run filed is closed: an issue step 5 claimed instead stays open,
-with a `blocked` comment saying why.
+these appear. Only a ticket this run filed is closed. An issue step 5 claimed instead stays open
+and its claim is released, on the hand-off path too: a `kind=blocked` comment saying why, then
+`gh issue edit <n> --remove-label in-progress` (`github.md`, Writes, set state). Minidiff made the
+claim, so it lifts it; left on, `in-progress` makes `implement` skip the issue as held by someone
+else.
 
 - You need a word that is not in `docs/CONTEXT.md`.
 - The edit crosses a module boundary.
@@ -70,17 +73,22 @@ word, not yours to assume), the change is built by an implementer, never on this
    main-thread work; an implementer never settles design. If the design cannot be written
    without a second round of questions, stop: the change goes to `/brainstorm` whatever the user
    said, with the `Next:` line above.
-3. **File the design ticket** with `manage-tickets` file, standalone, `origin=minidiff`, ready: no
-   `in-progress` label, because work filed for later stays ready and `implement` claims it. One
-   body shape: `What to build` carries what changes, which files and the pattern to follow (a path
-   to copy from); `Acceptance criteria` carries how to verify, written Given/When/Then; `Demo` as
-   usual. The body is the authority the implementer builds from; there is no spec. On the ratchet
-   path the ticket filed before the first edit (Process step 5) is a different ticket: close it as
-   not planned, as the ratchet says, and file this fresh one carrying the design.
+3. **Write the design into the ticket.** One body shape: `What to build` carries what changes,
+   which files and the pattern to follow (a path to copy from); `Acceptance criteria` carries how
+   to verify, written Given/When/Then; `Demo` as usual. The body is the authority the implementer
+   builds from; there is no spec. It goes in one of two places, after the check in `manage-tickets`
+   file:
+   - **An open issue covers the change.** It is the ticket, the one step 5 claimed included (the
+     ratchet released its claim). `scope` it with that body and file nothing; `implement` claims it.
+     `scope` takes a feedback issue; any other ticket's own body is its design.
+   - **No issue covers it.** `manage-tickets` file, standalone, `origin=minidiff`, ready: no
+     `in-progress` label, because work filed for later stays ready and `implement` claims it. On the
+     ratchet path the ticket filed before the first edit (Process step 5) is a different ticket:
+     close it as not planned, as the ratchet says, and file this fresh one carrying the design.
 4. **Carry on into `implement <n>`** in the same run, with no `Next:` stop: read
    `../implement/SKILL.md` and follow it for that ticket; its input gate and Chain say how an
-   `origin=minidiff` ticket is accepted and carried. A `blocked` implementer stops there and is
-   reported; nothing is built inline.
+   `origin=minidiff` ticket, or a scoped feedback issue, is accepted and carried. A `blocked`
+   implementer stops there and is reported; nothing is built inline.
 
 This thread makes no edit of its own in this path.
 
@@ -114,12 +122,12 @@ This thread makes no edit of its own in this path.
    cheap-to-reverse choice gets made, not asked. List them in the report.
 
 5. **File the ticket, or claim the one that exists.** First the check in `manage-tickets` file:
-   an open issue that already covers the change is the ticket, so claim it (a feedback issue is
-   `scope`d first) and file nothing. Otherwise `manage-tickets` file: standalone, `origin=minidiff`,
-   labelled `in-progress`, naming the issues checked. Before the first edit, because every commit
-   has to name an issue and this change has none. After the scope test, so a change that fails it
-   never gets a ticket, except on the user's word to build it anyway (Handing off), where the ticket
-   carries the design.
+   an open issue that already covers the change is the ticket, so claim it and file nothing (a
+   feedback issue as it stands: `scope` writes into one only on the hand-off). Otherwise
+   `manage-tickets` file: standalone, `origin=minidiff`, labelled `in-progress`, naming the issues
+   checked. Before the first edit, because every commit has to name an issue and this change has
+   none. After the scope test, so a change that fails it never gets a ticket, except on the user's
+   word to build it anyway (Handing off), where the ticket carries the design.
 
 6. **Make the change.** Follow the pattern that is already there. Do not refactor around it, do
    not improve neighbouring code, do not rename things on the way past. Anything the change did
