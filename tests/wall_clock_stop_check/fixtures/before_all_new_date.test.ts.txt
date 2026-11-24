@@ -1,0 +1,9 @@
+let year = 0;
+
+beforeAll(() => {
+  year = new Date().getFullYear();
+});
+
+test('year is recent', () => {
+  expect(year > 2000).toBe(true);
+});

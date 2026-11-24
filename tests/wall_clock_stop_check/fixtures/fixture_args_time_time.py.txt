@@ -1,0 +1,12 @@
+import time
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def stamp():
+    return time.time()
+
+
+def test_stamp_is_positive(stamp):
+    assert stamp > 0

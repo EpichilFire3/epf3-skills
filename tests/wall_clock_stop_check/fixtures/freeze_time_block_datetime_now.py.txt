@@ -1,0 +1,9 @@
+from datetime import datetime
+
+from freezegun import freeze_time
+
+
+def test_start_is_pinned():
+    with freeze_time("2024-01-01"):
+        started = datetime.now()
+    assert started.year == 2024

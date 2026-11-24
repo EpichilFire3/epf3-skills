@@ -1,0 +1,9 @@
+import { pinClock } from './clock-helpers';
+
+beforeEach(() => {
+  pinClock();
+});
+
+test('stamp is pinned', () => {
+  expect(Date.now()).toBe(0);
+});

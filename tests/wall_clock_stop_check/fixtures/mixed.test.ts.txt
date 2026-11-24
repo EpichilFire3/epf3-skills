@@ -1,0 +1,19 @@
+let started = 0;
+
+beforeEach(() => {
+  started = Date.now();
+});
+
+test('start is before now', () => {
+  expect(started <= Date.now()).toBe(true);
+});
+
+test('year is pinned', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(1704067200000);
+  expect(new Date().getFullYear()).toBe(2024);
+});
+
+test('year is recent', () => {
+  expect(new Date().getFullYear() > 2000).toBe(true);
+});

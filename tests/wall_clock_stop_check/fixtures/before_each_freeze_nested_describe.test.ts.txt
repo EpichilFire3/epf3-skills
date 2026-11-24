@@ -1,0 +1,11 @@
+describe('clock', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: 0 });
+  });
+
+  describe('stamp', () => {
+    test('stamp is pinned', () => {
+      expect(Date.now()).toBe(0);
+    });
+  });
+});
