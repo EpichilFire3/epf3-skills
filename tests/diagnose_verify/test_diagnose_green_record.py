@@ -8,7 +8,8 @@ the technical constraint that recorded results are keyed by tree hash with run k
 the per-repo suite history, and ticket RR-07 criterion 1 ("its ledger shows a radius block and one
 wide run ... and green with a sha and a tree").
 
-Seams: skills/diagnose/SKILL.md, section Ledger, and section Process with its step "Verify, here.".
+Seams: skills/diagnose/SKILL.md, section Ledger, and section Process with its step "Verify, here.";
+for the record, also skills/implement/worker.md step "Verify." that diagnose's verify step points to.
 The record command is `suite-history.py record ... --kind radius|wide|full --outcome green|red`
 (bundle, Signatures).
 """
@@ -23,6 +24,8 @@ TREE = r"\btree\b"
 RECORD = r"suite-history(\.py)?\s+record\b"
 KIND_WIDE = r"--kind\s+wide\b"
 OUTCOME = r"--outcome\b"
+WORKER_DOC = r"\bworker\.md\b"
+TEST_RUNS = r"\bTest runs\b"
 
 
 def test_ledger_shows_the_radius_block(diagnose_ledger_units, diagnose_process_units, unit_matches):
@@ -46,8 +49,15 @@ def test_ledger_records_green_with_a_sha_and_a_tree(diagnose_ledger_units, verif
     assert in_ledger_section or written_by_verify, "diagnose's ledger never records green with a sha and a tree"
 
 
-def test_verify_records_the_wide_run_in_the_suite_history(diagnose_process_units, unit_matches):
-    assert unit_matches(diagnose_process_units, RECORD, KIND_WIDE, OUTCOME), (
-        "diagnose's Process does not record the wide run with `suite-history.py record --kind wide --outcome`, "
+def test_verify_records_the_wide_run_in_the_suite_history(
+    diagnose_process_units, verify_step_units, worker_verify_step_units, unit_matches
+):
+    recorded_in_diagnose = unit_matches(diagnose_process_units, RECORD, KIND_WIDE, OUTCOME)
+    points_to_worker = unit_matches(verify_step_units, WORKER_DOC, TEST_RUNS)
+    recorded_by_worker_step = unit_matches(worker_verify_step_units, RECORD, KIND_WIDE, OUTCOME)
+
+    assert recorded_in_diagnose or (points_to_worker and recorded_by_worker_step), (
+        "diagnose does not record the wide run with `suite-history.py record --kind wide --outcome`, "
+        "neither in its Process nor in the worker.md Test runs step its verify step points to, "
         "so the suite history gets no result keyed by the tree for ship to reuse"
     )

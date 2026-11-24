@@ -43,7 +43,10 @@ REPO = reader.REPO
 DIAGNOSE_SKILL = REPO / "skills" / "diagnose" / "SKILL.md"
 FIXING = REPO / "skills" / "diagnose" / "fixing.md"
 
+WORKER = REPO / "skills" / "implement" / "worker.md"
+
 VERIFY_STEP = "Verify, here"
+WORKER_VERIFY_STEP = "Verify"
 FIX_REVIEW_STEP = "Fix review"
 COMMIT_STEP = "Commit"
 
@@ -92,6 +95,14 @@ def diagnose_process_units(diagnose_process_raw):
 def verify_step_units(diagnose_process_raw):
     """The plain units of diagnose's Process step "Verify, here.": its opening line and bullets."""
     return plain_units(step_raw(diagnose_process_raw, VERIFY_STEP))
+
+
+@pytest.fixture
+def worker_verify_step_units():
+    """The plain units of the implementer worker's Process step "Verify.", which diagnose's verify
+    step points to as `worker.md` step 6, Test runs."""
+    worker_text = WORKER.read_text(encoding="utf-8")
+    return plain_units(step_raw(reader.read_section(worker_text, "process"), WORKER_VERIFY_STEP))
 
 
 @pytest.fixture
