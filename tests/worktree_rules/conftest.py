@@ -41,8 +41,11 @@ DISPATCH_GUARD = REPO / "skills" / "setup-skills" / "hooks" / "guard-dispatch.py
 TEST_AUTHOR_GUARD = REPO / "skills" / "implement-tests" / "hooks" / "guard-test-author.py"
 IMPLEMENTER_GUARD = REPO / "skills" / "implement-tests" / "hooks" / "guard-implementer-tests.py"
 DEBUG_TAG_CHECK = REPO / "skills" / "diagnose" / "hooks" / "check-debug-tags.py"
+JOURNAL_HOOK = REPO / "skills" / "recover" / "hooks" / "journal.py"
 
 SESSION_ID = "worktree-rules-test-session"
+# The agent id run_pre_tool puts in the hook input of the implementer: f"{agent_type}-under-test".
+IMPLEMENTER_AGENT_ID = "implementer-under-test"
 
 GIT = (
     "git",
@@ -271,6 +274,48 @@ def implementer_tree(tmp_path, main_checkout, add_worktree):
         other_ledger=other_ledger,
         elsewhere=elsewhere,
     )
+
+
+@pytest.fixture
+def hand_ledger_to_implementer():
+    """Journal the dispatch that handed the implementer under test the ledger `ledger`, as Claude
+    Code's hooks report it and journal.py records it in hook mode, run from the main checkout `main`:
+    SubagentStart for the agent, then the PostToolUse of the Agent call whose prompt names the ledger
+    by absolute path and whose response carries the agent id. Returns the journal file's path."""
+
+    def hand(main, ledger):
+        env = dict(os.environ)
+        env["CLAUDE_PROJECT_DIR"] = str(main)
+        env.pop("CLAUDE_PID", None)
+
+        def send(event, **fields):
+            payload = {"hook_event_name": event, "session_id": SESSION_ID, "cwd": str(main), **fields}
+            subprocess.run(
+                [sys.executable, str(JOURNAL_HOOK)],
+                input=json.dumps(payload),
+                cwd=str(main),
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+
+        send("SubagentStart", agent_id=IMPLEMENTER_AGENT_ID, agent_type="implementer")
+        send(
+            "PostToolUse",
+            tool_name="Agent",
+            tool_input={
+                "subagent_type": "implementer",
+                "description": "implementer for the ticket",
+                "prompt": f"Ledger: {ledger}\nImplement the ticket.",
+                "run_in_background": True,
+            },
+            tool_response={"agentId": IMPLEMENTER_AGENT_ID},
+        )
+        return main / ".dispatch" / f"{SESSION_ID}.jsonl"
+
+    return hand
 
 
 @pytest.fixture

@@ -13,6 +13,13 @@ ticket is 100; the ledger is <main>/.implement/100.md and the worker sidecar <ma
 100.workers (worker.md). The guard's docstring (bundle): from the main checkout, which is where an
 Agent subagent without isolation starts, its worktrees are every worktree under the worktree root
 and its ledgers those of the tickets they hold; from inside a linked worktree, that one alone.
+
+The journal-less cases above run that cwd fallback. The scope the real pipeline takes is the
+dispatch's: journal.py (hook mode) records, under the agent id, the ledger the prompt handed over;
+the guard takes the worktree holding the branch that ledger's header names (`Branch:`), and the
+ledger and its sidecar (the ledger's stem and `.workers`) are the two files outside it. The
+dispatch-scoped cases write that journal line through journal.py itself and run the guard with the
+cwd the main checkout.
 """
 
 import pytest
@@ -153,3 +160,148 @@ def test_implementer_in_a_checkout_with_spaces_write_to_the_main_checkout_is_den
     result = implementer_call("Write", main / "src" / "app.py", worktree, main)
 
     assert verdict(result) == REFUSED
+
+
+@pytest.fixture
+def dispatched_tree(implementer_tree, hand_ledger_to_implementer):
+    """The implementer_tree world after the dispatch that handed the implementer ledger 100, whose
+    header names branch fix/100-x, journaled under the agent's id."""
+    tree = implementer_tree
+    tree.ledger.write_text(
+        "# implement #100\n\nStatus: in progress\nTicket: #100\nBranch: fix/100-x\n", encoding="utf-8"
+    )
+    hand_ledger_to_implementer(tree.main, tree.ledger)
+    return tree
+
+
+@pytest.mark.parametrize("tool_name", ["Write", "Edit"])
+def test_dispatched_implementer_from_the_main_checkout_writes_its_ledger(
+    implementer_call, verdict, dispatched_tree, tool_name
+):
+    tree = dispatched_tree
+
+    result = implementer_call(tool_name, tree.ledger, tree.main, tree.main)
+
+    assert verdict(result) == ALLOWED
+
+
+def test_dispatched_implementer_from_the_main_checkout_writes_its_worker_sidecar(
+    implementer_call, verdict, dispatched_tree
+):
+    tree = dispatched_tree
+
+    result = implementer_call("Write", tree.sidecar, tree.main, tree.main)
+
+    assert verdict(result) == ALLOWED
+
+
+@pytest.mark.parametrize("tool_name", sorted(INSIDE), ids=sorted(INSIDE))
+def test_dispatched_implementer_from_the_main_checkout_writes_inside_its_worktree(
+    implementer_call, verdict, dispatched_tree, tool_name
+):
+    tree = dispatched_tree
+
+    result = implementer_call(tool_name, INSIDE[tool_name](tree), tree.main, tree.main)
+
+    assert verdict(result) == ALLOWED
+
+
+# Outside the handed worktree, ledger and sidecar. Another worktree under .worktrees/ is writable
+# in the journal-less fallback, so only the dispatch scope denies it.
+DISPATCHED_OUTSIDE = {
+    "another-worktree": ("Edit", lambda tree: tree.other_worktree / "src" / "app.py"),
+    "other-ticket-ledger": ("Write", lambda tree: tree.other_ledger),
+    "other-ticket-sidecar": ("Write", lambda tree: tree.main / ".implement" / "101.workers"),
+    "test-author-ledger": ("Write", lambda tree: tree.main / ".implement-tests" / "100.md"),
+    "main-checkout-source": ("Write", lambda tree: tree.main / "src" / "app.py"),
+    "main-checkout-notebook": ("NotebookEdit", lambda tree: tree.main / "analysis.ipynb"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(DISPATCHED_OUTSIDE), ids=sorted(DISPATCHED_OUTSIDE))
+def test_dispatched_implementer_write_outside_its_scope_is_denied(
+    implementer_call, verdict, dispatched_tree, case
+):
+    tree = dispatched_tree
+    tool_name, target = DISPATCHED_OUTSIDE[case]
+
+    result = implementer_call(tool_name, target(tree), tree.main, tree.main)
+
+    assert verdict(result) == REFUSED
+
+
+@pytest.mark.parametrize("case", sorted(DISPATCHED_OUTSIDE), ids=sorted(DISPATCHED_OUTSIDE))
+def test_dispatched_implementer_write_outside_its_scope_names_the_path(
+    implementer_call, refusal_reason, dispatched_tree, case
+):
+    tree = dispatched_tree
+    tool_name, target = DISPATCHED_OUTSIDE[case]
+    path = str(target(tree))
+
+    result = implementer_call(tool_name, path, tree.main, tree.main)
+
+    assert path in refusal_reason(result)
+
+
+@pytest.fixture
+def untyped_branch_tree(implementer_tree, add_worktree, hand_ledger_to_implementer):
+    """The implementer_tree world plus worktree hotfix-login on branch hotfix-login, which is not
+    shaped <type>/<n>-, and ledger 200 whose header names it, handed to the implementer. Ticket 100
+    and ticket 101 stay held by their own worktrees."""
+    tree = implementer_tree
+    tree.untyped_worktree = add_worktree(tree.main, "hotfix-login", "hotfix-login")
+    tree.untyped_ledger = tree.main / ".implement" / "200.md"
+    tree.untyped_ledger.write_text(
+        "# implement #200\n\nStatus: in progress\nTicket: #200\nBranch: hotfix-login\n", encoding="utf-8"
+    )
+    hand_ledger_to_implementer(tree.main, tree.untyped_ledger)
+    return tree
+
+
+def test_dispatched_implementer_on_an_untyped_branch_writes_its_ledger(
+    implementer_call, verdict, untyped_branch_tree
+):
+    tree = untyped_branch_tree
+
+    result = implementer_call("Write", tree.untyped_ledger, tree.main, tree.main)
+
+    assert verdict(result) == ALLOWED
+
+
+def test_dispatched_implementer_on_an_untyped_branch_writes_its_worker_sidecar(
+    implementer_call, verdict, untyped_branch_tree
+):
+    tree = untyped_branch_tree
+
+    result = implementer_call("Write", tree.main / ".implement" / "200.workers", tree.main, tree.main)
+
+    assert verdict(result) == ALLOWED
+
+
+def test_dispatched_implementer_on_an_untyped_branch_writes_inside_its_worktree(
+    implementer_call, verdict, untyped_branch_tree
+):
+    tree = untyped_branch_tree
+
+    result = implementer_call("Write", tree.untyped_worktree / "src" / "app.py", tree.main, tree.main)
+
+    assert verdict(result) == ALLOWED
+
+
+UNTYPED_OUTSIDE = {
+    "ticket-worktree": lambda tree: tree.worktree / "src" / "app.py",
+    "ticket-ledger": lambda tree: tree.ledger,
+    "main-checkout-source": lambda tree: tree.main / "src" / "app.py",
+}
+
+
+@pytest.mark.parametrize("case", sorted(UNTYPED_OUTSIDE), ids=sorted(UNTYPED_OUTSIDE))
+def test_dispatched_implementer_on_an_untyped_branch_write_outside_its_scope_is_denied_naming_the_path(
+    implementer_call, verdict, refusal_reason, untyped_branch_tree, case
+):
+    tree = untyped_branch_tree
+    path = str(UNTYPED_OUTSIDE[case](tree))
+
+    result = implementer_call("Write", path, tree.main, tree.main)
+
+    assert (verdict(result), path in refusal_reason(result)) == (REFUSED, True)
