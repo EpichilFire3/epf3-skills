@@ -1,6 +1,6 @@
 ---
 name: run-tests
-description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the test-unslop pass and the suite itself (each round the radius run of what changed, the wide run once and only when due), groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run."
+description: "Run the test suite for implemented and tested GitHub tickets and loop it to green. Runs the test-unslop pass and the suite itself (each round the radius run of what changed, the wide run once and only when due), groups failures into independent domains, has the `test-triager` agent triage each failure against the spec into CODE, TEST, SPEC, HARNESS or FLAKY, routes code fixes to the implementer and test fixes to the test-author, hashes every test file before a code fix, and stops after four rounds or two rounds without progress. Never edits, never trusts a worker's report, never retries a flake away. A green ticket carries on into ship in the same run, and a ticket ship sends back with a red suite comes straight back here, taking ship's red result as its round."
 disable-model-invocation: true
 ---
 
@@ -87,6 +87,7 @@ the one file the author may read.
 
 ```
 ROUND <k>/4  <model>  base <sha>  head <sha>
+  ship red   <the history script's `result` line, verbatim>  ->  <n> failing, from .ship/<n>.md   only for a round that takes ship's red result, in place of the radius and wide rows
   radius     <the radius block, verbatim: base and head, each changed file with its rule and the tests it selected, the always-run tests added, the selection, the command>
              <round 1 only: the tests cited on the matrix's `existing` rows, added>
              <the command's summary line, verbatim>   none when the selection is none or all
@@ -132,6 +133,20 @@ the branch.
 4. **Run**, in the checkout, with a timeout, serially: the radius run of what changed, then, when it
    is green and the wide run is due, the wide run once. Never the full run: that belongs to a merge
    into main (`devops` Release, a main-only `ship`), not to a round.
+
+   **Ship's red result, when `ship` sent the ticket back.** A `.ship/<n>.md` whose status reads
+   `back to run-tests` holds a suite that `ship` found red after its serial rerun and recorded for its
+   tree. This round makes no radius run and no wide run: that result is its run. Read it from the repo
+   under test with `python3 .claude/skills/run-tests/suite-history.py result --kind <kind>`
+   (`--selection "<the selected test ids>"` for a radius run), the kind and selection being those of the
+   ship ledger's `Red run` line.
+   `red  <line>` is the result for HEAD's tree: copy the line into the round's `ship red` row, and the
+   failing tests with their messages, which the `Red run` line lists, are the round's failing set. Nothing
+   of it runs again before triage, a flaky test included: step 6's `FLAKY` verdict covers it. The round is
+   numbered on from this ledger's last round under the same four-round cap, and a ledger already at round
+   4 has no round left: step 9's breaker takes the failing tests. A lookup that prints anything but `red`,
+   or a `Red run` line that lists no failing test, takes no result, and the round runs as any round does,
+   below.
 
    **The radius run.** Round 1 runs the radius of the ticket's diff, `origin/<integration>` to HEAD,
    plus the tests cited on the matrix's `existing` rows. A later round runs the radius of the previous
@@ -327,11 +342,14 @@ the branch.
     it as `/ship <n>` with no word, in this run, after every ticket of this run has its run-tests
     report. Inside a `/one-shot` run the word is `merge`, as one-shot's stage 4 says. Its ledger is
     `.ship/<n>.md`, apart from this one. Several green tickets go one at a time in blocking order,
-    per `ship`'s multi-ticket input. A ticket that ends held, deploy-stopped, `ready`-stopped or
-    back to run-tests does not stop the others; `ship`'s input gate skips a ticket whose blocker
+    per `ship`'s multi-ticket input. A ticket that ends held, deploy-stopped or `ready`-stopped
+    does not stop the others; `ship`'s input gate skips a ticket whose blocker
     did not merge. A `parked` or `blocked` ticket never carries on. When `ship` sends a ticket
-    back with a red suite, the run ends with `ship`'s report and its `Next: /run-tests <n>`: this
-    skill does not start again on its own.
+    back with a red suite (`back to run-tests`), that is no stop: this run prints `ship`'s report without
+    its `Next:` line and starts this skill again for that ticket at once, before the next ticket's
+    `ship` and with no command from the user. Its round takes `ship`'s red result (step 4) and its green
+    carries on into `ship` again, which resumes from its ledger (`../ship/resume.md`, Reuse on resume).
+    Rounds count on under the same four-round cap, so only step 9's breaker ends the loop.
 
 ## Report
 
@@ -341,7 +359,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Status     green | parked | blocked
   Branch     <branch>, local. head <sha>, tree <tree>
   Rounds     <k>/4. <n> failing -> <m> failing; escalated at round <r> | none
-  Radius     <the last round's radius command>  ->  <summary line verbatim> | selection none | selection all (the wide run)
+  Radius     <the last round's radius command>  ->  <summary line verbatim> | selection none | selection all (the wide run) | ship's red result, taken as the round
   Wide       <command>  ->  <summary line verbatim> | not due, covered by <the covering run's recorded line>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Suite      <the history script's line for the last wide run this run made: test count change or no baseline, growth flag when it applies | timing unparsed | none: no wide run made>

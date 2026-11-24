@@ -244,7 +244,15 @@ missing agent is reported, and do not improvise the branch.
    same applies to step 9's run on HEAD.
 
    A red suite (after the serial rerun) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
-   `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
+   the status is `back to run-tests`. The red run is recorded in the suite history for HEAD's tree
+   with its kind and `--outcome red` (Timing record), and a `Red run` line in this ledger names that
+   kind, the selection of a radius run, and every failing test with its message: `run-tests` takes
+   that result as its next round and runs no suite (`../run-tests/SKILL.md`, step 4). Whoever ran the
+   chain, `run-tests` carrying on into ship or the ticket orchestrator (which `/implement epic` and
+   one-shot's build stage run), starts `run-tests` for the ticket at once with no user command, and
+   its green carries on into ship, which resumes (`resume.md`, Reuse on resume). Only `run-tests`'
+   breaker ends that loop; a `/ship <n>` typed by hand ends with `Next: /run-tests <n>`.
+   A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
    <branch>, then /ship <n>`. A hooks,
    format, lint or type failure in the diff is a `CODE` finding for the first fix wave; a first

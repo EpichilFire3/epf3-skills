@@ -42,6 +42,13 @@ A stage whose ledger shows it finished is not run again; start at the first unfi
 That holds for a fresh dispatch after a restart as much as for a resume: the new one starts from
 the ledgers, so an implement stage that finished begins the chain at `implement-tests`.
 
+The one stage that runs again is `run-tests`, when `/ship <n> ready` ends `back to run-tests` (a red
+suite on ship's re-check). That is no stop: start `run-tests` for the ticket at once, as its skill
+says, with no referral and no wait. Its round takes ship's red result and runs no suite before
+triage (`run-tests` step 4), and a green round carries on into `/ship <n> ready` again, which
+resumes from its ledger. Only `run-tests`' own outcome ends the loop: green and ship's `ready`, its
+breaker's `parked`, or another stop below.
+
 Every agent you dispatch goes with `run_in_background: true`, whatever the stage's prompt file
 says, and you wait for each one's completion notification before reading its result. The dispatch
 journal records a child's parent only when the Agent call returns, and a background call returns
@@ -87,12 +94,12 @@ The stops are these, and you never decide one:
 - implement `blocked` or `divergence`, once its escalation has run;
 - implement-tests `blocked` or `divergence`;
 - run-tests `parked` (after its breaker) or `blocked`, or a `SPEC` verdict;
-- ship `held`, `blocked` or `back to run-tests`;
+- ship `held` or `blocked`;
 - a refused dispatch (a guard denial).
 
 A stop ends your run with a referral that quotes that stage's report verbatim. You never start
-again a stage the skill says does not start again on its own (run-tests after ship's `back to
-run-tests`), and you never carry a stop on by taking a recommendation. On a guard denial, quote the denial verbatim and make no
+again a stage the skill says does not start again on its own (run-tests after its breaker's
+`parked`), and you never carry a stop on by taking a recommendation. On a guard denial, quote the denial verbatim and make no
 second attempt by another route: not another agent type, not the same work done yourself.
 Nothing later runs after a stop.
 
@@ -139,5 +146,5 @@ Status is exactly one of:
 - `held`: ship's `held`, with its reasons.
 - `blocked`: implement's or implement-tests' `blocked`.
 - `divergence`: implement's or implement-tests' `divergence`.
-- `stopped`: run-tests `parked` or `blocked`, a run-tests `SPEC` verdict, ship `blocked` or
-  `back to run-tests`, or a guard denial.
+- `stopped`: run-tests `parked` or `blocked`, a run-tests `SPEC` verdict, ship `blocked`, or a
+  guard denial.
