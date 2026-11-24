@@ -125,10 +125,14 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/radius_rounds/ checks run-tests' step 4, its ROUND block and report, the ledger grammar,
   the profiles, the surface bundle's Runner row and the glossary-facing text for radius rounds,
   the wide run only when due, and green written with a sha and a tree.
+  tests/diagnose_verify/ checks diagnose's verify, fix review, commit, ledger and report text and
+  fixing.md for the radius run, one wide run, no full run, and green written with a sha and a tree.
+  tests/oneshot_baseline/ checks one-shot's Stage 0 Baseline step for the wide run on the
+  integration branch, skipped on a green wide or full run recorded on that tree, never the full run.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
-  run's durations over the ticket's own test files (newtime); run-tests, ship and the implementer
-  call it. A line may also carry tree, run kind (radius, wide, full), selection and outcome;
+  run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
+  diagnose and one-shot's baseline call it. A line may also carry tree, run kind (radius, wide, full), selection and outcome;
   `result` and `covers` answer reuse by tree from those lines.
 - skills/run-tests/radius.py is the radius selector: given a base and a head it prints the radius
   block (each changed file with its rule, the selection with each test's rule, always-run additions,

@@ -67,19 +67,38 @@ modified most recently and name the other. The slug is lower-case kebab case fro
 
 ## Stage 0: prereqs, with the user
 
-The only stage that talks to the user. Every command runs from the main checkout's root.
+The only stage that talks to the user. Every command runs from the main checkout's root, the
+baseline's wide run apart (step 3). `<integration>` below is the repo's integration branch:
+`development`, or `main` in a main-only repo (`../manage-tickets/github.md`, Integration branch).
 
 1. **Check.** `python3 .claude/skills/one-shot/preflight.py [--keys ...]`. One row per check,
    `ok`, `WARN` or `FAIL`, each with its fix.
-2. **Fix what you can, then check again.** Fast-forward `development`, run
+2. **Fix what you can, then check again.** Fast-forward `<integration>`, run
    setup for a missing tool. Never fix by weakening: a dirty tree is the user's work, so ask what
    to do with it rather than committing, stashing or discarding it.
 3. **Baseline.** Run the repo's verification commands (the CLAUDE.md `## Agent workflow` block,
-   otherwise the ones the manifest declares) on `development`. A red baseline is a `FAIL`: once
-   the run starts it could not tell its own breakage from what was already there.
-4. **Pre-push checks.** The run pushes `development` from stage 4. The preflight's origin, git
-   identity, ssh and gh login rows are the checks before that push, so a CLAUDE.md need not list
-   them.
+   otherwise the ones the manifest declares) on `<integration>`, its tests as the wide run and never
+   the full run (that belongs to a merge into main). The main checkout's HEAD is not necessarily
+   `<integration>`, so each command below names it. Ask the suite history first, from the main
+   checkout's root, `python3 .claude/skills/run-tests/suite-history.py result --kind wide
+   --at <integration>`, then `--kind full --at <integration>`. A `green` from either means a green
+   run is recorded on the integration branch's tree: run no suite, and write the recorded line
+   into the ledger's Prereqs, naming it. A `red` from the wide lookup is reused the same way, as
+   `../implement/worker.md` step 6 reuses a recorded result green or red: run no suite, name the
+   recorded line in the Prereqs, and the baseline is a `FAIL`. A `red` from the full lookup is
+   ignored: it says nothing about the wide run, which leaves the slow tests out. Otherwise the
+   wide run runs as `../run-tests/SKILL.md` step 4 takes it, in a detached worktree at
+   `<integration>` the way `ship`'s merge does (`git worktree add --detach
+   .worktrees/baseline-<slug> <integration>`, its dependencies per `../ship/checks.md`, Worktree
+   dependencies, removed after the run). Record it from the main checkout's root, `python3
+   .claude/skills/run-tests/suite-history.py record --ticket <slug> --sha <integration>
+   --workers <w> --summary <file> --kind wide --outcome green|red` (`<w>` and `<file>` as
+   `../implement/worker.md` step 6 takes them, the file under the main checkout's `.oneshot/`),
+   so the next start on this tree reuses it. A red baseline is a `FAIL`: once the run starts it
+   could not tell its own breakage from what was already there.
+4. **Pre-push checks.** The run pushes the integration branch from stage 4. The preflight's
+   origin, git identity, ssh and gh login rows are the checks before that push, so a CLAUDE.md need
+   not list them.
 5. **Ask once, for what is left.** Put every remaining `FAIL` to the user in one message, each with
    the exact fix. A fix longer than one command goes to `/wizard <task>`: name it and let them run
    it. Re-run the preflight until no row fails. `WARN` rows are reported and do not block.
@@ -168,8 +187,9 @@ is a prereq failure, never a reason to run a chain on this thread.
    ticket, in blocking order, a wave being every ticket whose blockers are all `done`, or that has
    none. Each ticket's chain runs in its own orchestrator; this thread claims, builds, tests and
    reviews nothing, and merges one ticket at a time with `/ship <n>` once the orchestrator reports
-   `ready` (the moved-target check included). The merge goes into `development`, is pushed, and runs
-   the after-merge steps that mark the ticket `done`. The push is what lets the next wave start.
+   `ready` (the moved-target check included). The merge goes into the integration branch, is
+   pushed, and runs the after-merge steps that mark the ticket `done`. The push is what lets the
+   next wave start.
 2. **The run ledger is the decision ledger.** No `.implement/epic-<e>.md` is created. The
    `Decision` entries this thread writes (`Chose`, `Why`, `Rejected`), and the recommendations
    each orchestrator's report carries, go under `## Decisions` here. Each ruling's entry names its
@@ -201,7 +221,8 @@ is a prereq failure, never a reason to run a chain on this thread.
 | any skill: "tell the user" | written into the report instead |
 
 A blocked or held ticket keeps every artefact. Nothing is reverted, and nothing is retried past the
-skill's own caps. The run pushes nothing but `development`; `guard-git` refuses anything else.
+skill's own caps. The run pushes nothing but the integration branch; `guard-git` refuses anything
+else.
 
 ## Stage 5: report and end
 
