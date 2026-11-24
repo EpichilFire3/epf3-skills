@@ -182,6 +182,9 @@ missing agent is reported, and do not improvise the branch.
    `.recon/index.md` is regenerated and never committed. No `docs/ARCHITECTURE.md`: skip, and say so.
    This is the refresh `recon` decision 5 put in the pre-commit hook; it runs here, once per
    branch, so the reviewers see it and every commit stays fast.
+   A refresh that reports a divergence, a change that contradicts an invariant of the map, is held as
+   a divergence (`manage-tickets` divergence quoting the invariant and the changed lines, status
+   `held`); ship never edits the map to fit.
 
 5. **Verify, fresh.** All of it, in the checkout, with timeouts, each command and summary line in
    the ledger, each check line saying `ran` or `reused` with its range (`resume.md`, Reuse on
