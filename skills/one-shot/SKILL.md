@@ -184,12 +184,14 @@ the install first, as that section does: `ticket-orchestrator` must be present, 
 is a prereq failure, never a reason to run a chain on this thread.
 
 1. **Waves, overlaps, pacing and dispatch** are that section's: one `ticket-orchestrator` per
-   ticket, in blocking order, a wave being every ticket whose blockers are all `done`, or that has
-   none. Each ticket's chain runs in its own orchestrator; this thread claims, builds, tests and
-   reviews nothing, and merges one ticket at a time with `/ship <n>` once the orchestrator reports
-   `ready` (the moved-target check included). The merge goes into the integration branch, is
-   pushed, and runs the after-merge steps that mark the ticket `done`. The push is what lets the
-   next wave start.
+   ticket, a wave being every open ticket of the epic, blockers `done` or not, because a blocker
+   gates a ticket's merge, never its build. A ticket whose blocker is still open reports `waiting`
+   after run-tests, and that section's rule resumes it once its blockers are `done`. Each ticket's
+   chain runs in its own orchestrator; this thread claims, builds, tests and reviews nothing, and
+   merges one ticket at a time with `/ship <n>` once the orchestrator reports `ready` (the
+   moved-target check included), so merges go in blocking order. The merge goes into the
+   integration branch, is pushed, and runs the after-merge steps that mark the ticket `done`. The
+   push is what lets a `waiting` dependent sync with it.
 2. **The run ledger is the decision ledger.** No `.implement/epic-<e>.md` is created. The
    `Decision` entries this thread writes (`Chose`, `Why`, `Rejected`), and the recommendations
    each orchestrator's report carries, go under `## Decisions` here. Each ruling's entry names its
@@ -215,10 +217,14 @@ is a prereq failure, never a reason to run a chain on this thread.
 | ticket orchestrator `stopped` (run-tests `parked` or `blocked`, ship `blocked`, a run-tests `SPEC` verdict, a guard denial) | ticket held; Result: `stopped` and the reasons verbatim; dependents skipped. One-shot does not run `run-tests` again |
 | ticket orchestrator `held` (ship's breaker stops: a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held; Result: `held` and the reasons verbatim; dependents skipped |
 | `/ship <n>` at a deploy stop (`ready, awaiting review`) | ticket held; dependents skipped; the run carries on |
+| ticket orchestrator `waiting` (run-tests green, a blocker still open) | not a stop; Stage: `waiting`; Result: `waiting on #<b>`; resumed once every blocker is `done` |
 | `implement-tests`: `ambiguous` rows | carry on; the report's ambiguous rows are read from each ticket's `.implement-tests/<n>.md` ledger at Stage 5 |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
 | a `propose ticket` item | filed through `manage-tickets` file and logged (`manage-tickets`, Discovered work, Exceptions) |
 | any skill: "tell the user" | written into the report instead |
+
+A held ticket's dependents are skipped: one not yet dispatched is never dispatched, and one already
+`waiting` stays so and ends the run in the report's Blocked line with the status `waiting`.
 
 A blocked or held ticket keeps every artefact. Nothing is reverted, and nothing is retried past the
 skill's own caps. The run pushes nothing but the integration branch; `guard-git` refuses anything
@@ -305,8 +311,8 @@ the skills' own ledgers, which each resume from their last line. In the build st
 orchestrator's restart rule (`../implement/SKILL.md`, Epic orchestration) applies with the run
 ledger as the decision ledger: a ticket the ledger records as held stays held and is not
 re-dispatched, and its skipped dependents stay skipped; each other `in-progress`, unmerged
-ticket gets a fresh `ticket-orchestrator`. When the session brief lists
-unfinished dispatches, `/recover` comes first.
+ticket gets a fresh `ticket-orchestrator`, a `waiting` one only once its blockers are `done`.
+When the session brief lists unfinished dispatches, `/recover` comes first.
 
 `done`: print the report again. `stopped`: say why; once the cause is fixed, the resume continues
 where it stopped.

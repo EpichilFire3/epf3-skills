@@ -344,9 +344,10 @@ the branch.
     report. Inside a `/one-shot` run the word is `merge`, as one-shot's stage 4 says. Its ledger is
     `.ship/<n>.md`, apart from this one. Several green tickets go one at a time in blocking order,
     per `ship`'s multi-ticket input. A ticket that ends held, deploy-stopped or `ready`-stopped
-    does not stop the others; `ship`'s input gate skips a ticket whose blocker
-    did not merge. A `parked` or `blocked` ticket never carries on. When `ship` sends a ticket
-    back with a red suite (`back to run-tests`), that is no stop: this run prints `ship`'s report without
+    does not stop the others; `ship`'s input gate stops a ticket whose blocker is open and not
+    `done` at `waiting on #<b>`, which stops no other ticket either. A `parked` or `blocked`
+    ticket never carries on. When `ship` sends a ticket back with a red suite
+    (`back to run-tests`), that is no stop: this run prints `ship`'s report without
     its `Next:` line and starts this skill again for that ticket at once, before the next ticket's
     `ship` and with no command from the user. Its round takes `ship`'s red result (step 4) and its green
     carries on into `ship` again, which resumes from its ledger (`../ship/resume.md`, Reuse on resume).

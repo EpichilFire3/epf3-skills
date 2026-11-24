@@ -93,8 +93,12 @@ and merges them.
 Skip the ticket and say why when any of these holds:
 
 - No `epf3:` marker; closed; labelled `done`.
-- A blocker that is open and not labelled `done`. A ticket merging ahead of its blocker breaks the
-  order the tickets were cut in. A `done` blocker is already merged into the target.
+- A blocker that is open and not labelled `done`: the ticket was built while it was in flight, and
+  its merge waits. A ticket merging ahead of its blocker breaks the order the tickets were cut in.
+  This is a stop, not a failure: the report's status is `waiting on #<b>`, naming every such
+  blocker, and no step below runs. A `done` blocker is already merged into the target, and the
+  ticket's first run here syncs with it (step 2, check 8) before any check or review, so the
+  reviewers read the diff on top of the merged blocker.
 - An unresolved `divergence` comment.
 - Branch mode, pipeline ticket: not `in-progress`; the claim comment names no branch or a branch
   that does not exist in this clone; `.run-tests/<n>.md` is missing or its status does not start
@@ -496,7 +500,7 @@ missing agent is reported, and do not improvise the branch.
 ```
 SHIPPED #<n>  <KEY> · <title>
 
-  Status     done after merge | ready, awaiting review | held | blocked | back to run-tests
+  Status     done after merge | ready, awaiting review | held | blocked | back to run-tests | waiting on #<b>
   Stopped    merge triggers a deploy: <pipeline and step> | ready, as asked | target kept moving   (ready only)
   Branch     <branch> (local) -> <target>. head <sha>. merge <sha> | not merged yet
   Revert     git revert -m 1 <merge sha>   (merged only)
@@ -527,7 +531,7 @@ Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff, or the merg
 Merging    ready only: say merge or run /ship <n> merge (a ready stop also merges on /ship <n>).
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 
-Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
+Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | fix the failing suite on <branch>, then /ship <n> (standalone) | /ship <n> once #<b> is merged>
 ```
 
 The report ends with the one that applies. `back to run-tests` ends with no `Next:` line: `run-tests`

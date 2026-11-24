@@ -2,12 +2,13 @@
 name: ticket-orchestrator
 description: |
   Runs one ticket's chain (implement, implement-tests, run-tests, `/ship <n> ready`) to
-  `ready, awaiting review` and hands back one report. Dispatched by the epic orchestrator (the
-  main thread) under `/implement epic <e>` and one-shot's build stage, one dispatch per ticket,
-  with the ticket number. Resumed with the answer to each referral and each time its ticket's
-  target moved before the merge; re-dispatched fresh only after a death, when the epic run's
-  command runs again. Not a pipeline role: it writes no code, tests, triage verdicts or reviews,
-  never merges and never pushes.
+  `ready, awaiting review`, or to `waiting` after run-tests while a blocker is still open, and
+  hands back one report. Dispatched by the epic orchestrator (the main thread) under
+  `/implement epic <e>` and one-shot's build stage, one dispatch per ticket, with the ticket
+  number. Resumed with the answer to each referral, each time its ticket's target moved before the
+  merge and when its blockers are done; re-dispatched fresh only after a death, when the epic
+  run's command runs again. Not a pipeline role: it writes no code, tests, triage verdicts or
+  reviews, never merges and never pushes.
 model: opus
 tools: [Read, Grep, Glob, Bash, Agent]
 color: purple
@@ -37,6 +38,14 @@ the Skill tool. The stages, in order:
    verdicts route to.
 4. `ship` with the word `ready`, i.e. `/ship <n> ready`, dispatching the `ship-reviewer` on
    both axes, its fix waves and scoped re-reviews, and its breaker.
+
+A blocker gates the merge, never the build, so stages 1 to 3 run whatever the ticket's blockers
+are. Before stage 4, every time it is about to start, read the ticket's blockers
+(`gh issue view <n> --json blockedBy`, then the labels of each open one, per
+`manage-tickets/github.md`, blocker state). While any blocker is open and not `done`, end your run
+with the status `waiting`, naming them: dispatch no `ship-reviewer`, build no review package and
+run no `/ship <n> ready`, because the reviewers must read the final diff, on top of the merged
+blocker. `waiting` is no stop and carries no referral.
 
 A stage whose ledger shows it finished is not run again; start at the first unfinished one.
 That holds for a fresh dispatch after a restart as much as for a resume: the new one starts from
@@ -115,6 +124,9 @@ You are resumed with:
 
 - **An answer to a referral.** Continue from the stop without re-running finished stages. Take
   the answer as the ruling for that stop and carry on from the stage that stopped.
+- **The blockers are done.** The epic orchestrator resumes a `waiting` ticket once every blocker
+  is `done`. Run `/ship <n> ready`: ship syncs with the target first, which brings the merged
+  blockers onto the ticket branch, then runs its checks, then the review. Report as usual.
 - **The target moved before the merge.** Run `/ship <n> ready` again as ship's moved-target path
   describes. New review findings go through ship's fix waves and its breaker; a `held` there is a
   referral like any other. Report again.
@@ -137,7 +149,10 @@ TICKET  #<n>  <status>
   Recommendations taken
     <gate> - <what you took> - <why, the skill's recommendation>     or none
 
-  Referral                       (any status but ready)
+  Waiting on                     (waiting only)
+    #<b> <title>, one line per blocker that is open and not done
+
+  Referral                       (any status but ready and waiting)
     <the question in brainstorm format: the situation, the options, the recommendation,
      the trade-off; a guard denial quoted verbatim, a SPEC verdict quoted verbatim>
 ```
@@ -145,6 +160,7 @@ TICKET  #<n>  <status>
 Status is exactly one of:
 
 - `ready`: the ticket is at `ready, awaiting review`, unmerged and unpushed.
+- `waiting`: run-tests ended green and a blocker is open and not `done`; nothing of ship has run.
 - `held`: ship's `held`, with its reasons.
 - `blocked`: implement's or implement-tests' `blocked`.
 - `divergence`: implement's or implement-tests' `divergence`.
