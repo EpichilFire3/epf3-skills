@@ -42,9 +42,6 @@ JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 # Hooks an older install may have wired whose scripts no longer ship. Still recognised as ours,
 # so a re-run or --remove strips them instead of leaving a hook that points at nothing.
 RETIRED_HOOK_RELS = (".claude/skills/harness-mode/hooks/guard-harness.py",)
-AGENT_DIRS = ["brainstorm", "research", "experiment", "recon", "spec", "implement",
-              "implement-tests", "run-tests", "wizard", "devops", "ship", "diagnose", "worktrees",
-              "dispatch", "oneshot"]
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
 EXCLUDE_START = "# >>> epf3 (setup-skills; generated, rewritten on every run)"
 EXCLUDE_END = "# <<< epf3"
@@ -688,7 +685,8 @@ def write_exclude(common, installed):
         body = body[:body.index(EXCLUDE_START)] + body[body.index(EXCLUDE_END) + len(EXCLUDE_END):]
     lines = [EXCLUDE_START, "/.claude/settings.local.json"]
     lines += ["/" + rel for rel in sorted(installed)]
-    lines += [f"/.{d}/" for d in AGENT_DIRS]
+    paths = load_module(SKILLS_ROOT / "skills/setup-skills/hooks/paths.py", "paths")
+    lines += [f"/{rel}/" for rel in (*paths.FOLDERS.values(), paths.WORKTREE_ROOT)]
     lines += ["/graft/", "/.trail/"]  # the trail map and local learnings
     lines.append(EXCLUDE_END)
     path.parent.mkdir(parents=True, exist_ok=True)
