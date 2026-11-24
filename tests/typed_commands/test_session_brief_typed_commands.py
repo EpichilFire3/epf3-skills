@@ -8,9 +8,10 @@ MESSAGE paragraph stays.
 
 Seams: LANES, the lanes header, a module string read from session-brief.py loaded by path; the
 brief as the SessionStart hook prints it, run from this checkout. Ruling 4 (ledger): stdout is read
-plain or hook-JSON wrapped, with escaped newlines turned into line breaks; a line tells the model to
-stop on a typed command when it names a command typed (`typed`, `types`) and says `stop`, without
-saying the command runs.
+plain or hook-JSON wrapped, with escaped newlines turned into line breaks and wrapped lines joined;
+a sentence tells the model to stop on a typed command when it names a command typed (`typed`,
+`types`) and says `stop`, without saying the command runs and without the kept "has not typed"
+rule (recommend the exact command and stop when the user has not typed it).
 """
 
 import importlib.util
@@ -38,6 +39,8 @@ TYPED_IN_MESSAGE_RUNS = (
 TYPED = re.compile(r"\btyped\b|\btypes\b", re.IGNORECASE)
 STOP = re.compile(r"\bstop\b", re.IGNORECASE)
 RUNS = re.compile(r"\bruns\b|\brun (?:it|them|each)\b", re.IGNORECASE)
+# The kept rule: when the user has NOT typed the command, recommend it and stop. Not a stop on a typed one.
+NOT_TYPED = re.compile(r"\b(?:not|never|hasn't|has not|have not|haven't) typed\b", re.IGNORECASE)
 
 
 def load_lanes():
@@ -79,10 +82,16 @@ def test_lanes_header_states_that_a_command_typed_in_the_message_runs():
 
 
 def test_no_line_of_the_brief_tells_the_model_to_stop_on_a_typed_command():
-    lines = printed_brief().splitlines()
+    unwrapped = " ".join(printed_brief().split())
+    sentences = re.split(r"(?<=[.!?])\s+", unwrapped)
 
     stopping = [
-        line for line in lines if TYPED.search(line) and STOP.search(line) and not RUNS.search(line)
+        sentence
+        for sentence in sentences
+        if TYPED.search(sentence)
+        and STOP.search(sentence)
+        and not RUNS.search(sentence)
+        and not NOT_TYPED.search(sentence)
     ]
 
     assert stopping == []
