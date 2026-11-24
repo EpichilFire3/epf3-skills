@@ -13,7 +13,7 @@ section Ledger. The lookups are `suite-history.py result --kind K [--at REV]`, w
 """
 
 LOOKUP = r"suite-history(\.py)?\s+(result|covers)\b"
-INTEGRATION_BRANCH = r"\bintegration branch\b"
+INTEGRATION_BRANCH = r"\bintegration branch\b|`development`"
 TREE = r"\btree\b|--at\b"
 GREEN_FULL = r"\bgreen\b(\W+\w+){0,4}?\W+full[- ]runs?\b|--kind\s+full\b"
 ON_RECORD = r"\brecorded\b|\bon record\b|suite-history|\bhistory\b"
