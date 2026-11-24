@@ -16,7 +16,7 @@ STATUS_ROW = "Status done after merge | ready, awaiting review | held | blocked 
 
 BACK = r"\bback to run-tests\b"
 RED = r"\bred\b"
-RUN_TESTS_LEDGER = r"\.run-tests/|\brun-tests(?:'|s')?\s+ledger\b"
+RUN_TESTS_LEDGER = r"\.run-tests/|\brun-tests`?(?:'|s')?\s+ledger\b"
 ABSENT = r"\b(?:no|without|lacks?|lacking|missing|absent|none)\b"
 BLOCKED = r"\bblocked\b"
 FAILING_TESTS = r"\bfail(?:ing|ed)\s+(?:tests?|set)\b|\btests?\s+that\s+fail\w*"

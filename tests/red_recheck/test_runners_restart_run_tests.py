@@ -21,7 +21,12 @@ VERB = (
     r"\b(?:start(?:s|ing|ed)?|restart(?:s|ing|ed)?|dispatch(?:es|ing|ed)?|launch(?:es|ing|ed)?"
     r"|begin(?:s|ning)?|re-?enter(?:s|ing)?|runs?(?=\s))\b"
 )
-START_RUN_TESTS = VERB + r"(?:\W+\w+){0,4}?\W+(?<!back to )(?<!back to `)run-tests\b"
+# Or run-tests as the subject of a start verb ("run-tests starts again").
+SUBJECT_VERB = r"\b(?:start(?:s|ed)?|restart(?:s|ed)?|begin(?:s)?|re-?enter(?:s)?)\b"
+START_RUN_TESTS = (
+    VERB + r"(?:\W+\w+){0,4}?\W+(?<!back to )(?<!back to `)run-tests\b"
+    r"|(?<!back to )(?<!back to `)\brun-tests\b`?(?:\W+\w+){0,2}?\W+" + SUBJECT_VERB
+)
 NO_USER = (
     r"\b(?:no|without|never)\b(?:\W+\w+){0,3}?\W+(?:user|typed|command|asking|prompt)\w*\b"
     r"|\bat once\b|\bunasked\b|\bimmediately\b|\bstraight away\b"
@@ -30,6 +35,8 @@ NOT_A_STOP = (
     r"\b(?:not|never|no longer|no|nor)\b(?:\W+\w+){0,3}?\W+"
     r"(?:stops?|stopped|referrals?|refer(?:s|red|ring)?)\b"
     r"|n't\s+(?:\w+\s+){0,2}?(?:stop|refer)\w*"
+    # A unit that lists the real stops and says `back to run-tests` is not one of them.
+    r"|\b(?:is|are)\s+(?:not|never)\s+one\b"
 )
 STOPPED_OR_REFERRED = r"\bstopped\b|\breferr\w*|\brefers?\b"
 EXEMPT = r"\b(?:not|no|never|nothing|nor|instead|rather|unlike|except|without|longer)\b|n't\b"
