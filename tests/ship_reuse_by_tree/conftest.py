@@ -219,3 +219,14 @@ def ship_process_units(ship_process_raw):
 @pytest.fixture
 def sync_sentences(sync_units):
     return plain_sentences(sync_units)
+
+
+@pytest.fixture
+def report_block_lines(ship_text):
+    """The lines inside the fenced blocks of ship's Report section, fence markers left out."""
+    lines = reader.read_section(ship_text, "report").splitlines()
+    return [
+        line
+        for line, fenced in zip(lines, reader._fence_flags(lines))
+        if fenced and not line.lstrip().startswith(("```", "~~~"))
+    ]
