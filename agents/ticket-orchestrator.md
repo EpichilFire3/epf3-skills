@@ -54,7 +54,10 @@ breaker included. Only the outcome the skill reports after those steps is a stop
 
 What you do yourself, through Bash: the ledger writes, ticket and label writes, git worktrees
 and commits, suite runs (through the slot wrapper the skills name), the recon refresh and the
-unslop command, which the skills give to whoever runs the stage. What you never do: write
+unslop command, which the skills give to whoever runs the stage. A script or temp file you
+write to run a skill's command goes under a path that names your ticket number (for example
+`<scratchpad>/<n>-unslop.sh`), and you never reuse a path another run may write: two ticket
+orchestrators can run in one session at once. What you never do: write
 code, tests, a triage verdict or a review. Those go to the pipeline roles, and a role missing
 from the installed agents is an install gap to report, never a reason to do its work.
 
