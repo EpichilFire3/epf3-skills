@@ -95,8 +95,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
   plugin check, the full run sized by slots, and the serial focused run and its per-test durations.
-  tests/suite_history/ runs suite-history.py in temporary git repos and worktrees, and checks the
-  run-tests, ship and profile text for the timing record, the Suite line and the new-test time.
+  tests/suite_history/ runs suite-history.py in temporary git repos and worktrees (including the
+  tree, run kind and outcome lines and the result and covers lookups), and checks the run-tests,
+  ship and profile text for the timing record, the Suite line and the new-test time.
   tests/sync_skills/ checks the sync-skills text for the missing pytest-xdist note it says on
   every sync.
   tests/serial_rerun/ checks the run-tests and ship text for the serial rerun of a parallel full
@@ -107,7 +108,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   reused and ran ledger lines.
   tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
   tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
-  json-rag's block, read from its checkout on this machine.
+  json-rag's block, read from its checkout on this machine. It also drives the pytest radius
+  selector, skills/run-tests/radius.py, in throwaway git repos it builds.
   tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
   repair read list and the surface bundle's refresh after a code change, in the agent and skill text.
   tests/wall_clock_stop_check/ runs check-test-hygiene.py as the test author's Stop hook in a
@@ -115,7 +117,13 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   freeze around them, and checks run-tests' sensor 6 names that script.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
-  run's durations over the ticket's own test files (newtime); run-tests and ship call it.
+  run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
+  may also carry tree, run kind (radius, wide, full), selection and outcome; `result` and `covers`
+  answer reuse by tree from those lines.
+- skills/run-tests/radius.py is the radius selector for pytest repos: given a base and a head it
+  prints the radius block (each changed file with its rule, the selection with each test's rule,
+  always-run additions, the pytest command), or `all` with the reason. Standard library and git only,
+  reading the head tree and its syntax trees; no test collection runs.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md

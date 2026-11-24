@@ -15,8 +15,13 @@ row or one fenced block, whitespace collapsed. A table row's cells are split on 
 code.
 """
 
+import importlib.util
 import re
+import subprocess
+import sys
+import textwrap
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -248,3 +253,184 @@ def profile_rows(request):
     """The Commands table rows of one stack profile, header rows left out, each split into its
     plain cells."""
     return [[plain(cell) for cell in cells(row)] for row in _command_rows(PROFILES[request.param])]
+
+
+# The radius selector, run as a program in throwaway git repositories.
+#
+# Spec rerun-radius, Behaviour 1 to 11, 15, Failure 39, 40, 45. Script seam:
+# `python3 skills/run-tests/radius.py --base REV --head REV [--failing ID...]`, run from inside the
+# repository it selects for. Every test builds its own repository under tmp_path, with no global or
+# system git config, commits a base and a head, and reads stdout. The checkout is left at the head.
+#
+# The throwaway-repository harness is suite_history's (git_env, git, repo), loaded by path the way
+# tests/suite_history/conftest.py loads tests/parallel_full_run/conftest.py; radius_env adds only
+# what the selector runs need on top of git_env.
+#
+# A test counts as run when the line(s) of stdout naming `pytest` (the command) carry its node id,
+# its file, or a directory holding it. Node ids are relative to the repo root.
+
+_HARNESS_PATH = Path(__file__).resolve().parents[1] / "suite_history" / "conftest.py"
+_harness_spec = importlib.util.spec_from_file_location("rerun_radius_git_harness", _HARNESS_PATH)
+harness = importlib.util.module_from_spec(_harness_spec)
+_harness_spec.loader.exec_module(harness)
+
+git_env = harness.git_env
+git = harness.git
+repo = harness.repo
+
+RADIUS_SCRIPT = REPO / "skills" / "run-tests" / "radius.py"
+RADIUS_TIMEOUT_S = harness.SUBPROCESS_TIMEOUT_S
+
+_BEFORE = r"(?<![\w./:-])"
+_AFTER = r"(?![\w./\[-])(?!::)"
+
+
+class Radius(NamedTuple):
+    returncode: int
+    raw: bytes
+    stdout: str
+    stderr: str
+
+
+@pytest.fixture
+def radius_env(git_env, tmp_path):
+    """git_env for the selector runs: git looks for no repository above tmp_path, and PYTHONHASHSEED
+    is dropped so each run gets its own hash seed."""
+    env = dict(git_env)
+    env.pop("PYTHONHASHSEED", None)
+    env["GIT_CEILING_DIRECTORIES"] = str(tmp_path)
+    return env
+
+
+def write_files(root, files):
+    """Write `files`, {repo path: text}, under `root`; text is dedented and loses its leading newline."""
+    for relative, text in files.items():
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(textwrap.dedent(text).lstrip("\n"), encoding="utf-8")
+
+
+@pytest.fixture
+def base_and_head(repo, git):
+    """Commit `base_files`, then write `head_files` over them and commit again; return (base, head)."""
+
+    def commit(files, message):
+        write_files(repo, files)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "--allow-empty", "-m", message)
+        return git(repo, "rev-parse", "HEAD")
+
+    def make(base_files, head_files):
+        return commit(base_files, "base"), commit(head_files, "head")
+
+    return make
+
+
+@pytest.fixture
+def run_radius(repo, radius_env):
+    """Run radius.py with `--base base --head head`, plus `--failing *failing` when given, in the
+    throwaway repository or in `where`; return its exit code, raw stdout, decoded stdout and stderr."""
+
+    def run(base, head, *failing, where=None):
+        command = [sys.executable, str(RADIUS_SCRIPT), "--base", base, "--head", head]
+        if failing:
+            command += ["--failing", *failing]
+        done = subprocess.run(
+            command,
+            cwd=str(where or repo),
+            env=radius_env,
+            capture_output=True,
+            timeout=RADIUS_TIMEOUT_S,
+        )
+        return Radius(
+            done.returncode,
+            done.stdout,
+            done.stdout.decode("utf-8", "replace"),
+            done.stderr.decode("utf-8", "replace"),
+        )
+
+    return run
+
+
+def command_text(stdout):
+    """The line or lines of stdout naming pytest: the command the stage runs."""
+    return "\n".join(line for line in stdout.splitlines() if re.search(r"\bpytest\b", line))
+
+
+def _ancestors(path):
+    parts = path.split("/")
+    return ["/".join(parts[:index]) for index in range(1, len(parts))]
+
+
+def _target(target):
+    """The pattern of `target` itself: a node id exactly, or a file with or without a node id."""
+    file, separator, _ = target.partition("::")
+    if separator:
+        return re.escape(target)
+    return re.escape(file) + r"(?:::\S+)?"
+
+
+def _runs(command, target):
+    """Whether `command` runs `target`: the target itself, its bare file, or a directory holding it."""
+    file = target.partition("::")[0]
+    alternatives = [_target(target), re.escape(file)]
+    alternatives += [re.escape(directory) + "/?" for directory in _ancestors(file)]
+    pattern = _BEFORE + "(?:" + "|".join(alternatives) + ")" + _AFTER
+    return re.search(pattern, command) is not None
+
+
+@pytest.fixture
+def ran_among():
+    """The candidates, in their given order, that the printed pytest command runs."""
+
+    def among(stdout, candidates):
+        command = command_text(stdout)
+        return [candidate for candidate in candidates if _runs(command, candidate)]
+
+    return among
+
+
+@pytest.fixture
+def selection_line():
+    """The first stdout line starting with `Selection`, whitespace collapsed; empty when there is none."""
+
+    def line(stdout):
+        for raw in stdout.splitlines():
+            if re.match(r"\s*Selection\b", raw):
+                return " ".join(raw.split())
+        return ""
+
+    return line
+
+
+@pytest.fixture
+def rules_beside():
+    """The set of texts printed beside `target` on stdout lines other than the command: each such
+    line with the target's tokens cut out, whitespace collapsed, empty texts left out."""
+
+    def rules(stdout, target):
+        pattern = _BEFORE + _target(target) + _AFTER
+        found = set()
+        for line in stdout.splitlines():
+            if re.search(r"\bpytest\b", line) or not re.search(pattern, line):
+                continue
+            rest = " ".join(re.sub(pattern, " ", line).split())
+            if rest:
+                found.add(rest)
+        return found
+
+    return rules
+
+
+@pytest.fixture
+def first_line_naming():
+    """The first stdout line holding `path` as a whole token; empty when there is none."""
+
+    def line(stdout, path):
+        pattern = _BEFORE + re.escape(path) + _AFTER
+        for raw in stdout.splitlines():
+            if re.search(pattern, raw):
+                return raw
+        return ""
+
+    return line
