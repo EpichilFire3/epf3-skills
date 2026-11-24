@@ -109,6 +109,14 @@ Then re-read the affected sections of docs/ARCHITECTURE.md and ask whether the c
 broke an invariant, or introduced a term. Structure and semantics get recomputed together, because
 a rename can invalidate a glossary entry, and splitting them lets one drift behind the other.
 
+A moved boundary or a new term is written into the map. A broken invariant is not. The change
+has to fit the invariant, never the invariant the change, or the Invariants section would only
+ever record what the last diff did. When the diff contradicts a stated invariant, the refresh
+leaves that section as it is and reports a divergence naming the invariant and the changed lines;
+the caller raises it on the ticket (`manage-tickets`, divergence) and the ticket stops. The one
+exception is an invariant the user decided to change, or one a spec item the ticket covers says
+changes: the refresh updates it like any other map change.
+
 **Blocking.** `ship` runs the refresh before it reviews a branch, and nothing merges until it
 completes. `docs/ARCHITECTURE.md` lands in the same merge as the code change: inside the commit that
 caused it when the code change is not yet committed, in its own `docs(architecture):` commit otherwise.
