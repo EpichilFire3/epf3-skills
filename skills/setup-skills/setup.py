@@ -775,6 +775,9 @@ def write_settings(repo, common, py, manifest):
     if deps and "symlinkDirectories" not in settings.get("worktree", {}):
         settings.setdefault("worktree", {})["symlinkDirectories"] = deps
         manifest["added_worktree"] = True
+    overrides = settings.setdefault("skillOverrides", {})
+    for name, state in skill_overrides().items():
+        overrides.setdefault(name, state)  # a value already there is the user's decision
     if json.dumps(settings, sort_keys=True) != before:
         if path.exists():
             shutil.copy2(path, common / "epf3-settings.local.json.bak")
@@ -802,6 +805,14 @@ def main_only(repo):
     """Whether the repo takes work straight on main, by guard-git.py's list, the one copy."""
     path = SKILLS_ROOT / "skills/ship/hooks/guard-git.py"
     return load_module(path, "guard_git").main_only(str(repo))
+
+
+def skill_overrides():
+    """The skillOverrides entries setup writes: Claude Code's bundled skills that epf3's replace,
+    off. Their names are session-brief.py's REPLACED_SKILLS, the one copy, so the gap check and
+    the write cannot drift."""
+    path = SKILLS_ROOT / "skills/setup-skills/hooks/session-brief.py"
+    return {name: "off" for name in load_module(path, "session_brief").REPLACED_SKILLS}
 
 
 def gitignore_missing(repo):
@@ -944,7 +955,11 @@ def remove(repo, report):
             settings.get("worktree", {}).pop("symlinkDirectories", None)
             if settings.get("worktree") == {}:
                 del settings["worktree"]
-        for key in ("enabledPlugins", "extraKnownMarketplaces"):
+        overrides = settings.get("skillOverrides", {})
+        for name, state in skill_overrides().items():
+            if overrides.get(name) == state:
+                del overrides[name]
+        for key in ("enabledPlugins", "extraKnownMarketplaces", "skillOverrides"):
             if settings.get(key) == {}:
                 del settings[key]
         if manifest.get("created_settings") and not settings:
@@ -1028,6 +1043,8 @@ def main():
             print(f"  removed stale      {rel}")
         if report["prek"]:
             print(f"  commit gate        {report['prek']}")
+        print(f"  {'would set' if args.check else 'set':18} skillOverrides {', '.join(skill_overrides())} "
+              "off in .claude/settings.local.json: epf3's /ship and /steward replace Claude Code's bundled ones")
         plan = report["plugin_plan"]
         # without the CLI nothing was done, so the line says would, not did
         done = report["claude"] and not args.check

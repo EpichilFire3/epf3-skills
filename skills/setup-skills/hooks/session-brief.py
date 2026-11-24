@@ -58,6 +58,9 @@ AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-autho
           "clean-room-reviewer"]
 SKILLS = ["brainstorm", "clean-room", "diagnose", "implement", "implement-tests",
           "manage-tickets", "one-shot", "pause", "recover", "run-tests", "ship", "to-spec", "to-tickets"]
+# Claude Code's bundled /ship (ship-local) and /steward, which epf3's /ship replaces. setup.py
+# turns both off in skillOverrides and reads these names from here.
+REPLACED_SKILLS = ("ship-local", "steward")
 RECENT_DAYS = 14
 SETUP = "python3 <epf3-skills>/skills/setup-skills/setup.py"
 
@@ -214,6 +217,13 @@ def gaps(root):
                           for d in dirs)]
     if missing:
         out.append("skills not installed: " + ", ".join(missing) + f" ({SETUP})")
+
+    local = read_json(os.path.join(root, ".claude", "settings.local.json")) or {}
+    missing = [k for k in REPLACED_SKILLS if k not in (local.get("skillOverrides") or {})]
+    if missing:
+        out.append("skillOverrides in .claude/settings.local.json lacks " + ", ".join(missing)
+                   + ", so Claude Code's bundled /ship and /steward may answer instead of epf3's "
+                   f"({SETUP})")
 
     if not os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL"):
         out.append("no default subagent model: set CLAUDE_CODE_SUBAGENT_MODEL=sonnet in the env block "

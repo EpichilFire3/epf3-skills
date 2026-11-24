@@ -77,6 +77,12 @@ green), and no CI readiness row that needs the user.
 merge would trigger a deploy from a push to `main`. A deploy from a push to `development` is not a
 deploy stop. Passed only by the user's `merge`.
 
+**Skill override.** The `skillOverrides` entries setup writes into a repo's
+`.claude/settings.local.json`, `ship-local` and `steward` set to `off`. With them, epf3's `/ship`
+replaces Claude Code's bundled `/ship` (`ship-local`) and `/steward` in repos where the skills are
+installed; without them the bundled one takes the name. Setup adds an entry only when it is absent.
+Removing the two entries, or setting them to `on`, brings the bundled commands back.
+
 **Fix wave.** One round of fixes sent out together. A review fix wave carries reviewer findings; a
 ship run has at most two. A static fix wave carries only hooks, format, lint or type check
 failures and gets no re-review. A ship run has at most five fix waves in all.
