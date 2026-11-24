@@ -37,7 +37,9 @@ The scope test runs again continuously, not just at the start. Hidden size disco
 upgrades the path. Nothing downgrades.
 
 Stop, revert what you have written, close the ticket (`manage-tickets`: a bounced minidiff closes
-as not planned; on the hand-off path see Handing off), and hand to `brainstorm` the moment any of these appear:
+as not planned; on the hand-off path see Handing off), and hand to `brainstorm` the moment any of
+these appear. Only a ticket this run filed is closed: an issue step 5 claimed instead stays open,
+with a `blocked` comment saying why.
 
 - You need a word that is not in `docs/CONTEXT.md`.
 - The edit crosses a module boundary.
@@ -111,10 +113,13 @@ This thread makes no edit of its own in this path.
 4. **Decide the minors yourself and say so.** Same rule as `brainstorm`: a bounded, local,
    cheap-to-reverse choice gets made, not asked. List them in the report.
 
-5. **File the ticket.** `manage-tickets` file: standalone, `origin=minidiff`, labelled
-   `in-progress`. Before the first edit, because every commit has to name an issue and this change
-   has none. After the scope test, so a change that fails it never gets a ticket, except on the
-   user's word to build it anyway (Handing off), where the ticket carries the design.
+5. **File the ticket, or claim the one that exists.** First the check in `manage-tickets` file:
+   an open issue that already covers the change is the ticket, so claim it (a feedback issue is
+   `scope`d first) and file nothing. Otherwise `manage-tickets` file: standalone, `origin=minidiff`,
+   labelled `in-progress`, naming the issues checked. Before the first edit, because every commit
+   has to name an issue and this change has none. After the scope test, so a change that fails it
+   never gets a ticket, except on the user's word to build it anyway (Handing off), where the ticket
+   carries the design.
 
 6. **Make the change.** Follow the pattern that is already there. Do not refactor around it, do
    not improve neighbouring code, do not rename things on the way past. Anything the change did
