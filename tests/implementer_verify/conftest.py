@@ -12,9 +12,11 @@ Spec rerun-radius, Behaviour 10 and 16. Every seam is Markdown read as instructi
   columns Step, Command, If absent.
 
 The section, unit and cell readers are tests/parallel_full_run/conftest.py's, loaded by path the way
-tests/suite_history/conftest.py loads them. A section runs from its heading to the next heading of
-the same or a higher level. A unit is one prose paragraph, one heading, one list item, one table row
-or one fenced block, whitespace collapsed; its sentences split after a full stop or a semicolon.
+tests/suite_history/conftest.py loads them; the numbered-step reader is tests/author_reuse/conftest.py's
+`step`, loaded the same way. A section runs from its heading to the next heading of the same or a
+higher level. A unit is one prose paragraph, one heading, one list item, one table row or one fenced
+block, whitespace collapsed; its sentences split after a full stop or a semicolon. A step is a
+numbered item found by its bold title, up to the next step at the same or a shallower indent.
 """
 
 import importlib.util
@@ -23,10 +25,20 @@ from pathlib import Path
 
 import pytest
 
-_READER_PATH = Path(__file__).resolve().parents[1] / "parallel_full_run" / "conftest.py"
-_reader_spec = importlib.util.spec_from_file_location("implementer_verify_markdown_reader", _READER_PATH)
-reader = importlib.util.module_from_spec(_reader_spec)
-_reader_spec.loader.exec_module(reader)
+
+def _load(folder, name):
+    """The conftest of tests/<folder>, loaded by path under the module name `name`."""
+    path = Path(__file__).resolve().parents[1] / folder / "conftest.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+reader = _load("parallel_full_run", "implementer_verify_markdown_reader")
+step = _load("author_reuse", "implementer_verify_step_reader").step
+
+unit_matches = reader.unit_matches
 
 REPO = reader.REPO
 WORKER = REPO / "skills" / "implement" / "worker.md"
@@ -35,8 +47,6 @@ IMPLEMENT_PROFILES = {
     name: REPO / "skills" / "implement" / "profiles" / f"{name}.md"
     for name in ("python-fastapi", "typescript-nestjs", "typescript-nextjs", "typescript-react-vite")
 }
-
-_STEP = re.compile(r"^(\s*)\d+\.\s+")
 
 # A sentence naming a full run is excused when it negates it, names the wide run's
 # `Wide-run command` fallback, or describes another stage's run (ledger, Rulings).
@@ -56,31 +66,6 @@ def sentences_of(raw):
     return [sentence for unit in reader.units(raw) for sentence in reader.sentences(plain(unit))]
 
 
-def step_raw(raw, title):
-    """The raw lines of the numbered step whose bold title starts with `title`, up to the next step
-    at the same or a shallower indent; empty when there is none."""
-    lines = raw.splitlines()
-    fenced = reader._fence_flags(lines)
-    heading = re.compile(r"^(\s*)\d+\.\s+\*\*\s*" + re.escape(title) + r"\b", re.IGNORECASE)
-    start = None
-    indent = 0
-    for index, line in enumerate(lines):
-        found = None if fenced[index] else heading.match(line)
-        if found:
-            start = index
-            indent = len(found.group(1))
-            break
-    if start is None:
-        return ""
-    end = len(lines)
-    for index in range(start + 1, len(lines)):
-        found = None if fenced[index] else _STEP.match(lines[index])
-        if found and len(found.group(1)) <= indent:
-            end = index
-            break
-    return "\n".join(lines[start:end])
-
-
 def unexcused(sentences, *patterns):
     """The sentences matching every pattern and none of the excuses, case-insensitive."""
     return [
@@ -91,21 +76,10 @@ def unexcused(sentences, *patterns):
     ]
 
 
-def matches(found, *patterns):
-    """True when one of `found` matches every pattern, case-insensitive."""
-    return reader.any_unit_matches(found, *patterns)
-
-
 @pytest.fixture
 def unexcused_sentences():
     """The sentences matching every given pattern and none of the excuses."""
     return unexcused
-
-
-@pytest.fixture
-def any_matches():
-    """True when one of the given units or sentences matches every pattern, case-insensitive."""
-    return matches
 
 
 @pytest.fixture
@@ -130,14 +104,9 @@ def worker_process_sentences(worker_process_raw):
 
 
 @pytest.fixture
-def verify_step_text(worker_process_raw):
-    """The plain, collapsed text of the worker's Verify step."""
-    return plain(step_raw(worker_process_raw, "Verify"))
-
-
-@pytest.fixture
 def verify_step_sentences(worker_process_raw):
-    return sentences_of(step_raw(worker_process_raw, "Verify"))
+    """The sentences of the worker's Verify step, its collapsed text made plain first."""
+    return reader.sentences(plain(step(worker_process_raw, "Verify")))
 
 
 @pytest.fixture
