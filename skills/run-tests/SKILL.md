@@ -138,12 +138,15 @@ the branch.
    round's head (the `head` of its `ROUND` line) to the current head, plus the previous round's
    failing set: every test its radius run and its wide run left failing, which includes the tests the
    last wide run kept (below). The selector decides, never judgement:
-   - pytest: `python3 .claude/skills/run-tests/radius.py --base <rev> --head HEAD [--failing <test
+   - pytest, jest and vitest: `python3 .claude/skills/run-tests/radius.py --base <rev> --head HEAD [--failing <test
      id>...]`, from the repo under test. It prints the radius block and reads the repo's `Always-run
-     tests:` line itself. Paste the block verbatim into the ledger, add the `existing` tests (round 1) to
-     the selection and list them in the block as added, and run the profile's radius row over that
-     selection.
-   - any other stack, or none, jest and vitest included: there is no selector, so the radius is all.
+     tests:` line itself. In a jest or vitest repo the block's `Command` is the runner's own related-test
+     command, and a change to the runner's configuration, the TypeScript configuration, the package
+     manifest, the lockfile or a setup file selects all. Paste the block verbatim into the ledger, add the
+     `existing` tests (round 1) to the selection (for jest or vitest, their files to the command's file
+     list) and list them in the block as added, and run the profile's radius row: over that selection for
+     pytest, the printed command for jest or vitest.
+   - any other stack, or none: there is no selector, so the radius is all.
    `Selection  all` is the wide run: no radius run is made, and the wide run below takes its place,
    whatever the history holds, its failures the round's failing set. `Selection  none`, with no `existing` tests to add, runs
    nothing and counts as zero failures.
