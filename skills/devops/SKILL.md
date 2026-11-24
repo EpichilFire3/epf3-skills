@@ -213,10 +213,13 @@ with the agent, which is `wizard`'s own first rule too.
 
 ## Ledger
 
-`.devops/<yyyy-mm-dd>-<slug>.md`, gitignored. The header records mode, target, tier, ticket if
-any, and the skill directory. After it come the snapshot, each gate block with the user's reply
-verbatim, each command with its tier, exit code and a one-line summary of its output, the health
-gate result, and the report. No secret values.
+`.devops/<yyyy-mm-dd>-<slug>.md`, gitignored, for every mode: a release's ledger is
+`.devops/<yyyy-mm-dd>-release-<repo>.md` (`release.md`). The header records mode, target, tier,
+ticket if any, and the skill directory. After it come the snapshot, each gate block with the
+user's reply verbatim, each command with its tier, exit code and a one-line summary of its
+output, the health gate result, and the report. No secret values. A Kubernetes snapshot taken
+before a change is not a ledger: it sits beside the ledgers as `.devops/before-<name>.yaml`
+(`kubernetes.md`).
 
 If `.devops/` is not ignored, say so in the report and do not edit `.gitignore`, because it
 belongs to `setup-skills`. Commit by path so the ledger never lands in a commit.
