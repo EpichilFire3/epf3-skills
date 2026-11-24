@@ -48,7 +48,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
     typed-commands.py (UserPromptSubmit: names the commands typed on a message's later lines),
     suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
-    session and load view).
+    session and load view), paths.py (the one definition of the working folders, the worktree
+    root and the main-checkout lookup, which every hook and script loads by path).
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
     which entries are its. It lives inside a skill so copy-mode installs carry it.
@@ -147,6 +148,10 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/build_on_feedback_issue/ runs manage-tickets' scope block against a fake gh on PATH and the
   feedback lookups' jq filters, and checks implement's input gate, manage-tickets' file and
   Discovered work, minidiff's step 5 and to-tickets' slicing for building on an existing issue.
+  tests/worktree_rules/ runs paths.py, the agent-litter hook, guard-dispatch.py, the implementer and
+  test-author guards and check-debug-tags.py in temporary git repos with linked worktrees, and checks
+  the hooks and scripts for folder lists and the skill text for worktree creation, recorded worktree
+  paths, prompt handover paths and ship's cleanup by branch.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
@@ -190,14 +195,16 @@ What triggers execution, and what crosses each boundary.
     later line (outside a code fence), in order, as the user's own commands to run one after the other.
   - Stop: context-nudge.py.
   - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
-    guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
+    guard-dispatch.py, which refuses `isolation: worktree` before any other rule. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
     clean-room guard-quarantine.py. On Agent, Task, SubagentHandback: journal.py.
   Hook scripts read the event JSON on stdin and print a deny decision, context, or nothing.
 - Skill overrides. setup.py also writes skillOverrides into the same settings.local.json,
   ship-local and steward off, so epf3's /ship takes the name over Claude Code's bundled /ship and
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
 - Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
-  writes via implement-tests/hooks/guard-implementer-tests.py), test-author (PreToolUse
+  writes and writes outside its worktree, its ledger and worker sidecar excepted, via
+  implement-tests/hooks/guard-implementer-tests.py, which reads the dispatch journal for the
+  ledger the dispatch handed the agent), test-author (PreToolUse
   guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
   They fire only inside that agent, and only if the skill is linked and the repo folder trusted;
   guard-dispatch.py refuses to dispatch these agents otherwise. The one-shot skill carries its
@@ -255,7 +262,18 @@ What must stay true. Absences have their own lines.
 - Skill text carries no `$0`, `$1`, ... positionals in SKILL.md (Claude Code substitutes them);
   .pre-commit-config.yaml enforces this.
 - Agent working files never ship. The ledger directories are gitignored, and root notes other than
-  the allowlisted documents are refused by the commit gate.
+  the allowlisted documents are refused by the commit gate, which also refuses anything staged
+  under a working folder or the worktree root.
+- Every hook and script takes the working folders, the worktree root and the main checkout from
+  hooks/paths.py; none keeps a folder list or a main-checkout lookup of its own. Ledgers and every
+  other file an agent writes into a working folder live in the main checkout, never in a worktree,
+  and are handed to agents by absolute path.
+- epf3 makes every worktree itself, with `git worktree add` under `.worktrees/`, named after its
+  branch with each `/` replaced by `-`. `isolation: worktree` is refused on every Agent call.
+  A worktree is found by the branch it holds, or by the path its creator's ledger records when it
+  holds none; never by its folder name.
+- The implementer writes only inside its worktree, plus its ledger and its worker sidecar, with the
+  file-writing tools (a shell command is outside that guard).
 - docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .recon/ is never
   committed.
 
@@ -266,8 +284,8 @@ and the rest. Terms specific to this codebase and not defined there:
 
 - Lane. A route through the skills by what the user starts with. Printed by session-brief.py.
 - Pipeline role. One of the nine agents above. Also called a guarded agent when it carries hooks.
-- Ledger. Per-ticket or per-run state kept in a gitignored folder such as .implement/, .ship/,
-  .brainstorm/. Grammar in skills/implement/ledger.md.
+- Ledger. Per-ticket or per-run state kept in a gitignored folder of the main checkout such as
+  .implement/, .ship/, .brainstorm/. Grammar in skills/implement/ledger.md.
 - Profile. A Markdown file of stack or goal rules read by implement and implement-tests.
 - Onboard. The once-per-repo step of /setup-skills that commits the CLAUDE.md block, the
   .gitignore block and the commit gate config through a ticket.

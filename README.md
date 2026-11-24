@@ -406,7 +406,7 @@ sequenceDiagram
   end
 
   U->>G: /diagnose #35;n, a log path, or pasted text
-  G->>G: preserve and redact the evidence, worktree on development
+  G->>G: preserve and redact the evidence, worktree on the integration branch
   loop until it reproduces
     G->>D: investigate
     D-->>G: DIAGNOSIS: red loop, causal chain, variants, origin
