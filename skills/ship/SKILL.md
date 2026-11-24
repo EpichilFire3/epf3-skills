@@ -119,8 +119,9 @@ Skip the ticket and say why when any of these holds:
 - **`ship-reviewer`** in `.claude/agents/` or `~/.claude/agents/`. Missing: say so and stop, per
   `reviewer-prompt.md`. Never a `general-purpose` reviewer, never a main-thread review.
 - **prek**, or pre-commit, on the path. Missing: install prek per `hooks.md`; it is one binary.
-- **`guard-git.py`** wired in `.claude/settings.json`. Missing: continue, and the report names it
-  as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
+- **`guard-git.py`** wired in `.claude/settings.local.json`, where `setup-skills` writes it, or in
+  `.claude/settings.json`, which Claude Code reads too. Missing from both: continue, and the report
+  names it as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
   else.
 - **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
@@ -139,9 +140,15 @@ re-review, the rulings (the breaker's included), the line `Escalation: implement
 <date>` when the row was used (the record of the once-per-stage limit), the check lines and the
 `Checks passed:` line (`resume.md`, Reuse on resume, which holds their formats: a check line is
 `Check <name>  ran|reused  <range>`, its result on the verification command's own line, and the
-`ran` line carries the date), the commits, the hand-over
+`ran` line carries the date), the `Red run` line of a suite sent back to `run-tests` (step 5), the
+commits, the hand-over
 (the head, and the stop reasons when the run stopped), the merge SHA, the post-merge build and the
 report.
+
+A `Red run` line is `Red run  <kind>  <selected test ids>  ->  <test id>  "<message>" ...`: `<kind>` is
+`radius`, `wide` or `full`, the selected test ids belong to a radius run alone (the field is left out
+for the other kinds), and each failing test that keeps the suite red is one `<test id>  "<message>"`
+pair after the arrow. `run-tests` reads it at its step 4.
 
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
@@ -183,6 +190,9 @@ missing agent is reported, and do not improvise the branch.
    `.recon/index.md` is regenerated and never committed. No `docs/ARCHITECTURE.md`: skip, and say so.
    This is the refresh `recon` decision 5 put in the pre-commit hook; it runs here, once per
    branch, so the reviewers see it and every commit stays fast.
+   A refresh that reports a divergence, a change that contradicts an invariant of the map, is held as
+   a divergence (`manage-tickets` divergence quoting the invariant and the changed lines, status
+   `held`); ship never edits the map to fit.
 
 5. **Verify, fresh.** All of it, in the checkout, with timeouts, each command and summary line in
    the ledger, each check line saying `ran` or `reused` with its range (`resume.md`, Reuse on
@@ -290,7 +300,17 @@ missing agent is reported, and do not improvise the branch.
 
    A red radius, wide or full run (after the serial rerun, and for a wide or full run once the
    pre-existing failures are set aside) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
-   `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
+   the status is `back to run-tests`. The red run is recorded in the suite history for HEAD's tree
+   with its kind and `--outcome red` (Timing record), and a `Red run` line in this ledger names that
+   kind, the selection of a radius run, and every failing test with its message: `run-tests` takes
+   that result as its next round and runs no suite (`../run-tests/SKILL.md`, step 4), and its green
+   carries on into ship, which resumes (`resume.md`, Reuse on resume). `run-tests` starts at once,
+   with no user command. The run that called ship starts it (`run-tests` carrying on into ship, or the
+   ticket orchestrator, which `/implement epic` and one-shot's build stage run). A `/ship <n>` typed by
+   hand starts it itself, the way `../run-tests/SKILL.md` step 12 carries on into ship: after this report, read
+   `../run-tests/SKILL.md` and follow it as `/run-tests <n>`, in this run, as its own skill with its own ledger
+   and four-round cap, never running its steps inline here. Only `run-tests`' breaker ends that loop.
+   A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
    <branch>, then /ship <n>`. A hooks,
    format, lint or type failure in the diff is a `CODE` finding for the first fix wave; a first
@@ -507,10 +527,11 @@ Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff, or the merg
 Merging    ready only: say merge or run /ship <n> merge (a ready stop also merges on /ship <n>).
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 
-Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | /run-tests <n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
+Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
 ```
 
-The report ends with the one that applies.
+The report ends with the one that applies. `back to run-tests` ends with no `Next:` line: `run-tests`
+starts at once (step 5).
 
 `ready, awaiting review` needs the merge gate to hold and a deploy stop, a `ready` word or a
 `moved` stop to stop the merge. Never with a parked finding. `done after merge` needs the merge

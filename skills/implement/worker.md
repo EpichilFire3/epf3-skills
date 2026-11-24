@@ -121,12 +121,11 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
    serial; the wide run goes parallel where its runner does.
    - **Radius run**, the profile's radius row over the ticket's diff, `--base <base>` (the
      header's `Base`) to `HEAD`. With no profile the row is
-     `python3 <skill dir>/../run-tests/radius.py --base <base> --head HEAD` and the pytest command
-     it prints; a repo whose tests do not run on pytest has no selector, which is `all`. Paste its
-     radius block into the ledger as the selector prints it, with the command's summary line
-     verbatim after it. A jest or vitest repo has no selector script: write the same block by
-     hand from `git diff --name-only <base>..HEAD`, each file with its rule (`related`, or `all`
-     and why), then the command and its summary line. In the first verify, a selection
+     `python3 <skill dir>/../run-tests/radius.py --base <base> --head HEAD` and the command it
+     prints, pytest's or, for a jest or vitest repo, the runner's own related-test command; a repo
+     whose tests run on none of the three has no selector, which is `all`. Paste its radius block
+     into the ledger as the selector prints it, with the command's summary line verbatim after it.
+     In the first verify, a selection
      of `all`, or a selector that fails, is the wide run: run no radius command, say why in the
      block, and take the wide run below as the one run. In a fix round it is not: an answer of
      `all`, or a selector that fails, runs no wide run, only the tests the findings name

@@ -186,8 +186,10 @@ next stage is the next step, not a suggestion. A merged ticket ends with all fou
 printed (implement, implement-tests, run-tests, ship); a minidiff ticket prints two (implement, ship).
 
 **A ticket stops at a real stop**: `blocked`, a divergence, red after run-tests' breaker
-(`parked`), `held`, a deploy stop, `back to run-tests`, or `ready, awaiting review`. The run ends for that
-ticket with the report of the stage that stopped, and that report's own `Next:` line.
+(`parked`), `held`, a deploy stop, or `ready, awaiting review`. The run ends for that
+ticket with the report of the stage that stopped, and that report's own `Next:` line. Ship's
+`back to run-tests` is not one: run-tests starts again for that ticket at once and takes ship's red
+result as its round, per `../run-tests/SKILL.md` step 12, and only its breaker ends that loop.
 
 **Several tickets chain independently.** A ticket that stops stops only itself.
 

@@ -469,8 +469,9 @@ default cache TTL would expire across them.
   The missing `Edit` and `Write` are the barrier, and `Bash` is trusted.
 - **It loads `CLAUDE.md`.** Context only.
 - **Every stage end short of `ready` is a stop.** Implement-tests `blocked` or `divergence` carry
-  those statuses; run-tests `parked` or `blocked` and ship `blocked` or `back to run-tests` carry
-  `stopped`, each with the stage's report quoted verbatim. Escalation and the breaker run first.
+  those statuses; run-tests `parked` or `blocked` and ship `blocked` carry `stopped`, each with the
+  stage's report quoted verbatim. Escalation and the breaker run first. Ship's `back to run-tests`
+  is no stop: the orchestrator starts run-tests again at once.
 
 ## `debugger.md` - new agent, dispatched by `diagnose`
 

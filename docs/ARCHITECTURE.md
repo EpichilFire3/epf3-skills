@@ -132,6 +132,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/ship_reuse_by_tree/ checks ship's verify, re-check, sync and merge text for a recorded green
   reused by tree, the radius and wide runs, a recorded red wide run run again, and the full run only
   in a main-only repo.
+  tests/red_recheck/ checks ship's red-suite stop, run-tests' round that takes ship's red result,
+  the ticket orchestrator's and implement's restart of run-tests, and one-shot's stop table.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,

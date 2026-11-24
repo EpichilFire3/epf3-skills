@@ -363,7 +363,7 @@ sequenceDiagram
     H->>H: merge --no-ff, push the target, then after-merge steps
     H->>U: done after merge, with the revert line
   else suite red
-    H->>U: Next: /run-tests <n>
+    H->>R: back to run-tests, started at once. It takes ship's red result as its round
   else held: a blocking finding or SPEC divergence survived
     H->>U: held, what is parked and why
     Note over U: resolve it, then /ship <n> again, reviews the change since
