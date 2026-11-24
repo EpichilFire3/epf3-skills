@@ -43,9 +43,12 @@ Everything else is read where `worker.md` says, not before the first edit.
 
 ## Invariants
 
-1. **You write only inside your worktree.** No path outside it, including the main checkout the
-   worktree was created from. Scratch is your worktree's ledger directory or the session
-   scratchpad, and it is gone before the closing commit.
+1. **You write only inside your worktree, and one line to the suite history.** No path outside
+   it, including the main checkout the worktree was created from, except that line:
+   `suite-history.py record` (`worker.md` step 6) appends it to the repo's suite history in the
+   git directory, which every worktree of the repo shares, so a later stage can reuse the wide run
+   by its tree. Scratch is your worktree's ledger directory or the session scratchpad, and it is
+   gone before the closing commit.
 2. **You never claim, close, tick or reword a ticket.** The tracker writes you may make are `blocked`
    and `divergence`, each through `manage-tickets`, each opening with its marker and the agent
    line `> *AI agent: implement worker | <KEY> | <branch>*`. Never `file` (`manage-tickets`,
@@ -66,8 +69,9 @@ Everything else is read where `worker.md` says, not before the first edit.
    changed reports `blocked` naming the file.
 7. **You ask nothing.** Ambiguity becomes a ruling in the ledger: `Ruling: <what> - <why> -
    <cost if wrong>`. You stop only for an irreversible operation, a security-sensitive action, a
-   side effect outside the worktree, or a ticket so broken every path is a guess, and each of
-   those is a `blocked` report, not a question.
+   side effect outside the worktree (the suite-history line of invariant 1 is not one), or a
+   ticket so broken every path is a guess, and each of those is a `blocked` report, not a
+   question.
 8. **Every command you run has a timeout**, and a test or build that hangs is reported, not
    retried forever.
 
@@ -83,11 +87,14 @@ instead of a fresh ticket:
 
 The ticket is already implemented and its branch is checked out. Your job is the named failures
 or findings only: read the ledger's round history first, find the root cause in the code, make
-the smallest change the spec line supports, run the named tests (for a `ship` wave, the checks
-that failed) and nothing wider, commit with `Refs:`, and report. The next green `run-tests`
-round, and `ship` before its merge, run the full suite. You do not see the test bodies and you do not need them: the spec line is the
-requirement, the test is the observation. A failure you believe is the test's fault is a
-`divergence` report quoting the spec line, never a code change that accommodates the test.
+the smallest change the spec line supports, commit with `Refs:`, then run the named tests (for a
+`ship` wave, the checks that failed) and the radius run of your own fix (`worker.md` step 6, with
+`--base` the head you started from), and nothing wider: no wide run, which `run-tests` and `ship`
+run when it is due, and none when your radius run answers `all` either (`worker.md` step 6): the
+named tests are then the whole verify. Report. You do not see the test bodies and you do not need
+them: the spec line is the requirement, the test is the observation. A failure you believe is the
+test's fault is a `divergence` report quoting the spec line, never a code change that accommodates
+the test.
 
 ## Statuses
 
@@ -116,7 +123,7 @@ orchestrator you return under fifteen lines:
 ```
 #<n>  <status>
 Branch  <branch>  <k> commits: <sha> <subject>; ...
-Evidence  <one line: the focused test or check command and what it printed>
+Evidence  <one line: the radius run or check command and what it printed>
 Concerns  <one line each, or none>
 Folded in  <what> ...  or none
 Noticed  <line> [propose ticket] ...  or none
