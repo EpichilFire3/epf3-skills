@@ -90,9 +90,11 @@ or findings only: read the ledger's round history first, find the root cause in 
 the smallest change the spec line supports, commit with `Refs:`, then run the named tests (for a
 `ship` wave, the checks that failed) and the radius run of your own fix (`worker.md` step 6, with
 `--base` the head you started from), and nothing wider: no wide run, which `run-tests` and `ship`
-run when it is due. Report. You do not see the test bodies and you do not need them: the spec
-line is the requirement, the test is the observation. A failure you believe is the test's fault
-is a `divergence` report quoting the spec line, never a code change that accommodates the test.
+run when it is due, and none when your radius run answers `all` either (`worker.md` step 6): the
+named tests are then the whole verify. Report. You do not see the test bodies and you do not need
+them: the spec line is the requirement, the test is the observation. A failure you believe is the
+test's fault is a `divergence` report quoting the spec line, never a code change that accommodates
+the test.
 
 ## Statuses
 

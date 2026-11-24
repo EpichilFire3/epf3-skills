@@ -126,9 +126,12 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
      radius block into the ledger as the selector prints it, with the command's summary line
      verbatim after it. A jest or vitest repo has no selector script: write the same block by
      hand from `git diff --name-only <base>..HEAD`, each file with its rule (`related`, or `all`
-     and why), then the command and its summary line. A selection
+     and why), then the command and its summary line. In the first verify, a selection
      of `all`, or a selector that fails, is the wide run: run no radius command, say why in the
-     block, and take the wide run below as the one run. A selection of `none` runs no test, and
+     block, and take the wide run below as the one run. In a fix round it is not: an answer of
+     `all`, or a selector that fails, runs no wide run, only the tests the findings name
+     (`agents/implementer.md`, Fix rounds), and `run-tests` or `ship` takes the wide run when the
+     fix made it due. A selection of `none` runs no test, and
      when every changed file hit the `docs` rule no wide run is due either: the ledger says so.
      A red run is fixed in a new commit and run again over that commit alone (`--base` the head
      that ran red).
