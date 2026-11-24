@@ -230,12 +230,19 @@ def test_a_prompt_names_only_the_agent_that_reported_beside_one_that_waits(
 
 
 def test_the_notice_does_not_carry_the_report_text(reported, doomed, reloaded, prompt_submit):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
+    reported(
+        IMPLEMENTER,
+        "implementer",
+        "Ledger: .implement/76.md\nGo.",
+        doomed.pid,
+        REPORT,
+        after_dispatch=reloaded,
+    )
     doomed.end()
-    reloaded()
 
     result = prompt_submit()
 
+    assert named(result.stdout, [IMPLEMENTER]) == [[IMPLEMENTER]], result.stdout
     assert "notice-report-body-136" not in result.stdout, result.stdout
 
 
