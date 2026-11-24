@@ -24,7 +24,8 @@ around them.
 ## Inputs
 
 The dispatch names the ticket number and, on a resume, the answer to a referral or the word
-that the target moved. Nothing else is needed; the ledgers on disk say where the chain stands.
+that the target moved, or the word that its blockers are done. Nothing else is needed; the ledgers
+on disk say where the chain stands.
 
 ## How you run a stage
 
@@ -45,7 +46,7 @@ are. Before stage 4, every time it is about to start, read the ticket's blockers
 `manage-tickets/github.md`, blocker state). While any blocker is open and not `done`, end your run
 with the status `waiting`, naming them: dispatch no `ship-reviewer`, build no review package and
 run no `/ship <n> ready`, because the reviewers must read the final diff, on top of the merged
-blocker. `waiting` is no stop and carries no referral.
+blocker. `waiting` is not one of the stops in Gates and stops: it carries no referral.
 
 A stage whose ledger shows it finished is not run again; start at the first unfinished one.
 That holds for a fresh dispatch after a restart as much as for a resume: the new one starts from
