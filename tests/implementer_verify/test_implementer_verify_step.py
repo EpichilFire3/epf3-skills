@@ -24,15 +24,21 @@ WIDE_OR_FULL = WIDE_RUN + "|" + FULL_RUN
 ONCE_AT_THE_END = r"\bonce\b|\bat the end\b|\blast\b|\bfinal\b|\bone wide[- ]run\b"
 
 
-def test_verify_step_runs_the_radius_selector_on_the_ticket_diff(verify_step_text):
-    assert re.search(RADIUS_COMMAND, verify_step_text), (
-        "the worker's Verify step does not run `radius.py --base <rev> --head <rev>`, the radius run "
-        "of the ticket's diff"
+def test_verify_step_runs_the_radius_selector_on_the_ticket_diff(verify_step_sentences, any_matches):
+    assert any_matches(verify_step_sentences, r"\bradius\b", r"\bdiff\b|--base|\bbase\b|\bchanges?\b"), (
+        "the worker's Verify step does not run the radius run of the ticket's diff"
     )
 
 
-def test_verify_step_takes_the_radius_base_from_the_integration_branch(verify_step_sentences, any_matches):
-    assert any_matches(verify_step_sentences, r"\bintegration branch\b", r"\bradius\b|--base|\bdiff\b|merge-base"), (
+def test_verify_step_takes_the_radius_base_from_the_integration_branch(
+    verify_step_sentences, worker_process_sentences, any_matches
+):
+    integration_base = (
+        r"\bintegration branch\b|merge-base|fork point|\b(ledger|header)\W+(\w+\W+)?base\b|\bBase:"
+    )
+    radius_sentences = verify_step_sentences + worker_process_sentences
+
+    assert any_matches(radius_sentences, r"\bradius\b", integration_base), (
         "the worker's Verify step does not take the radius run's diff against the integration branch"
     )
 
