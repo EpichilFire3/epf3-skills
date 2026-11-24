@@ -28,6 +28,7 @@ when the changes reach no test, and says why.
 """
 import argparse
 import ast
+import functools
 import posixpath
 import re
 import shlex
@@ -105,19 +106,23 @@ def parse(path, source):
 
 def classify(path):
     parent, name = posixpath.split(path)
-    stem, suffix = posixpath.splitext(name)
     if (not parent and name in ROOT_CONFIG) or re.fullmatch(r"requirements[^/]*\.txt", name) \
             or path.startswith("requirements/"):
         return "root-config"
-    if (stem.upper() == "README" and suffix in ("", ".md", ".rst", ".txt")) or path.startswith("docs/"):
+    if is_docs_path(path):
         return "docs"
-    if suffix != ".py":
+    if posixpath.splitext(name)[1] != ".py":
         return "data"
     if name == "conftest.py":
         return "conftest"
     if is_test_file(path):
         return "test"
     return "helper" if {"tests", "test"} & set(parent.split("/")) else "source"
+
+
+def is_docs_path(path):
+    stem, suffix = posixpath.splitext(posixpath.basename(path))
+    return (stem.upper() == "README" and suffix in ("", ".md", ".rst", ".txt")) or path.startswith("docs/")
 
 
 def is_test_file(path):
@@ -295,6 +300,38 @@ def read_always_run_entries(text):
     return entries or []
 
 
+def record_pick(picks, rules, per_file, path, rule, ids, label=None):
+    """Note that the changed `path` hit `rule` and selected `ids`, each under `label`, the rule by default."""
+    rules.setdefault(path, set()).add(rule)
+    for test_id in ids:
+        per_file.setdefault(path, set()).add(test_id)
+        picks.setdefault(test_id, set()).add(label or rule)
+
+
+def find_always_run(head, tree_paths, lines):
+    """The always-run entries that exist at head; a missing one is noted in lines."""
+    found = []
+    instructions = read_blobs(head, ["CLAUDE.md"])["CLAUDE.md"] if "CLAUDE.md" in tree_paths else b""
+    for entry in read_always_run_entries(instructions.decode(errors="replace")):
+        target = entry.split("::")[0]
+        if target in tree_paths or any(p.startswith(target.rstrip("/") + "/") for p in tree_paths):
+            found.append(entry)
+        else:
+            lines.append(f"always-run missing {target}")
+    return found
+
+
+def finish_block(lines, rules, picks, command):
+    """The last lines of a block: `none` with its reason, or the selection and `command` over it."""
+    if not picks:
+        is_docs_only = all(r == {"docs"} for r in rules.values())
+        reason = "documentation only, no tests" if is_docs_only and rules else "no test reached by any changed file"
+        return lines + [f"Selection  none  {reason}"]
+    lines.append("Selection")
+    lines += [f"  {i}  {', '.join(sorted(picks[i]))}" for i in sorted(picks)]
+    return lines + ["Command  " + command.format(" ".join(shlex.quote(i) for i in sorted(picks)))]
+
+
 def list_changed_files(base, head):
     tokens = git("diff", "--name-status", "-z", "--no-renames", base, head).decode(errors="replace").split("\0")
     return {path: status for status, path in zip(tokens[0::2], tokens[1::2])}
@@ -351,12 +388,7 @@ def build_radius_block(base, head, failing):
         return {t for t in tests if any(n in text[t] for n in needles)}
 
     picks, rules, per_file = {}, {}, {}
-
-    def pick(path, rule, ids, label=None):
-        rules.setdefault(path, set()).add(rule)
-        for test_id in ids:
-            per_file.setdefault(path, set()).add(test_id)
-            picks.setdefault(test_id, set()).add(label or rule)
+    pick = functools.partial(record_pick, picks, rules, per_file)
 
     def reach_module(path, rule):
         exact = re.escape(names[path])
@@ -419,27 +451,16 @@ def build_radius_block(base, head, failing):
     if wide:
         return lines + [f"Selection  all  wide run: {'; '.join(wide)}"]
 
-    if has_source_change and (entries := read_always_run_entries(
-            read_blobs(head, ["CLAUDE.md"])["CLAUDE.md"].decode(errors="replace") if "CLAUDE.md" in tree_paths else "")):
-        for entry in entries:
-            target = entry.split("::")[0]
-            if target in tree_paths or any(p.startswith(target.rstrip("/") + "/") for p in tree_paths):
-                picks.setdefault(entry, set()).add("always-run")
-            else:
-                lines.append(f"always-run missing {target}")
+    if has_source_change:
+        for entry in find_always_run(head, tree_paths, lines):
+            picks.setdefault(entry, set()).add("always-run")
     for test_id in failing:
         picks.setdefault(test_id, set()).add("failing-set")
 
     whole = {i for i in picks if "::" not in i}
     for test_id in sorted(i for i in picks if "::" in i and i.split("::")[0] in whole):
         picks[test_id.split("::")[0]] |= picks.pop(test_id)
-    if not picks:
-        is_docs_only = all(r == {"docs"} for r in rules.values())
-        reason = "documentation only, no tests" if is_docs_only and rules else "no test reached by any changed file"
-        return lines + [f"Selection  none  {reason}"]
-    lines.append("Selection")
-    lines += [f"  {i}  {', '.join(sorted(picks[i]))}" for i in sorted(picks)]
-    return lines + ["Command  pytest " + " ".join(shlex.quote(i) for i in sorted(picks))]
+    return finish_block(lines, rules, picks, "pytest {}")
 
 
 def main():
