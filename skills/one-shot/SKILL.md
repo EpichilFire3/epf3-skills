@@ -75,8 +75,15 @@ The only stage that talks to the user. Every command runs from the main checkout
    setup for a missing tool. Never fix by weakening: a dirty tree is the user's work, so ask what
    to do with it rather than committing, stashing or discarding it.
 3. **Baseline.** Run the repo's verification commands (the CLAUDE.md `## Agent workflow` block,
-   otherwise the ones the manifest declares) on `development`. A red baseline is a `FAIL`: once
-   the run starts it could not tell its own breakage from what was already there.
+   otherwise the ones the manifest declares) on `development`, its tests as the wide run and never
+   the full run (that belongs to a merge into main). Ask the suite history first, from the main
+   checkout's root: `python3 .claude/skills/run-tests/suite-history.py result --kind wide`, then
+   `--kind full`. A `green` from either means a green run is recorded on this tree: run no
+   suite, and write the recorded line into the ledger's Prereqs, naming it. Otherwise (`none` or
+   `red`) run the wide run as `../run-tests/SKILL.md` step 4 takes it, and record it as
+   `../implement/worker.md` step 6 does (`suite-history.py record --ticket <slug> --sha HEAD
+   ... --kind wide --outcome green|red`), so the next start on this tree skips it. A red baseline
+   is a `FAIL`: once the run starts it could not tell its own breakage from what was already there.
 4. **Pre-push checks.** The run pushes `development` from stage 4. The preflight's origin, git
    identity, ssh and gh login rows are the checks before that push, so a CLAUDE.md need not list
    them.
