@@ -22,7 +22,7 @@ NEVER_REAL_INPUT = (
     r"\b(whole|entire)\b[^.;]*\bdocuments?\b",
 )
 # The ban is stated for any criterion and names real data in that sentence or the next.
-BAN_INCLUDES_REAL_DATA_CRITERION = (
+BAN_REAL_DATA_CRITERION = (
     r"\b(including|even|also|regardless|whatever|any)\b[^.;]*\bcriteri(on|a)\b[^.;]*[.;]?[^.;]*\breal[- ]data\b"
     r"|\breal[- ]data\b[^.;]*\b(including|even|also|regardless|whatever|any)\b[^.;]*\bcriteri(on|a)\b"
 )
@@ -73,7 +73,7 @@ def test_input_size_rule_has_no_real_data_exception(input_size_rule, sentence_ma
 
 
 def test_input_size_rule_holds_for_a_criterion_about_real_data(input_size_rule, unit_matches):
-    assert unit_matches([input_size_rule], BAN_INCLUDES_REAL_DATA_CRITERION), (
+    assert unit_matches([input_size_rule], BAN_REAL_DATA_CRITERION), (
         "the rule does not say the ban includes a criterion stated about real data"
     )
 
