@@ -163,9 +163,11 @@ Inside a container, only read commands: `cat`, `ls`, `wget -qO- 127.0.0.1:<port>
 `--format`, because bare output includes the environment and its secrets.
 
 **Release.** Promotion from `development` to `main`, the production
-deploy, tags, GitHub releases, hotfixes and branch cleanup, per `release.md`. Release opens each
-promotion PR and merges it when the user says so, which deploys the target branch, then runs the
-health gate on it. Production gets its own gate block, after `development` is healthy.
+deploy, tags, GitHub releases, hotfixes and branch cleanup, per `release.md`. Release runs the full
+test suite once on the tree that will merge into `main`, and opens each promotion PR only on a green
+run; a red run stops the promotion with a `/diagnose` line per failing test. It merges the PR when
+the user says so, which deploys the target branch, then runs the health gate on it. Production gets
+its own gate block, after `development` is healthy.
 
 ## Load the reference
 

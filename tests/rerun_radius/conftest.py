@@ -268,6 +268,10 @@ def profile_rows(request):
 #
 # A test counts as run when the line(s) of stdout naming `pytest` (the command) carry its node id,
 # its file, or a directory holding it. Node ids are relative to the repo root.
+#
+# In a jest or vitest repo the command is the runner's related-tests command, `jest ...
+# --findRelatedTests <files>` or `vitest related <files> --run` (Behaviour 13), and a file is handed
+# to the runner when that command names its repo path as a whole token.
 
 _HARNESS_PATH = Path(__file__).resolve().parents[1] / "suite_history" / "conftest.py"
 _harness_spec = importlib.util.spec_from_file_location("rerun_radius_git_harness", _HARNESS_PATH)
@@ -283,6 +287,12 @@ RADIUS_TIMEOUT_S = harness.SUBPROCESS_TIMEOUT_S
 
 _BEFORE = r"(?<![\w./:-])"
 _AFTER = r"(?![\w./\[-])(?!::)"
+
+COMMAND_LINES = {
+    "pytest": r"\bpytest\b",
+    "jest": r"\bjest\b.*(?<![\w-])--findRelatedTests(?![\w-])",
+    "vitest": r"\bvitest\s+related\b.*(?<![\w-])--run(?![\w-])",
+}
 
 
 class Radius(NamedTuple):
@@ -352,9 +362,15 @@ def run_radius(repo, radius_env):
     return run
 
 
-def command_text(stdout):
-    """The line or lines of stdout naming pytest: the command the stage runs."""
-    return "\n".join(line for line in stdout.splitlines() if re.search(r"\bpytest\b", line))
+def command_text(stdout, runner="pytest"):
+    """The line or lines of stdout carrying the runner's command, the command the stage runs: the
+    line naming pytest, or jest's or vitest's related-tests command."""
+    return "\n".join(line for line in stdout.splitlines() if re.search(COMMAND_LINES[runner], line))
+
+
+def _whole(path):
+    """The pattern of `path` as a whole token."""
+    return _BEFORE + re.escape(path) + _AFTER
 
 
 def _ancestors(path):
@@ -391,6 +407,18 @@ def ran_among():
 
 
 @pytest.fixture
+def handed_to_runner():
+    """The candidate paths, in their given order, that the printed jest or vitest related-tests
+    command names: the files handed to the runner."""
+
+    def handed(stdout, runner, candidates):
+        command = command_text(stdout, runner)
+        return [path for path in candidates if re.search(_whole(path), command)]
+
+    return handed
+
+
+@pytest.fixture
 def selection_line():
     """The first stdout line starting with `Selection`, whitespace collapsed; empty when there is none."""
 
@@ -405,14 +433,14 @@ def selection_line():
 
 @pytest.fixture
 def rules_beside():
-    """The set of texts printed beside `target` on stdout lines other than the command: each such
-    line with the target's tokens cut out, whitespace collapsed, empty texts left out."""
+    """The set of texts printed beside `target` on stdout lines other than the runner's command: each
+    such line with the target's tokens cut out, whitespace collapsed, empty texts left out."""
 
-    def rules(stdout, target):
+    def rules(stdout, target, runner="pytest"):
         pattern = _BEFORE + _target(target) + _AFTER
         found = set()
         for line in stdout.splitlines():
-            if re.search(r"\bpytest\b", line) or not re.search(pattern, line):
+            if re.search(COMMAND_LINES[runner], line) or not re.search(pattern, line):
                 continue
             rest = " ".join(re.sub(pattern, " ", line).split())
             if rest:
@@ -427,7 +455,7 @@ def first_line_naming():
     """The first stdout line holding `path` as a whole token; empty when there is none."""
 
     def line(stdout, path):
-        pattern = _BEFORE + re.escape(path) + _AFTER
+        pattern = _whole(path)
         for raw in stdout.splitlines():
             if re.search(pattern, raw):
                 return raw
