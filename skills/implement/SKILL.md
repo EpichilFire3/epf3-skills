@@ -61,7 +61,11 @@ ticket.
 `gh issue view <n> --json number,title,body,state,labels,parent`. Skip the ticket and say why when
 any of these holds:
 
-- The body has no `epf3:ticket` marker. Not ours; never written to.
+- The body has neither an `epf3:ticket` marker nor an `epf3:feedback` marker. Not ours; never
+  written to.
+- It carries `epf3:feedback` and is not scoped: no `epf3:ticket` marker on its first line, or no
+  `## What to build` or no `## Acceptance criteria` section. Say `not scoped yet`; scoping is
+  `manage-tickets` scope, and this skill never does it.
 - It is closed, or labelled `done`.
 - It is labelled `in-progress` and its claim comment names a branch you do not hold. Someone
   else has it. Your own claim with a ledger on disk is a resume, not a conflict: no new claim, and the worker is dispatched to resume (`worker.md`).
@@ -76,6 +80,13 @@ and open-questions checks stay, because a ticket builds only against a settled c
 **An `origin=minidiff` ticket with no `Covers` line is accepted.** It is a change `minidiff` handed
 over on the user's word, and its body (what changes, which files, the pattern, how to verify) is
 the authority. The spec checks above do not apply; the claim and closed checks do.
+
+**A scoped feedback issue is accepted the same way.** An issue carrying `epf3:feedback`, with an
+`epf3:ticket` marker on its first line and both sections, is itself the ticket: working it never
+cuts a second one. Its body and the ruling comments on it are the authority, there is no spec, and
+the spec checks above do not apply; the claim and closed checks do, and a blocker gates its merge
+like any ticket's. `Closes: #<n>` on the finishing commit closes the feedback issue, and no comment
+on any other issue links to it.
 
 ## Mode
 
