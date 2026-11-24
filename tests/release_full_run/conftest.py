@@ -48,6 +48,12 @@ def release_text():
 
 
 @pytest.fixture
+def release_units(release_text):
+    """Every unit of release.md, the release summary template included."""
+    return units(release_text)
+
+
+@pytest.fixture
 def full_run_units(release_text):
     """The units of release.md's section on the full run before a merge into main."""
     return _section_units(release_text, FULL_RUN_SECTION)

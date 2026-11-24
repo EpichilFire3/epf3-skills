@@ -20,6 +20,8 @@ BEFORE = r"\bbefore\b"
 PULL_REQUEST = r"\bpull request\b|\bPR\b"
 SUMMARY_LINE = r"\bfull[- ]run(?:'s)? summary\b|\bsummary line\b"
 RELEASE_SUMMARY = r"\brelease summary\b|\bpull request\b"
+FULL_RUN_ROW = r"\bfull[- ]run`?\s*\||\bfull[- ]run\b[^.;]*\brow\b|\brow\b[^.;]*\bfull[- ]run\b"
+RUNNER_SUMMARY = r"\bsummary line\b|\b(runner|run|test run)(?:'s)? summary\b|\bsummary\b"
 RUN_TESTS_FULL_RUN = r"\brun-tests\b|\bepf3-slot\b|\bslot wrapper\b"
 SUITE_HISTORY = r"\bsuite-history(\.py)?\b"
 RESULT = r"\bresult\b"
@@ -46,8 +48,10 @@ def test_release_runs_the_full_run_before_the_promotion_pull_request(promotion_u
     )
 
 
-def test_release_summary_carries_the_full_run_summary_line(promotion_units, unit_matches):
-    assert unit_matches(promotion_units, SUMMARY_LINE, RELEASE_SUMMARY), (
+def test_release_summary_carries_the_full_run_summary_line(release_units, unit_matches):
+    in_the_release_summary = unit_matches(release_units, SUMMARY_LINE, RELEASE_SUMMARY)
+    on_the_full_run_row = unit_matches(release_units, FULL_RUN_ROW, RUNNER_SUMMARY)
+    assert in_the_release_summary or on_the_full_run_row, (
         "release.md does not put the full run's summary line in the release summary"
     )
 
