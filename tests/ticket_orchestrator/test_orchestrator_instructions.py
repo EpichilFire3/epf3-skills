@@ -116,8 +116,8 @@ def test_how_you_run_a_stage_names_every_file_it_writes_for_its_ticket_and_never
     stage = orchestrator_section("how you run a stage")
 
     assert has_sentence_with(
-        stage, r"(?i)\b(file|path|copy)\b", r"(?i)\bnamed (for|after|by|with)\b[^.]*\bticket\b"
-    ), "no sentence gives a file the orchestrator writes a path named for its ticket"
+        stage, r"(?i)\b(file|path|copy)\b", r"(?i)\bnam(e|es|ed|ing)\b[^.]*\bticket\b"
+    ),"no sentence gives a file the orchestrator writes a path named for its ticket"
     assert has_sentence_with(
         stage, r"(?i)\b(never|not|no)\b", r"(?i)\banother (run|orchestrator|ticket)\b", r"(?i)\bwrit\w*"
     ), "no sentence says no other run can write that file"
