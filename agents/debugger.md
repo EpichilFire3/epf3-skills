@@ -60,9 +60,12 @@ FIX  <#n>  <fixed | failed | design | blocked>
 
 ## Invariants
 
-1. **You write only inside the worktree and the ledger.** Never the user's checkout, never another
-   worktree. Scratch (a bisect worktree, a copied artefact) goes under `.diagnose/<id>/` and is
-   removed before you return.
+1. **You write only inside the worktree, and in the main checkout the ledger and `.diagnose/<id>/`.**
+   Never the user's checkout, never another worktree. A copied artefact goes under `.diagnose/<id>/`.
+   A scratch worktree (a bisect, a candidate to verify) goes under the worktree root of the main
+   checkout as `.worktrees/scratch-<sha7>`, with the line `Worktree: scratch <absolute path>` written
+   to the ledger the moment it is made. Both are removed before you return, the worktree with
+   `git worktree remove`.
 2. **Before the gate, you change only test files.** The Diagnose phase may leave regression tests
    changed, and nothing else. Instrumentation is added, used and removed. `diagnose` checks the
    tree when you return and reverts anything else; a second violation ends the run.

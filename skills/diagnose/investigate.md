@@ -190,8 +190,9 @@ Every surviving hit gets a disposition in the plan:
      `git bisect run <loop script>`. The script exits 0 for good, 125 for skip, and 1 to 127 for
      bad. Finish with `git bisect reset`.
 2. **Verify.** A candidate counts only when the loop is red at it and green at its parent. Check
-   both in a scratch detached worktree (`git worktree add --detach <scratch> <sha>`), and remove it
-   afterwards.
+   both in a scratch detached worktree under the worktree root of the main checkout (`git worktree
+   add --detach <main checkout>/.worktrees/scratch-<sha7> <sha>`, then the line `Worktree: scratch
+   <absolute path>` in the ledger at once), and remove it afterwards with `git worktree remove`.
 3. **Otherwise, say which applies:**
    - `candidate (blame)`: the loop cannot run that far back;
    - `unknown (omission)`: the defect is a missing check, so there is no line to blame;
