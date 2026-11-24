@@ -84,7 +84,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration level
   and checks the brief and this file name the ticket orchestrator.
   tests/recover_journal/ feeds journal.py hook inputs and checks the parent field, recover's tree
-  folding, pause's stop list and that an agent waiting on its own background work stays unfinished.
+  folding, pause's stop list, that an agent waiting on its own background work stays unfinished,
+  and the prompt-submit notice for an old process's undelivered report.
   tests/epic_orchestration/ checks the implement skill's epic orchestration text: mode selection,
   the wave loop, referrals and the merge of a ready ticket.
   tests/oneshot_build/ checks one-shot's build stage text: ticket orchestrators, the run ledger as
@@ -169,6 +170,8 @@ What triggers execution, and what crosses each boundary.
   - SubagentStart, SubagentStop, PostToolUse (Agent, Task, Workflow, Bash): journal.py.
   - PostToolUse (Agent, Task, Workflow and Edit, Write, NotebookEdit) and UserPromptSubmit:
     edit-counter.py.
+  - UserPromptSubmit also runs journal.py, which tells the user of a report an old process's agent
+    finished and /recover has not delivered. Advisory: it never denies and never carries the report.
   - Stop: context-nudge.py.
   - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
     guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:

@@ -732,7 +732,9 @@ def hook_settings(py):
             {"matcher": "Edit|Write|NotebookEdit", "hooks": [
                 {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]}],
         "UserPromptSubmit": [{"hooks": [
-            {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")}]}],
+            {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")},
+            # Points the user at /recover while an old process's report is undelivered.
+            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
         # Advisory only: tells the user, never the model, when the context is worth clearing.
         "Stop": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
