@@ -734,7 +734,9 @@ def hook_settings(py):
         "UserPromptSubmit": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")},
             # Points the user at /recover while an old process's report is undelivered.
-            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
+            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)},
+            # Names the commands typed on a message's later lines, which Claude Code does not start.
+            {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/typed-commands.py")}]}],
         # Advisory only: tells the user, never the model, when the context is worth clearing.
         "Stop": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
@@ -912,7 +914,7 @@ def install(repo, mode, py, check_only, report):
     if git(repo, "diff", "HEAD", "--stat") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
-                   "context-nudge.py", "machine.py", "suite-advice.py"):
+                   "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():
