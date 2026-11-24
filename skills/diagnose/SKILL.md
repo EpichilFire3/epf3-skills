@@ -37,8 +37,8 @@ Every ticket write goes through `../manage-tickets/SKILL.md`. Commit shape is
 3. **The bug's origin is on record:** the introducing commit when it can be proven, the ticket and
    spec item behind it, the class of mistake, and why review and tests missed it.
 4. **The fix is sized to the cause,** and someone who did not write it says so.
-5. **Nothing is claimed that this run did not show.** Red before the fix, green after, the full
-   suite, all from this skill's own commands.
+5. **Nothing is claimed that this run did not show.** Red before the fix, green after, the radius
+   run and the wide run, all from this skill's own commands.
 6. **The same mistake gets harder to make.** Recurring classes are counted and, on the second
    sighting, encoded in something that fails a build.
 
@@ -104,9 +104,10 @@ ticket keeps its first name; its header records the ticket once step 5 files it.
 
 Header: input, repo, integration branch, base SHA, worktree, branch, ticket, debugger agent id,
 reviewer agent id, skill directory. Then the evidence list, the debugger's `DIAGNOSIS` block
-verbatim, the gate decision, the fix plan, every verification command with its summary line, the
-review blocks verbatim, the rulings (`Ruling: <what> - <why> - <cost if wrong>`), the mistakes
-change, the commit, and the report. The debugger appends its working notes under `## Debugger`.
+verbatim, the gate decision, the fix plan, every verification command with its summary line (the
+radius block included), the review blocks verbatim, the rulings (`Ruling: <what> - <why> - <cost
+if wrong>`), the mistakes change, the commit, and the report. Step 8's green adds a `Status:` line
+at the top. The debugger appends its working notes under `## Debugger`.
 
 If `.diagnose/` is not ignored, say so in the report and never stage it. `.gitignore` belongs to
 `setup-skills`.
@@ -201,11 +202,22 @@ memory when it cannot be resumed.
      `git -C <worktree> apply` it back, and run it again: green.
    - The original, unminimised loop is green.
    - The stack profile's format check, lint and type check, picked by the detection table in
-     `../implement/worker.md` step 3, and the full suite, once.
+     `../implement/worker.md` step 3.
    - `check-debug-tags.py` over the worktree: clean.
+   - **The radius run, then the wide run once, never the full run** (that belongs to a merge into
+     main). `../implement/worker.md` step 6, Test runs, gives both, with `--base` the base SHA of
+     step 2 and `--ticket <id>`; the radius block, the wide run's summary line and its `Suite`
+     line go into the ledger. Both read a commit, not a working tree (the selector reads the head
+     tree, the suite history keys a result by tree), so this bullet waits for step 11 and the
+     green stands on the tree that ships. Zero failures in the radius run and a green wide run
+     covering the tree is green: write `Status: green at <sha> tree <tree>` at the top of the
+     ledger, as `run-tests` writes it (`../implement/ledger.md`, Header), `<sha>` being HEAD and
+     `<tree>` its `git rev-parse HEAD^{tree}`, so `ship` can reuse it by tree.
 
    A failure goes back to the debugger as a failed fix. The third failed fix is a design signal
-   (`fixing.md`): back to the gate, with design as the recommendation.
+   (`fixing.md`): back to the gate, with design as the recommendation. A red suite run after the
+   commit is a failed fix too: its change is a new commit with the same trailers, and the runs
+   repeat as `worker.md` step 6 says.
 
 9. **The mistakes record.** Per `mistakes.md`: append a sighting to the matching class, add a class
    that passes the durable bar, and on a second sighting confirm the diff carries the mechanism.
@@ -222,15 +234,17 @@ memory when it cannot be resumed.
     Then one `ship-reviewer` dispatch on the Fix axis, per `reviewer-prompt.md`. Open what each
     blocking finding cites before acting on it; a citation that does not hold is dismissed with a
     ruling. Then one fix wave: `CODE` findings to the resumed debugger, all together; `SPEC` as a
-    divergence; `DESIGN` back to the gate. Re-verify (step 8), then one re-review scoped to the
-    findings. Anything still open after that is **held**: commit what exists on the local
-    branch, a `manage-tickets` blocked comment naming the open findings, and no hand-off to `ship`.
+    divergence; `DESIGN` back to the gate. Re-verify (step 8, without its suite bullet, which
+    waits for the commit), then one re-review scoped to the findings. Anything still open after
+    that is **held**: commit what exists on the local branch, a `manage-tickets` blocked comment
+    naming the open findings, and no hand-off to `ship`.
 
 11. **Commit.** Per `fixing.md`, The commit, and `../ship/commits.md`. Stage by path. A
     `prepare` fix is two commits, the refactor first. The regression test, the fix, the
     `docs/MISTAKES.md` change and any guideline change are one commit, never a separate red one. The
     hooks run; a failed hook means no commit was made. The branch is never pushed: it stays
-    local until `ship` merges it (`../manage-tickets/github.md`, Branch flow).
+    local until `ship` merges it (`../manage-tickets/github.md`, Branch flow). Then step 8's suite
+    bullet, on the commit; a held branch runs none, since nothing hands off to `ship`.
 
 12. **Report.** Below. The worktree stays for `ship`. Then stop.
 
@@ -243,7 +257,7 @@ DIAGNOSED #<n>  <title>
   Branch     fix/<n>-<slug>, local. <k> commits: <sha> <subject> ...
   Root cause <one sentence>
   Origin     <class>. Introduced <sha12> ("<subject>") | unknown (<reason>). Ticket #<orig> | none
-  Verified   regression red without the fix, green with it; loop green; <suite command> -> <summary line>
+  Verified   regression red without the fix, green with it; loop green; radius <command> -> <summary line>; wide <command> -> <summary line>; green at <sha> tree <tree>
   Review     Fix axis: <verdict> | <k> findings -> <k> addressed, <k> held | not run
   Spread     <k> fixed here, <k> filed (#<m> ...), <k> ruled safe
   Mistakes   <class>: sighting <k> | new class <slug> | encoded: <mechanism> | none
