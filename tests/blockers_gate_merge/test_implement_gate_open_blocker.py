@@ -35,6 +35,20 @@ def test_input_gate_still_skips_a_spec_that_is_not_frozen(implement_gate_units, 
 
 
 def test_input_gate_still_skips_a_blocking_open_question(implement_gate_units, unit_matches):
-    assert unit_matches(implement_gate_units, r"\bopen questions?\b", SKIP), (
+    # The gate lists its conditions as items under a lead-in "Skip ... when any of these holds", so
+    # the open-questions item is one of the conditions after the lead-in, not a unit that also
+    # carries the word skip.
+    lead_ins = [
+        i
+        for i, unit in enumerate(implement_gate_units)
+        if re.search(SKIP, unit, re.IGNORECASE) and re.search(r"\bany of these\b", unit, re.IGNORECASE)
+    ]
+    assert lead_ins, "the input gate has no `Skip ... when any of these holds` lead-in"
+    open_question_items = [
+        i
+        for i, unit in enumerate(implement_gate_units)
+        if re.search(r"\bopen questions?\b", unit, re.IGNORECASE) and i > lead_ins[0]
+    ]
+    assert open_question_items, (
         "the input gate no longer skips a ticket with a blocking open question"
     )

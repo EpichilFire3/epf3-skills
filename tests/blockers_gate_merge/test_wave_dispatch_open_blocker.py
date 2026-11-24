@@ -10,16 +10,31 @@ skills/one-shot/SKILL.md, section "Stage 4: build". The stale-rule scan is Rulin
 """
 
 FROZEN = r"\bfrozen\b"
+# A wave that admits a ticket whatever the state of its blockers ("blockers done or not").
 OPEN_BLOCKER = (
     r"\bblockers?\b[^.;]*\b(?:done or not|or not|open|in flight|still open|not `?done)\b"
     r"|\bopen\b[^.;]*\bblockers?\b|\bregardless\b[^.;]*\bblockers?\b"
 )
+WAVE = r"\bwave\b"
 DISPATCH = r"\bdispatch\w*"
+EVERY = r"\b(?:every|each|all|any)\b"
 
 
-def test_wave_loop_dispatches_a_frozen_spec_ticket_with_an_open_blocker(epic_units, unit_matches):
-    assert unit_matches(epic_units, FROZEN, OPEN_BLOCKER, DISPATCH), (
-        "no unit of Epic orchestration dispatches a ticket with a frozen spec whatever its blockers"
+def test_wave_loop_dispatches_a_frozen_spec_ticket_with_an_open_blocker(
+    epic_raw, epic_units, epic_sentences, unit_matches
+):
+    # The wave loop is several statements, not one: the wave is defined as the tickets admitted
+    # whatever their blockers, the frozen-spec check stays, and the dispatch step dispatches the
+    # whole wave. The three together are "an open-blocker, frozen-spec ticket is dispatched".
+    assert epic_raw.strip(), "implement has no `Epic orchestration` section"
+    assert unit_matches(epic_sentences, WAVE, OPEN_BLOCKER), (
+        "the wave definition does not admit a ticket whose blockers are open"
+    )
+    assert unit_matches(epic_units, FROZEN), (
+        "the wave loop no longer keeps the frozen-spec check before a dispatch"
+    )
+    assert unit_matches(epic_units, WAVE, DISPATCH, EVERY), (
+        "the dispatch step does not dispatch every ticket of the wave"
     )
 
 

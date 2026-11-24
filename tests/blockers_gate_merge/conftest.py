@@ -160,6 +160,11 @@ def epic_units(epic_raw):
 
 
 @pytest.fixture
+def epic_sentences(epic_raw):
+    return sentences(epic_raw)
+
+
+@pytest.fixture
 def build_raw():
     """Raw text of one-shot's "Stage 4: build"."""
     return read_section(ONESHOT_SKILL.read_text(encoding="utf-8"), BUILD_HEADING)
