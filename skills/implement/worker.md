@@ -44,6 +44,8 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
    - **`docs/CONTEXT.md`** for names, when it exists. Glossary terms exactly.
    - **The map.** `docs/ARCHITECTURE.md` and `.recon/index.md` per `recon`'s read rules: narrow, then
      read the real files. When locating takes more than a couple of reads, search with your own tools (the trail map tools, Grep, Glob); a fact the repo does not reveal is a `needs context` report.
+     The Invariants section is read whole, whatever the narrowing, and the ticket's requirements are
+     checked against it.
    - **The neighbours.** For every kind of file the change will touch, the two nearest siblings,
      in full. This is the rule the profile emphasises and it happens before any planning.
    - **The helpers.** Search by name and in the shared folders for anything you are about to
@@ -133,6 +135,11 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
   nothing. This includes every place where the code you read disagrees with the profile.
 - **The ticket or the spec says something the code cannot or must not do**: `manage-tickets`
   divergence. Stop on this ticket. Never reword the ticket, never edit the spec.
+  A requirement that would break an invariant stated in `docs/ARCHITECTURE.md` is this case: the
+  divergence quotes the requirement and the invariant, nothing is changed for that item, and the
+  map is never edited to fit. An invariant the user decided to change, or one the covered spec
+  item says changes, is not broken by it: build the requirement, and the map's refresh updates
+  the section.
 - **Cannot continue**: `manage-tickets` blocked, with what would unblock it. Stop on this
   ticket. Other tickets continue.
 

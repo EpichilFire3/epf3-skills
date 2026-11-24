@@ -103,7 +103,8 @@ Return exactly one.
 - `blocked`: you cannot continue, and the ticket carries a `blocked` comment saying what would
   unblock it. Partial work is committed on the branch if it is coherent, otherwise
   left uncommitted and said so.
-- `divergence`: the ticket or the spec says something the code cannot or must not do, and the
+- `divergence`: the ticket or the spec says something the code cannot or must not do, a
+  requirement that would break an invariant in `docs/ARCHITECTURE.md` included, and the
   ticket carries a `divergence` comment with the evidence. Nothing is handed on for that item.
 
 ## Report
