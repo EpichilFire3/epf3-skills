@@ -297,11 +297,13 @@ missing agent is reported, and do not improvise the branch.
    the status is `back to run-tests`. The red run is recorded in the suite history for HEAD's tree
    with its kind and `--outcome red` (Timing record), and a `Red run` line in this ledger names that
    kind, the selection of a radius run, and every failing test with its message: `run-tests` takes
-   that result as its next round and runs no suite (`../run-tests/SKILL.md`, step 4). Whoever ran the
-   chain, `run-tests` carrying on into ship or the ticket orchestrator (which `/implement epic` and
-   one-shot's build stage run), starts `run-tests` for the ticket at once with no user command, and
-   its green carries on into ship, which resumes (`resume.md`, Reuse on resume). Only `run-tests`'
-   breaker ends that loop; a `/ship <n>` typed by hand ends with `Next: /run-tests <n>`.
+   that result as its next round and runs no suite (`../run-tests/SKILL.md`, step 4), and its green
+   carries on into ship, which resumes (`resume.md`, Reuse on resume). `run-tests` starts at once,
+   with no user command. The run that called ship starts it (`run-tests` carrying on into ship, or the
+   ticket orchestrator, which `/implement epic` and one-shot's build stage run). A `/ship <n>` typed by
+   hand starts it itself, the way `../run-tests/SKILL.md` step 12 carries on into ship: after this report, read
+   `../run-tests/SKILL.md` and follow it as `/run-tests <n>`, in this run, as its own skill with its own ledger
+   and four-round cap, never running its steps inline here. Only `run-tests`' breaker ends that loop.
    A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
    <branch>, then /ship <n>`. A hooks,
@@ -519,10 +521,11 @@ Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff, or the merg
 Merging    ready only: say merge or run /ship <n> merge (a ready stop also merges on /ship <n>).
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 
-Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | /run-tests <n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
+Next: <none, merged | devops promotes development to main | review the branch, then /ship <n> merge | resolve #<n> | fix the failing suite on <branch>, then /ship <n> (standalone)>
 ```
 
-The report ends with the one that applies.
+The report ends with the one that applies. `back to run-tests` ends with no `Next:` line: `run-tests`
+starts at once (step 5).
 
 `ready, awaiting review` needs the merge gate to hold and a deploy stop, a `ready` word or a
 `moved` stop to stop the merge. Never with a parked finding. `done after merge` needs the merge
