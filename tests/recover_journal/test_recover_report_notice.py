@@ -70,10 +70,14 @@ def named(stdout, agents):
 
 @pytest.fixture
 def reported(dispatch, hook_event, stop):
-    """An agent dispatched under process `pid` hands back `message` and stops."""
+    """An agent dispatched under process `pid` hands back `message` and stops. `after_dispatch`
+    runs between the dispatch and the report: the journal exists from the dispatch on, so the
+    session's reload (its SessionStart process line) lands before the old process's report."""
 
-    def run(agent, agent_type, prompt, pid, message):
+    def run(agent, agent_type, prompt, pid, message, after_dispatch=None):
         dispatch(agent, agent_type, prompt, pid)
+        if after_dispatch is not None:
+            after_dispatch()
         hook_event(
             "PreToolUse",
             pid,
@@ -124,9 +128,15 @@ def delivered(checkout, me):
 def test_a_prompt_names_an_undelivered_old_process_report_and_says_to_type_recover(
     reported, doomed, reloaded, prompt_submit, finish
 ):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
+    reported(
+        IMPLEMENTER,
+        "implementer",
+        "Ledger: .implement/76.md\nGo.",
+        doomed.pid,
+        REPORT,
+        after_dispatch=reloaded,
+    )
     finish(doomed)
-    reloaded()
 
     result = prompt_submit()
 
@@ -136,9 +146,15 @@ def test_a_prompt_names_an_undelivered_old_process_report_and_says_to_type_recov
 def test_a_prompt_gives_one_notice_per_agent_with_an_undelivered_report(
     reported, doomed, reloaded, prompt_submit
 ):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
+    reported(
+        IMPLEMENTER,
+        "implementer",
+        "Ledger: .implement/76.md\nGo.",
+        doomed.pid,
+        REPORT,
+        after_dispatch=reloaded,
+    )
     reported(HELPER, "general-purpose", "Summarise the open tickets.", doomed.pid, HELPER_REPORT)
-    reloaded()
 
     result = prompt_submit()
 
@@ -161,10 +177,16 @@ def test_a_prompt_gives_no_notice_for_a_report_recover_delivered(
 def test_a_prompt_still_names_the_report_recover_has_not_delivered(
     reported, doomed, reloaded, delivered, prompt_submit
 ):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
+    reported(
+        IMPLEMENTER,
+        "implementer",
+        "Ledger: .implement/76.md\nGo.",
+        doomed.pid,
+        REPORT,
+        after_dispatch=reloaded,
+    )
     reported(HELPER, "general-purpose", "Summarise the open tickets.", doomed.pid, HELPER_REPORT)
     doomed.end()
-    reloaded()
     delivered(IMPLEMENTER)
 
     result = prompt_submit()
@@ -193,8 +215,14 @@ def test_a_prompt_names_only_the_agent_that_reported_beside_one_that_waits(
     dispatch(ORCHESTRATOR, "ticket-orchestrator", "Ticket: #76\nRun the chain.", doomed.pid)
     launch_suite(ORCHESTRATOR, "ticket-orchestrator", doomed.pid, SUITE)
     stop(ORCHESTRATOR, "ticket-orchestrator", doomed.pid, WAITING, [SUITE])
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
-    reloaded()
+    reported(
+        IMPLEMENTER,
+        "implementer",
+        "Ledger: .implement/76.md\nGo.",
+        doomed.pid,
+        REPORT,
+        after_dispatch=reloaded,
+    )
 
     result = prompt_submit()
 
@@ -214,9 +242,15 @@ def test_the_notice_does_not_carry_the_report_text(reported, doomed, reloaded, p
 def test_a_prompt_leaves_the_report_undelivered_for_recover(
     journal, journal_path, reported, doomed, reloaded, prompt_submit, me
 ):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
+    reported(
+        IMPLEMENTER,
+        "implementer",
+        "Ledger: .implement/76.md\nGo.",
+        doomed.pid,
+        REPORT,
+        after_dispatch=reloaded,
+    )
     doomed.end()
-    reloaded()
     prompt_submit()
 
     result = journal.summary(journal_path, me)
