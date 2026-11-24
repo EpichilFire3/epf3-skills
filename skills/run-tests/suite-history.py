@@ -12,7 +12,7 @@ history and the same run give the same answer, so no agent does the arithmetic.
       `Suite  timing unparsed`. Running it twice with the same arguments appends once and prints the
       same line. It exits 0 for a readable or unreadable summary: no timing line fails a run.
   suite-history.py result --kind K [--selection TESTS] [--at REV]
-      The first recorded result for the tree of REV (default HEAD), the run kind and, for a radius
+      The newest recorded result for the tree of REV (default HEAD), the run kind and, for a radius
       run, the selection: prints `<outcome>  <recorded line>`, or `none`. A tree differing only in
       the architecture map document, docs/ARCHITECTURE.md, is the same tree, unless a test file
       names the map.
@@ -233,10 +233,11 @@ def record(args):
 
 
 def find_result(rows, tree, kind, selection):
-    """The first row recorded on this tree (or its architecture-map twin) for the kind and selection."""
+    """The newest row recorded on this tree (or its architecture-map twin) for the kind and selection,
+    so a green run after a red one on the same tree replaces it."""
     key = same_tree_key(tree)
     keys = {}
-    for row in rows:
+    for row in reversed(rows):
         if row.kind != kind or (kind == "radius" and row.selection != selection) or row.tree == UNKNOWN:
             continue
         if row.tree not in keys:
