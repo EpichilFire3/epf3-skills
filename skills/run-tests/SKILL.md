@@ -95,7 +95,7 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
   runner     runner could not be read  (<command>)   only for a jest or vitest wide command that is the full command behind a Makefile target or script
   slowest    the 25 slowest tests of the wide run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
   suite      <the history script's line for the wide run, verbatim>   only when the wide run ran
-  new-test   <the history script's New-test time line, verbatim>   once per run, from the first radius run
+  new-test   <the history script's New-test time line, verbatim | New-time  unparsed, when round 1 selected all>   once per run, from the first radius run
   serial rerun  <test id>  passed -> parallel-unsafe, HARNESS | failed -> triage   only after a parallel wide run with failures
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
@@ -176,7 +176,8 @@ the branch.
    `existing` rows and tests the last wide run kept, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and
    the report beside the `Suite` line. Never sum durations yourself. Nothing fails on it: a large
    new-test time rules the round exactly as a small one does. A round 1 that selected all made no radius
-   run, and the line reads `New-test time  unparsed`.
+   run, so no new-test time is parsed from it: the New-test line reads `New-time  unparsed`. The rule above
+   applies when round 1 made a radius run.
 
    **The wide command, and whether it goes parallel.** Radius runs are always serial. The wide
    command is the wide run row of the Commands table in `../implement-tests/profiles/python-pytest.md`
@@ -209,7 +210,7 @@ the branch.
      environment, and a busy machine can give fewer than `--slots N`, so the command writes it out
      itself: `sh -c 'echo "$EPF3_SLOTS" > .run-tests/<n>.workers; <full command>'`, and the agent reads
      that file; `1` for a serial run, a radius run and a `Wide-run command:` included, `unknown` for a runner that could not be read), the sha of the
-     tree under test, and the run's kind and outcome (`green` at zero failures, `red` otherwise), run from the repo under test:
+     tree under test, and the run's kind and outcome (`green` at zero failures, `red` otherwise, a wide run with only pre-existing failures included), run from the repo under test:
      `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha HEAD --workers <w> --summary <file> --kind radius|wide --outcome green|red`,
      with `--selection "<the selected test ids>"` for a radius run. The script appends the line to the suite history
      (`epf3-suite-history.tsv` in the repo's git directory, never committed), finds the baseline, and
@@ -240,14 +241,19 @@ the branch.
 
    Parse failures into a list of test ids with their message and the file. From the wide
    run, keep only failures in files the branch changed or in files that exercise the
-   ticket's seams; a pre-existing failure elsewhere is listed under `pre-existing` in the
-   report, filed as a `bug` ticket if none exists, and never enters the loop. A radius run's
-   failures are all kept: its selection is what the change reaches.
+   ticket's seams; a pre-existing failure elsewhere (outside the ticket's radius and failing on the
+   ticket's base) is listed under `pre-existing` in the report, filed as a `bug` ticket if none exists,
+   and never enters the loop. A radius run's failures are all kept: its selection is what the change
+   reaches.
 
-   Zero failures in the radius run and a green wide run covering the tree (run now or covered, and a
-   wide run whose every failure passed the serial rerun counts) is green: write `Status: green at <sha>
-   tree <tree>` into the ledger header, `<sha>` being HEAD and `<tree>` its `git rev-parse HEAD^{tree}`,
-   and go to step 10. A run that does not finish is a `HARNESS` finding for the whole suite.
+   Zero failures in the radius run and a green wide run covering the tree (run now or covered; a wide run
+   whose every failure passed the serial rerun counts, and so does one whose only failures are
+   pre-existing, which do not block the ticket) is green: write `Status: green at <sha> tree <tree>` into
+   the ledger header, `<sha>` being HEAD and `<tree>` its `git rev-parse HEAD^{tree}`, and go to step 10.
+   A wide run with only pre-existing failures is still recorded `--outcome red` for its tree (the timing
+   record below), and the green that stands on it says so: a `Ruling:` line in the ledger naming the test
+   ids, `green stands on pre-existing failures only`, and the report's `Pre-existing` row. A run that
+   does not finish is a `HARNESS` finding for the whole suite.
 
 5. **Group into domains.** Same test file, or same seam, or same error message, is one
    domain. Different files with unrelated messages are separate domains. When unsure, one
@@ -289,7 +295,8 @@ the branch.
    Then run again, step 4, and write `result`.
 
 9. **Next round, or stop.** The loop is per ticket, rounds are numbered across all domains.
-   - Failing set empty: green. Step 10.
+   - Failing set empty (a wide run's pre-existing failures never enter it): green, as step 4 defines it.
+     Step 10.
    - Round 4 done, or two consecutive rounds with an unchanged failing set: **the breaker.**
      For each open failure the orchestrator adjudicates, in the ledger, one of: park with a
      ruling (the test is right, the code is wrong, and the fix needs a decision or a change
@@ -335,14 +342,14 @@ TESTS RUN #<n>  <KEY> · <title>
   Wide       <command>  ->  <summary line verbatim> | not due, covered by <the covering run's recorded line>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Suite      <the history script's line for the last wide run this run made: test count change or no baseline, growth flag when it applies | timing unparsed | none: no wide run made>
-  New-test   <the history script's line: summed seconds over the ticket's own test files | unparsed>, beside the Suite line
+  New-test   <the history script's line: summed seconds over the ticket's own test files | New-time  unparsed, when round 1 selected all>, beside the Suite line
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>
   Hash check ok every round | CHANGED in round <k>: <file>, reverted
   Parked     <test id>: <ruling>  ...  or none
   Filed      #<m> bug <title> ... or none
-  Pre-existing  <n> failures outside the ticket, #<m> filed | none
+  Pre-existing  <n> failures outside the ticket, #<m> filed; green stands on them alone when nothing else failed | none
   Ledger     .run-tests/<n>.md
 
 Next: none
@@ -355,7 +362,8 @@ otherwise. A `SPEC` verdict leaves the divergence on #<n> to
 resolve.
 
 `green` needs the last round's radius run at zero failures and a green wide run covering the tree, run or
-covered (a wide run whose only failures were parallel-unsafe tests counts as zero), written as `green at <sha> tree <tree>`,
+covered (a wide run whose only failures were parallel-unsafe tests counts as zero, and one whose only
+failures were pre-existing counts as green, its `Pre-existing` row saying so), written as `green at <sha> tree <tree>`,
 and every `TEST` fix on disk re-derived from a quoted spec line. `parked` is the breaker with everything written down.
 `blocked` is a harness that never ran.
 
