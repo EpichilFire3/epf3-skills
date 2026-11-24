@@ -140,9 +140,15 @@ re-review, the rulings (the breaker's included), the line `Escalation: implement
 <date>` when the row was used (the record of the once-per-stage limit), the check lines and the
 `Checks passed:` line (`resume.md`, Reuse on resume, which holds their formats: a check line is
 `Check <name>  ran|reused  <range>`, its result on the verification command's own line, and the
-`ran` line carries the date), the commits, the hand-over
+`ran` line carries the date), the `Red run` line of a suite sent back to `run-tests` (step 5), the
+commits, the hand-over
 (the head, and the stop reasons when the run stopped), the merge SHA, the post-merge build and the
 report.
+
+A `Red run` line is `Red run  <kind>  <selected test ids>  ->  <test id>  "<message>" ...`: `<kind>` is
+`radius`, `wide` or `full`, the selected test ids belong to a radius run alone (the field is left out
+for the other kinds), and each failing test that keeps the suite red is one `<test id>  "<message>"`
+pair after the arrow. `run-tests` reads it at its step 4.
 
 If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
