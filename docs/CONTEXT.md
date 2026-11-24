@@ -186,7 +186,14 @@ or the number it declares. Slots make work wait only when the machine is straine
 busy, heavy commands run past the slot count.
 
 **Leftover worktree.** A registered worktree of a repo that is still on disk after its work
-stopped: its branch is unmerged or dirty, or it is merged and clean but not yet removed.
+stopped and the cleanup policy kept it: dirty, locked, or clean and unmerged and idle under 30
+days. A clean merged one goes at the merge or the next session start, and a clean unmerged one
+idle 30 days or more goes at a session start with its branch kept. The rest wait for the user: a
+clean one for their word, a dirty or locked one for two confirmations.
+
+**Cleanup policy.** The one written statement of what epf3 removes unasked, what it only reports
+and who does each (`skills/setup-skills/cleanup-policy.md`). `ship` and the session-start sweep
+cite it and never restate it.
 
 ## Tools
 

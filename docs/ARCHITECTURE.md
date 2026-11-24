@@ -47,8 +47,11 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   - hooks/ holds the session-wide hooks: session-brief.py (SessionStart context), guard-dispatch.py
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
     typed-commands.py (UserPromptSubmit: names the commands typed on a message's later lines),
-    suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
-    session and load view).
+    suite-advice.py (advisory), sweep.py (the session-start cleanup of worktrees and scratch, and
+    the leftover report; its `live <path>` form tells ship whether a session works in a path),
+    machine.py (the shared live session and load view).
+  - cleanup-policy.md is the one cleanup policy: what is removed unasked, what is only reported and
+    who does each. ship, sweep.py, experiment and research cite it.
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
     which entries are its. It lives inside a skill so copy-mode installs carry it.
@@ -254,6 +257,9 @@ What must stay true. Absences have their own lines.
 - The clean-room clean side never reads the quarantine; guard-quarantine.py denies it.
 - Skill text carries no `$0`, `$1`, ... positionals in SKILL.md (Claude Code substitutes them);
   .pre-commit-config.yaml enforces this.
+- No automatic cleanup forces a removal: a worktree goes with `git worktree remove` and no
+  `--force` (forced only after the user confirms twice), a branch with `git branch -d` and never
+  `-D`, and a worktree with a live session in it never goes (cleanup-policy.md).
 - Agent working files never ship. The ledger directories are gitignored, and root notes other than
   the allowlisted documents are refused by the commit gate.
 - docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .recon/ is never
