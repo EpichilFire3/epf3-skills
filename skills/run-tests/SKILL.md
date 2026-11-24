@@ -145,14 +145,17 @@ the branch.
      selection.
    - any other stack, or none, jest and vitest included: there is no selector, so the radius is all.
    `Selection  all` is the wide run: no radius run is made, and the wide run below takes its place,
-   its failures the round's failing set. `Selection  none`, with no `existing` tests to add, runs
+   whatever the history holds, its failures the round's failing set. `Selection  none`, with no `existing` tests to add, runs
    nothing and counts as zero failures.
    Paste the radius run's summary line into the ledger. A red radius run is the round's failing set;
    the wide run waits for a round whose radius run is green, because it finds out about the whole
    tree, not about a failure already in hand.
 
-   **The wide run, when due.** Only after a radius run with zero failures, or in place of one (a
-   selection of all). Whether it is due is the history's answer, never judgement: `python3 .claude/skills/run-tests/suite-history.py covers`, from
+   **The wide run, when due.** Only after a radius run with zero failures, or in place of one. A
+   selection of all always runs the wide run once, with the profile's wide-run row, and never asks
+   `covers`: no radius run was made, so a tree changed only in test files since a green wide run would
+   otherwise run no test and read green. After a radius run, whether it is due is the history's answer,
+   never judgement: `python3 .claude/skills/run-tests/suite-history.py covers`, from
    the repo under test. `yes  <line>` means a green wide run on record covers this tree, because only
    tests and fixtures inside test files have changed since it (the implementer's wide run, an earlier
    round's): no wide run runs, and the ledger writes `wide  not due, covered by <that line>`. `no` means
