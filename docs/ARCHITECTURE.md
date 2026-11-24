@@ -69,8 +69,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
-- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic, and a text
-  check of the Onboard section's missing pytest-xdist note.
+- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic, a text
+  check of the Onboard section's missing pytest-xdist note, and the bundled /ship override: install,
+  re-run and --remove on temp repos, the brief's gap line, and the docs that state it.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
@@ -177,6 +178,9 @@ What triggers execution, and what crosses each boundary.
     guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
     clean-room guard-quarantine.py. On Agent, Task, SubagentHandback: journal.py.
   Hook scripts read the event JSON on stdin and print a deny decision, context, or nothing.
+- Skill overrides. setup.py also writes skillOverrides into the same settings.local.json,
+  ship-local and steward off, so epf3's /ship takes the name over Claude Code's bundled /ship and
+  /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
 - Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
   writes via implement-tests/hooks/guard-implementer-tests.py), test-author (PreToolUse
   guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
