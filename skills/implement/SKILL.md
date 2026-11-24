@@ -45,8 +45,8 @@ both once per session before the first write. Nothing here overrides them.
 
 ## Input
 
-`/implement <n>`, `/implement <n> <m> ...`, or `/implement epic <e>` to take the epic's frontier
-and run the epic on until no ticket can start (Epic orchestration). Ticket numbers on the
+`/implement <n>`, `/implement <n> <m> ...`, or `/implement epic <e>` to build the epic's open
+tickets and run the epic on until no ticket can start (Epic orchestration). Ticket numbers on the
 checkout's repo, and nothing else. Never the conversation: an epic run reads it only to rule on a
 referral.
 
@@ -58,23 +58,24 @@ ticket.
 
 ## Input gate, per ticket
 
-`gh issue view <n> --json number,title,body,state,labels,parent,blockedBy`. Skip the ticket and
-say why when any of these holds:
+`gh issue view <n> --json number,title,body,state,labels,parent`. Skip the ticket and say why when
+any of these holds:
 
 - The body has no `epf3:ticket` marker. Not ours; never written to.
 - It is closed, or labelled `done`.
 - It is labelled `in-progress` and its claim comment names a branch you do not hold. Someone
   else has it. Your own claim with a ledger on disk is a resume, not a conflict: no new claim, and the worker is dispatched to resume (`worker.md`).
-- A blocker that is open and not labelled `done`. `blockedBy` carries no labels; read each open
-  blocker's labels (`manage-tickets/github.md`, blocker state).
 - Its `Covers` line names a spec that is missing or has no `Tickets:` header line. The spec is
   not frozen, so `to-tickets` did not finish.
 - A spec `## Open questions` entry blocks one of the Behaviour items it covers. The ticket
   should not exist yet; report it.
 
+An open blocker is not a skip: a blocker gates the merge, never the build (Chain). The frozen-spec
+and open-questions checks stay, because a ticket builds only against a settled contract.
+
 **An `origin=minidiff` ticket with no `Covers` line is accepted.** It is a change `minidiff` handed
 over on the user's word, and its body (what changes, which files, the pattern, how to verify) is
-the authority. The spec checks above do not apply; the claim, blocker and closed checks do.
+the authority. The spec checks above do not apply; the claim and closed checks do.
 
 ## Mode
 
@@ -132,8 +133,8 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 1. **Check the install.** `implementer` must be in `.claude/agents/` or `~/.claude/agents/`. If
    not, say so and stop. Do not fall back to `general-purpose` and do not run any ticket in
    the main thread. See `implementer-prompt.md` for why.
-2. **Sequence the overlaps.** Frontier tickets wait on no blocker, but two of them can still
-   touch the same files. Two tickets whose `Covers` lines share a Behaviour item, or that name
+2. **Sequence the overlaps.** Tickets dispatched together, a blocker and its dependent included,
+   can touch the same files. Two tickets whose `Covers` lines share a Behaviour item, or that name
    the same entity in `What to build`, run one after the other, not at once. Small same-shape
    tickets (the same field added in four places) are a batch: read `batch.md` now.
 3. **Claim each ticket first**, per `manage-tickets`: it checks state, adds `in-progress`, and
@@ -185,8 +186,18 @@ Every stage's report is printed as it arrives, and a passing stage's `Next:` lin
 next stage is the next step, not a suggestion. A merged ticket ends with all four reports
 printed (implement, implement-tests, run-tests, ship); a minidiff ticket prints two (implement, ship).
 
+**A blocker gates the merge, not the build.** A ticket whose blocker is open and not `done` runs
+the stages above like any other, against the contract its spec defines. After a green `run-tests`
+it stops `waiting on #<b>`, every such blocker named, before any ship work: no review package is
+built and no reviewer is dispatched, because reviewers must read the final diff, which exists only
+once the ticket has synced with its merged blocker. Standalone, that stop is ship's input gate
+report (`../ship/SKILL.md`, Input gate), reached from run-tests' step 12; under a ticket
+orchestrator it is the status `waiting` (`agents/ticket-orchestrator.md`). Once every blocker is
+`done` the ticket enters `/ship <n>` (`/ship <n> ready` under an orchestrator), and ship syncs with
+the target first, then runs its checks, then the review.
+
 **A ticket stops at a real stop**: `blocked`, a divergence, red after run-tests' breaker
-(`parked`), `held`, a deploy stop, or `ready, awaiting review`. The run ends for that
+(`parked`), `held`, a deploy stop, `waiting on #<b>`, or `ready, awaiting review`. The run ends for that
 ticket with the report of the stage that stopped, and that report's own `Next:` line. Ship's
 `back to run-tests` is not one: run-tests starts again for that ticket at once and takes ship's red
 result as its round, per `../run-tests/SKILL.md` step 12, and only its breaker ends that loop.
@@ -211,7 +222,7 @@ GitHub.
 
 **The epic ledger.** `.implement/epic-<e>.md`, gitignored, written by this thread alone; ticket
 orchestrators never write it. Header per the epic section of `ledger.md`. Then one table row
-per ticket (state: queued, running, ready, merged, referred, deploy stop, skipped), and the
+per ticket (state: queued, running, waiting, ready, merged, referred, deploy stop, skipped), and the
 decisions, each in this shape:
 
 ```
@@ -227,8 +238,11 @@ The recommendations a ticket orchestrator took come back in its report (`Recomme
 write each under its ticket in the same ledger, as they arrive.
 
 **The wave loop.** One-shot's build stage (`../one-shot/SKILL.md`, Stage 4) runs this loop with its
-own overrides. A wave is every open ticket of the epic whose blockers are all `done`, or that has
-none.
+own overrides. A wave is every open ticket of the epic with no state label, blockers `done` or not:
+a blocker gates a ticket's merge, never its build, so a blocked ticket builds while its blocker is
+still in flight (most of its chain can run before the blocker lands, above all when the spec
+defines the contract) and only its merge waits. The input gate's frozen-spec and open-questions
+checks still apply, in each ticket's own orchestrator.
 
 1. **Order the overlaps** the way Dispatch step 2 does for a whole wave. An epic run has no batches:
    each ticket gets its own ticket orchestrator. A ticket that overlaps another of the wave is not
@@ -256,16 +270,25 @@ none.
    - **One merge at a time.** Merges run one after another from this thread, never in parallel,
      and no ticket orchestrator merges or pushes. A ticket that reported `ready` while another
      merge was running waits its turn, and its moved check runs when its turn comes.
+   - `waiting`: the report names the open blockers. Record the ticket `waiting` in the epic ledger.
+     It is no referral and nothing is merged. After each merge of this thread, and again before
+     the run ends, read the blockers of every `waiting` ticket (`../manage-tickets/github.md`,
+     blocker state). When all of a ticket's blockers are `done`, resume its ticket orchestrator
+     (never re-dispatch it) with the word that its blockers are done. It runs `/ship <n> ready`:
+     sync with the target first, then the checks, then review, so the reviewers see the diff on
+     top of the merged blocker. Its next report is handled like any other, a `ready` included.
    - `held`, `blocked`, `divergence`, `stopped`: a referral (next paragraph).
    - **A deploy stop** on `/ship <n>`: ship reports `ready, awaiting review`. Record it as a deploy
      stop and carry on. Passing it (`/ship <n> merge`) stays with the user; this run never does.
-5. **Next wave** once every ticket of the current wave has merged or stopped. A ticket with an
-   open referral, or at a deploy stop, counts as stopped: the next wave goes ahead, and only its
-   own blocker-dependents and the tickets overlap-sequenced behind it wait; they start once the
-   answer lets it merge, in this run if that happens before the run ends.
+5. **Next wave** once every ticket of the current wave has merged or stopped; it holds the tickets
+   that overlap sequencing or a strained machine kept back. A ticket with an open referral, at a
+   deploy stop or `waiting` counts as stopped: the next wave goes ahead, and only the tickets
+   overlap-sequenced behind it wait to start; they start once the answer lets it merge, in this
+   run if that happens before the run ends. Its blocker-dependents are not held back: they build,
+   and only their merge waits.
 6. **The run ends** when no ticket of the epic can start and no orchestrator is live. Print the
-   summary line `<n> merged, <n> referred, <n> deploy stop, <n> skipped`, set the ledger
-   `Status`, and say which tickets wait on the user and for what.
+   summary line `<n> merged, <n> waiting, <n> referred, <n> deploy stop, <n> skipped`, set the
+   ledger `Status`, and say which tickets wait on the user and for what, and which on a blocker.
 
 **A referral.** The report's `Referral` is a brainstorm-format question. Rule on it yourself when
 the conversation already answers it: write the `Decision` entry to the epic ledger, print the
@@ -280,8 +303,9 @@ referral is open the rest of the wave carries on.
 (one-shot's build stage continues by `/one-shot <slug>`, its Resume). Recompute the wave from the
 tickets' states on GitHub (`done`, `in-progress`, open blockers) and the epic ledger, and
 dispatch one fresh `ticket-orchestrator` for each `in-progress` ticket that has not merged and
-that the ledger does not record as `referred` or `deploy stop`; it resumes from its stage ledgers
-and runs no finished stage again. A ticket whose referral was open is not dispatched: read the
+that the ledger does not record as `referred`, `deploy stop` or `waiting`; it resumes from its
+stage ledgers and runs no finished stage again. A `waiting` ticket is dispatched the same way once
+all its blockers are `done`, and not before. A ticket whose referral was open is not dispatched: read the
 referral from the stop in its stage ledgers, rule on it or put it to the user again as a
 referral above says, and only then resume or re-dispatch that ticket with the answer. Tickets
 the ledger records as `merged` are not touched.

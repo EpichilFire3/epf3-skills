@@ -223,7 +223,7 @@ TICKETS PUBLISHED
 
   Link failures  none | <KEY>: <what failed>
 
-Not committed. Implement against the frontier.
+Not committed. The epic run builds every open ticket; blockers gate only the merge.
 Next: /implement epic <n>
 ```
 

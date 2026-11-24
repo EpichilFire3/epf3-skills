@@ -101,14 +101,16 @@ the issue timelines already point at, and a squash can drop the trailers that cl
 
 | State | Means | Recorded as |
 | --- | --- | --- |
-| ready | open, every blocker closed or `done`, no state label | derived, never written |
+| ready | open, no state label, every blocker closed or `done`: nothing holds its merge | derived, never written |
 | in-progress | work has been dispatched on it | label `in-progress`, claim comment |
 | done | its commits are merged into the integration branch on origin | label `done` replaces `in-progress`, done comment |
 | closed | its commits are on the default branch | GitHub closes it from the `Closes:` trailer |
 
 Blocked is derived from `blockedBy` links and is never a label. A blocker counts while it is open
-and not labelled `done`. A `done` blocker's commits are on the integration branch, which every
-ticket branch is cut from, so its dependents build on it and still merge after it.
+and not labelled `done`. It gates the merge, never the build: a blocked ticket is claimed, built and
+tested while its blocker is in flight, against the contract its spec defines, and `ship` merges it
+only once every blocker is `done`. A `done` blocker's commits are on the integration branch, which
+the ticket syncs with before its review, so reviewers read the diff on top of them.
 
 ## Labels
 
@@ -262,6 +264,9 @@ gh issue list --state open --limit 1000 --json id,number,title,labels,parent,blo
           | select([.labels[].name] | (index("in-progress") or index("done")) | not)
           | {number, title}]'
 ```
+
+The open tickets of an epic, which an epic run builds whatever their blockers, are the same query
+without its blocker `select`.
 
 ## One call per operation
 
