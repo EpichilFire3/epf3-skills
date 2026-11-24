@@ -224,7 +224,7 @@ def gaps(root):
     missing = [k for k in REPLACED_SKILLS if k not in (local.get("skillOverrides") or {})]
     if missing:
         out.append("skillOverrides in .claude/settings.local.json lacks " + ", ".join(missing)
-                   + ", so Claude Code's bundled /ship and /steward may answer instead of epf3's "
+                   + ", so Claude Code's bundled /ship may answer instead of epf3's /ship "
                    f"({SETUP})")
 
     if not os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL"):
