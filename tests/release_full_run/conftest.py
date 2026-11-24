@@ -38,10 +38,6 @@ def _section_units(text, *titles):
     return [unit for title in titles for unit in units(read_section(text, title))]
 
 
-def _unit_sentences(found):
-    return [sentence for unit in found for sentence in sentences(unit)]
-
-
 @pytest.fixture
 def release_text():
     return RELEASE.read_text(encoding="utf-8")
@@ -68,7 +64,7 @@ def promotion_units(release_text):
 @pytest.fixture
 def promotion_sentences(promotion_units):
     """The sentences of the full run section and the Promotion to production section."""
-    return _unit_sentences(promotion_units)
+    return [sentence for unit in promotion_units for sentence in sentences(unit)]
 
 
 @pytest.fixture
