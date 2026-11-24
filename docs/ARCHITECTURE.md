@@ -108,7 +108,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   reused and ran ledger lines.
   tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
   tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
-  json-rag's block, read from its checkout on this machine.
+  json-rag's block, read from its checkout on this machine. It also drives the pytest radius
+  selector, skills/run-tests/radius.py, in throwaway git repos it builds.
   tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
   repair read list and the surface bundle's refresh after a code change, in the agent and skill text.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
@@ -116,6 +117,10 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
   may also carry tree, run kind (radius, wide, full), selection and outcome; `result` and `covers`
   answer reuse by tree from those lines.
+- skills/run-tests/radius.py is the radius selector for pytest repos: given a base and a head it
+  prints the radius block (each changed file with its rule, the selection with each test's rule,
+  always-run additions, the pytest command), or `all` with the reason. Standard library and git only,
+  reading the head tree and its syntax trees; no test collection runs.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
