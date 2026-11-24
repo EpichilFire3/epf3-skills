@@ -108,5 +108,20 @@ def test_resume_section_runs_ship_ready_again(orchestrator_section):
     assert re.search(SHIP_READY, orchestrator_section("resume")), "Resume has no `/ship <n> ready`"
 
 
+def test_how_you_run_a_stage_names_every_file_it_writes_for_its_ticket_and_never_another_runs(
+    orchestrator_section, has_sentence_with
+):
+    """Spec rerun-radius Addendum 4, behaviour 53: a file the orchestrator writes to run a skill's
+    command has a path named for its ticket and is never one another run can write."""
+    stage = orchestrator_section("how you run a stage")
+
+    assert has_sentence_with(
+        stage, r"(?i)\b(file|path|copy)\b", r"(?i)\bnamed (for|after|by|with)\b[^.]*\bticket\b"
+    ), "no sentence gives a file the orchestrator writes a path named for its ticket"
+    assert has_sentence_with(
+        stage, r"(?i)\b(never|not|no)\b", r"(?i)\banother (run|orchestrator|ticket)\b", r"(?i)\bwrit\w*"
+    ), "no sentence says no other run can write that file"
+
+
 def test_instructions_run_the_breaker_on_a_moved_target_rerun(orchestrator_text):
     assert re.search(r"\bbreaker\b", orchestrator_text, re.IGNORECASE)
