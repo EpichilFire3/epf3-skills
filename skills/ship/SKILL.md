@@ -243,19 +243,20 @@ missing agent is reported, and do not improvise the branch.
       the wide command `../run-tests/SKILL.md` step 4 gives (its `Wide-run command:` line as
       written, else the full command with item 3's plugin check). A sync and a selection of `all`
       skip that question and ask `result --kind wide --at HEAD`: `green` is reused, anything else
-      runs the wide run. A wide result recorded red is never reused, whichever lookup finds it:
-      `run-tests` records a wide run whose only failures are pre-existing as red for its tree and
-      calls the ticket green on it, and ship runs the wide run again before the merge (step 9). A
-      recorded green is reused, and so is a recorded red radius or full result. A main-only repo
-      makes no wide run: item 3.
+      runs the wide run. A wide result recorded red is never reused, whichever lookup finds it,
+      because the suite history does not tell a pre-existing red from a real one: `run-tests`
+      records a wide run whose only failures are pre-existing as red for its tree and calls the
+      ticket green on it, so ship runs the wide run again before the merge (step 9) and judges that
+      run's failures itself (Pre-existing failures, below). A recorded green is reused, and so is a
+      recorded red radius result. A main-only repo makes no wide run: item 3.
    3. **The full run, in a main-only repo only.** Every merge there is a merge into `main`, so the
       merge needs a green full run on the tree, in place of the wide run, and never a wide-run
       green. It runs once, on the head that merges (step 9): a sync or a re-check on the way runs
       its radius run and leaves the wide run to it, and a green `run-tests` result does not stand in
       for it (item 1 spares the radius and wide runs, not this). `result --kind full --at HEAD`
-      prints `green`, which is reused, `red`, which is a red suite, reused too, or `none`, which runs
-      it with the same full command `run-tests` uses (`../run-tests/SKILL.md`, step 4, The wide
-      command, and whether it goes parallel): through `epf3-slot`, parallel under the same conditions
+      prints `green`, which is reused, or `red` or `none`, which runs it (a recorded red is not
+      reused, as for the wide run it replaces) with the same full command `run-tests` uses
+      (`../run-tests/SKILL.md`, step 4, The wide command, and whether it goes parallel): through `epf3-slot`, parallel under the same conditions
       (a jest or vitest runner hidden behind a Makefile target or script runs unchanged, with `runner could not be read` in the ledger), by the
       `implement-tests` stack profile's full run rows. For pytest, the xdist check runs once
       through the full command's own runner prefix, the full command as it stands after the fix wave,
@@ -279,7 +280,16 @@ missing agent is reported, and do not improvise the branch.
    that itself crashes, makes the suite red. A parallel run with zero failures has no rerun. The
    same applies to step 9's run on HEAD.
 
-   A red radius, wide or full run (after the serial rerun) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
+   **Pre-existing failures.** A wide run of ship's own, or the full run that takes its place in a
+   main-only repo, judges its failures by `run-tests`' rule (`../run-tests/SKILL.md` step 4): a
+   failure outside the ticket's radius that also fails on the ticket's base is pre-existing, and
+   pre-existing failures do not make the suite red. The run is still recorded `--outcome red` for
+   its tree (Timing record), the ledger names the test ids and writes `green stands on pre-existing
+   failures only`, the report's `Pre-existing` row lists them, and the suite does not hold the
+   merge. Any other failure, after the serial rerun, stays red.
+
+   A red radius, wide or full run (after the serial rerun, and for a wide or full run once the
+   pre-existing failures are set aside) stops here, and the ticket stays `in-progress`. A pipeline ticket goes back:
    `Next: /run-tests <n>`. A standalone ticket has no `run-tests` ledger, which cannot take it:
    the report is `blocked`, names the failing tests, and says `Next: fix the failing suite on
    <branch>, then /ship <n>`. A hooks,
@@ -392,9 +402,10 @@ missing agent is reported, and do not improvise the branch.
    `yes` and nothing runs, or `no`, because a source module, configuration, a data file, a conftest
    or a test helper module changed since the last green wide run or because the only wide result
    recorded is red (step 5, item 2), and the wide run runs now. In a main-only repo it is a green
-   full run on HEAD (step 5, item 3), the one full run of this ship run. A result already recorded
-   on HEAD's tree, in this run or before, is not run again. A red suite goes to `run-tests`, or for
-   a standalone ticket stops `blocked`, as in step 5.
+   full run on HEAD (step 5, item 3), the one full run of this ship run. A green result already
+   recorded on HEAD's tree, in this run or before, is not run again. A red suite goes to `run-tests`, or for
+   a standalone ticket stops `blocked`, as in step 5; a run whose only failures are pre-existing is
+   not red, and merges with those failures on the report's `Pre-existing` row.
 
 10. **CI readiness.** `checks.md`, CI readiness: what the merge, a push of the target, will trigger,
     every step of those pipelines that can run here, and the deploy readiness table. A row that
@@ -476,6 +487,7 @@ SHIPPED #<n>  <KEY> · <title>
   Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md or .diagnose/<n>.md, green at <sha> tree <tree> | recorded on this tree: <history line>)
   Suite      <the latest `Suite` line: run-tests' when the suite is reused, this run's otherwise>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
+  Pre-existing  <test id> ... outside the ticket's radius, failing on its base: the suite is green on them alone | none
   Size       <a> added, <d> deleted, <f> files; budget 500 and 10: within | over: <reason>
   Map        docs/ARCHITECTURE.md refreshed in <sha> | unchanged | no map
   Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>
