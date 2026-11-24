@@ -45,6 +45,7 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     commands; it hands each command the slots it runs with in EPF3_SLOTS, at least 1.
   - hooks/ holds the session-wide hooks: session-brief.py (SessionStart context), guard-dispatch.py
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
+    typed-commands.py (UserPromptSubmit: names the commands typed on a message's later lines),
     suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
     session and load view).
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
@@ -159,7 +160,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
 What triggers execution, and what crosses each boundary.
 
 - Slash commands and model-invoked skills. A skill with `disable-model-invocation: true` can
-  only be started by the user typing its command; Claude names the command and stops. Without it
+  only be started by the user typing its command; Claude names the command and stops, unless the
+  user typed it on a line of their own message, where typed-commands.py has it run. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
   ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
@@ -172,6 +174,9 @@ What triggers execution, and what crosses each boundary.
     edit-counter.py.
   - UserPromptSubmit also runs journal.py, which tells the user of a report an old process's agent
     finished and /recover has not delivered. Advisory: it never denies and never carries the report.
+  - UserPromptSubmit also runs typed-commands.py. Claude Code starts a command only at the start of
+    a message, so it adds context naming each installed skill's /<name> typed at the start of a
+    later line (outside a code fence), in order, as the user's own commands to run one after the other.
   - Stop: context-nudge.py.
   - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
     guard-dispatch.py. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
@@ -223,7 +228,7 @@ What must stay true. Absences have their own lines.
 - This is a main-only repo. There is no development branch. Ticket branches merge into main with
   --no-ff, and pushes to main are allowed (never forced).
 - Hook scripts are stdlib-only Python and fail open: a hook that errors must not block the user.
-  Advisory hooks (edit-counter, context-nudge, suite-advice) never deny.
+  Advisory hooks (edit-counter, context-nudge, suite-advice, typed-commands) never deny.
 - No hook command points into a linked worktree: a tool installer run from one refuses a real
   install (its --dry-run still works).
 - No script that runs as a hook during a session imports skills/setup-skills/shared/. Shared code

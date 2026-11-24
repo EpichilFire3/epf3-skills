@@ -734,7 +734,9 @@ def hook_settings(py):
         "UserPromptSubmit": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/edit-counter.py")},
             # Points the user at /recover while an old process's report is undelivered.
-            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
+            {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)},
+            # Names the commands typed on a message's later lines, which Claude Code does not start.
+            {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/typed-commands.py")}]}],
         # Advisory only: tells the user, never the model, when the context is worth clearing.
         "Stop": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
