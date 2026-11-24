@@ -5,13 +5,15 @@ time" step 2, and ticket TTB-05: the focused run reports per-test durations, whi
 `suite-history.py newtime` reads as pytest `--durations=0` text or a jest JSON report (ledger, Bundle,
 Signatures). That the focused run stays serial is proven by test_focused_run_stays_serial.py.
 
-The seam is the Commands table of each stack profile; a focused row is one whose Step cell names the
-focused run, as in test_focused_run_stays_serial.py.
+The seam is the Commands table of each stack profile; the focused run is now the radius run (ticket
+#156 What to build: the profiles name radius, wide and full runs instead of focused and full; spec
+rerun-radius B25: the first radius run's per-test durations give the new-test time, as the focused
+run did before). A radius row is one whose Step cell names the radius run.
 """
 
 import re
 
-FOCUSED = r"\bfocus"
+FOCUSED = r"\bradius\b"
 PYTEST_EVERY_DURATION = r"--durations=0\b"
 JEST_JSON_REPORT = r"--json\b"
 

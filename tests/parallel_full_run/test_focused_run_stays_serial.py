@@ -4,8 +4,9 @@ Expected values come from spec test-time-budget, Behaviour 6, and ticket TTB-02 
 Focused runs never go parallel: a focused command declares no slots, takes no worker count from
 `EPF3_SLOTS`, and in the pytest stack passes no xdist `-n`.
 
-The seam is the Commands table of each stack profile; a focused row is one whose Step cell names
-the focused run (ledger, Ruling on row names).
+The seam is the Commands table of each stack profile; the focused run is now the radius run (ticket
+#156 What to build: the profiles name radius, wide and full runs instead of focused and full; spec
+rerun-radius B14: a radius run is serial). A radius row is one whose Step cell names the radius run.
 """
 
 import re
@@ -14,7 +15,7 @@ import pytest
 
 SLOT_WORKERS = r"EPF3_SLOTS|\bepf3-slot\s+--slots\b"
 XDIST_FLAG = r"(?<![\w-])(-n|--numprocesses)(\s+|=)"
-FOCUSED = r"\bfocus"
+FOCUSED = r"\bradius\b"
 
 
 @pytest.mark.parametrize("profile", ["pytest", "jest"])
