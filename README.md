@@ -250,7 +250,7 @@ At a glance:
 | Skill | What it needs from you | The loop | It ends when |
 | --- | --- | --- | --- |
 | `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
-| `/one-shot` | the prereqs only: a login, a key, a dirty tree that holds your work | the whole pipeline, brainstorm waves on autopilot, ticket waves in blocking order | every ticket is merged into `development` or blocked; the report |
+| `/one-shot` | the prereqs only: a login, a key, a dirty tree that holds your work | the whole pipeline, brainstorm waves on autopilot, tickets built as slots allow and merged in blocking order | every ticket is merged into `development` or blocked; the report |
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
 | `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix waves run without you | each writes a report and stops, except a green `/run-tests`, which carries on into `/ship`; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge |
 | `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
@@ -565,9 +565,9 @@ sequenceDiagram
   Note over U: you can leave
   O->>O: brainstorm in waves, every question takes its recommendation
   O->>O: to-spec, spec-reviewer, to-tickets
-  loop a wave of tickets whose blockers are done
+  loop every ticket, blocked ones included
     O->>O: implement, implement-tests, run-tests
-    O->>O: ship merge into development, one at a time
+    O->>O: ship merge into development, one at a time, a blocker first
   end
   O->>U: report: review first, built, blocked, skipped, needs
 ```

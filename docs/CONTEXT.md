@@ -111,11 +111,16 @@ stage: it sequences waves, dispatches one ticket orchestrator per ticket, answer
 merges. A role of the main thread, not an agent.
 
 **Ticket orchestrator.** The `ticket-orchestrator` agent: it runs one ticket's chain up to
-`ready, awaiting review` by dispatching the pipeline roles. It writes no code, tests, verdicts or
-reviews; it runs the stage's bookkeeping itself. Not a pipeline role.
+`ready, awaiting review`, or to `waiting`, by dispatching the pipeline roles. It writes no code,
+tests, verdicts or reviews; it runs the stage's bookkeeping itself. Not a pipeline role.
 
 **Referral.** A gate a ticket orchestrator hands up to the epic orchestrator instead of deciding
 it. The epic rules on it or asks the user. Not an escalation, which is a model term.
+
+**Waiting.** The status of a ticket built and green while a blocker is open and not `done`: a
+blocker gates the merge, never the build. The ticket orchestrator reports `waiting` before any
+review, and ship's `waiting on #<b>` is the same stop. Not a stop that needs a person: the epic
+orchestrator resumes the ticket once every blocker is `done`.
 
 ## Test checks
 

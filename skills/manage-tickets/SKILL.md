@@ -58,9 +58,10 @@ in angle brackets are filled before the call; a comment body is the heredoc besi
 
 ### claim `<n>`
 
-Refuses when the ticket is closed, `done`, already `in-progress`, or has a blocker that is open
-and not `done`. A claim that stops after its label leaves `in-progress` and no comment: the
-`FAILED` line says so, and the orchestrator posts the comment with the `cm` line alone.
+Refuses when the ticket is closed, `done` or already `in-progress`. An open blocker does not refuse
+it: a blocker gates the merge, never the build (`github.md`, Ticket states). A claim that stops
+after its label leaves `in-progress` and no comment: the `FAILED` line says so, and the
+orchestrator posts the comment with the `cm` line alone.
 
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "claim #<n> FAILED. written before the failure:${W:- nothing}"' ERR
@@ -70,11 +71,6 @@ cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
   gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
 ok=$(gh issue view <n> --json state,labels --jq '.state=="OPEN" and ([.labels[].name] | map(select(. == "done" or . == "in-progress")) | length == 0)')
 [ "$ok" = true ] || { echo "claim #<n> refused: closed, done or already in-progress"; exit 1; }
-open=$(gh issue view <n> --json blockedBy --jq '.blockedBy.nodes[] | select(.state=="OPEN") | .number')
-for b in $open; do
-  d=$(gh issue view "$b" --json labels --jq '[.labels[].name] | index("done")')
-  [ "$d" != null ] || { echo "claim #<n> refused: blocked by open #$b"; exit 1; }
-done
 gh issue edit <n> --add-label in-progress >/dev/null; note label in-progress
 cm <n> claim <<'EOF'
 <!-- epf3:comment kind=claim -->

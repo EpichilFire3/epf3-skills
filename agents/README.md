@@ -433,9 +433,12 @@ block, and differs only in its check table and a `Verdict` line.
 ## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)
 
 Not an override and not a pipeline role. The epic orchestrator (the main thread) dispatches one per
-ticket, blocking, with the ticket number, and resumes it with the answer to each referral and each
-time the ticket's target moved. It runs the chain (implement, implement-tests, run-tests,
-`/ship <n> ready`) and hands back one report, so the stages' output never reaches the main thread.
+ticket, blocking, with the ticket number, and resumes it with the answer to each referral, each
+time the ticket's target moved and when its blockers are done. It runs the chain (implement,
+implement-tests, run-tests, `/ship <n> ready`) and hands back one report, so the stages' output
+never reaches the main thread. A blocker gates the merge, never the build: after a green run-tests
+a ticket with a blocker still open and not `done` ends `waiting`, before ship, so no reviewer reads
+a diff that lacks the blocker.
 
 ### Why an agent and not a prompt template
 
@@ -471,7 +474,9 @@ default cache TTL would expire across them.
 - **Every stage end short of `ready` is a stop.** Implement-tests `blocked` or `divergence` carry
   those statuses; run-tests `parked` or `blocked` and ship `blocked` carry `stopped`, each with the
   stage's report quoted verbatim. Escalation and the breaker run first. Ship's `back to run-tests`
-  is no stop: the orchestrator starts run-tests again at once.
+  is no stop: the orchestrator starts run-tests again at once. `waiting` is no stop either: it
+  carries no referral, and the epic orchestrator resumes the ticket into `/ship <n> ready` once
+  every blocker is `done`.
 
 ## `debugger.md` - new agent, dispatched by `diagnose`
 

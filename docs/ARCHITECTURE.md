@@ -37,8 +37,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
 - agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
   test-triager, ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
   clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
-  ticket-orchestrator is not a pipeline role: it runs one ticket's chain up to ship's ready stop by
-  dispatching the pipeline roles, for /implement epic and one-shot's build stage.
+  ticket-orchestrator is not a pipeline role: it runs one ticket's chain up to ship's ready stop, or
+  to `waiting` while a blocker is open, by dispatching the pipeline roles, for /implement epic and
+  one-shot's build stage.
   agents/README.md says when each is needed and how pins work.
 - skills/setup-skills/ is the installer and the always-on hooks.
   - setup.py installs, checks and removes. epf3-slot.py is a machine-wide slot wrapper for heavy
@@ -136,6 +137,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   in a main-only repo.
   tests/red_recheck/ checks ship's red-suite stop, run-tests' round that takes ship's red result,
   the ticket orchestrator's and implement's restart of run-tests, and one-shot's stop table.
+  tests/blockers_gate_merge/ checks the claim, implement's input gate and wave loop, one-shot's
+  build stage, the ticket orchestrator's waiting stop, ship's open-blocker gate and the docs for a
+  blocker that gates the merge and never the build.
   tests/typed_commands/ runs typed-commands.py on UserPromptSubmit inputs in a temporary project
   with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
@@ -223,6 +227,10 @@ What must stay true. Absences have their own lines.
   a fresh background dispatch of the same agent type, with the first payload plus the resume.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
   inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
+- A blocker gates a ticket's merge, never its build. A ticket is claimed, built and tested while a
+  blocker is open and not `done`; the ticket orchestrator stops it `waiting` before any review, and
+  ship merges it only once every blocker is `done`, after syncing with the target so the reviewers
+  read the diff on top of the merged blocker.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the
   test paths, never reads the code under test, and never edits a test written for another ticket.
 - Git hooks are never skipped, nothing is force-pushed, and nothing is squash- or rebase-merged
