@@ -6,8 +6,8 @@ by an agent:
 - skills/run-tests/SKILL.md, section "Process", numbered step 4 (bold title "Run"), whose
   bold-labelled paragraphs include "The radius run.", "The wide run, when due." and "New-test time,
   from the first radius run.".
-- skills/run-tests/SKILL.md, section "Ledger", a fenced ROUND block, one row per line, each row a
-  lowercase label then its value.
+- skills/run-tests/SKILL.md, section "Ledger", a fenced ROUND block, each row a lowercase label then
+  its value; a row may run onto unlabelled, deeper-indented continuation lines (the radius row does).
 - skills/run-tests/SKILL.md, section "Report", a fenced TESTS RUN block and the paragraphs under it.
 - skills/implement/ledger.md, section "Header".
 - the two stack profiles, section "Commands, run by the orchestrator, never by the author".
@@ -166,16 +166,33 @@ def round_labels(round_block_lines):
     return found
 
 
+def _indent(line):
+    return len(line) - len(line.lstrip())
+
+
+def _opens_with_a_round_label(line):
+    return any(re.match(r"^\s*" + re.escape(label) + r"(?![\w-])", line) for label in ROUND_LABELS)
+
+
 @pytest.fixture
 def round_row(round_block_lines):
-    """The value of the first ROUND block line opening with `label`, label cut off; "" when none."""
+    """The value of the first ROUND block row opening with `label`, label cut off; "" when none.
+
+    A row is its label line plus the unlabelled continuation lines below it that are indented deeper
+    than the label line, up to a blank line or the next labelled line."""
 
     def row(label):
         pattern = re.compile(r"^\s*" + re.escape(label) + r"(?![\w-])\s*:?\s*(.*)$")
-        for line in round_block_lines:
+        for index, line in enumerate(round_block_lines):
             match = pattern.match(line)
-            if match:
-                return " ".join(match.group(1).split())
+            if not match:
+                continue
+            parts = [match.group(1)]
+            for follow in round_block_lines[index + 1 :]:
+                if not follow.strip() or _indent(follow) <= _indent(line) or _opens_with_a_round_label(follow):
+                    break
+                parts.append(follow)
+            return " ".join(" ".join(parts).split())
         return ""
 
     return row

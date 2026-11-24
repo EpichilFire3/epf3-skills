@@ -6,8 +6,8 @@ the sha and the tree), Behaviour 25 (the first radius run's per-test durations g
 new-test time) and data flow "A pipeline ticket" step 3 (green: the implementer's wide run still
 covers the tree), and ticket RR-06 criteria 3, 4 and 5.
 
-The seams are skills/run-tests/SKILL.md, sections "Ledger" (the fenced ROUND block, one row per line,
-a lowercase label then its value), "Process" step 4 "Run" and "Report", and skills/implement/ledger.md,
+The seams are skills/run-tests/SKILL.md, sections "Ledger" (the fenced ROUND block, each row a
+lowercase label then its value, the radius row running onto continuation lines), "Process" step 4 "Run" and "Report", and skills/implement/ledger.md,
 section "Header". The new-test time comes from `suite-history.py newtime` (bundle, Signatures).
 """
 

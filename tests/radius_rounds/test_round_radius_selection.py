@@ -6,19 +6,22 @@ runs the radius of the ticket's diff against the integration branch plus the tes
 matrix's `existing` rows; a later round runs the radius of the previous round's head to the current
 head plus the failing set), and ticket RR-06 criterion 1.
 
-The seam is the "The radius run." paragraph of skills/run-tests/SKILL.md, Process step 4 "Run". The
-selector takes the failing set as `--failing` (bundle, Signatures).
+The seam is the "The radius run." paragraph of skills/run-tests/SKILL.md, Process step 4 "Run"; for
+Behaviour 14 it is the whole of step 4 (bundle, round 1). The selector takes the failing set as
+`--failing` (bundle, Signatures). The skill may name the integration branch as `origin/<integration>`.
 """
 
 RADIUS = "The radius run"
 
-INTEGRATION_BRANCH = r"\bintegration branch\b"
+INTEGRATION_BRANCH = r"\bintegration branch\b|\borigin/<integration(?:[ -]branch)?>"
+RADIUS_WORD = r"\bradius\b"
 EXISTING = r"`existing`|\bexisting\s+rows?\b"
 CITED = r"\bcite[ds]?\b"
 PREVIOUS_HEAD = r"\b(previous|prior|last|earlier) round'?s head\b|\bhead of the (previous|prior|last|earlier) round\b"
 FAILING_SET = r"\bfailing set\b"
 FAILING_FLAG = r"--failing\b"
-SERIAL = r"\bserial\w*"
+# "serial" or "serially", but not the name of step 4's "Serial rerun" paragraph.
+SERIAL = r"\bserial(ly)?\b(?!\s+rerun)"
 
 
 def test_round_one_radius_runs_the_ticket_diff_against_the_integration_branch(run_paragraph, unit_matches):
@@ -53,7 +56,11 @@ def test_later_round_radius_adds_the_failing_set_with_the_failing_flag(run_parag
     )
 
 
-def test_radius_run_is_serial(run_paragraph, unit_matches):
-    paragraph = run_paragraph(RADIUS)
+def test_radius_run_is_serial(run_step_units, sentence_matches):
+    step = " ".join(run_step_units)
 
-    assert unit_matches([paragraph], SERIAL), f"the radius-run paragraph does not run the radius serially: {paragraph!r}"
+    assert step != "", "run-tests' Process section has no step 4 \"Run\" to read"
+
+    assert sentence_matches(step, RADIUS_WORD, SERIAL), (
+        "no sentence of step 4 \"Run\" runs a radius run serially"
+    )
