@@ -209,23 +209,22 @@ missing agent is reported, and do not improvise the branch.
 
    **The suite** costs what the change can break, and a result recorded for this tree is never
    computed again. Each lookup below calls `python3 .claude/skills/run-tests/suite-history.py`
-   (`result` or `covers`) from the repo under test, and every run ship makes is recorded with its
+   (`same-tree`, `result` or `covers`) from the repo under test, and every run ship makes is recorded with its
    tree, kind and outcome (Timing record, below). A repo with an integration branch gets no full
    run from ship: a merge into it is not a merge into `main`.
 
    1. **A recorded green stands for its tree.** A pipeline ticket's `.run-tests/<n>.md`, or the
       `.diagnose/<n>.md` of a bug ticket `diagnose` fixed, has the status `green at <sha> tree
-      <tree>`. When `<tree>` is a tree id (`git cat-file -t <tree>` prints `tree`) and is `git
-      rev-parse HEAD^{tree}`, or differs from it only in `docs/ARCHITECTURE.md` (`git diff
-      --name-only <tree> HEAD^{tree}`; the refresh commit of step 4 is such a change) and no test
-      file names that map (`git grep -l -F docs/ARCHITECTURE.md HEAD`), no radius or wide run is
-      made here: the ledger quotes the green line and names the ledger, and the `Suite` line of
-      that ledger stands. `<sha>` is not compared, so commits reshaped to the same tree keep the
-      result. That run is the suite source for the merge gate, and step 9 still asks whether a
-      green wide run covers the head that merges. Every other case takes item 2: a standalone
-      ticket, a target sync that merged new commits, any other change of tree, a green line with no
-      tree, and a tree that is missing or malformed (not hex, or a name such as `HEAD` that merely
-      resolves). A failed command is never read as no changes.
+      <tree>`. When `suite-history.py same-tree <tree>` prints `yes`, HEAD's tree is that tree by
+      the rule `result` and `covers` apply too (the architecture map document aside, which the
+      refresh commit of step 4 changes), no radius or wide run is made here: the ledger quotes the
+      green line and names the ledger, and the `Suite` line of that ledger stands. `<sha>` is not
+      compared, so commits reshaped to the same tree keep the result. That run is the suite source
+      for the merge gate, and step 9 still asks whether a green wide run covers the head that
+      merges. Every other case takes item 2: a standalone ticket, a green line with no tree, and
+      any tree `same-tree` answers `no` for: a target sync that merged new commits or any other
+      change of tree, a tree that is missing or malformed (not hex, or a name such as `HEAD` that
+      merely resolves), and a command that fails.
    2. **Otherwise the radius run of the ticket's diff against the target, then the wide run when
       due.** The selector, the profile's radius row, the serial run, the radius block and the `all`
       and `none` answers are `../run-tests/SKILL.md` step 4's, with no `existing` rows to add and no
