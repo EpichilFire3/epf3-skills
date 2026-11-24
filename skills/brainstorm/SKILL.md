@@ -212,7 +212,7 @@ record it as their decision and move on. One round of friction, not a campaign.
 
 ## The ledger
 
-Kept at `.brainstorm/<slug>.md`, gitignored. Add `.brainstorm/` to `.gitignore` if it is not there.
+Kept at `.brainstorm/<slug>.md`, gitignored by the region Install writes. Add no ignore line.
 Only the actual code changes get committed. The ledger and the spec are working material.
 
 Update it every round. It carries the design across a `/compact`, which is the only reason an

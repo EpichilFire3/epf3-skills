@@ -72,9 +72,9 @@ Decide from what the diff does, not from the file name alone:
 | --- | --- | --- |
 | `skills/<x>/` or `agents/<x>.md` added, removed or renamed | a link to add or a stale one to drop | setup |
 | text inside an existing skill or agent | already live through the links | none; copies: setup |
-| `skills/setup-skills/setup.py` | hook entries, plugins or excludes may differ | setup |
+| `skills/setup-skills/setup.py` | hook entries, plugins or the `.gitignore` region may differ | setup |
 | hook scripts (`skills/*/hooks/*.py`, `agents/*.md` frontmatter hooks) | live through the links, unless the change adds a hook event | setup when a hook event or matcher is new; else none |
-| the `CLAUDE.md` or `.gitignore` block in `skills/setup-skills/SKILL.md`, or `skills/ship/hooks/pre-commit-config.yaml` | every onboarded repo's committed copy is now behind | onboard drift, step 6 |
+| the `CLAUDE.md` block in `skills/setup-skills/SKILL.md`, or `skills/ship/hooks/pre-commit-config.yaml` | every onboarded repo's committed copy is now behind | onboard drift, step 6 |
 | `README.md`, `.research/` | documentation | none |
 | anything else | unknown | read it and decide; say what you decided and why |
 
@@ -88,8 +88,8 @@ its `check` form, and run the xdist note step (step 7), which `check` includes.
 ## 4. Re-run setup
 
 When step 3 calls for setup, or when any repo's install is copies (`"mode": "copy"` in its
-`.git/epf3-install.json`). When unsure, run it: it is idempotent, and it changes no tracked
-file.
+`.git/epf3-install.json`). When unsure, run it: it is idempotent, and its one tracked change is
+the `.gitignore` region, which it leaves uncommitted and names in a `YOURS` line.
 
 The repos installed from this checkout are the sibling repos whose install record points here:
 
@@ -148,9 +148,6 @@ Only when step 3 found a change to an onboard block or the commit gate config. F
 repo, compare what it has committed on `origin/development` with the new version:
 
 - the `## Agent workflow` block in `CLAUDE.md` against the block in `skills/setup-skills/SKILL.md`, where the optional `Wide-run command:` and `Always-run tests:` lines (commented out in the template) are not drift whether the repo's block carries them, filled in or not, or lacks them;
-- the `# epf3 working files` and `# temp files` blocks in `.gitignore` against the ones there,
-  in a repo with Python, the `# python caches` block, and in a repo with TypeScript or Node, the
-  `# node caches` block;
 - `.pre-commit-config.yaml` against `skills/ship/hooks/pre-commit-config.yaml`, ignoring what
   Onboard adapts per repo (subject style, the branch list, the root document allowlist).
 
