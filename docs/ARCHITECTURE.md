@@ -115,6 +115,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/wall_clock_stop_check/ runs check-test-hygiene.py as the test author's Stop hook in a
   throwaway git repo and as a command on sample files, for wall-clock reads refused with no clock
   freeze around them, and checks run-tests' sensor 6 names that script.
+  tests/invariant_divergence/ checks recon's refresh, the implement worker and the implementer
+  text for an invariant conflict raised as a divergence, the map left as it is.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
   run's durations over the ticket's own test files (newtime); run-tests, ship and the implementer
