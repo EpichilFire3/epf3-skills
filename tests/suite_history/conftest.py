@@ -1,8 +1,8 @@
 """Harness for the suite history: the history script run as a program, and the instructions around it.
 
-Spec test-time-budget, Behaviour 11 to 15 and Failure 25, 26, 27, 30.
+Spec test-time-budget, Behaviour 11 to 15 and Failure 25, 26, 27, 30; spec rerun-radius, Behaviour 22.
 
-Script seam: `python3 skills/run-tests/suite-history.py record|slowest|newtime ...` (ledger, Bundle,
+Script seam: `python3 skills/run-tests/suite-history.py record|result|covers|slowest|newtime ...` (ledger, Bundle,
 Signatures), run in a subprocess because the hyphen in its name gives it no importable name. It
 runs `git` in its working directory: the history is `<git common dir>/epf3-suite-history.tsv` and
 the baseline needs ancestry, so every test builds its own throwaway git repository under tmp_path,
@@ -57,6 +57,9 @@ HISTORY_NAME = "epf3-suite-history.tsv"
 DATE = "2026-11-21"
 
 SUBPROCESS_TIMEOUT_S = 120
+
+# A readable pytest summary for a record that passes no summary of its own: 12 tests in 2,457 s.
+KIND_RUN_SUMMARY = "12 passed in 2457.00s (0:40:57)\n"
 
 
 @pytest.fixture
@@ -143,29 +146,43 @@ def history_of():
 
 @pytest.fixture
 def run_record(tmp_path, git_env):
-    """Run `suite-history.py record` in `where`; return the finished process (stdout, returncode)."""
+    """Run `suite-history.py record` in `where`; return the finished process (stdout, returncode).
+
+    With `kind` and `outcome` (and `selection` for a radius run) the line also carries the tree, run
+    kind, selection and outcome; without them it is the six-field line. Ticket, workers and summary
+    default to ticket 151, one worker and KIND_RUN_SUMMARY.
+    """
     written = []
 
-    def run(where, *, ticket, sha, workers, summary, date=DATE):
+    def run(
+        where, *, sha, ticket="151", workers="1", summary=KIND_RUN_SUMMARY, date=DATE, kind=None, outcome=None, selection=None
+    ):
         summary_file = tmp_path / f"summary-{len(written)}.txt"
         summary_file.write_text(summary, encoding="utf-8")
         written.append(summary_file)
+        args = [
+            sys.executable,
+            str(HISTORY_SCRIPT),
+            "record",
+            "--ticket",
+            ticket,
+            "--sha",
+            sha,
+            "--workers",
+            workers,
+            "--summary",
+            str(summary_file),
+            "--date",
+            date,
+        ]
+        if kind is not None:
+            args += ["--kind", kind]
+        if outcome is not None:
+            args += ["--outcome", outcome]
+        if selection is not None:
+            args += ["--selection", selection]
         return subprocess.run(
-            [
-                sys.executable,
-                str(HISTORY_SCRIPT),
-                "record",
-                "--ticket",
-                ticket,
-                "--sha",
-                sha,
-                "--workers",
-                workers,
-                "--summary",
-                str(summary_file),
-                "--date",
-                date,
-            ],
+            args,
             cwd=str(where),
             env=git_env,
             text=True,
@@ -421,3 +438,63 @@ def jest_commands_units():
 @pytest.fixture
 def jest_profile_units():
     return units(JEST_PROFILE.read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def write_commit(git):
+    """Write `files` (path relative to `where` -> text) in `where`, stage everything, commit; return the full sha."""
+
+    def make(where, files, message):
+        for name, text in files.items():
+            path = Path(where) / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        git(where, "add", "-A")
+        git(where, "commit", "-q", "-m", message)
+        return git(where, "rev-parse", "HEAD")
+
+    return make
+
+
+@pytest.fixture
+def run_history(git_env):
+    """Run `suite-history.py <args>` in `where`; return the finished process (stdout, returncode)."""
+
+    def run(where, *args):
+        return subprocess.run(
+            [sys.executable, str(HISTORY_SCRIPT), *args],
+            cwd=str(where),
+            env=git_env,
+            text=True,
+            capture_output=True,
+            timeout=SUBPROCESS_TIMEOUT_S,
+        )
+
+    return run
+
+
+@pytest.fixture
+def ten_field_line():
+    """The one ten-field line holding `sha` in the history of the plain repository at `repo_path`."""
+
+    def line(repo_path, sha):
+        found = [
+            text
+            for text in (repo_path / ".git" / HISTORY_NAME).read_text(encoding="utf-8").splitlines()
+            if sha in text and len(text.split("\t")) == 10
+        ]
+        if len(found) != 1:
+            raise RuntimeError(f"expected one ten-field history line for {sha}, found {found!r}")
+        return found[0]
+
+    return line
+
+
+@pytest.fixture
+def naming_test():
+    """The files of a test file whose text holds `path`, to merge into a commit's files."""
+
+    def files(path):
+        return {"tests/test_names_doc.py": f"def test_reads_doc():\n    assert open({path!r}).read()\n"}
+
+    return files

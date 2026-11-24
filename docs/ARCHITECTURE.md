@@ -95,8 +95,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
   plugin check, the full run sized by slots, and the serial focused run and its per-test durations.
-  tests/suite_history/ runs suite-history.py in temporary git repos and worktrees, and checks the
-  run-tests, ship and profile text for the timing record, the Suite line and the new-test time.
+  tests/suite_history/ runs suite-history.py in temporary git repos and worktrees (including the
+  tree, run kind and outcome lines and the result and covers lookups), and checks the run-tests,
+  ship and profile text for the timing record, the Suite line and the new-test time.
   tests/sync_skills/ checks the sync-skills text for the missing pytest-xdist note it says on
   every sync.
   tests/serial_rerun/ checks the run-tests and ship text for the serial rerun of a parallel full
@@ -112,7 +113,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   repair read list and the surface bundle's refresh after a code change, in the agent and skill text.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a focused
-  run's durations over the ticket's own test files (newtime); run-tests and ship call it.
+  run's durations over the ticket's own test files (newtime); run-tests and ship call it. A line
+  may also carry tree, run kind (radius, wide, full), selection and outcome; `result` and `covers`
+  answer reuse by tree from those lines.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
