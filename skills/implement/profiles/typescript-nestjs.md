@@ -19,7 +19,7 @@ repo has; say in the report what it lacks. Never add a config file inside a tick
 | type check | `npx tsc --noEmit -p tsconfig.json` | never skipped; the build depends on it |
 | radius run | `npx jest --findRelatedTests <changed files>`, the files `git diff --name-only <base>..HEAD` lists | a change to `jest.config.*`, a `tsconfig`, `package.json`, the lockfile or a jest setup file is `all`: the wide run alone; the block says why |
 | named tests, fix rounds | `npx jest <path or pattern>` | say what exists and what covers the change |
-| wide run | the command named by the `Wide-run command:` line of the repo's `## Agent workflow` block, run as written through `epf3-slot --`; no such line: the full command, `epf3-slot -- npm test`; once, after the radius run | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
+| wide run | the command named by the `Wide-run command:` line of the repo's `## Agent workflow` block, run as written through `epf3-slot --`; no such line: the full command, `npm test`, through `epf3-slot` as `worker.md` step 6 says; once, after the radius run | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
 | generated files | the repo's regeneration script (`npm run db:sync`, boot-time schema emit) | never hand-edit `schema.ts`, `relations.ts`, `schema.gql`, `graphql.ts` |
 
 The type check runs with the repo's current flags. Do not turn `strict`, `strictNullChecks` or

@@ -19,7 +19,7 @@ file inside a ticket; that is `setup-skills`'s.
 | type check | `pyright <touched files>` or `mypy <touched files>` per the repo's config | none configured: skip, report it |
 | radius run | `python3 <skill dir>/../run-tests/radius.py --base <base> --head HEAD`, then the pytest command it prints | a repo whose tests do not run on pytest, or a selector that fails: `all`, so the wide run alone; the block says why |
 | named tests, fix rounds | the repo's runner on the tests the findings name (`python -m unittest test.test_x` or `pytest tests/test_x.py`) | say what exists and what covers the change |
-| wide run | the command named by the `Wide-run command:` line of the repo's `## Agent workflow` block, run as written through `epf3-slot --`; no such line: the full command, `epf3-slot -- <the command in the test README>`; once, after the radius run | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
+| wide run | the command named by the `Wide-run command:` line of the repo's `## Agent workflow` block, run as written through `epf3-slot --`; no such line: the full command, through `epf3-slot` as `worker.md` step 6 says (parallel where xdist is available); once, after the radius run | a suite that cannot pass for reasons outside the ticket: say so, do not fix it |
 | generated files | `make openapi` after any route or schema change | never hand-edit `shared/openapi.json` |
 
 Line length is whatever the repo's config says; with no config, do not reflow lines you did not

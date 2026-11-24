@@ -99,41 +99,56 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
 
    Ambiguity gets a ruling, not a question: `Ruling: <what> - <why> - <cost if wrong>`. The
    only stops are an irreversible operation, a security-sensitive action, a side effect outside
-   the worktree, and a ticket so broken that every path is a guess. Those become blocked.
+   the worktree (step 6's suite-history record is not one), and a ticket so broken that every
+   path is a guess. Those become blocked.
 
 5. **Edit.** Follow the plan and the profile. A deviation from the plan is written to the ledger
    as a ruling before it is made. Nothing outside the plan.
 
 6. **Verify.** The stack profile's commands: format, lint, type check, the regeneration command
-   for any generated file, and the two test runs below. With no stack profile, only the
-   format, lint and type commands the repo defines itself (its `package.json` scripts, the tool
-   config in `pyproject.toml`, a Makefile), run as written; none defined, none run, and the
-   report says so. Never add a rule flag the repo's config does not set (`--select`, `--ignore`,
-   `--max-line-length`). Summarise output into the ledger. A wrong test is a divergence, not an
-   edit. "Not verifiable" is a legal line in the report, with the reason.
+   for any generated file, and the two test runs below. With no stack profile, the static
+   commands are only the format, lint and type commands the repo defines itself (its
+   `package.json` scripts, the tool config in `pyproject.toml`, a Makefile), run as written; none
+   defined, none run, and the report says so. The two test runs need no profile: with none, the
+   radius run is `radius.py` and the wide run is the `Wide-run command:` line, else the repo's
+   full command, as the bullets below say. Never add a rule flag the repo's config does not set
+   (`--select`, `--ignore`, `--max-line-length`). Summarise output into the ledger. A wrong test
+   is a divergence, not an edit. "Not verifiable" is a legal line in the report, with the reason.
 
    **Test runs, after step 8's last commit.** The selector reads the head tree and the suite
-   history keys a result by tree, so neither run happens on a working tree. Both are serial, with
-   a timeout, and the wide run is the widest the implementer makes: never a full run.
+   history keys a result by tree, so neither run happens on a working tree. Each has a timeout,
+   and the wide run is the widest the implementer makes: never a full run. Only the radius run is
+   serial; the wide run goes parallel where its runner does.
    - **Radius run**, the profile's radius row over the ticket's diff, `--base <base>` (the
-     header's `Base`) to `HEAD`. Paste its radius block into the ledger as the selector prints
-     it, with the command's summary line verbatim after it. A jest or vitest repo has no selector
-     script: write the same block by hand from `git diff --name-only <base>..HEAD`, each file with
-     its rule (`related`, or `all` and why), then the command and its summary line. A selection
+     header's `Base`) to `HEAD`. With no profile the row is
+     `python3 <skill dir>/../run-tests/radius.py --base <base> --head HEAD` and the pytest command
+     it prints; a repo whose tests do not run on pytest has no selector, which is `all`. Paste its
+     radius block into the ledger as the selector prints it, with the command's summary line
+     verbatim after it. A jest or vitest repo has no selector script: write the same block by
+     hand from `git diff --name-only <base>..HEAD`, each file with its rule (`related`, or `all`
+     and why), then the command and its summary line. A selection
      of `all`, or a selector that fails, is the wide run: run no radius command, say why in the
      block, and take the wide run below as the one run. A selection of `none` runs no test, and
      when every changed file hit the `docs` rule no wide run is due either: the ledger says so.
      A red run is fixed in a new commit and run again over that commit alone (`--base` the head
      that ran red).
    - **Wide run**, once, after a green radius run or in place of one that answered `all`, with
-     the profile's wide-run row. A result already recorded for this tree
+     the profile's wide-run row. With no profile it is the command a `Wide-run command:` line of
+     the repo's `## Agent workflow` block names, else the repo's full command. Either way it runs
+     through `epf3-slot` the way `run-tests` takes it, parallel where its runner supports it (the
+     full command rows of `../implement-tests/profiles/python-pytest.md` or `typescript-jest.md`,
+     the xdist check included), never forced serial. A result already recorded for this tree
      (`python3 <skill dir>/../run-tests/suite-history.py result --kind wide`, which prints
-     `<outcome>  <line>` or `none`) is reused, green or red, not run again. Otherwise save the
-     runner's summary lines to a file under `.implement/` and record the run:
-     `python3 <skill dir>/../run-tests/suite-history.py record --ticket <n> --sha HEAD --workers 1
-     --summary <file> --kind wide --outcome green` (`red` on a failure). Copy the `Suite` line it
-     prints into the ledger. A red wide run is fixed like a red radius run, then the wide run is
-     taken again.
+     `<outcome>  <line>` or `none`) is reused, green or red, not run again. Otherwise have the
+     command write the workers it got (`sh -c 'echo "$EPF3_SLOTS" > .implement/<n>.workers;
+     <command>'`), save the runner's summary lines to a file under `.implement/`, and record the
+     run: `python3 <skill dir>/../run-tests/suite-history.py record --ticket <n> --sha HEAD
+     --workers <w> --summary <file> --kind wide --outcome green` (`red` on a failure), `<w>` the
+     number in the workers file (`1` for a serial run, `unknown` for a runner that could not be
+     read). The record appends one line to the suite history in the repo's git directory, which
+     every worktree of the repo shares: the one write outside the worktree that the implementer's
+     invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
+     like a red radius run, then the wide run is taken again.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
    `git diff <base>...HEAD` and the working tree. Fix what the diff introduced. Report what it did not.
