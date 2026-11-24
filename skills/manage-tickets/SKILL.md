@@ -71,9 +71,9 @@ orchestrator posts the comment with the `cm` line alone.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "claim #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 ok=$(gh issue view <n> --json state,labels --jq '.state=="OPEN" and ([.labels[].name] | map(select(. == "done" or . == "in-progress")) | length == 0)')
 [ "$ok" = true ] || { echo "claim #<n> refused: closed, done or already in-progress"; exit 1; }
 gh issue edit <n> --add-label in-progress >/dev/null; note label in-progress
@@ -129,9 +129,9 @@ The criteria are ticked only with evidence, and the done comment carries it.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "done #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 git fetch -q origin
 git merge-base --is-ancestor <sha> origin/<integration> \
   || { echo "done #<n> refused: <sha> is not on origin/<integration>"; exit 1; }
@@ -274,9 +274,9 @@ are.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "diagnosis #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 cm <n> diagnosis <<'EOF'
 <!-- epf3:comment kind=diagnosis -->
 > *AI agent: diagnose | #<n> | <branch>*
@@ -294,9 +294,9 @@ cause, add the blocking link. Leave `in-progress` on; the orchestrator decides w
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "blocked #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 cm <n> <<'EOF'
 <!-- epf3:comment kind=blocked -->
 > *AI agent: <role> | <KEY> | <branch>*
@@ -316,9 +316,9 @@ with an addendum or a superseding spec.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "divergence #<n> FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 cm <n> <<'EOF'
 <!-- epf3:comment kind=divergence -->
 > *AI agent: <role> | <KEY> | <branch>*
@@ -352,9 +352,9 @@ backtick or other `$`.
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "sweep FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 D=<default>; git fetch -q origin
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 for n in $(gh issue list --state open --label done --limit 1000 --json number --jq '.[].number'); do
@@ -455,9 +455,9 @@ The `sup` heredoc is unquoted so `${1}` and `$new` expand; its text carries no b
 ```bash
 set -Eeuo pipefail; W=; trap 'echo "supersede FAILED. written before the failure:${W:- nothing}"' ERR
 note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
-cm() { mk; c=$(gh issue view "${1}" --json comments --jq '.comments[].body')
-  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then rm "$f"; return; fi
-  gh issue comment "${1}" --body-file "$f" >/dev/null; rm "$f"; note "comment #${1}"; }
+cm() { c=$(gh issue view "${1}" --json comments --jq '.comments[].body' </dev/null)
+  if [ -n "${2:-}" ] && grep -qF "epf3:comment kind=${2}" <<<"$c"; then return; fi
+  gh issue comment "${1}" --body-file - >/dev/null; note "comment #${1}"; }
 old=<old>; new=<new>
 sup() { cm "${1}" superseded <<EOF
 <!-- epf3:comment kind=superseded -->

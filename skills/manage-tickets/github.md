@@ -284,7 +284,8 @@ same call. The blocks in `SKILL.md` are the pattern:
 - A re-run checks the marker or label before each write, so it resumes: a comment is skipped when
   the issue carries its `kind`, a ticket is found by its key marker before it is created.
 - The last line is the read-back, printing one summary line.
-- A comment or body is a quoted heredoc into a `mktemp` file, passed by `--body-file`; a block
+- A comment is a quoted heredoc on stdin, passed by `--body-file -` (no temp file to remove); a body
+  edit goes through a `mktemp` file, passed by `--body-file`; a block
   that needs a variable inside it says so and keeps the text free of backticks.
 
 This is not a wrapper script: the blocks are `gh` commands written out. `gh` stays the whole
