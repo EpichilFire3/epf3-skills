@@ -15,7 +15,9 @@ by an agent:
 - skills/run-tests/triager-prompt.md and agents/test-author.md, whole files.
 
 The Markdown reader is the one in tests/parallel_full_run/conftest.py, loaded by path as
-tests/serial_rerun/conftest.py does. A section runs from its heading to the next heading of the same
+tests/serial_rerun/conftest.py does; the fenced-block reader is tests/rerun_radius/conftest.py's
+fenced_blocks and the step reader is tests/author_reuse/conftest.py's step_raw, loaded the same
+way. A section runs from its heading to the next heading of the same
 or a higher level; a `#` line inside a fenced block is no heading. A unit is one prose paragraph, one
 heading, one list item, one table row or one fenced block, whitespace collapsed. A step is a
 top-level numbered item found by its bold title. A labelled paragraph is the unit of the step that
@@ -44,6 +46,20 @@ unit_matches = reader.unit_matches
 sentence_matches = reader.sentence_matches
 run_tests_text = reader.run_tests_text
 
+_FENCE_READER_PATH = Path(__file__).resolve().parents[1] / "rerun_radius" / "conftest.py"
+_fence_reader_spec = importlib.util.spec_from_file_location("radius_rounds_fence_reader", _FENCE_READER_PATH)
+fence_reader = importlib.util.module_from_spec(_fence_reader_spec)
+_fence_reader_spec.loader.exec_module(fence_reader)
+
+fenced_blocks = fence_reader.fenced_blocks
+
+_STEP_READER_PATH = Path(__file__).resolve().parents[1] / "author_reuse" / "conftest.py"
+_step_reader_spec = importlib.util.spec_from_file_location("radius_rounds_step_reader", _STEP_READER_PATH)
+step_reader = importlib.util.module_from_spec(_step_reader_spec)
+_step_reader_spec.loader.exec_module(step_reader)
+
+step_raw = step_reader.step_raw
+
 REPO = reader.REPO
 PROFILES = {"pytest": reader.PYTEST_PROFILE, "jest": reader.JEST_PROFILE}
 IMPLEMENT_LEDGER = REPO / "skills" / "implement" / "ledger.md"
@@ -70,62 +86,17 @@ ROUND_LABELS = [
     "result",
 ]
 
-_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 _LIST_MARKER = re.compile(r"^(\d+\.|[-*+])\s+")
-
-
-def _step_raw(process_raw, title):
-    """The raw lines of the numbered step whose bold title is `title`, or "" when absent."""
-    lines = process_raw.splitlines()
-    opening = re.compile(rf"^(\s*)\d+\.\s+\*\*{re.escape(title)}[.:]?\*\*", re.IGNORECASE)
-    start = None
-    indent = 0
-    for index, line in enumerate(lines):
-        match = opening.match(line)
-        if match:
-            start = index
-            indent = len(match.group(1))
-            break
-    if start is None:
-        return ""
-    collected = [lines[start]]
-    for line in lines[start + 1 :]:
-        match = re.match(r"^(\s*)\d+\.\s", line)
-        if match and len(match.group(1)) <= indent:
-            break
-        collected.append(line)
-    return "\n".join(collected)
 
 
 def _opens_in_bold(unit):
     return _LIST_MARKER.sub("", unit, count=1).startswith("**")
 
 
-def _fenced_blocks(raw):
-    """The inner lines of every fenced block of `raw`, fence markers left out."""
-    blocks = []
-    current = None
-    fence = None
-    for line in raw.splitlines():
-        marker = _FENCE.match(line)
-        if marker and fence is None:
-            fence = marker.group(1)[0]
-            current = []
-            continue
-        if marker and marker.group(1)[0] == fence:
-            blocks.append(current)
-            fence = None
-            current = None
-            continue
-        if current is not None:
-            current.append(line)
-    return blocks
-
-
 @pytest.fixture
 def run_step_units(run_tests_text):
     """The units of run-tests' Process step "Run"."""
-    return units(_step_raw(read_section(run_tests_text, "process"), "Run"))
+    return units(step_raw(read_section(run_tests_text, "process"), "Run"))
 
 
 @pytest.fixture
@@ -151,7 +122,7 @@ def run_paragraph(run_step_units):
 @pytest.fixture
 def round_block_lines(run_tests_text):
     """The lines of the fenced block or blocks in run-tests' Ledger section that hold `ROUND`."""
-    blocks = _fenced_blocks(read_section(run_tests_text, "ledger"))
+    blocks = fenced_blocks(read_section(run_tests_text, "ledger"))
     return [line for block in blocks if any("ROUND" in line for line in block) for line in block]
 
 
