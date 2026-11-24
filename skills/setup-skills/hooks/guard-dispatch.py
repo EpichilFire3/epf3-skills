@@ -4,7 +4,7 @@ guarded agent only runs where its guards will fire.
 
 Every dispatching skill says "a missing install stops the skill; never fall
 back to general-purpose or the main thread". That is prose. This makes it
-mechanical, for five cases:
+mechanical, for six cases:
 
 1. A pipeline payload sent to a general agent. A dispatch prompt that names a
    pipeline ledger (.implement/, .ship/, ...) that exists is pipeline work; a
@@ -32,6 +32,10 @@ mechanical, for five cases:
    that ran `: cleanroom-open <slug>` has read the original, and the clean-room
    quarantine guard lets it through; the build lane has to run from a new
    session, where that guard applies. Clean-mode quarantines only.
+6. A dispatch that asks for `isolation: worktree`, whoever sends it and whatever it dispatches.
+   epf3 makes every worktree itself, under the worktree root and named after its branch, so one
+   Claude Code makes under .claude/worktrees/ is outside every rule that finds and cleans
+   worktrees. This case is checked first, so no other rule can let the call through.
 
 Every case runs at every orchestration level. The caller is the agent_type the
 harness puts in the hook input, never text in the prompt. From the main thread (no
@@ -43,6 +47,7 @@ holds no Agent tool, so any dispatch from one is refused as a backstop.
 Installed by setup-skills. Reads the hook JSON on stdin; prints a deny
 decision or nothing.
 """
+import importlib.util
 import json
 import os
 import re
@@ -50,8 +55,6 @@ import shutil
 import sys
 
 GENERAL = {"general-purpose", "claude", "fork", "Plan", ""}
-LEDGER = re.compile(r"(^|[\s`'\"/(])\.(implement|implement-tests|run-tests|ship|diagnose|"
-                    r"experiment)/[\w.-]+\.(md|diff)")
 OWNER = {
     "implement": "implementer",
     "implement-tests": "test-author",
@@ -87,6 +90,7 @@ RANK = {"haiku": 0, "sonnet": 1, "opus": 2, "fable": 3}
 ROW_LINE = re.compile(r"^[ \t>*-]*Model row:[ \t]*(.+?)[ \t]*$", re.M | re.I)
 WORK_LINE = re.compile(r"^[ \t>*-]*Work:[ \t]*(reasoning|design)[ \t]*$", re.M | re.I)
 FIX = "Run setup-skills for this repo (python3 <epf3-skills>/skills/setup-skills/setup.py)."
+HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def deny(reason):
@@ -194,17 +198,24 @@ def model_check(kind, named, prompt, root):
 
 
 def named_ledger(prompt, roots):
-    """The pipeline of the first ledger the prompt names that exists on disk, read as
+    """(pipeline, its folder) of the first ledger the prompt names that exists on disk, read as
     the whole path token around the match, relative paths against each root."""
-    for m in LEDGER.finditer(prompt):
-        start = m.start(2) - 1
+    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+    spec = importlib.util.spec_from_file_location("paths", os.path.join(HERE, "paths.py"))
+    paths = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(paths)
+    pipelines = {paths.FOLDERS[name]: name for name in OWNER}
+    ledger = re.compile(r"(^|[\s`'\"/(])(" + "|".join(map(re.escape, pipelines))
+                        + r")/[\w.-]+\.(md|diff)")
+    for m in ledger.finditer(prompt):
+        start = m.start(2)
         while start > 0 and prompt[start - 1] not in " \t\n`'\"(":
             start -= 1
         path = os.path.expanduser(prompt[start:m.end()])
         candidates = [path] if os.path.isabs(path) else [os.path.join(r, path) for r in roots if r]
         if any(os.path.isfile(c) for c in candidates):
-            return m.group(2)
-    return None
+            return pipelines[m.group(2)], m.group(2)
+    return None, None
 
 
 def main():
@@ -217,6 +228,12 @@ def main():
     ti = event.get("tool_input") or {}
     kind = (ti.get("subagent_type") or "").split(":")[-1]
     prompt = ti.get("prompt") or ""
+
+    if ti.get("isolation") == "worktree":
+        deny("isolation: worktree is refused in every dispatch. epf3 makes the worktree itself, "
+             "with `git worktree add` under the worktree root and named after its branch with "
+             "each / replaced by -, and the prompt hands the agent its absolute path. Make the "
+             "worktree, then dispatch again without isolation.")
 
     root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
     named = family(ti.get("model"))
@@ -241,9 +258,9 @@ def main():
         return
 
     if kind in GENERAL:
-        pipeline = named_ledger(prompt, (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
+        pipeline, folder = named_ledger(prompt, (event.get("cwd"), os.environ.get("CLAUDE_PROJECT_DIR")))
         if pipeline:
-            deny(f"This dispatch names a .{pipeline}/ ledger, which is pipeline work, and sends it to "
+            deny(f"This dispatch names a {folder}/ ledger, which is pipeline work, and sends it to "
                  f"'{kind or 'the default agent'}'. Dispatch the pipeline agent the skill names "
                  f"({OWNER[pipeline]}). If it is not installed, stop and report it. {FIX}")
         if named:
