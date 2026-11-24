@@ -914,7 +914,7 @@ def install(repo, mode, py, check_only, report):
     if git(repo, "diff", "HEAD", "--stat") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
-                   "context-nudge.py", "machine.py", "suite-advice.py"):
+                   "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():
