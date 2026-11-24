@@ -66,7 +66,9 @@ SETUP = "python3 <epf3-skills>/skills/setup-skills/setup.py"
 
 LANES = """\
 EPF3 LANES. Pick the lane before touching code. Commands marked (you type) are
-user-invoked only: recommend the exact command and stop; do not do the skill's work inline.
+user-invoked only: when the user has not typed one, recommend the exact command and stop; do not
+do the skill's work inline. A command the user typed in their own message, on any line, is the
+user starting it: it runs (SLASH COMMANDS IN A MESSAGE, below).
 
   bug, log, stack trace, failure in done work  -> /diagnose <#n|path|text>   (you type)
   small change to a flow that exists           -> minidiff  (bounces to /brainstorm)
