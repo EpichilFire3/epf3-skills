@@ -1,6 +1,6 @@
 ---
 name: manage-tickets
-description: "Keeps GitHub issues true while work happens. Use when dispatching a ticket, when a ticket's commits reach the integration branch, before committing any work that has no ticket (minidiff included), when a bug turns up, after a merge to the default branch, and when a frozen spec gains an addendum or is superseded. Asks nothing. Every write is a gh command from github.md."
+description: "Keeps GitHub issues true while work happens. Use when dispatching a ticket, when a ticket's commits reach the integration branch, before committing any work that has no ticket (minidiff included), when a bug turns up, when a feedback issue is to be worked, after a merge to the default branch, and when a frozen spec gains an addendum or is superseded. Asks nothing. Every write is a gh command from github.md."
 ---
 
 # Manage tickets
@@ -18,6 +18,7 @@ once per session before the first write.
 | Operation | Called by | When |
 | --- | --- | --- |
 | claim | the orchestrator (`implement`, `diagnose`) | at dispatch, before a worker starts |
+| scope | any caller, for a feedback issue the user asked to have worked | before its claim; the issue becomes the ticket, nothing new is filed |
 | done | `ship`, in its after-merge run | once the ticket branch is merged into the integration branch |
 | file | `minidiff` always; any other caller only for work the user approved | before the first commit of work that has no ticket |
 | bug | any agent; `diagnose` files the ones it diagnoses | a defect in work already done or closed |
@@ -30,7 +31,10 @@ once per session before the first write.
 
 ## Rules
 
-1. **No ticket, no commit.** Work without a ticket gets one from `file` first.
+1. **No ticket, no commit.** Work without a ticket gets one first: an open issue that already covers
+   the change is `scope`d (a feedback issue) or claimed, and `file` runs only when none does. A
+   ticket is the record of one change and carries as many commits as it takes; it is never cut per
+   commit.
 2. **Workers never claim.** GitHub has no atomic claim, so two agents picking their own tickets can
    take the same one. The orchestrator claims and hands the number over.
 3. **Three comments in a ticket's normal life:** claim, done, and blocked if it happens. The
@@ -43,7 +47,8 @@ once per session before the first write.
 6. **Never move backwards.** No reopening, no removing `done`, no deleting. A bug in closed work is
    a new ticket.
 7. **Never reword what was agreed.** Titles, `What to build` and acceptance criteria text stay as
-   written. Ticking a checkbox is the only body edit, except `amend` appending to an epic.
+   written. Ticking a checkbox is the only body edit, except `amend` appending to an epic and `scope`
+   adding a feedback issue's ticket marker and sections.
 8. **Touch only issues carrying an `epf3:` marker.** Other issues are linked to from new ones,
    never written to.
 9. **Every body and comment opens with its marker and the agent line**, per `github.md`.
@@ -79,6 +84,42 @@ cm <n> claim <<'EOF'
 Claimed. Branch `<branch>`.
 EOF
 gh issue view <n> --json labels,comments --jq '"claim #<n> ok: labels " + ([.labels[].name] | join(",")) + ", claim comments " + ([.comments[] | select(.body | contains("kind=claim"))] | length | tostring)'
+```
+
+### scope `<n>`
+
+An open feedback issue (`epf3:feedback`, written by `../skill-feedback/SKILL.md`) the user asked to
+have worked becomes a ticket without a new issue. The issue is the one record of the change:
+`Closes: #<n>` on the finishing commit closes it, and no comment on any other issue links to it.
+Claim it afterwards like any ticket.
+
+Two edits to the body, in one write, and the original stays word for word between them. The
+`epf3:ticket origin=<kind>` marker line goes above it, `<kind>` being `bug` when the feedback's own
+`kind=` is `bug` and `discovered` otherwise. `What to build`, `Acceptance criteria` and `Demo` go
+below it, written from the concern and the user's ruling in the session, the ruling quoted with its
+date. A closed issue, or one with no `epf3:feedback` marker, is refused. A re-run writes only what
+is missing, so a scoped issue is left untouched. The markers are read from the first two lines and
+the headings as whole lines, never from anywhere in the text, because a feedback body may quote them.
+
+```bash
+set -Eeuo pipefail; W=; trap 'echo "scope #<n> FAILED. written before the failure:${W:- nothing}"' ERR
+note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
+b=$(mktemp); gh issue view <n> --json state,body --jq 'select(.state == "OPEN") | .body' >"$b"
+head -2 "$b" | grep -qF 'epf3:feedback piece=' || { echo "scope #<n> refused: closed, or no epf3:feedback marker"; exit 1; }
+mk <<'EOF'
+
+## What to build
+...
+## Acceptance criteria
+- [ ] Given ..., then ...
+## Demo
+...
+EOF
+{ head -1 "$b" | grep -qF 'epf3:ticket' || echo '<!-- epf3:ticket origin=<kind> -->'
+  cat "$b"
+  { grep -qx '## What to build' "$b" && grep -qx '## Acceptance criteria' "$b"; } || cat "$f"; } >"$b.new"
+cmp -s "$b" "$b.new" || { gh issue edit <n> --body-file "$b.new" >/dev/null; note "body scoped"; }
+gh issue view <n> --json body --jq '"scope #<n> ok: " + (.body | split("\n")[0]) + ", sections " + ([.body | split("\n")[] | select(. == "## What to build" or . == "## Acceptance criteria")] | length | tostring)'
 ```
 
 ### done `<n>`
@@ -119,13 +160,13 @@ one exists.
 ### Discovered work
 
 No skill or agent files a ticket for something it found on its own. First
-think hard about overlap: is it part of the ticket in hand, an open ticket, a spec item, or a file
-this change already touches? Then:
+think hard about overlap: is it part of the ticket in hand, an open issue of any kind (a feedback
+issue included), a spec item, or a file this change already touches? Then:
 
 1. **Tiny and fits this commit** (about 10 changed lines or fewer, in a file this change touches
    or right beside it, no behaviour that would need its own acceptance criterion): fix it in this
    commit, under this ticket's trailer, and name it in the report under `Folded in`. No ticket.
-2. **Already covered** by an open ticket or spec item: name that number in the report. No ticket.
+2. **Already covered** by an open issue or spec item: name that number in the report. No ticket.
 3. **Anything else:** one line in the report under `Noticed`, saying why it matters. Mark it
    `propose ticket` only when you judge it actually important; most notices are not. A subagent
    stops there. The main thread puts every proposal to the user in one batched question, and
@@ -137,10 +178,19 @@ at the gate, and a minidiff's own ticket all file as before. In a pauseless `/on
 ledger reads `running`) there is no user to ask, so the main thread files its own `propose ticket`
 items; fold-in and overlap still apply, and plain `Noticed` items stay in the report.
 
+Every filing but `to-tickets`' opens with the check under `file`: an open issue that already covers
+the change is scoped or claimed instead of a new ticket being cut.
+
 ### file
 
 Before the first commit of untracked work the user approved (or a minidiff or bug ticket the user
 asked for). Never for something an agent found on its own: see Discovered work above.
+
+**Check first.** List the open issues (`gh issue list --state open --limit 1000 --json
+number,title,labels`) and read the bodies of the ones that look close. An open issue that already
+covers the change is the ticket: a feedback issue is `scope`d, any other epf3 ticket is claimed by
+whoever does the work now, and nothing is filed. Filing anyway, the report line names the issues
+checked and why none covered the change.
 
 - **During a spec's work** (you hold claimed ticket #c): a sub-issue of #c's epic, labelled
   `discovered`, key the next unused number for that spec, body opening `Discovered during #c.` If
