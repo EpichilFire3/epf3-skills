@@ -62,6 +62,11 @@ What it writes, all untracked:
   `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
   (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
+- `skillOverrides` in that same `.claude/settings.local.json`: `ship-local` and `steward` set to
+  `off`, so epf3's `/ship` replaces Claude Code's bundled `/ship` and `/steward` (the bundled one
+  takes the name of a skill of yours otherwise). Merged with what is there: an entry already
+  present is left as it is, and `--remove` drops the two `off` entries. The session brief names a
+  repo that lacks either as a gap.
 - A link `~/.local/bin/epf3-slot` to `epf3-slot.py` beside this file, so `epf3-slot -- <command>` and `epf3-slot --status` run from any
   repo and worktree. Machine-wide, not per repo, and kept by `--remove`.
 - `enabledPlugins` in that same `.claude/settings.local.json`, through

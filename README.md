@@ -30,6 +30,14 @@ with this one. `context7`, which earlier runs installed, is uninstalled at local
 server kept asking to be logged in. `claude-mem`, also from earlier runs, is uninstalled at local
 scope too.
 
+epf3's `/ship` replaces Claude Code's bundled `/ship` (`ship-local`) and `/steward` in every repo
+where the skills are installed: where the bundled one is available, Claude Code gives it the name
+and does not load a skill of yours called `ship`. Setup turns the bundled ones off with
+`"skillOverrides": {"ship-local": "off", "steward": "off"}` in the repo's `.claude/settings.local.json`,
+merged with what is already there. To get them back, remove the two entries, or set them to `"on"`:
+setup writes an entry only when it is absent, and the session brief names an absent one as a gap.
+`--remove` takes the two entries out with the rest of the install.
+
 Each language the repo's code is in gets its language server plugin, which turns on Claude
 Code's `LSP` tool: definitions, references and call hierarchies from the compiler, never stale.
 And every repo gets [trail-code](https://github.com/trailhq/Trail-Code)'s call graph as an MCP
@@ -119,7 +127,8 @@ the model where they end.
 ### 2. The build lane
 
 New work, from idea to merged. Each thick arrow is the next command you type; the report of each
-step ends with it. `/ship` merges the branch when its merge gate holds: both reviews approved or
+step ends with it. `/ship` here is epf3's, which replaces Claude Code's bundled `/ship` in an
+installed repo (see Install). It merges the branch when its merge gate holds: both reviews approved or
 their findings addressed, every check green in its run, nothing that needs you. It stops at ready
 for your review only when the merge would deploy from `main`, or when you ran `/ship <n> ready`;
 then you say merge (`/ship <n> merge`). Each merge report carries its `git revert -m 1` line.
@@ -252,7 +261,7 @@ At a glance:
 | `/brainstorm` | an answer to every question in each round; a greenlight | rounds, uncapped | you greenlight |
 | `/one-shot` | the prereqs only: a login, a key, a dirty tree that holds your work | the whole pipeline, brainstorm waves on autopilot, tickets built as slots allow and merged in blocking order | every ticket is merged into `development` or blocked; the report |
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
-| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix waves run without you | each writes a report and stops, except a green `/run-tests`, which carries on into `/ship`; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge |
+| `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix waves run without you | each writes a report and stops, except a green `/run-tests`, which carries on into `/ship`; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge. epf3's `/ship` replaces Claude Code's bundled `/ship` (`ship-local`) in an installed repo |
 | `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
 | `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, or bounce to `/brainstorm` |
 | `devops` | a `yes` for every production command, promotion merges included | health gate and automatic rollback, without you | report |
@@ -659,7 +668,7 @@ Not steps in a lane. The lanes call on them.
 | `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore` preloads it; `implementer`, `debugger` and `ship-reviewer` hold both tools |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
-| `/setup-skills` | skill, you type | installs on a machine, onboards a repo once |
+| `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled `/ship` and `/steward` in each repo (`skillOverrides` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one from the main checkout and writes its tool stamp. Never removes a tool |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
