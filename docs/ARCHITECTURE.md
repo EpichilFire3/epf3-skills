@@ -129,6 +129,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   fixing.md for the radius run, one wide run, no full run, and green written with a sha and a tree.
   tests/oneshot_baseline/ checks one-shot's Stage 0 Baseline step for the wide run on the
   integration branch, skipped on a green wide or full run recorded on that tree, never the full run.
+  tests/ship_reuse_by_tree/ checks ship's verify, re-check, sync and merge text for a recorded green
+  reused by tree, the radius and wide runs, a recorded red wide run run again, and the full run only
+  in a main-only repo.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
