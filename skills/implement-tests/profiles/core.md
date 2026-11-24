@@ -124,10 +124,11 @@ that a strength instead of a handicap.
 
 ## Size of inputs
 
-29. Use the smallest input that fails when the code is wrong. A fixture taken from real data (a
-    whole real document, a real corpus) is used only when the criterion itself is about real
-    data; anywhere else it is a breach of this rule. Prevents: a suite that spends minutes
-    parsing documents where a three-line input proves the same behaviour.
+29. Use the smallest input that fails when the code is wrong. Never a whole real document or the
+    real corpus, whatever the criterion. A criterion stated about real data (a median, a share, a
+    count over the corpus) is a claim only a recorded run measures; the test checks the code that
+    produces it on the smallest fixture that fails when the code is wrong. Prevents: a suite that
+    spends minutes parsing documents where a three-line input proves the same behaviour.
 
 ## The mutation check, before finishing
 
