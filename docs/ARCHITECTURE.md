@@ -144,6 +144,9 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   blocker that gates the merge and never the build.
   tests/typed_commands/ runs typed-commands.py on UserPromptSubmit inputs in a temporary project
   with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
+  tests/build_on_feedback_issue/ runs manage-tickets' scope block against a fake gh on PATH and the
+  feedback lookups' jq filters, and checks implement's input gate, manage-tickets' file and
+  Discovered work, minidiff's step 5 and to-tickets' slicing for building on an existing issue.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
