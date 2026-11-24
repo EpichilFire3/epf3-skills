@@ -1,0 +1,6 @@
+import time
+
+
+def test_stamp_is_pinned(monkeypatch):
+    monkeypatch.setattr("time.time", lambda: 100.0)
+    assert time.time() == 100.0

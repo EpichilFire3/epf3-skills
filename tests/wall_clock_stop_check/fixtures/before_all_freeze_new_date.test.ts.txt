@@ -1,0 +1,11 @@
+let year = 0;
+
+beforeAll(() => {
+  jest.useFakeTimers();
+  jest.setSystemTime(1704067200000);
+  year = new Date().getFullYear();
+});
+
+test('year is pinned', () => {
+  expect(year).toBe(2024);
+});

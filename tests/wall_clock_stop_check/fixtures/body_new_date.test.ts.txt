@@ -1,0 +1,5 @@
+test('year is recent', () => {
+  const floor = 2000;
+  const year = new Date().getFullYear();
+  expect(year > floor).toBe(true);
+});

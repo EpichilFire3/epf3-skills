@@ -1,0 +1,9 @@
+import time
+
+import time_machine
+
+
+def test_stamp_is_pinned():
+    with time_machine.travel(0, tick=False):
+        stamp = time.time()
+    assert stamp < 60

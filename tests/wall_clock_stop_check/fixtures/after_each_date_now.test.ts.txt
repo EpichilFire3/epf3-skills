@@ -1,0 +1,9 @@
+let stamp = 0;
+
+afterEach(() => {
+  stamp = Date.now();
+});
+
+test('stamp starts at zero', () => {
+  expect(stamp).toBe(0);
+});

@@ -1,0 +1,6 @@
+from datetime import date
+
+
+def test_today_is_recent(monkeypatch):
+    monkeypatch.setattr("time.time", lambda: 100.0)
+    assert date.today().year > 2000

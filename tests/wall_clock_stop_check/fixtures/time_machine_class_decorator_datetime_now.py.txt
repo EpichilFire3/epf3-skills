@@ -1,0 +1,9 @@
+from datetime import datetime
+
+import time_machine
+
+
+@time_machine.travel("2024-01-01", tick=False)
+class TestStart:
+    def test_start_is_pinned(self):
+        assert datetime.now().year == 2024

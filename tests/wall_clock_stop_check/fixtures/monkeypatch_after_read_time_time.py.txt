@@ -1,0 +1,7 @@
+import time
+
+
+def test_stamp_is_before_the_patch(monkeypatch):
+    stamp = time.time()
+    monkeypatch.setattr("time.time", lambda: 100.0)
+    assert stamp > 100.0
