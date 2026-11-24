@@ -8,8 +8,10 @@ Spec rerun-radius, Behaviour 22: a stage reuses a result recorded for the same t
 in the architecture map document counts as the same tree; a reshape of commits that keeps the tree
 keeps its results. Technical constraint: recorded results are keyed by tree hash with run kind,
 selection and outcome; reuse keyed by commit ancestry alone is ruled out. The bundle's signature: the
-first recorded result for the tree of REV (default HEAD) prints `<outcome>  <recorded line>`, or
+newest recorded result for the tree of REV (default HEAD) prints `<outcome>  <recorded line>`, or
 `none`; the architecture map is docs/ARCHITECTURE.md; both lookups only ever print and exit 0.
+Addendum 5, Behaviour 55: the lookup returns the newest result recorded for a tree, kind and
+selection, not the first, so a later run on the tree replaces an earlier one.
 Behaviour 21: a green full run recorded on the same tree is reused. Addendum 2, Behaviour 49: the
 architecture map's same-tree allowance applies only when no test file names the map. Ticket RR-01 (#151) criteria 1, 2, 4
 and 5, and its demo.
@@ -90,7 +92,7 @@ def test_result_survives_squashed_commits_with_the_same_tree(
     assert (done.returncode, done.stdout.splitlines()) == (0, [f"green  {ten_field_line(repo, recorded)}"])
 
 
-def test_result_on_a_tree_recorded_twice_answers_the_first_recorded_run(
+def test_result_on_a_tree_recorded_twice_answers_the_newest_recorded_run(
     repo, git, write_commit, record_earlier, run_history, ten_field_line
 ):
     first = write_commit(repo, BASE, "tree T")
@@ -101,7 +103,7 @@ def test_result_on_a_tree_recorded_twice_answers_the_first_recorded_run(
 
     done = run_history(repo, "result", "--kind", "wide")
 
-    assert (done.returncode, done.stdout.splitlines()) == (0, [f"green  {ten_field_line(repo, first)}"])
+    assert (done.returncode, done.stdout.splitlines()) == (0, [f"red  {ten_field_line(repo, second)}"])
 
 
 @pytest.mark.parametrize(
