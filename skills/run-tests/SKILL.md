@@ -143,8 +143,9 @@ the branch.
    `red  <line>` is the result for HEAD's tree: copy the line into the round's `ship red` row, and the
    failing tests with their messages, which the `Red run` line lists, are the round's failing set. Nothing
    of it runs again before triage, a flaky test included: step 6's `FLAKY` verdict covers it. The round is
-   numbered on from this ledger's last round under the same four-round cap, and a ledger already at round
-   4 has no round left: step 9's breaker takes the failing tests. A lookup that prints anything but `red`,
+   numbered on from this ledger's last round under the same four-round cap. A ledger already at round 4
+   still sends the result to triage (steps 5 and 6): a `FLAKY` verdict routes as usual (step 7), and any
+   other verdict goes to step 9's breaker with no further fix round, so the cap holds. A lookup that prints anything but `red`,
    or a `Red run` line that lists no failing test, takes no result, and the round runs as any round does,
    below.
 
