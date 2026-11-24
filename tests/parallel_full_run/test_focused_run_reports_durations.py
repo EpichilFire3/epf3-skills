@@ -12,6 +12,7 @@ focused run, as in test_focused_run_stays_serial.py.
 import re
 
 FOCUSED = r"\bfocus"
+RADIUS = r"\bradius\b"
 PYTEST_EVERY_DURATION = r"--durations=0\b"
 JEST_JSON_REPORT = r"--json\b"
 
@@ -26,9 +27,12 @@ def test_pytest_focused_command_reports_every_test_duration(python_command_rows,
 
 
 def test_jest_focused_command_writes_a_json_report(jest_command_rows, row_step):
-    focused = [row for row in jest_command_rows if re.search(FOCUSED, row_step(row), re.IGNORECASE)]
-    assert focused, "the jest profile's Commands table has no focused row"
+    # The jest profile retired its focused row for a radius-run row (spec rerun-radius, ticket RR-04
+    # criterion 3). Behaviour 25: the first radius run's per-test durations give the new-test time,
+    # as the focused run did before, so the duration report moves to the radius-run row.
+    radius = [row for row in jest_command_rows if re.search(RADIUS, row_step(row), re.IGNORECASE)]
+    assert radius, "the jest profile's Commands table has no radius-run row"
 
-    silent = [row for row in focused if not re.search(JEST_JSON_REPORT, row)]
+    silent = [row for row in radius if not re.search(JEST_JSON_REPORT, row)]
 
-    assert silent == [], "a focused jest command does not pass `--json`"
+    assert silent == [], "a radius-run jest command does not pass `--json`"

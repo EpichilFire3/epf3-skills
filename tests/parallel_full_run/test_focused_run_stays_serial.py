@@ -17,10 +17,18 @@ XDIST_FLAG = r"(?<![\w-])(-n|--numprocesses)(\s+|=)"
 FOCUSED = r"\bfocus"
 
 
+# The jest profile retired its focused row for a radius-run row (spec rerun-radius, ticket RR-04
+# criterion 3: "it has a radius-run row and no focused-run row"). A radius run is serial (Behaviour
+# 14), so the jest case reads the radius row, the run that replaced the focused one.
+SERIAL_STEP = {"pytest": FOCUSED, "jest": r"\bradius\b"}
+
+
 @pytest.mark.parametrize("profile", ["pytest", "jest"])
 def test_focused_command_takes_no_slots_or_slot_worker_count(profile, profile_command_rows, row_step):
-    focused = [row for row in profile_command_rows(profile) if re.search(FOCUSED, row_step(row), re.IGNORECASE)]
-    assert focused, f"the {profile} profile's Commands table has no focused row"
+    focused = [
+        row for row in profile_command_rows(profile) if re.search(SERIAL_STEP[profile], row_step(row), re.IGNORECASE)
+    ]
+    assert focused, f"the {profile} profile's Commands table has no row for its focused or radius run"
 
     parallel = [row for row in focused if re.search(SLOT_WORKERS, row)]
 
