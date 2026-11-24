@@ -17,7 +17,7 @@ import sys
 
 COMMAND = re.compile(r"/([A-Za-z0-9_-]+)(?:\s.*)?$")
 # A backtick fence's info string holds no backtick, so "```x```" opens nothing (CommonMark).
-FENCE = re.compile(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})(.*)$")
+FENCE = re.compile(r" {0,3}(`{3,}(?=[^`]*$)|~{3,})")
 
 CONTEXT = """\
 The user typed these slash commands on later lines of their message, in this order. Claude Code \
@@ -35,12 +35,11 @@ def find_commands(prompt, skills):
     is never listed: the harness starts a command there."""
     found, fence = [], None
     for number, line in enumerate(prompt.splitlines()):
-        opening = FENCE.match(line)
         if fence:
-            if opening and opening.group(1)[0] == fence[0] and len(opening.group(1)) >= len(fence) \
-                    and not opening.group(2).strip():
+            if re.fullmatch(rf" {{0,3}}{fence[0]}{{{len(fence)},}}\s*", line):
                 fence = None
             continue
+        opening = FENCE.match(line)
         if opening:
             fence = opening.group(1)
             continue
