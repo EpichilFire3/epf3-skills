@@ -7,7 +7,7 @@ before. A branch-mode run never reads it.
 a ticket branch. `ship` puts them on the ticket branch, commits them per `commits.md`, then goes
 on as branch mode. With no ticket, `manage-tickets` file comes first: no ticket, no commit. The
 changes are committed first, then the main checkout is released (`git switch --detach`) and the
-branch gets its own worktree `.worktrees/<branch>`, as in branch mode. A fix wave is an
+branch gets its own worktree `.worktrees/<dir>`, as in branch mode. A fix wave is an
 `implementer` dispatch in that worktree, with a stub `.implement/<n>.md` in the grammar of
 `../implement/ledger.md` (`# implement #<n>`, `Status:`, the five header keys) that `ship` writes
 in the main checkout first; the main thread
