@@ -117,6 +117,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   freeze around them, and checks run-tests' sensor 6 names that script.
   tests/invariant_divergence/ checks recon's refresh, the implement worker and the implementer
   text for an invariant conflict raised as a divergence, the map left as it is.
+  tests/release_full_run/ checks devops release.md for the full run before a merge into main:
+  on the merged tree before the promotion PR, a recorded green reused, a red run's stop, the hotfix.
   tests/implementer_verify/ checks the implement worker's Verify step, the implementer's fix rounds
   and the implement stack profiles' Verify tables for the radius run, one wide run and no full run.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's

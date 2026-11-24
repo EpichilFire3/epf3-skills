@@ -25,18 +25,22 @@ long-lived branches, tags, GitHub releases, hotfixes and branch cleanup.
 
 Promote only when `development` is healthy (the health gate passes on its port) and the user
 asks for a release. Per `github.md`: merge the target into the promoting branch first and
-resolve conflicts there, then open a PR:
+resolve conflicts there:
 
 ```bash
 git fetch origin
 git switch development && git merge --ff-only origin/development
 git merge origin/main                       # resolve conflicts here, never on main
 git push origin development                 # this push redeploys development
-gh pr create --base main --head development --title "Release <version>" --body-file <file>
 ```
 
 When the merge of `main` brought anything in, wait for the `development` build and run its
-health gate again before going on.
+health gate again before going on. Then run the full run on that tree (The full run, below). Only a
+green full run, run now or recorded on this tree, goes on to the PR:
+
+```bash
+gh pr create --base main --head development --title "Release <version>" --body-file <file>
+```
 
 The PR body is the release summary. Write it to `.devops/release-<repo>-<date>.md` (gitignored)
 as well, so the ledger holds it:
@@ -51,6 +55,8 @@ Before deploy    database migrations to run, in order, with the file names | non
 Check after      <health URL or page> answers; <one user-visible thing to look at>
 Roll back        <the production image tag running now>
 Dev evidence     development build #<b> SUCCESS on <sha>, health gate passed at <time>
+Full run         <the runner's summary line and the Suite line> | reused, recorded: <history line>
+                 parallel-unsafe: <test id> ... | none
 ```
 
 ```bash
@@ -73,6 +79,43 @@ next merge into it deploys that commit again. So before anything else merges int
 fix forward with a ticket or revert the merge: `git revert -m 1 <merge sha>` on a local `fix/`
 branch that `ship` merges into `development`, or, on `main`, a `hotfix/` branch and its PR
 (Hotfix, below).
+
+## The full run before a merge into main
+
+The full run (`docs/CONTEXT.md`) is the whole suite, slow tests included: the full command, never
+the wide run. It runs here and nowhere else in this skill, local tier, and never twice on a tree
+that has a green one: before the promotion PR opens, on the tree of `development` with `main`
+merged into it, and before a hotfix PR opens, on the hotfix branch (Hotfix, below). Ticket work
+never runs one.
+
+1. **Look the tree up**, from the checkout under test:
+   `python3 .claude/skills/run-tests/suite-history.py result --kind full --at HEAD` prints
+   `<outcome>  <recorded line>` or `none`. `green`: run nothing, and the summary's `Full run` row
+   names the recorded line. `red` or `none`: run it. A recorded red is not reused, because its line
+   holds no test ids and the summary needs them.
+2. **Run it** as `../run-tests/SKILL.md` step 4 gives the full command: through `epf3-slot`, in
+   parallel where the stack's profile allows. It takes tens of minutes, so run it in the
+   background with a timeout and read the output when it finishes, as for a deploy (`SKILL.md`,
+   Operate, step 4).
+3. **Serial rerun** of a parallel run's failures, per `../run-tests/SKILL.md` step 4's Serial rerun
+   paragraph, unchanged: only the failing tests, once, serially. A test that passes serially is a
+   parallel-unsafe test (`docs/CONTEXT.md`): it goes on the `Full run` row, it is not a failure,
+   and nothing is dispatched or filed for it. A test that fails again is a failure.
+4. **Record it**, whatever the result, as that step's Timing record says, from the parallel run's
+   summary: `python3 .claude/skills/run-tests/suite-history.py record --ticket release --sha HEAD
+   --workers <w> --summary <file> --kind full --outcome green|red` (a hotfix: `--ticket <its bug
+   ticket>`). Green is zero failures, or failures that all passed the serial rerun, and goes on:
+   the `Full run` row carries the runner's summary line and the `Suite` line `record` printed.
+
+**Red stops the promotion.** A run with failures after the serial rerun, or one that crashes or does
+not finish, is red. No PR is opened and nothing merges. The summary, written to
+`.devops/release-<repo>-<date>.md` and shown in the report in place of a PR body, opens
+`Promotion stopped: full run red on <sha>` (a hotfix names its branch), gives the runner's summary
+line, then one line per failing test, `/diagnose <test id>` (a crash gives the runner's last lines
+instead), then the `Full run` row's line `parallel-unsafe: <test id> ... | none`, since a red run
+can also hold tests that passed only on the serial rerun. The report's Status is `blocked`. Release prints those lines and never runs `diagnose`,
+which the user invokes. Nothing is filed: no issue, no bug ticket, no ticket comment, for any
+failure.
 
 ## Tags
 
@@ -138,9 +181,11 @@ When production is broken and `development` has work that is not ready to ship:
    `github.md`, which branches from the integration branch and never pushes a branch. The ledger
    says so. `hotfix/` is the one prefix the guard and the pre-push hook let through, because
    `main` takes no pushes and a fix that skips `development` has to reach it as a PR.
-4. **Push the branch and open a PR into `main`** with the release summary (above) naming the
-   branch instead of `development`. Merging it and deploying production are prod tier: a gate
-   block each, on the user's yes, then the health gate.
+4. **Run the full run on the hotfix branch** (above), then **push the branch and open a PR into
+   `main`** only on a green, with the release summary (above) naming the branch instead of
+   `development`. A commit added to the branch after that has a new tree, so the merge's gate block
+   waits for a green full run on it, by the same lookup. Merging it and deploying production are
+   prod tier: a gate block each, on the user's yes, then the health gate.
 5. **Once production is healthy**, open a PR merging `main` back into `development`, and merge it
    on the user's word, so the fix is not lost and the next promotion does not conflict. Then tag
    the patch version, and delete `hotfix/<n>-<slug>` from origin once it is an ancestor of `main`.
