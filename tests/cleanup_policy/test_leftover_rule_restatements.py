@@ -20,6 +20,9 @@ THIRTY = re.compile(r"\b30\b|\bthirty\b", re.IGNORECASE)
 ONLY = re.compile(r"\bonly\b", re.IGNORECASE)
 USERS_WORD = re.compile(r"\buser'?s\b|\bthe user\b", re.IGNORECASE)
 DIRTY = re.compile(r"\bdirty\b", re.IGNORECASE)
+# The docstring also states the hook's lane ("it can only tell the user which command to type"),
+# which is not the leftover rule; only sentences about leftovers, worktrees or removal restate it.
+LEFTOVER_TOPIC = re.compile(r"\bleftovers?\b|\bworktrees?\b|\bremov\w*|\bdelet\w*|\bclean\w*", re.IGNORECASE)
 
 
 def second_addendum(text):
@@ -51,6 +54,7 @@ def test_glossary_leftover_entry_no_longer_says_removal_only_on_the_users_word(l
 
 
 def test_session_brief_docstring_no_longer_says_removal_only_on_the_users_word(session_brief_sentences):
-    old_rule = old_rule_sentences(session_brief_sentences)
+    about_leftovers = [s for s in session_brief_sentences if LEFTOVER_TOPIC.search(s)]
+    old_rule = old_rule_sentences(about_leftovers)
 
     assert (bool(session_brief_sentences), old_rule) == (True, []), old_rule

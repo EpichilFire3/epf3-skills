@@ -25,11 +25,15 @@ import pytest
 
 SHIP_FOLDER = ".ship"
 
-# A `.ship/` path not written through $SHIP or an absolute prefix: relative to the step's directory.
-RELATIVE_SHIP_PATH = re.compile(r"(?<![\w$}/>.-])\.ship/")
+# A write command aimed at a `.ship/` path not written through $SHIP or an absolute prefix, so relative
+# to the step's directory: a redirect, `tee` or a `-F` file argument straight onto `.ship/`. Prose and
+# payload placeholder lines that merely name a ship file are not writes.
+RELATIVE_WRITE_TARGET = re.compile(r"(>>?|\btee\b(\s+-a)?|\s-F)\s*[\"']?\.ship/")
 SENSOR = re.compile(r"\bsensors?\b", re.IGNORECASE)
 APPENDING = re.compile(r"\bappend(s|ed|ing)?\b", re.IGNORECASE)
-NEGATED = re.compile(r"\bnot\b|\bnever\b|\bno longer\b|\binstead of\b|\brather than\b", re.IGNORECASE)
+NEGATED = re.compile(
+    r"\bnot\b|\bnever\b|\bno longer\b|\binstead of\b|\brather than\b|\bnothing\b|\bno\b", re.IGNORECASE
+)
 WAVE_REDIRECT = re.compile(r">>?\s*\S*wave", re.IGNORECASE)
 FORCED_BRANCH_DELETE = re.compile(r"\bgit branch\b[^\n]*(\s-D\b|--force\b|\s-f\b)")
 FORCED_WORKTREE_REMOVE = re.compile(r"\bgit worktree remove\b[^\n]*(--force\b|\s-f\b)")
@@ -58,10 +62,10 @@ def test_ship_folder_from_a_linked_worktree_is_the_main_checkouts(repo, ship_fol
 
 
 @pytest.mark.parametrize("seam", WRITING_SEAMS, ids=WRITING_SEAMS)
-def test_ship_steps_write_no_relative_ship_path(instruction_raw, seam):
+def test_ship_steps_write_no_relative_ship_path(instruction_raw, fenced_lines_of, seam):
     raw = instruction_raw(seam)
 
-    relative = [line.strip() for line in raw.splitlines() if RELATIVE_SHIP_PATH.search(line)]
+    relative = [line for line in fenced_lines_of(raw) if RELATIVE_WRITE_TARGET.search(line)]
 
     assert (bool(raw.strip()), relative) == (True, []), f"{seam}: {relative}"
 
