@@ -33,8 +33,8 @@ Ticket:       #<n>  <KEY> · <title>
 Repo:         <owner/repo>, checked out at <absolute path of the checkout>
 Branch:       <branch>, already checked out. Do not switch branches.
 Profile:      <core only | python-pytest | typescript-jest>
-Skill dir:    <absolute path to skills/implement-tests>
-Ledger:       <absolute path to .implement-tests/<n>.md>
+Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement-tests>
+Ledger:       <absolute path to .implement-tests/<n>.md in the main checkout>
 Test dir:     <absolute path of the top-level test directory>
 ```
 
