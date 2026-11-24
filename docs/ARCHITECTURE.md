@@ -188,8 +188,8 @@ What must stay true. Absences have their own lines.
 - A pipeline agent never asks the user, never dispatches another agent, and hands back one report.
   The ticket orchestrator is the one subagent that dispatches other agents, and not a leaf worker:
   it writes no code, tests, verdicts or reviews, and runs the stage bookkeeping itself.
-  It continues an agent it dispatched with SendMessage, and sends to no one else: not the main
-  thread, not the user, not an agent of another run.
+  It has no SendMessage tool and never continues an agent by messaging it: each resume round is
+  a fresh background dispatch of the same agent type, with the first payload plus the resume.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
   inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
 - The implementer never writes, skips or deletes a test. The test-author never reads outside the
