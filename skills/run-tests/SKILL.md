@@ -143,10 +143,7 @@ the branch.
      tests:` line itself. Paste the block verbatim into the ledger, add the `existing` tests (round 1) to
      the selection and list them in the block as added, and run the profile's radius row over that
      selection.
-   - jest or vitest: the profile's radius row is the runner's own related-test selection over the
-     changed files, the cited tests and the failing set, or all where the profile says all. The stage
-     writes the block's lines itself: base and head, each changed file, the selection, the command.
-   - any other stack, or none: there is no selector, so the radius is all.
+   - any other stack, or none, jest and vitest included: there is no selector, so the radius is all.
    `Selection  all` is the wide run: no radius run is made, and the wide run below takes its place,
    its failures the round's failing set. `Selection  none`, with no `existing` tests to add, runs
    nothing and counts as zero failures.
