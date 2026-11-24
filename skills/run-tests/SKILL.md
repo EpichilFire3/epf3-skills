@@ -95,7 +95,7 @@ ROUND <k>/4  <model>  base <sha>  head <sha>
   runner     runner could not be read  (<command>)   only for a jest or vitest wide command that is the full command behind a Makefile target or script
   slowest    the 25 slowest tests of the wide run (pytest `--durations=25`; jest or vitest the 25 slowest test files)
   suite      <the history script's line for the wide run, verbatim>   only when the wide run ran
-  new-test   <the history script's New-test time line, verbatim | New-time  unparsed, when round 1 selected all>   once per run, from the first radius run
+  new-test   <the history script's New-test time line, verbatim | New-test time  unparsed, when round 1 selected all>   once per run, from the first radius run
   serial rerun  <test id>  passed -> parallel-unsafe, HARNESS | failed -> triage   only after a parallel wide run with failures
   test-unslop  clean | <n> findings: <file:line label> ...
   hashes     <n> test files recorded
@@ -179,7 +179,7 @@ the branch.
    `existing` rows and tests the last wide run kept, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and
    the report beside the `Suite` line. Never sum durations yourself. Nothing fails on it: a large
    new-test time rules the round exactly as a small one does. A round 1 that selected all made no radius
-   run, so no new-test time is parsed from it: the New-test line reads `New-time  unparsed`. The rule above
+   run, so no new-test time is parsed from it: the New-test line reads `New-test time  unparsed`. The rule above
    applies when round 1 made a radius run.
 
    **The wide command, and whether it goes parallel.** Radius runs are always serial. The wide
@@ -345,7 +345,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Wide       <command>  ->  <summary line verbatim> | not due, covered by <the covering run's recorded line>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Suite      <the history script's line for the last wide run this run made: test count change or no baseline, growth flag when it applies | timing unparsed | none: no wide run made>
-  New-test   <the history script's line: summed seconds over the ticket's own test files | New-time  unparsed, when round 1 selected all>, beside the Suite line
+  New-test   <the history script's line: summed seconds over the ticket's own test files | New-test time  unparsed, when round 1 selected all>, beside the Suite line
   Test-unslop  clean | <n> fixed | <n> open
   Verdicts   CODE <n>  TEST <n>  SPEC <n>  HARNESS <n>  FLAKY <n>
     <test id>  <bucket>  L<level>  "<line>"  -> <fixed in sha | parked: reason>
