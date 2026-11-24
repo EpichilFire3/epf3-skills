@@ -82,7 +82,10 @@ deploy stop. Passed only by the user's `merge`.
 replaces Claude Code's bundled `/ship` (`ship-local`) and `/steward` in repos where the skills are
 installed; without them the bundled one takes the name. Setup adds an entry only when it is absent.
 Setting the two entries to `on` brings the bundled commands back and lasts: setup keeps a value it
-finds. Removing them works only until the next setup run, which adds them again.
+finds. Removing them works only until the next setup run, which adds them again. The entries
+alone turn the bundled `/ship` off but leave it holding the name, so setup also writes
+`"disableBundledSkills": true`, which frees it and turns off every skill bundled with Claude Code.
+Setting it to `false` brings them back; setup keeps a value it finds.
 
 **Fix wave.** One round of fixes sent out together. A review fix wave carries reviewer findings; a
 ship run has at most two. A static fix wave carries only hooks, format, lint or type check

@@ -780,6 +780,10 @@ def write_settings(repo, common, py, manifest):
     overrides = settings.setdefault("skillOverrides", {})
     for name, state in skill_overrides().items():
         overrides.setdefault(name, state)  # a value already there is the user's decision
+    # skillOverrides turns the bundled /ship off but leaves it holding the name; only this frees it.
+    if "disableBundledSkills" not in settings:
+        settings["disableBundledSkills"] = True
+        manifest["added_bundled_off"] = True
     if json.dumps(settings, sort_keys=True) != before:
         if path.exists():
             shutil.copy2(path, common / "epf3-settings.local.json.bak")
@@ -815,6 +819,16 @@ def skill_overrides():
     the write cannot drift."""
     path = SKILLS_ROOT / "skills/setup-skills/hooks/session-brief.py"
     return {name: "off" for name in load_module(path, "session_brief").REPLACED_SKILLS}
+
+
+def bundled_plan(repo):
+    """The disableBundledSkills value already in settings.local.json, or None when it is absent
+    or the file is not valid JSON, so the report says whether setup adds it or keeps it."""
+    try:
+        settings = load_json(repo / ".claude" / "settings.local.json", strict=True) or {}
+    except ValueError:
+        return None
+    return settings.get("disableBundledSkills")
 
 
 def override_plan(repo):
@@ -904,6 +918,7 @@ def install(repo, mode, py, check_only, report):
         report["problems"].append(".claude/settings.local.json is not valid JSON; "
                                   "plugins left untouched")
     report["override_plan"] = override_plan(repo)
+    report["bundled_plan"] = bundled_plan(repo)
     report["trail_plan"] = trail_plan(repo, report["common"], manifest)
     if check_only:
         return
@@ -973,6 +988,8 @@ def remove(repo, report):
         for name, state in skill_overrides().items():
             if overrides.get(name) == state:
                 del overrides[name]
+        if manifest.get("added_bundled_off") and settings.get("disableBundledSkills") is True:
+            del settings["disableBundledSkills"]
         for key in ("enabledPlugins", "extraKnownMarketplaces", "skillOverrides"):
             if settings.get(key) == {}:
                 del settings[key]
@@ -1063,6 +1080,10 @@ def main():
             says = ", ".join(f"{name} {present[name]} (already there)" if name in present
                              else f"{name} {state} ({add})" for name, state in skill_overrides().items())
             print(f"  {'skillOverrides':18} {says} in .claude/settings.local.json")
+            bundled = report.get("bundled_plan")
+            state = (f"{json.dumps(bundled)} (already there)" if bundled is not None
+                     else f"true ({add})")
+            print(f"  {'disableBundledSkills':18} {state} in .claude/settings.local.json")
         plan = report["plugin_plan"]
         # without the CLI nothing was done, so the line says would, not did
         done = report["claude"] and not args.check

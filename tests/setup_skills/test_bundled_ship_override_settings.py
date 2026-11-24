@@ -343,3 +343,56 @@ def test_gap_check_is_silent_on_the_override_for_an_installed_repo_that_has_it(m
     found = brief.gaps(repo)
 
     assert _override_gaps(found) == [], f"gaps: {found!r}"
+
+
+# disableBundledSkills (#169): the overrides switch the bundled /ship off but leave it the name.
+
+
+def test_install_writes_disable_bundled_skills_true(machine, repo):
+    completed = _install(machine, repo)
+
+    assert _read_settings(repo).get("disableBundledSkills") is True, _output(completed)
+
+
+def test_install_keeps_a_disable_bundled_skills_value_the_user_set(machine, repo):
+    _write_settings(repo, {**USER_KEYS, "disableBundledSkills": False})
+
+    completed = _install(machine, repo)
+
+    assert _read_settings(repo).get("disableBundledSkills") is False, _output(completed)
+
+
+def test_remove_drops_disable_bundled_skills_setup_added(machine, repo):
+    _write_settings(repo, USER_KEYS)
+    _install(machine, repo)
+
+    completed = _remove(machine, repo)
+
+    assert "disableBundledSkills" not in _read_settings(repo), _output(completed)
+
+
+def test_remove_keeps_disable_bundled_skills_the_user_set(machine, repo):
+    _write_settings(repo, {**USER_KEYS, "disableBundledSkills": True})
+    _install(machine, repo)
+
+    completed = _remove(machine, repo)
+
+    assert _read_settings(repo).get("disableBundledSkills") is True, _output(completed)
+
+
+def test_gap_check_names_an_installed_repo_without_disable_bundled_skills(machine, repo, brief):
+    _install(machine, repo)
+    settings = _read_settings(repo)
+    _write_settings(repo, {k: v for k, v in settings.items() if k != "disableBundledSkills"})
+
+    found = brief.gaps(repo)
+
+    assert [line for line in found if "disableBundledSkills" in line] != [], f"gaps: {found!r}"
+
+
+def test_gap_check_is_silent_on_disable_bundled_skills_when_present(machine, repo, brief):
+    _install(machine, repo)
+
+    found = brief.gaps(repo)
+
+    assert [line for line in found if "disableBundledSkills" in line] == [], f"gaps: {found!r}"

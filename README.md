@@ -38,6 +38,12 @@ merged with what is already there. To get them back, remove the two entries, or 
 setup writes an entry only when it is absent, and the session brief names an absent one as a gap.
 `--remove` takes the two entries out with the rest of the install.
 
+Switched off, the bundled `/ship` still holds the name, so setup also writes
+`"disableBundledSkills": true`. That is what lets epf3's `/ship` load, and it turns off every
+skill bundled with Claude Code (`/code-review`, `/simplify`, `/security-review`, `/loop`,
+`/schedule`, `/init`, `/run` and the rest). No epf3 skill uses any of them. To get them back, set it
+to `false`: setup keeps a value it finds. `--remove` takes it out when setup added it.
+
 Each language the repo's code is in gets its language server plugin, which turns on Claude
 Code's `LSP` tool: definitions, references and call hierarchies from the compiler, never stale.
 And every repo gets [trail-code](https://github.com/trailhq/Trail-Code)'s call graph as an MCP
@@ -668,7 +674,7 @@ Not steps in a lane. The lanes call on them.
 | `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore` preloads it; `implementer`, `debugger` and `ship-reviewer` hold both tools |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
-| `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled `/ship` and `/steward` in each repo (`skillOverrides` in `.claude/settings.local.json`) so epf3's `/ship` runs |
+| `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one from the main checkout and writes its tool stamp. Never removes a tool |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
