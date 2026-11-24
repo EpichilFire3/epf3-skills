@@ -663,7 +663,7 @@ Not steps in a lane. The lanes call on them.
 
 | Piece | Kind | What it does, and who uses it |
 | --- | --- | --- |
-| `manage-tickets` | skill | every ticket write: claim, done, bugs, retro tickets, spec divergences. Used by `to-tickets`, `implement`, `implement-tests`, `run-tests`, `ship`, `diagnose`, `minidiff` and `devops` |
+| `manage-tickets` | skill | every ticket write: claim, scoping a feedback issue, done, bugs, retro tickets, spec divergences. Used by `to-tickets`, `implement`, `implement-tests`, `run-tests`, `ship`, `diagnose`, `minidiff` and `devops` |
 | `recon` | skill | the codebase map. `Explore` preloads it, `to-tickets` and `implement` read it, `ship` refreshes it before review |
 | `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore` preloads it; `implementer`, `debugger` and `ship-reviewer` hold both tools |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
