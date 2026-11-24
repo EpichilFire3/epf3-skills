@@ -112,7 +112,8 @@ not finish, is red. No PR is opened and nothing merges. The summary, written to
 `.devops/release-<repo>-<date>.md` and shown in the report in place of a PR body, opens
 `Promotion stopped: full run red on <sha>` (a hotfix names its branch), gives the runner's summary
 line, then one line per failing test, `/diagnose <test id>` (a crash gives the runner's last lines
-instead). The report's Status is `blocked`. Release prints those lines and never runs `diagnose`,
+instead), then the `Full run` row's line `parallel-unsafe: <test id> ... | none`, since a red run
+can also hold tests that passed only on the serial rerun. The report's Status is `blocked`. Release prints those lines and never runs `diagnose`,
 which the user invokes. Nothing is filed: no issue, no bug ticket, no ticket comment, for any
 failure.
 
