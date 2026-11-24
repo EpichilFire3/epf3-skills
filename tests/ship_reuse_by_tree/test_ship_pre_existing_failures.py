@@ -38,7 +38,7 @@ MERGES = (
 NOT_MERGE = r"\b(not|never|no|without)\s+(\w+\s+)?merg"
 OTHER_FAILURE = (
     r"\b(any|every|all) other\b|\bother failures?\b|\bnot pre-existing\b|\bthe rest\b"
-    r"|\b(new|real) failures?\b"
+    r"|\b(new|real) failures?\b|\b(anything|everything|whatever) else\b|\bother than\b|\bset aside\b"
 )
 RED = r"\bred\b"
 BACK = r"\bback\b|\breturns?\b|\bsends?\b|\breopens?\b"
@@ -94,7 +94,12 @@ def test_ship_lists_pre_existing_failures_in_its_report_and_merges(merge_path_un
 
 
 def test_any_other_failure_stays_red_and_sends_the_ticket_back_to_run_tests(merge_path_units, unit_matches):
-    assert unit_matches(merge_path_units, OTHER_FAILURE, RED, BACK, RUN_TESTS), (
+    # The rule may sit in one paragraph or run on into the next, so each unit is also read joined to the
+    # unit after it.
+    windows = merge_path_units + [
+        f"{first} {second}" for first, second in zip(merge_path_units, merge_path_units[1:])
+    ]
+    assert unit_matches(windows, OTHER_FAILURE, RED, BACK, RUN_TESTS), (
         "ship's merge path does not keep a failure other than a pre-existing one red and send the ticket "
         "back to run-tests"
     )
