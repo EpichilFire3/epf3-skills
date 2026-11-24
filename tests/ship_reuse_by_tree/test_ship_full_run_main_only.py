@@ -47,7 +47,7 @@ EXCEPT = (
 )
 NOT_ON_WIDE = r"\bin place of\b|\binstead of\b|\brather than\b|\bnot\b|\bnever\b|\breplac\w*"
 GREEN_FULL = r"\bgreen\b(\W+\w+){0,3}?\W+full[- ]runs?\b|--kind\s+full\b"
-RECORDED = r"\brecorded\b|\bon record\b|suite-history(\.py)?\s+result\b"
+RECORDED = r"\brecorded\b|\bon record\b|suite-history(\.py)?\s+result\b|\bresult\s+--kind\s+full\b"
 REUSE = (
     r"\breus\w*|\bruns? no suite\b|\bruns? nothing\b|\bskip\w*|\bstands?\b|\bnot run\b|\bno full run\b"
     r"|\bdoes not run\b"

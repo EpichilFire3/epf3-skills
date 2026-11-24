@@ -26,6 +26,7 @@ SHIP_TREE = (
 NO_SUITE = (
     r"\bruns? no suite\b|\bno suite\b|\bruns? nothing\b|\bruns? no tests?\b|\bwithout running\b"
     r"|\bdoes not run\b|\bnot run\b|\bnever runs?\b|\bskip\w*\b|\bno (test )?runs?\b"
+    r"|\bno\s+(radius|wide|full)\b[^.;]{0,40}\bruns?\b"
 )
 QUOTE = (
     r"\bquot\w*|\bcit(e|es|ed|ing)\b|\bnam(e|es|ed|ing)\b|\bcop(y|ies|ied)\b|\bpast(e|es|ed|ing)\b"
