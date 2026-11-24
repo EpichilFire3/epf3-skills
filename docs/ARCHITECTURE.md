@@ -84,7 +84,8 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   tests/dispatch_guard/ runs guard-dispatch.py on hook-input fixtures at each orchestration level
   and checks the brief and this file name the ticket orchestrator.
   tests/recover_journal/ feeds journal.py hook inputs and checks the parent field, recover's tree
-  folding, pause's stop list and that an agent waiting on its own background work stays unfinished.
+  folding, pause's stop list, that an agent waiting on its own background work stays unfinished,
+  and the prompt-submit notice for an old process's undelivered report.
   tests/epic_orchestration/ checks the implement skill's epic orchestration text: mode selection,
   the wave loop, referrals and the merge of a ready ticket.
   tests/oneshot_build/ checks one-shot's build stage text: ticket orchestrators, the run ledger as
