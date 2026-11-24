@@ -1,14 +1,16 @@
-"""The session-start sweep: what is provably safe to remove from a repo, removed, and the space it freed returned
-as one line when that is a lot.
+"""The session-start sweep: what the cleanup policy (../cleanup-policy.md) lets a session start
+remove unasked, removed, and the space it freed returned as one line when that is a lot.
 
-Three steps, each failing on its own (a step that errors is skipped for this start, never retried,
+Four steps, each failing on its own (a step that errors is skipped for this start, never retried,
 and the others still run):
 
 1. prune the worktree registrations whose directory is gone;
-2. remove, without force, the linked worktrees whose branch was merged into the integration branch
-   by a merge commit, and that hold no uncommitted or untracked change, and that are not, and do
-   not contain, the working directory of a live session;
-3. delete the per-session scratch directories of this repo whose session is dead by its dispatch
+2. remove, without force, the linked worktrees that hold no uncommitted or untracked change and
+   are not, and do not contain, the working directory of a live session, when their branch was
+   merged into the integration branch by a merge commit, or is not merged and the worktree has
+   been idle UNMERGED_IDLE_DAYS (the branch is kept, locally and on the remote);
+3. remove the empty folders left under the worktree root;
+4. delete the per-session scratch directories of this repo whose session is dead by its dispatch
    journal's process, or, with no process to ask, that nobody touched for SCRATCH_DAYS.
 
 The integration branch is the one the repo ships to, by guard-git.py's main_only: main in a
@@ -17,11 +19,15 @@ started once it has passed. Called by session-brief.py; it prints nothing and ne
 returns one line naming what it removed when that freed REPORT_BYTES or more, else "". Sizes are
 the disk a file takes (st_blocks * 512, as du reports) and MB is 10**6 bytes.
 
-list_leftovers then reports what the sweep left: the linked worktrees still registered and not locked,
-when they total over LEFTOVER_GB or one is idle (no commit and no change to a file the repo does not
-ignore for IDLE_DAYS), at most once a day per repo. On the same run one line names each sibling repo
-(a main checkout in this repo's parent directory) that crosses either trigger. It only reads; removing
-one is the user's word. It shares the sweep's deadline, and stops sooner at its own.
+list_leftovers then reports what the sweep left: the linked worktrees still registered, dirty ones
+listed apart from the clean ones and marked, when they total over LEFTOVER_GB or one is idle (no
+commit and no change to a file the repo does not ignore for IDLE_DAYS), and the working folders over
+BIG_FOLDER_GB, at most once a day per repo. On the same run one line names each sibling repo (a main
+checkout in this repo's parent directory) that crosses either trigger. It only reads; removing what
+it lists is the user's word. It shares the sweep's deadline, and stops sooner at its own.
+
+`python3 sweep.py live <path>` prints live, free or unknown: whether a live session works in or
+below `path`. `ship`'s cleanup asks it before it removes a worktree.
 """
 import datetime
 import importlib.util
@@ -38,9 +44,16 @@ SCRATCH_DAYS = 2
 REPORT_BYTES = 100_000_000  # bytes of disk, 100 MB
 LEFTOVER_GB = 2
 IDLE_DAYS = 7
+UNMERGED_IDLE_DAYS = 30
+BIG_FOLDER_GB = 1
+WORKTREE_ROOT = ".worktrees"
+WORK_FOLDERS = tuple("." + name for name in (
+    "brainstorm", "research", "experiment", "recon", "spec", "implement", "implement-tests",
+    "run-tests", "wizard", "devops", "ship", "diagnose", "dispatch", "oneshot"))
 LEFTOVER_BUDGET = 3  # seconds of the brief's deadline the leftover check may use
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
+POLICY = os.path.join(os.path.dirname(HOOKS), "cleanup-policy.md")
 
 
 class Freed(NamedTuple):
@@ -200,25 +213,64 @@ def find_live_dirs(proc_root):
     return {os.path.realpath(s.cwd) for s in sessions}
 
 
-def remove_merged(root, main_only, worktrees, live, deadline, freed):
+def is_clean(path, deadline):
+    """Whether the worktree has no tracked change and no untracked file that is not ignored."""
+    code, dirty = git(path, deadline, "status", "--porcelain", "--untracked-files=normal")
+    return code == 0 and not dirty
+
+
+def remove_worktree(root, wt, label, deadline, freed):
+    # Sizing gets half of what is left, so the removal always has time.
+    size, exact = get_size(wt.path, time.time() + max(deadline - time.time(), 0) / 2)
+    # A worktree the other sweep already removed fails here and is skipped.
+    if git(root, deadline, "worktree", "remove", wt.path)[0] == 0:
+        freed.append(Freed(label, size, exact))
+
+
+def remove_worktrees(root, main_only, worktrees, live, deadline, freed):
+    """Clean merged worktrees first, then the clean unmerged ones idle UNMERGED_IDLE_DAYS: that
+    scan reads every file, so it must not starve the cheap removals. A detached worktree holds no
+    branch to keep, and a locked one cannot go without force; both are left to the user."""
     guard = load_guard()
     targets = find_integration_refs(root, main_only, deadline)
     shipped = {r.rsplit("/", 1)[1] for r in targets} | find_default_branches(root, guard, deadline)
-    for wt in worktrees:
+    candidates = [wt for wt in worktrees
+                  if targets and wt.path and not wt.locked and wt.branch.startswith("refs/heads/")
+                  and wt.branch.removeprefix("refs/heads/") not in shipped
+                  and not is_live_cwd(wt.path, live)]
+    merged = [wt for wt in candidates if is_merged(root, deadline, wt.branch, targets)]
+    for wt in merged:
         if time.time() > deadline:
             return
-        name = wt.branch.removeprefix("refs/heads/")
-        if (not targets or not wt.path or wt.locked or name == wt.branch or name in shipped
-                or is_live_cwd(wt.path, live) or not is_merged(root, deadline, wt.branch, targets)):
+        if is_clean(wt.path, deadline):
+            remove_worktree(root, wt, f"worktree {wt.branch.removeprefix('refs/heads/')}", deadline, freed)
+    for wt in candidates:
+        if time.time() > deadline:
+            return
+        if (wt not in merged and is_clean(wt.path, deadline)
+                and is_idle(wt.path, last_commit(wt.path, deadline), deadline, UNMERGED_IDLE_DAYS)):
+            name = wt.branch.removeprefix("refs/heads/")
+            remove_worktree(root, wt, f"worktree {name} (unmerged, branch kept)", deadline, freed)
+
+
+def prune_empty(path, deadline):
+    """Remove the empty folders under `path`, deepest first: the parent a slash-named branch's
+    worktree left behind. A folder holding .git is a worktree and is never entered."""
+    try:
+        names = os.listdir(path)
+    except OSError:
+        return
+    for name in names:
+        child = os.path.join(path, name)
+        if time.time() > deadline:
+            return
+        if os.path.islink(child) or not os.path.isdir(child) or os.path.lexists(os.path.join(child, ".git")):
             continue
-        code, dirty = git(wt.path, deadline, "status", "--porcelain", "--untracked-files=normal")
-        if code != 0 or dirty:
-            continue
-        # Sizing gets half of what is left, so the removal always has time.
-        size, exact = get_size(wt.path, time.time() + max(deadline - time.time(), 0) / 2)
-        # A worktree the other sweep already removed fails here and is skipped.
-        if git(root, deadline, "worktree", "remove", wt.path)[0] == 0:
-            freed.append(Freed(f"worktree {name}", size, exact))
+        prune_empty(child, deadline)
+        try:
+            os.rmdir(child)  # refuses a folder that holds anything
+        except OSError:
+            pass
 
 
 def is_recent(path, cutoff, deadline):
@@ -306,7 +358,7 @@ def sweep(start, current=None, proc_root="/proc", main_only=False, deadline=None
             return
         live = find_live_dirs(proc_root)
         if live is not None:
-            remove_merged(root, main_only, worktrees, live, deadline, freed)
+            remove_worktrees(root, main_only, worktrees, live, deadline, freed)
 
     def sweep_scratch():
         journal = load_module(os.path.join(HOOKS, "..", "..", "recover", "hooks", "journal.py"),
@@ -315,6 +367,7 @@ def sweep(start, current=None, proc_root="/proc", main_only=False, deadline=None
 
     for step in (lambda: git(root, deadline, "worktree", "prune"),
                  sweep_worktrees,
+                 lambda: prune_empty(os.path.join(root, WORKTREE_ROOT), deadline),
                  sweep_scratch):
         try:
             step()
@@ -344,7 +397,21 @@ def describe(leftover, targets, deadline):
         ahead = count if code == 0 else "?"
     age = "?" if leftover.commit is None else f"{int((time.time() - leftover.commit) // 86400)}d ago"
     name = wt.branch.removeprefix("refs/heads/") or "(detached)"
-    return f"  {name}  {ahead} ahead  last commit {age}  {format_size(leftover.size)}  {wt.path}"
+    return (f"  {name}  {ahead} ahead  last commit {age}  {format_size(leftover.size)}  {wt.path}"
+            + "  locked" * wt.locked)
+
+
+def list_big_folders(root, deadline):
+    """(folder, bytes of disk, whether the count is complete) for each working folder of the main
+    checkout over BIG_FOLDER_GB. The deadline cuts a count short, never a folder's listing."""
+    found = []
+    for name in WORK_FOLDERS:
+        path = os.path.join(root, name)
+        if os.path.isdir(path) and not os.path.islink(path):
+            size, complete = get_size(path, deadline)
+            if size > BIG_FOLDER_GB * 1e9:
+                found.append((name, size, complete))
+    return found
 
 
 def read_days(state):
@@ -372,11 +439,11 @@ def last_commit(path, deadline):
     return int(stamp) if code == 0 and stamp.isdigit() else None
 
 
-def is_idle(path, commit, deadline):
+def is_idle(path, commit, deadline, days=IDLE_DAYS):
     """Whether the worktree's branch has had no commit since `commit` and no tracked or untracked
-    file has changed for IDLE_DAYS; ignored files do not count. False when the deadline passes
+    file has changed for `days`; ignored files do not count. False when the deadline passes
     first, so what could not be checked is not called idle."""
-    cutoff = time.time() - IDLE_DAYS * 86400
+    cutoff = time.time() - days * 86400
     if commit is None or commit > cutoff:
         return False
     code, names = git(path, deadline, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
@@ -394,13 +461,13 @@ def is_idle(path, commit, deadline):
 
 
 def list_candidates(root, live, deadline):
-    """The repo's linked worktrees a leftover check looks at: not locked, on disk, no live session
-    in them. None when git could not list the worktrees."""
+    """The repo's linked worktrees a leftover check looks at: on disk, no live session in them. A
+    locked one is among them: it cannot be removed without force, which is the user's to decide.
+    None when git could not list the worktrees."""
     found = list_worktrees(root, deadline)
     if found is None:
         return None
-    return [wt for wt in found
-            if not wt.locked and os.path.isdir(wt.path) and not is_live_cwd(wt.path, live)]
+    return [wt for wt in found if os.path.isdir(wt.path) and not is_live_cwd(wt.path, live)]
 
 
 def size_leftovers(candidates, deadline):
@@ -465,12 +532,23 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
         lines = []
         if is_over_trigger(sized):
             targets = find_integration_refs(root, main_only, deadline)
-            lines = [describe(item, targets, deadline) for item in sized]
-            lines.insert(0, f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total_size(sized))}). "
-                         "Tell the user. Remove one only on the user's word, with `git worktree "
-                         "remove <path>` and no --force. If that fails for uncommitted changes, say "
-                         "what would be lost (`git -C <path> status --short`) and force only after "
-                         "the user confirms a second time.")
+            dirty = [item for item in sized if not is_clean(item.wt.path, deadline)]
+            clean = [item for item in sized if item not in dirty]
+            lines = [f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total_size(sized))}). Tell the "
+                     f"user. The sweep removed what the cleanup policy ({POLICY}) lets it, so these "
+                     "stay. Remove a clean one only on the user's word, with `git worktree remove "
+                     "<path>` and no --force. A dirty or locked one only after two confirmations: "
+                     "say what would be lost (`git -C <path> status --short`), try without --force "
+                     "and, if git refuses, force only after the user confirms a second time."]
+            for title, items in (("Dirty, uncommitted work, never removed on its own:", dirty),
+                                 ("Clean:", clean)):
+                if items:
+                    lines += [title, *(describe(item, targets, deadline) for item in items)]
+        big = list_big_folders(root, deadline)
+        if big:
+            lines.append(f"WORKING FOLDERS OVER {BIG_FOLDER_GB} GB (nothing is deleted for size): " + ", ".join(
+                f"{name} {'' if complete else 'at least '}{format_size(size)}"
+                for name, size, complete in big))
         others = []
         for sibling, candidates in listed.items():
             if candidates is None:
@@ -488,3 +566,20 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
         return "\n".join(lines)
     except Exception:
         return ""
+
+
+def main(argv):
+    """`live <path>`: live, free or unknown (the process table could not be read)."""
+    if len(argv) != 3 or argv[1] != "live":
+        print("usage: sweep.py live <path>", file=sys.stderr)
+        return 2
+    try:
+        live = find_live_dirs("/proc")
+    except OSError:
+        live = None
+    print("unknown" if live is None else "live" if is_live_cwd(argv[2], live) else "free")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
