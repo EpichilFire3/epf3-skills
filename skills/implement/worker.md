@@ -102,14 +102,36 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
 5. **Edit.** Follow the plan and the profile. A deviation from the plan is written to the ledger
    as a ruling before it is made. Nothing outside the plan.
 
-6. **Verify.** The stack profile's commands: format, lint, type check, focused tests for what
-   changed, the regeneration command for any generated file. With no stack profile, only the
+6. **Verify.** The stack profile's commands: format, lint, type check, the regeneration command
+   for any generated file, and the two test runs below. With no stack profile, only the
    format, lint and type commands the repo defines itself (its `package.json` scripts, the tool
    config in `pyproject.toml`, a Makefile), run as written; none defined, none run, and the
    report says so. Never add a rule flag the repo's config does not set (`--select`, `--ignore`,
-   `--max-line-length`). The full suite once at the end, as the profile gives it, `epf3-slot` wrapper
-   included, never after every edit. Summarise output into the ledger. A wrong test is a divergence, not an
+   `--max-line-length`). Summarise output into the ledger. A wrong test is a divergence, not an
    edit. "Not verifiable" is a legal line in the report, with the reason.
+
+   **Test runs, after step 8's last commit.** The selector reads the head tree and the suite
+   history keys a result by tree, so neither run happens on a working tree. Both are serial, with
+   a timeout, and the wide run is the widest the implementer makes: never a full run.
+   - **Radius run**, the profile's radius row over the ticket's diff, `--base <base>` (the
+     header's `Base`) to `HEAD`. Paste its radius block into the ledger as the selector prints
+     it, with the command's summary line verbatim after it. A jest or vitest repo has no selector
+     script: write the same block by hand from `git diff --name-only <base>..HEAD`, each file with
+     its rule (`related`, or `all` and why), then the command and its summary line. A selection
+     of `all`, or a selector that fails, is the wide run: run no radius command, say why in the
+     block, and take the wide run below as the one run. A selection of `none` runs no test, and
+     when every changed file hit the `docs` rule no wide run is due either: the ledger says so.
+     A red run is fixed in a new commit and run again over that commit alone (`--base` the head
+     that ran red).
+   - **Wide run**, once, after a green radius run or in place of one that answered `all`, with
+     the profile's wide-run row. A result already recorded for this tree
+     (`python3 <skill dir>/../run-tests/suite-history.py result --kind wide`, which prints
+     `<outcome>  <line>` or `none`) is reused, green or red, not run again. Otherwise save the
+     runner's summary lines to a file under `.implement/` and record the run:
+     `python3 <skill dir>/../run-tests/suite-history.py record --ticket <n> --sha HEAD --workers 1
+     --summary <file> --kind wide --outcome green` (`red` on a failure). Copy the `Suite` line it
+     prints into the ledger. A red wide run is fixed like a red radius run, then the wide run is
+     taken again.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
    `git diff <base>...HEAD` and the working tree. Fix what the diff introduced. Report what it did not.
@@ -121,7 +143,8 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
    co-author line the project conventions require. Commit by path, never `git add -A` or
    `git add .`. `git status --porcelain` is empty before the closing commit except for the
    ledger directory. Never push the branch: it stays local until `ship` merges it into the
-   integration branch (`../manage-tickets/github.md`, Branch flow). Never squash or rebase.
+   integration branch (`../manage-tickets/github.md`, Branch flow). Never squash or rebase. Step 6's
+   test runs follow the last commit.
 
 9. **Report.** Below. Then stop. The ticket stays `in-progress` until `ship` merges the branch and its after-merge run marks it done.
 
