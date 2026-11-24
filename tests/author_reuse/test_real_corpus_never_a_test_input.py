@@ -27,9 +27,8 @@ NEVER_REAL_INPUT = (
     r"\b(whole|entire)\b[^.;]*\bdocuments?\b",
 )
 INCLUDES_REAL_DATA_CRITERION = (
-    r"\bcriteri(on|a)\b",
+    r"\b(including|even|also|regardless|whatever|any)\b[^.;]*\bcriteri(on|a)\b",
     r"\breal[- ]data\b",
-    r"\b(including|even|also|regardless|whatever)\b",
 )
 CLAIM_TO_RECORDED_RUN = (r"\bclaims?\b", r"\brecorded runs?\b")
 SMALLEST_FAILING_FIXTURE = (
@@ -67,6 +66,20 @@ def numbered_rule(raw, heading, number):
     return text.replace("*", "").replace("`", "")
 
 
+def sentence_windows(text):
+    """Each sentence of the collapsed text joined with the sentence that follows it."""
+    parts = [part for part in re.split(r"(?<=[.;])\s+", " ".join(text.split())) if part]
+    return [" ".join(parts[i : i + 2]) for i in range(len(parts))]
+
+
+def ban_covers_real_data_criterion(text):
+    """True when the ban is stated for any criterion and real data is named in that sentence or the next."""
+    return any(
+        all(re.search(pattern, window, re.IGNORECASE) for pattern in INCLUDES_REAL_DATA_CRITERION)
+        for window in sentence_windows(text)
+    )
+
+
 @pytest.fixture
 def author_rule(author_body):
     return numbered_rule(author_body, "## Invariants", 7)
@@ -99,8 +112,8 @@ def test_input_size_rule_has_no_real_data_exception(input_size_rule, sentence_ma
     )
 
 
-def test_input_size_rule_holds_for_a_criterion_about_real_data(input_size_rule, sentence_matches):
-    assert sentence_matches(input_size_rule, *INCLUDES_REAL_DATA_CRITERION), (
+def test_input_size_rule_holds_for_a_criterion_about_real_data(input_size_rule):
+    assert ban_covers_real_data_criterion(input_size_rule), (
         "the rule does not say the ban includes a criterion stated about real data"
     )
 
@@ -121,20 +134,28 @@ def test_input_size_rule_checks_the_code_on_the_smallest_fixture_that_fails(
     )
 
 
+def _by_sentence(patterns):
+    return lambda text, sentence_matches: sentence_matches(text, *patterns)
+
+
+def _by_window(text, sentence_matches):
+    return ban_covers_real_data_criterion(text)
+
+
 @pytest.mark.parametrize(
-    ("patterns", "expected"),
+    ("check", "expected"),
     [
-        pytest.param(NEVER_REAL_INPUT, (True, True), id="never-corpus-or-whole-document"),
-        pytest.param(INCLUDES_REAL_DATA_CRITERION, (True, True), id="covers-real-data-criterion"),
-        pytest.param(CLAIM_TO_RECORDED_RUN, (True, True), id="claim-to-recorded-run"),
-        pytest.param(SMALLEST_FAILING_FIXTURE, (True, True), id="smallest-failing-fixture"),
-        pytest.param((REAL_DATA_EXCEPTION,), (False, False), id="real-data-exception"),
+        pytest.param(_by_sentence(NEVER_REAL_INPUT), (True, True), id="never-corpus-or-whole-document"),
+        pytest.param(_by_window, (True, True), id="covers-real-data-criterion"),
+        pytest.param(_by_sentence(CLAIM_TO_RECORDED_RUN), (True, True), id="claim-to-recorded-run"),
+        pytest.param(_by_sentence(SMALLEST_FAILING_FIXTURE), (True, True), id="smallest-failing-fixture"),
+        pytest.param(_by_sentence((REAL_DATA_EXCEPTION,)), (False, False), id="real-data-exception"),
     ],
 )
 def test_both_input_size_rules_say_the_same_thing(
-    patterns, expected, author_rule, profile_rule, sentence_matches
+    check, expected, author_rule, profile_rule, sentence_matches
 ):
-    found = (sentence_matches(author_rule, *patterns), sentence_matches(profile_rule, *patterns))
+    found = (check(author_rule, sentence_matches), check(profile_rule, sentence_matches))
 
     assert found == expected, (
         "the test author's rule 7 and the core profile's rule 29 disagree (author, profile)"
