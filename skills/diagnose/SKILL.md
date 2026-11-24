@@ -71,6 +71,7 @@ Two flags answer the gate in advance:
 - `--diagnose-only`: stop after the diagnosis and write it on the ticket.
 
 Resolve the repo, the default branch and the integration branch per `github.md` first.
+`<integration>` below is that branch: `development`, or `main` in a main-only repo.
 
 ## Input gate
 
@@ -125,7 +126,7 @@ memory when it cannot be resumed.
    field in anything shown or written outside `evidence/`.
 
 2. **Make the worktree.** `git fetch origin`, then
-   `git worktree add --detach .worktrees/diagnose-<id> origin/development`, then its dependencies
+   `git worktree add --detach .worktrees/diagnose-<id> origin/<integration>`, then its dependencies
    per `../ship/checks.md`, Worktree dependencies. The bug is in done
    work, so it reproduces on the integration branch. The user's checkout and its uncommitted work
    are never touched. Record the base SHA.
@@ -215,9 +216,12 @@ memory when it cannot be resumed.
      `<tree>` its `git rev-parse HEAD^{tree}`, so `ship` can reuse it by tree.
 
    A failure goes back to the debugger as a failed fix. The third failed fix is a design signal
-   (`fixing.md`): back to the gate, with design as the recommendation. A red suite run after the
-   commit is a failed fix too: its change is a new commit with the same trailers, and the runs
-   repeat as `worker.md` step 6 says.
+   (`fixing.md`): back to the gate, with design as the recommendation. A red radius or wide run
+   after the commit is a failed fix too, and its repair is never a second commit: undo the commit
+   with `git -C <worktree> reset <base SHA>`, which keeps the changes in the working tree, resume
+   the debugger, then run this step's checks again, step 10's review again and step 11 again. The
+   branch never carries a red commit or an unreviewed second commit, and ends as one reshaped
+   commit (`../ship/commits.md`, Reshaping).
 
 9. **The mistakes record.** Per `mistakes.md`: append a sighting to the matching class, add a class
    that passes the durable bar, and on a second sighting confirm the diff carries the mechanism.
@@ -244,7 +248,8 @@ memory when it cannot be resumed.
     `docs/MISTAKES.md` change and any guideline change are one commit, never a separate red one. The
     hooks run; a failed hook means no commit was made. The branch is never pushed: it stays
     local until `ship` merges it (`../manage-tickets/github.md`, Branch flow). Then step 8's suite
-    bullet, on the commit; a held branch runs none, since nothing hands off to `ship`.
+    bullet, on the commit, and when it is red the commit goes back through steps 8 and 10 as step 8
+    says. A held branch runs none, since nothing hands off to `ship`.
 
 12. **Report.** Below. The worktree stays for `ship`. Then stop.
 
@@ -257,7 +262,7 @@ DIAGNOSED #<n>  <title>
   Branch     fix/<n>-<slug>, local. <k> commits: <sha> <subject> ...
   Root cause <one sentence>
   Origin     <class>. Introduced <sha12> ("<subject>") | unknown (<reason>). Ticket #<orig> | none
-  Verified   regression red without the fix, green with it; loop green; radius <command> -> <summary line>; wide <command> -> <summary line>; green at <sha> tree <tree>
+  Verified   regression red without the fix, green with it; loop green; radius <command> -> <summary line>; wide <command> -> <summary line>; green at <sha> tree <tree> | not run (held)
   Review     Fix axis: <verdict> | <k> findings -> <k> addressed, <k> held | not run
   Spread     <k> fixed here, <k> filed (#<m> ...), <k> ruled safe
   Mistakes   <class>: sighting <k> | new class <slug> | encoded: <mechanism> | none
