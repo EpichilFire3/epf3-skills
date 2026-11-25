@@ -332,9 +332,8 @@ needs Node.js 20. In Claude Code the same is /setup-skills; /sync-skills pulls a
 
 Tests. There is no pytest config file (no pytest.ini, pyproject.toml or conftest.py); the .gitignore
 tests under tests/setup_skills/ load setup.py by path with importlib and use git in temp repos. pytest
-is not a dependency of anything here, so run it through uv, from the repo root:
-
-    uv run --no-project --with pytest python -m pytest -q -ra tests
+is not a dependency of anything here, so it runs through uv, from the repo root. The full command,
+which run-tests and ship read, is in tests/README.md.
 
 Commit gate. .pre-commit-config.yaml (prek, hooks installed for pre-commit, commit-msg and
 pre-push) runs: check-added-large-files (500 kB), check-merge-conflict, check-yaml, check-json,
