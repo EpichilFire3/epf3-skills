@@ -19,12 +19,13 @@ started once it has passed. Called by session-brief.py; it prints nothing and ne
 returns one line naming what it removed when that freed REPORT_BYTES or more, else "". Sizes are
 the disk a file takes (st_blocks * 512, as du reports) and MB is 10**6 bytes.
 
-list_leftovers then reports what the sweep left: the linked worktrees still registered, dirty ones
-listed apart from the clean ones and marked, when they total over LEFTOVER_GB or one is idle (no
-commit and no change to a file the repo does not ignore for IDLE_DAYS), and the working folders over
-BIG_FOLDER_GB, at most once a day per repo. On the same run one line names each sibling repo (a main
-checkout in this repo's parent directory) that crosses either trigger. It only reads; removing what
-it lists is the user's word. It shares the sweep's deadline, and stops sooner at its own.
+list_leftovers then reports what the sweep left, at most once a day per repo: every dirty linked
+worktree, marked and apart from the clean ones, whatever the triggers say; the clean ones, when the
+worktrees total over LEFTOVER_GB or one is idle (no commit and no change to a file the repo does not
+ignore for IDLE_DAYS); and the working folders over BIG_FOLDER_GB. On the same run one line names
+each sibling repo (a main checkout in this repo's parent directory) that crosses either trigger. It
+only reads; removing what it lists is the user's word, forced only for a dirty one. It shares the
+sweep's deadline, and stops sooner at its own.
 
 `python3 sweep.py live <path>` prints live, free or unknown: whether a live session works in or
 below `path`. `ship`'s cleanup asks it before it removes a worktree.
@@ -449,8 +450,8 @@ def is_idle(path, commit, deadline, days=IDLE_DAYS):
 
 def list_candidates(root, live, deadline):
     """The repo's linked worktrees a leftover check looks at: on disk, no live session in them. A
-    locked one is among them: it cannot be removed without force, which is the user's to decide.
-    None when git could not list the worktrees."""
+    locked one is among them: it is left in place and listed. None when git could not list the
+    worktrees."""
     found = list_worktrees(root, deadline)
     if found is None:
         return None
@@ -517,16 +518,18 @@ def list_leftovers(start, main_only=False, deadline=None, proc_root="/proc"):
         listed = {sibling: list_candidates(sibling, live, deadline) for sibling in find_siblings(root)}
         sized, unsized = size_leftovers(mine, deadline)
         lines = []
-        if is_over_trigger(sized):
+        dirty = [item for item in sized if not is_clean(item.wt.path, deadline)]
+        clean = [item for item in sized if item not in dirty] if is_over_trigger(sized) else []
+        if dirty or clean:
             targets = find_integration_refs(root, main_only, deadline)
-            dirty = [item for item in sized if not is_clean(item.wt.path, deadline)]
-            clean = [item for item in sized if item not in dirty]
-            lines = [f"LEFTOVER WORKTREES ({len(sized)}, {format_size(total_size(sized))}). Tell the "
+            shown = dirty + clean
+            lines = [f"LEFTOVER WORKTREES ({len(shown)}, {format_size(total_size(shown))}). Tell the "
                      f"user. The sweep removed what the cleanup policy ({POLICY}) lets it, so these "
                      "stay. Remove a clean one only on the user's word, with `git worktree remove "
-                     "<path>` and no --force. A dirty or locked one only after two confirmations: "
-                     "say what would be lost (`git -C <path> status --short`), try without --force "
-                     "and, if git refuses, force only after the user confirms a second time."]
+                     "<path>` and no --force. A dirty one only after two confirmations: say what "
+                     "would be lost (`git -C <path> status --short`), try without --force and, if "
+                     "git refuses, force only after the user confirms a second time. A locked one "
+                     "stays in place; the user unlocks it by hand."]
             for title, items, mark in (("Dirty, uncommitted work, never removed on its own:", dirty, "  dirty"),
                                        ("Clean:", clean, "")):
                 if items:

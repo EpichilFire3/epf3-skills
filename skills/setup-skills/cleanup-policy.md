@@ -38,13 +38,14 @@ keeps the branch and finishes the rest of its cleanup.
 
 ## Reported, never removed
 
-- **A dirty worktree** is never removed automatically. The sweep's leftover report lists it marked
-  dirty, apart from the clean ones. The user's confirmation in that report is the one path that
-  removes it, in two steps: say what would be lost (`git -C <path> status --short`), remove
-  without force, and only after the user confirms a second time force it. That is the one forced
-  removal epf3 makes.
+- **A dirty worktree** is never removed automatically. The sweep's leftover report lists every
+  one marked dirty, apart from the clean ones, each time it runs, whether or not its triggers
+  fire. The user's confirmation in that report is the one path that removes it, in two steps: say
+  what would be lost (`git -C <path> status --short`), remove without force, and only after the
+  user confirms a second time force it. That is the one forced removal epf3 makes.
 - **A worktree that cannot be removed without force**, selected by an automatic cleanup: left in
-  place and listed. A locked one is listed marked locked.
+  place and listed. A locked one is listed marked locked, and nothing forces it: the user unlocks
+  it by hand.
 - **A clean unmerged worktree** idle under 30 days stays; the report lists it when it crosses its
   own triggers (idle 7 days, or the leftovers total over 2 GB). Removing it is the user's word.
 - **A working folder over 1 GB** is listed with its size. Nothing is deleted for size.

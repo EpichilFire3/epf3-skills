@@ -35,9 +35,9 @@ Each start also sweeps the repo (sweep.py), by the cleanup policy (../cleanup-po
 registrations whose directory is gone, clean merged worktrees and clean unmerged ones idle 30 days
 (branch kept) that no live session works in, empty folders under the worktree root, dead or stale
 scratch. It speaks only when it freed 100 MB or more, in one line. What it did not remove is listed
-once a day, dirty worktrees marked and apart from the clean ones, with the working folders over
-1 GB, when the worktrees total over 2 GB, one is idle over 7 days or a folder is over 1 GB, and one
-line for the sibling repos that cross the worktree triggers.
+once a day: every dirty worktree, marked and apart from the clean ones, whatever the triggers say;
+the clean ones when the worktrees total over 2 GB or one is idle over 7 days; the working folders
+over 1 GB; and one line for the sibling repos that cross the worktree triggers.
 
 Installed by setup-skills. Prints nothing outside a git checkout with a
 GitHub origin, or when EPF3_HOOKS=off. Reads the hook JSON on stdin;

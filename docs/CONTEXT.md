@@ -189,7 +189,8 @@ busy, heavy commands run past the slot count.
 stopped and the cleanup policy kept it: dirty, locked, or clean and unmerged and idle under 30
 days. A clean merged one goes at the merge or the next session start, and a clean unmerged one
 idle 30 days or more goes at a session start with its branch kept. The rest wait for the user: a
-clean one for their word, a dirty or locked one for two confirmations.
+clean one for their word, a dirty one for two confirmations, and a locked one, left in place and
+listed, until they unlock it.
 
 **Cleanup policy.** The one written statement of what epf3 removes unasked, what it only reports
 and who does each (`skills/setup-skills/cleanup-policy.md`). `ship` and the session-start sweep
