@@ -100,7 +100,7 @@ Pipeline roles run only in their own agents (implementer, test-author, test-tria
 ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
 clean-room-reviewer). A missing agent is an install gap to report, never a reason to use
 general-purpose or the main thread. Work that predates the pipeline (existing branches and
-issues) is not adopted into it. Inside a /one-shot run (.oneshot/<slug>.md reads running) the
+issues) is not adopted into it. Inside a /one-shot run (.epf3/oneshot/<slug>.md reads running) the
 run follows the pipeline skills itself: the user's /one-shot is their say-so for the chain.
 
 SLASH COMMANDS IN A MESSAGE. A command's arguments are the rest of its own line and end at the
@@ -210,6 +210,17 @@ def get_user_dir():
         return None
 
 
+def old_folders(root):
+    """The old top-level working folders still in the main checkout, from the migration's table
+    (sync-skills/migrate.py, the one place that names them); none when it cannot be loaded."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sync-skills", "migrate.py")
+    try:
+        migrate = load_module(path, "migrate")
+        return migrate.find_old_folders(migrate.PATHS.find_main_checkout(root))
+    except Exception:
+        return []
+
+
 def gaps(root):
     out = []
     dirs = [d for d in (os.path.join(root, ".claude"), get_user_dir()) if d]
@@ -269,6 +280,10 @@ def gaps(root):
     if not (os.path.exists(claude_md) and "## Agent workflow" in open(claude_md, encoding="utf-8",
                                                                         errors="replace").read()):
         out.append("not onboarded: no Agent workflow block in CLAUDE.md (/setup-skills onboard)")
+    old = old_folders(root)
+    if old:
+        out.append(f"old working folders present ({', '.join(old)}): run /sync-skills, which moves them "
+                   "under the working root; until then no skill or hook reads them")
     return out
 
 

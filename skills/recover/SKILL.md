@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Recover
 
 A restart kills every subagent and workflow run inside the session's Claude process. Hooks write
-each one to the dispatch journal (`.dispatch/<session-id>.jsonl`, gitignored) as it starts,
+each one to the dispatch journal (`.epf3/dispatch/<session-id>.jsonl`, gitignored) as it starts,
 finishes or is stopped, so what was cut off is on disk whether or not anyone paused. `/recover`
 reads it and picks the work up.
 
@@ -24,7 +24,11 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 - `/recover`: recover as below.
 - `/recover drop`: the user abandons this session's unfinished work. Run
   `python3 .claude/skills/recover/hooks/journal.py drop`, then `recovered`, report what was
-  dropped, and stop. Nothing is continued.
+  dropped, and stop. Nothing is continued. It also sets `Status: stopped` on a one-shot or epic run
+  ledger that reads `running` when no other live session works in the repo, and prints a line for
+  each (and for each it left, with the reason): a run ledger a crash left behind blocks the
+  `/sync-skills` migration until then. While the migration has not moved them, it reaches the old
+  top-level run ledgers and this session's old journal too.
 - `/recover kill`: first run `python3 .claude/skills/recover/hooks/journal.py kill`, which kills
   this session's old Claude processes that are still alive (process ID and start time checked;
   never another session's, never this one). Put its output in the report (killed, no orphan
@@ -62,8 +66,8 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
    - `dead` or `paused`, role `orchestrator` (a ticket orchestrator): never continue it with
      `SendMessage`, and never dispatch one yourself. List it only, naming the run's command
      (`/implement epic <e>` or `/one-shot <slug>`; `status` prints it: the one-shot run bound to
-     this session, as one-shot's run guard reads it (`.oneshot/active.json` names the session and
-     the run ledger reads `Status: running`), else the one `.implement/epic-*.md` reading
+     this session, as one-shot's run guard reads it (`.epf3/oneshot/active.json` names the session and
+     the run ledger reads `Status: running`), else the one `.epf3/implement/epic-*.md` reading
      `Status: running`, else both forms): re-dispatch belongs to the epic run, when the user runs
      that command again, which dispatches a fresh `ticket-orchestrator` unless the ticket is held
      or has an open referral;

@@ -3,7 +3,7 @@
 finished, so /recover can pick up what a VS Code restart killed.
 
 Hook mode (no arguments, hook JSON on stdin), one line appended per event to
-.dispatch/<session-id>.jsonl in the main checkout:
+.epf3/dispatch/<session-id>.jsonl in the main checkout:
 
   SessionStart                process   the session's Claude process, when a journal exists
   SubagentStart               start     agent ID and type, and the process running it
@@ -28,7 +28,9 @@ Command mode, called by the pause and recover skills:
   journal.py stopped <key>...         stopped-by-pause lines (key: an agent ID, a wf_ run ID or a shell task ID)
   journal.py delivered <agent>...     marks an old process's report as handed to the session
   journal.py handled <key> <why>      handled line (key: an agent ID or a wf_ run ID)
-  journal.py drop                     handled line for everything unfinished in this session
+  journal.py drop                     handled line for everything unfinished in this session, and
+                                      Status: stopped on a one-shot or epic run ledger reading
+                                      running when no other live session works in the repo
   journal.py kill                     kills this session's orphan processes (ID and start time checked)
   journal.py recovered                recovered line
 
@@ -562,12 +564,17 @@ def command(argv):
         append(path, {"ev": "handled", field: key, "why": why})
         return 0
     if verb == "drop":
-        own = summary(path, me)
-        for a in own["unfinished"] + own["folded"]:
-            if a["status"] != "running":
-                append(path, {"ev": "handled", "agent": a["agent"], "why": "dropped"})
-        for r in own["workflows"]:
-            append(path, {"ev": "handled", "run": r["run"], "why": "dropped"})
+        root = PATHS.find_main_checkout(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+        old = get_old_folders("dispatch").get("dispatch")
+        for target in [path] + ([os.path.join(root, old, f"{mine}.jsonl")] if old else []):
+            own = summary(target, me)
+            for a in own["unfinished"] + own["folded"]:
+                if a["status"] != "running":
+                    append(target, {"ev": "handled", "agent": a["agent"], "why": "dropped"})
+            for r in own["workflows"]:
+                append(target, {"ev": "handled", "run": r["run"], "why": "dropped"})
+        for line in stop_runs(root, me):
+            print(line)
         return 0
     if verb == "kill":
         killed = set()
@@ -622,15 +629,87 @@ def run_command(session):
     if isinstance(marker, dict) and marker.get("slug"):
         return f"/one-shot {marker['slug']}"
     try:
-        ledgers = os.path.join(root, PATHS.FOLDERS["implement"])
-        running = []
-        for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
-            if name.startswith("epic-") and name.endswith(".md") and \
-                    guard.read_ledger_status(ledgers, name[:-len(".md")]) == "running":
-                running.append(name[len("epic-"):-len(".md")])
+        running = [name for kind, name, _ in list_running_runs(root) if kind == "epic"]
     except Exception:
         return both
     return f"/implement epic {running[0]}" if len(running) == 1 else both
+
+
+def load_script(*parts):
+    """A sibling skill's script as a module, loaded by path from the linked skills."""
+    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", *parts)
+    spec = importlib.util.spec_from_file_location("epf3_" + parts[-1][:-3].replace("-", "_"), path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def get_old_folders(*names):
+    """{skill: its old top-level folder} from the migration's table. A run ledger or a journal a
+    crash left there cannot be seen by any reader of the working root, and the migration refuses
+    while one is there, so drop (and only drop) reaches them until the migration has moved them.
+    {} when the table cannot be loaded."""
+    try:
+        migrate = load_script("sync-skills", "migrate.py")
+        return {name: migrate.find_old_folder(name) for name in names}
+    except Exception:
+        return {}
+
+
+def list_running_runs(root, folders=None):
+    """(kind, name, path) of each one-shot run ledger and each epic run ledger that reads
+    `Status: running`, in the main checkout `root`; `folders` maps "oneshot" and "implement" to
+    their folders, the working folders by default."""
+    guard, folders = run_guard(), folders or PATHS.FOLDERS
+    found = []
+    if guard is None:
+        return found
+    for kind, folder, prefix in (("one-shot", "oneshot", ""), ("epic", "implement", "epic-")):
+        directory = os.path.join(root, folders[folder])
+        for name in sorted(os.listdir(directory)) if os.path.isdir(directory) else []:
+            stem = name[len(prefix):-len(".md")]
+            if name.startswith(prefix) and name.endswith(".md") and \
+                    guard.read_ledger_status(directory, name[:-len(".md")]) == "running":
+                found.append((kind, stem, os.path.join(directory, name)))
+    return found
+
+
+def list_live_sessions(root, me, proc_root="/proc"):
+    """The live Claude sessions, other than the process `me`, whose working directory is in the
+    repo whose main checkout is `root`, by machine.py's get_sessions, the one definition of a live
+    session. Raises OSError when the process table cannot be read."""
+    machine = load_script("setup-skills", "hooks", "machine.py")
+    return [s for s in machine.get_sessions(proc_root)
+            if s.repo and os.path.realpath(s.repo) == os.path.realpath(root) and s.pid != me[0]]
+
+
+def stop_runs(root, me):
+    """Drop the run ledgers a crash left reading running: set each one's Status to stopped, and
+    remove the one-shot marker that names it, unless another live session works in the repo (it
+    may be that session's run). Returns report lines."""
+    runs = list_running_runs(root) + list_running_runs(root, get_old_folders("oneshot", "implement"))
+    if not runs:
+        return []
+    try:
+        others = list_live_sessions(root, me)
+    except OSError as exc:
+        return [f"left run ledger {path}: live sessions could not be read ({exc})" for _, _, path in runs]
+    if others:
+        return [f"left run ledger {path}: session {others[0].pid} is live in this repo" for _, _, path in runs]
+    guard, lines = run_guard(), []
+    for kind, name, path in runs:
+        with open(path, "rb") as f:
+            rows = f.read().splitlines(keepends=True)
+        first = next(i for i, row in enumerate(rows) if row.lower().startswith(b"status:"))
+        rows[first] = b"Status: stopped (dropped with /recover drop)" + rows[first][len(rows[first].rstrip(b"\r\n")):]
+        with open(path, "wb") as f:
+            f.write(b"".join(rows))
+        marker = os.path.join(os.path.dirname(path), guard.MARKER)
+        if kind == "one-shot" and (guard.read_json(marker) or {}).get("slug") == name:
+            os.remove(marker)
+        lines.append(f"stopped {kind} run {name} ({path})")
+    return lines
 
 
 def rerun_hint(session):
