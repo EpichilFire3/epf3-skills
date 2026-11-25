@@ -156,6 +156,10 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   test-author guards and check-debug-tags.py in temporary git repos with linked worktrees, and checks
   the hooks and scripts for folder lists and the skill text for worktree creation, recorded worktree
   paths, prompt handover paths and ship's cleanup by branch.
+  tests/cleanup_policy/ runs sweep.py and ship's after-merge cleanup block, read from the skill text,
+  in temporary git repos with linked worktrees, a bare origin and a stand-in process table, and checks
+  the cleanup policy text, ship's ship-file paths and the diagnose, devops, experiment, research,
+  glossary and session-brief text the policy changes.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
