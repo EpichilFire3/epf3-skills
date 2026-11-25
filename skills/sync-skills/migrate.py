@@ -412,12 +412,13 @@ def file_ticket(root, branch):
 def commit_tracked(root, changed, number):
     """One commit per file among `changed`, at most three, each by path and each carrying the ticket;
     the last one closes it. Returns report lines."""
-    steps = [(".gitignore", "chore: ignore the working root through Install's .gitignore region",
-              "Install's marked region replaces the unmarked epf3 blocks; `.epf3/` hides every working folder."),
+    # The config first: prek refuses every commit made while its config has an unstaged change.
+    steps = [(".pre-commit-config.yaml", "chore: refuse files staged under the working root",
+              "The agent-litter entry listed the old top-level working folders."),
              ("CLAUDE.md", "chore: name the working root in the agent workflow block",
               "The block named the old top-level working folders."),
-             (".pre-commit-config.yaml", "chore: refuse files staged under the working root",
-              "The agent-litter entry listed the old top-level working folders.")]
+             (".gitignore", "chore: ignore the working root through Install's .gitignore region",
+              "Install's marked region replaces the unmarked epf3 blocks; `.epf3/` hides every working folder.")]
     steps = [s for s in steps if s[0] in changed]
     lines = []
     for i, (name, subject, why) in enumerate(steps):
