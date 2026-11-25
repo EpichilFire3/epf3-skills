@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.normpath(os.path.join(HERE, ".."))
-JOURNAL = os.path.join(SKILLS, "recover", "hooks", "journal.py")
+PATHS = os.path.join(SKILLS, "setup-skills", "hooks", "paths.py")
 SESSION_BRIEF = os.path.join(SKILLS, "setup-skills", "hooks", "session-brief.py")
 GUARD_GIT = os.path.join(SKILLS, "ship", "hooks", "guard-git.py")
 URL_CREDENTIALS = re.compile(r"(://)[^/@\s]+@")
@@ -243,7 +243,7 @@ def main():
         print("FAIL  checkout: not inside a git repository")
         return 1
     # The main checkout, even from a worktree: the run, its ledgers and the install live there.
-    root = run_guard.load_module(JOURNAL, "journal").repo_root(cwd)
+    root = run_guard.load_module(PATHS, "paths").find_main_checkout(cwd)
     owner = check_checkout(root)
     check_onboarding(root)
     check_identity(root, owner)

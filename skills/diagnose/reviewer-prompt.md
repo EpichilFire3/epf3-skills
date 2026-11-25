@@ -26,11 +26,11 @@ Round:     review | re-review
 Ticket:    #<n>  <title>
 Repo:      <owner/repo>, worktree at <absolute path>
 Target:    <integration branch>; the diff is the worktree against origin/<integration>
-Package:   <absolute path to .diagnose/<id>.diff>
-Ledger:    <absolute path to .diagnose/<id>.md>
-Fixing:    <absolute path to the diagnose skill directory>/fixing.md
+Package:   <absolute path to .diagnose/<id>.diff in the main checkout>
+Ledger:    <absolute path to .diagnose/<id>.md in the main checkout>
+Fixing:    <the installed skill link, <project dir>/.claude/skills/diagnose>/fixing.md
 Mistakes:  <absolute path to docs/MISTAKES.md in the worktree | none>
-Profile:   <absolute path to skills/implement/profiles/core.md>, <stack profile | none>
+Profile:   <the installed skill link, <project dir>/.claude/skills/implement/profiles/core.md>, <stack profile | none>
 ```
 
 Write the returned agent id into the ledger header beside the debugger's. The re-review resumes it.
@@ -48,8 +48,8 @@ Re-review this fix.
 
 Axis:      Fix
 Round:     re-review
-Package:   <absolute path to .diagnose/<id>.diff>
-Previous:  <absolute path to .diagnose/<id>.1.diff>
+Package:   <absolute path to .diagnose/<id>.diff in the main checkout>
+Previous:  <absolute path to .diagnose/<id>.1.diff in the main checkout>
 Findings:  <the blocking findings sent to the debugger, verbatim, one per line>
 ```
 

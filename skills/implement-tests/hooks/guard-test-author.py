@@ -5,11 +5,11 @@ Denies every tool call whose target is outside the test paths. Wired from the
 agent's own frontmatter (agents/test-author.md), so it fires only inside that
 agent. Reads the hook JSON on stdin; prints a deny decision or nothing.
 
-Allowed: a path with a directory component named tests, test, __tests__ or
-.implement-tests below its checkout root, one of those directories itself (a
-Grep or Glob path), or a basename that is a test file or conftest; and reads
-(never writes) inside this skill's own directory, where the author's profiles
-and checklist live. Everything
+Allowed: a path with a directory component named tests, test or __tests__ below its
+checkout root, one of those directories itself (a Grep or Glob path), a basename that is a
+test file or conftest, or the implement-tests working folder of the main checkout, which holds
+the author's ledger (paths.py names it); and reads (never writes) inside this skill's own
+directory, where the author's profiles and checklist live. Everything
 else, any Grep or Glob without a path inside those, and any Glob pattern
 that could match outside its path, is denied with a reason that tells the
 agent what to do instead. Bash is denied outright; the
@@ -28,8 +28,9 @@ import re
 import sys
 from types import ModuleType
 
-TEST_PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-implementer-tests.py")
-LEDGER_DIR = ".implement-tests"
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEST_PATHS = os.path.join(HERE, "guard-implementer-tests.py")
+PATHS = os.path.join(HERE, "..", "..", "setup-skills", "hooks", "paths.py")
 PATH_FIELDS = ("file_path", "notebook_path", "path")
 # This skill's own directory: the author reads the profiles and edge-cases.md from it. Reads only; it holds no application code.
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
@@ -62,18 +63,19 @@ def load_module(path, name):
     return module
 
 
-def allowed(path: str, cwd: str, rules: ModuleType) -> bool:
+def allowed(path: str, cwd: str, rules: ModuleType, ledger_dir: str) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
+    if full == ledger_dir or full.startswith(ledger_dir + os.sep):
+        return True
     # None outside every checkout: nothing there is a test path for the author.
     parts = rules.split_below_root(full, cwd)
     if not parts:
         return False
-    allowed_dirs = rules.TEST_DIRS | {LEDGER_DIR}
-    if os.path.isdir(full) and parts[-1] in allowed_dirs:
+    if os.path.isdir(full) and parts[-1] in rules.TEST_DIRS:
         # isdir gate: a file named "tests" or "test" (src/tests) must stay
         # denied for Read and Write. Do not widen to `parts` without it.
         return True
-    if any(p in allowed_dirs for p in parts[:-1]):
+    if any(p in rules.TEST_DIRS for p in parts[:-1]):
         return True
     return bool(rules.TEST_BASENAME.match(parts[-1]))
 
@@ -88,9 +90,20 @@ def main() -> None:
     tool_input = event.get("tool_input") or {}
     cwd = event.get("cwd") or os.getcwd()
 
+    # The rules come from other files, so a missing file or a renamed rule must deny here:
+    # a traceback exits 1, which Claude Code treats as non-blocking and lets the call through.
+    try:
+        paths = load_module(PATHS, "paths")
+        ledger_folder = paths.FOLDERS["implement-tests"]
+        ledger_dir = os.path.realpath(paths.get_work_dir(cwd, "implement-tests"))
+        rules = load_module(TEST_PATHS, "guard_implementer_tests")
+    except Exception as exc:
+        deny(f"hook could not load the paths or the test-path rules ({exc!r}); call refused")
+        return
+
     if tool == "Bash":
         deny("test-author has no shell. Read test files with Read; everything "
-             "else comes from the surface bundle in .implement-tests/.")
+             f"else comes from the surface bundle in {ledger_folder}/.")
 
     target = next((tool_input.get(f) for f in PATH_FIELDS if tool_input.get(f)), None)
 
@@ -112,17 +125,9 @@ def main() -> None:
     if tool in READ_TOOLS and (full == SKILL_DIR or full.startswith(SKILL_DIR + os.sep)):
         return
 
-    # The rules come from another file, so a missing file or a renamed rule must deny here:
-    # a traceback exits 1, which Claude Code treats as non-blocking and lets the call through.
-    try:
-        ok = allowed(target, cwd, load_module(TEST_PATHS, "guard_implementer_tests"))
-    except Exception as exc:
-        deny(f"hook could not apply the test-path rules from guard-implementer-tests.py "
-             f"({exc!r}); call refused")
-        return
-    if not ok:
+    if not allowed(target, cwd, rules, ledger_dir):
         deny(f"{tool} on {target} is outside the test paths. The test-author "
-             "reads only test files, conftest and .implement-tests/: pass the Test "
+             f"reads only test files, conftest and {ledger_folder}/: pass the Test "
              "dir or the Ledger path your payload names. A symbol you need is a "
              "'needs surface' line in your report, not a read.")
 

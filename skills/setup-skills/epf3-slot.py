@@ -89,7 +89,8 @@ def holder_path(slots_dir):
 def write_holder(slots_dir, journal, command, started, held):
     pid = os.getpid()
     path = holder_path(slots_dir)
-    record = machine.Holder(pid, journal.proc_start(pid), journal.repo_root(os.getcwd()),
+    repo = machine.load_paths().find_main_checkout(os.getcwd())
+    record = machine.Holder(pid, journal.proc_start(pid), repo,
                             " ".join(" ".join(command).split()), len(held), started)
     with open(f"{path}.tmp", "w", encoding="utf-8") as f:
         json.dump(record._asdict(), f)

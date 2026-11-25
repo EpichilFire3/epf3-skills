@@ -40,10 +40,9 @@ def main_checkout():
     skills/setup-tools (in that tree or a linked worktree of it); None for anything else, such as a
     copy-mode install inside a product repo."""
     top = git(HERE, "rev-parse", "--show-toplevel")
-    common = git(HERE, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    root = os.path.dirname(common) if os.path.basename(common) == ".git" else ""
-    if not top or not root or HERE != os.path.realpath(os.path.join(top, "skills", "setup-tools")):
+    if not top or HERE != os.path.realpath(os.path.join(top, "skills", "setup-tools")):
         return None
+    root = load_hook("setup-skills", "hooks", "paths.py").find_main_checkout(HERE)
     return root if os.path.isdir(os.path.join(root, "tools")) else None
 
 
