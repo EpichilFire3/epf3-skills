@@ -2,8 +2,8 @@
 
 What epf3 removes unasked, what it only reports, and who does each. Written here once. `ship`
 (`../ship/SKILL.md`, step 13), the session-start sweep (`hooks/sweep.py`), `experiment`,
-`research` and the hooks cite this file and never restate it. Everything not named here is
-removed only on the user's word.
+`research` and the hooks cite this file and never restate it. Any other worktree or working
+file is removed only on the user's word.
 
 ## Words
 
@@ -30,8 +30,9 @@ removed only on the user's word.
 | Per-session scratch of Claude Code, whose session is dead by its journal process, or that nobody touched for 2 days | at every session start | the sweep |
 | Dispatch journal files older than 30 days | at every session start | `recover/hooks/journal.py` |
 | The hooks' per-session state files: `edit-count-<session>.json` and `context-nudge-<session>.json`, 30 days old; the one-shot run marker, when its ledger no longer reads running | when the hook next runs | `edit-counter.py`, `context-nudge.py`, `one-shot/hooks/run_guard.py` |
+| A worktree a skill made for one check or one merge: `ship`'s `scratch-<sha7>` (`ship/commits.md`) and merge worktree (`ship/moved-target.md`), `diagnose`'s scratch worktree (`diagnose/investigate.md`), `one-shot`'s baseline worktree (`one-shot/SKILL.md`) | right after the check or the baseline run it was made for; the merge worktree after a refused push, and after the merge | the skill that made it: `ship`, `diagnose`, `one-shot` |
 
-The last four rows were in force before this policy and are unchanged; naming them is what makes
+The last five rows were in force before this policy and are unchanged; naming them is what makes
 the list complete. A branch is deleted with `git branch -d` only. When it refuses, `ship` says so,
 keeps the branch and finishes the rest of its cleanup.
 
