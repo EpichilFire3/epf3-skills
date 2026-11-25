@@ -1,6 +1,6 @@
 ---
 name: setup-skills
-description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 and claude-mem retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, and changes no tracked file. Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore block, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
+description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 and claude-mem retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, writes one marked region into .gitignore (left uncommitted, and the only tracked file it changes). Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore region Install wrote, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
 disable-model-invocation: true
 ---
 
@@ -52,7 +52,7 @@ What the script detects, so nobody configures it:
 | Repo rules that contradict the pipeline | tracked `.claude/` files, `CLAUDE.md`, `AGENTS.md` | reported as Onboard items, never edited |
 | Onboard state | `origin/development`, the `CLAUDE.md` block, `.pre-commit-config.yaml`, `docs/ARCHITECTURE.md` | reported as Onboard items |
 
-What it writes, all untracked:
+What it writes, all untracked except the `.gitignore` region:
 
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
 - Hooks in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py` beside
@@ -80,16 +80,106 @@ What it writes, all untracked:
   local-scope servers in `~/.claude.json` under the repo's path: neither tracked nor machine-wide.
 - `.git/hooks/post-commit` (or the one under `core.hooksPath`), which rebuilds the trail map in the
   background after each commit, and the first map, in `.trail/cache/` or `graft/`.
-- A marked block in `.git/info/exclude` hiding all of it plus the agent working directories,
-  the trail map and `.trail/` learnings.
+- A marked region in `.gitignore` hiding all of it plus the agent working directories, the trail
+  map and `.trail/` learnings (The `.gitignore` region, below). It is the one tracked file Install
+  changes, and the edit is left uncommitted. Nothing goes into `.git/info/exclude`.
 - `.git/epf3-install.json`, the record `--remove` and the brief read, and that the `trail` skill
   reads `trail_cli` from.
 
 Once per machine, outside every repo: the trail-code build, in `~/.cache/epf3/trail-code`
 (`$XDG_CACHE_HOME` when set; `%LOCALAPPDATA%\epf3\trail-code` on Windows).
 
-It verifies before it reports: no tracked file changed and `git status` shows no new line. A
-failure there is a `PROBLEM` line and a non-zero exit.
+It verifies before it reports: no tracked file changed and `git status` shows no new line, bar
+`.gitignore`, whose region edit is Install's own and is named in the output. A failure there is a
+`PROBLEM` line and a non-zero exit.
+
+### The `.gitignore` region
+
+Install writes one marked region into the repo's `.gitignore` and rewrites it in place on every
+run, so a repo whose region lacks a line the template has gets that line and nothing is appended
+twice. The region runs from `# >>> epf3 ignore list (setup-skills; generated, rewritten on every run)`
+to `# <<< epf3 ignore list`, and is added at the end of the file when there is none. Lines outside
+it are never changed. The blocks below are the template, the one copy: `setup.py` reads these
+fences. The cache blocks go in only where the stack calls for them, as the text after each says.
+
+```gitignore
+# epf3 working files
+.brainstorm/
+.research/
+.experiment/
+.recon/
+.spec/
+.implement/
+.implement-tests/
+.run-tests/
+.wizard/
+.devops/
+.ship/
+.diagnose/
+.dispatch/
+.oneshot/
+.worktrees/
+.trail/
+graft/
+.claude/*
+!.claude/settings.json
+!.claude/rules/
+
+# temp files
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+*~
+nohup.out
+```
+
+`.claude/` holds Install's links and `settings.local.json`; the two negations keep what a repo
+may commit there, its shared `settings.json` and its rules. `.trail/` and `graft/` are the trail
+map. The temp block keeps scratch folders, editor swap files and `nohup` output out of every commit.
+
+A repo with Python in it (`pyproject.toml`, `requirements.txt`, or any tracked `*.py`) also
+gets this block, because every test run and every `python3 -m` writes bytecode caches beside
+the source, pytest, ruff, mypy and coverage write theirs at the root, `uv sync` makes `.venv/`,
+and an unignored cache fails the clean-tree checks in `implement`, `run-tests` and `ship`:
+
+```gitignore
+# python caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.hypothesis/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+```
+
+A repo with TypeScript or Node in it (`package.json`, `tsconfig.json`, or any tracked `*.ts` or
+`*.tsx`) gets this block, for the same reason: installs, incremental builds, lint runs and
+coverage runs write beside the source:
+
+```gitignore
+# node caches
+node_modules/
+coverage/
+*.tsbuildinfo
+.eslintcache
+```
+
+Build output (`dist/`, `build/`) is left to the repo: some commit it.
+
+Install never commits. The run names `.gitignore` under `YOURS` as the file to commit, and the
+edit is an ordinary uncommitted change to every other check (`one-shot`'s clean-tree preflight,
+`/ship`'s clean-tree check). A region with a start line and no end line is left as it is and
+reported as a `PROBLEM`: its extent is unknown, and a guess would change the repo's own lines.
+`--remove` removes the region the same way, leaves every other line in place and the edit
+uncommitted, and deletes a `.gitignore` that Install created and nothing else is in. Install never
+writes `.git/info/exclude`; an exclude block an earlier install wrote stays there until `--remove`
+takes it out.
 
 ### Plugins
 
@@ -115,7 +205,7 @@ disagreeing inside one session.
 - User scope: removed too, and the line says so. It is your machine-wide setting, but it
   loads in every repo, so leaving it there would defeat the removal in all of them.
 - The repo's tracked `.claude/settings.json`: reported as an Onboard item and left alone. It
-  is committed, and Install never edits a tracked file.
+  is committed, and Install edits no tracked file outside its `.gitignore` region.
 
 `context7` is retired: earlier runs installed it everywhere, but its MCP server kept asking to be
 logged in, and every skill that uses it falls back to the docs site. It is uninstalled at local
@@ -180,7 +270,7 @@ Nothing leaves the machine, by construction rather than by setting:
 - **`DO_NOT_TRACK=1` and an empty `GRAFT_POSTHOG_KEY`** on every process setup starts, which also
   turns off the daily npm registry version check.
 - **`GRAFT_NO_GITIGNORE=1` and `GRAFT_NO_IGNORE=1`**, so trail-code never writes the tracked
-  `.gitignore` or an untracked `.ignore`; the exclude block hides the map instead.
+  `.gitignore` or an untracked `.ignore`; the `.gitignore` region hides the map instead.
 
 `TRAIL_COMMIT` pins the commit whose network paths were read: telemetry, the Trail cloud
 (`team.trailhq.com`, only after `init --connect`), the LLM providers (only `--deep` and
@@ -188,7 +278,7 @@ Nothing leaves the machine, by construction rather than by setting:
 means the same read first.
 
 `--remove` takes the MCP server and the hook back out and deletes the map. Learnings in
-`.trail/learnings/` stay, and the line says so: they are yours, and without the exclude block git
+`.trail/learnings/` stay, and the line says so: they are yours, and without the region git
 status shows them.
 
 ### After it runs
@@ -204,8 +294,8 @@ Once per repo. It commits, so it goes the way every change goes:
 `manage-tickets` file a standalone ticket, a `chore/<n>-onboard-skills` branch from
 `development`, one commit per step below per `../ship/commits.md`, then `/ship`. Install must be
 done in this checkout first, and `python3 <this skill's directory>/setup.py --check .` lists what
-is missing. Skip every step it does not list, except step 8, which `--check` never lists and which
-runs in every pytest repo. Detect, never ask, except where a step says so.
+is missing. Skip every step it does not list, except step 3, which runs when Install left
+`.gitignore` uncommitted, and step 8, which `--check` never lists and which runs in every pytest repo. Detect, never ask, except where a step says so.
 
 1. **`development` on the remote.** Missing: find the default branch with
    `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`. Creating a long-lived branch
@@ -231,79 +321,10 @@ runs in every pytest repo. Detect, never ask, except where a step says so.
    -->
    ```
 
-3. **`.gitignore` block**, for clones and CI that never ran Install. `--check` lists the block lines
-   the repo's `.gitignore` lacks; append only those, under their block's comment, and leave the
-   repo's own lines alone:
-
-   ```gitignore
-   # epf3 working files
-   .brainstorm/
-   .research/
-   .experiment/
-   .recon/
-   .spec/
-   .implement/
-   .implement-tests/
-   .run-tests/
-   .wizard/
-   .devops/
-   .ship/
-   .diagnose/
-   .dispatch/
-   .oneshot/
-   .worktrees/
-   .trail/
-   .claude/*
-   !.claude/settings.json
-   !.claude/rules/
-
-   # temp files
-   tmp/
-   temp/
-   *.tmp
-   *.swp
-   *.swo
-   *~
-   nohup.out
-   ```
-
-   `.claude/` holds Install's links and `settings.local.json`; the two negations keep what a repo
-   may commit there, its shared `settings.json` and its rules. `.trail/` is the trail map. The
-   temp block keeps scratch folders, editor swap files and `nohup` output out of every commit.
-
-   A repo with Python in it (`pyproject.toml`, `requirements.txt`, or any tracked `*.py`) also
-   gets this block, because every test run and every `python3 -m` writes bytecode caches beside
-   the source, pytest, ruff, mypy and coverage write theirs at the root, `uv sync` makes `.venv/`,
-   and an unignored cache fails the clean-tree checks in `implement`, `run-tests` and `ship`.
-   Workers may not edit `.gitignore`, so Onboard is the only place this gets added:
-
-   ```gitignore
-   # python caches
-   __pycache__/
-   *.py[cod]
-   .venv/
-   .pytest_cache/
-   .hypothesis/
-   .ruff_cache/
-   .mypy_cache/
-   .coverage
-   htmlcov/
-   *.egg-info/
-   ```
-
-   A repo with TypeScript or Node in it (`package.json`, `tsconfig.json`, or any tracked `*.ts` or
-   `*.tsx`) gets this block, for the same reason: installs, incremental builds, lint runs and
-   coverage runs write beside the source:
-
-   ```gitignore
-   # node caches
-   node_modules/
-   coverage/
-   *.tsbuildinfo
-   .eslintcache
-   ```
-
-   Build output (`dist/`, `build/`) is left to the repo: some commit it.
+3. **The `.gitignore` region.** Install wrote it (The `.gitignore` region, above); Onboard writes no
+   line. When `git status` shows `.gitignore` modified by Install, commit that file as it stands,
+   alone: it is what lets clones and CI that never ran Install ignore the same files. Nothing to
+   commit when `.gitignore` is clean.
 
 4. **The canonical documents under `docs/`.** `../ship/hooks.md`, Document paths, fixes where
    each one lives: `docs/ARCHITECTURE.md`, `docs/CONTEXT.md`, `docs/MISTAKES.md`. When the repo
@@ -349,8 +370,9 @@ Report the ticket, the branch, the commits, the xdist line when step 8 gave one,
 
 ## Rules
 
-- **Install never changes a tracked file and adds nothing `git status` shows.** The script checks
-  both and fails the run otherwise.
+- **Install changes no tracked file except its own marked region in `.gitignore`, and adds
+  nothing else `git status` shows.** The script checks both and fails the run otherwise. It never
+  commits the region.
 - **Never overwrite a repo's own skill, agent or setting.** A clash is reported, not resolved.
 - **Never set folder trust.** Accepting the prompt is your decision about the folder.
 - **Plugins go in at local scope, through the `claude` CLI.** Never `-s project`: that is the

@@ -52,17 +52,6 @@ PYTHON_BLOCK = [
     "htmlcov/",
     "*.egg-info/",
 ]
-PYTHON_BLOCK_LACKING_TWO = [
-    "# python caches",
-    "__pycache__/",
-    "*.py[cod]",
-    ".pytest_cache/",
-    ".ruff_cache/",
-    ".mypy_cache/",
-    ".coverage",
-    "htmlcov/",
-    "*.egg-info/",
-]
 
 
 def _git(repo, *args):
@@ -92,30 +81,12 @@ def python_repo(tmp_path):
     return tmp_path
 
 
-@pytest.mark.parametrize("missing", [".hypothesis/", ".venv/"], ids=["hypothesis", "venv"])
-def test_onboard_items_lists_a_missing_gitignore_line(python_repo, missing):
-    _write_gitignore(python_repo, EPF3_BLOCK + TEMP_BLOCK + PYTHON_BLOCK_LACKING_TWO)
-
-    items = setup.onboard_items(python_repo)
-
-    assert any(".gitignore" in item and missing in item for item in items)
-
-
 def test_onboard_items_has_no_gitignore_item_when_every_applicable_block_is_covered(python_repo):
     _write_gitignore(python_repo, EPF3_BLOCK + TEMP_BLOCK + PYTHON_BLOCK)
 
     items = setup.onboard_items(python_repo)
 
     assert [item for item in items if ".gitignore" in item] == []
-
-
-@pytest.mark.parametrize("missing", [".hypothesis/", ".venv/"], ids=["hypothesis", "venv"])
-def test_check_prints_a_missing_gitignore_line_as_an_onboard_line(python_repo, missing):
-    _write_gitignore(python_repo, EPF3_BLOCK + TEMP_BLOCK + PYTHON_BLOCK_LACKING_TWO)
-
-    onboard_lines = _check_onboard_lines(python_repo)
-
-    assert any(".gitignore" in line and missing in line for line in onboard_lines)
 
 
 def test_check_prints_no_gitignore_onboard_line_when_every_applicable_block_is_covered(python_repo):

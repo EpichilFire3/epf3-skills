@@ -83,8 +83,8 @@ reconstruct a ledger from memory.
 
 ## The spec
 
-Written to `.spec/<slug>.md`, gitignored, same slug as the ledger. Add `.spec/` to `.gitignore` if
-it is not there.
+Written to `.spec/<slug>.md`, gitignored by the region Install writes, same slug as the ledger. Add
+no ignore line.
 
 ````markdown
 # Spec: <topic>

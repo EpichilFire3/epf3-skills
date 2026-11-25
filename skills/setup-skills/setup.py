@@ -14,9 +14,10 @@ Claude Code trusts the repo folder, the repo's dependency directories, the
 languages its code is in (one language server plugin each), Node.js (trail-code
 is built from an audited source commit, never from npm's registry), clashes
 with the repo's own skills or agents, and repo rules that contradict the
-pipeline. Nothing tracked in a repo changes: the installed files are hidden
-through .git/info/exclude and the hooks go in .claude/settings.local.json. It
-asks nothing; what only you can do is listed at the end with the reason.
+pipeline. Nothing tracked in a repo changes except Install's own marked region
+of .gitignore, which hides the installed files and is left uncommitted; the
+hooks go in .claude/settings.local.json. It asks nothing; what only you can do
+is listed at the end with the reason.
 
 Python 3.9 or later, standard library only.
 """
@@ -43,8 +44,11 @@ JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 # so a re-run or --remove strips them instead of leaving a hook that points at nothing.
 RETIRED_HOOK_RELS = (".claude/skills/harness-mode/hooks/guard-harness.py",)
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
+# The .git/info/exclude block that earlier installs wrote; only --remove still reads it.
 EXCLUDE_START = "# >>> epf3 (setup-skills; generated, rewritten on every run)"
 EXCLUDE_END = "# <<< epf3"
+REGION_START = "# >>> epf3 ignore list (setup-skills; generated, rewritten on every run)"
+REGION_END = "# <<< epf3 ignore list"
 CONTRADICTIONS = [
     (re.compile(r"commit after every (prompt|change|message)", re.I),
      "commits come from implement, diagnose and ship, one ticket at a time"),
@@ -89,7 +93,7 @@ TRAIL_REPO = "https://github.com/trailhq/Trail-Code.git"
 # tarball carries), the Trail cloud, LLM providers, GitHub. Bump it only after the same read.
 TRAIL_COMMIT = "4e7d0f59a31eaedfb815f3f3cd45a20173911188"
 # Every trail-code process setup starts gets these: no usage events, and no write to the
-# repo's tracked .gitignore or an untracked .ignore. The exclude block hides the map instead.
+# repo's tracked .gitignore or an untracked .ignore. The .gitignore region hides the map instead.
 TRAIL_ENV = {"DO_NOT_TRACK": "1", "GRAFT_POSTHOG_KEY": "", "GRAFT_NO_GITIGNORE": "1",
              "GRAFT_NO_IGNORE": "1"}
 TRAIL_HOOK_MARK = "# epf3 (setup-skills): trail-code rebuild"
@@ -264,7 +268,7 @@ def plugin_plan(repo):
 def plugin_apply(repo, report, carry):
     """Install what the plan wants and uninstall what it does not, through the Claude Code CLI.
     Everything but the machine-wide drops is local scope: repo-specific, and the file it writes
-    is .claude/settings.local.json, already hidden by the exclude block."""
+    is .claude/settings.local.json, already hidden by the .gitignore region."""
     claude = report["claude"]
     plan = report["plugin_plan"]
     if not claude or plan["bad_json"]:
@@ -678,22 +682,6 @@ def place(source, target, mode):
         shutil.copy2(source, target)
 
 
-def write_exclude(common, installed):
-    path = common / "info" / "exclude"
-    body = path.read_text(encoding="utf-8") if path.exists() else ""
-    if EXCLUDE_START in body and EXCLUDE_END in body:
-        body = body[:body.index(EXCLUDE_START)] + body[body.index(EXCLUDE_END) + len(EXCLUDE_END):]
-    lines = [EXCLUDE_START, "/.claude/settings.local.json"]
-    lines += ["/" + rel for rel in sorted(installed)]
-    paths = load_module(SKILLS_ROOT / "skills/setup-skills/hooks/paths.py", "paths")
-    lines += [f"/{rel}/" for rel in (*paths.FOLDERS.values(), paths.WORKTREE_ROOT)]
-    lines += ["/graft/", "/.trail/"]  # the trail map and local learnings
-    lines.append(EXCLUDE_END)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    body = body.strip("\n")
-    path.write_text((body + "\n\n" if body else "") + "\n".join(lines) + "\n", encoding="utf-8")
-
-
 def strip_exclude(common):
     path = common / "info" / "exclude"
     if not path.exists():
@@ -702,6 +690,93 @@ def strip_exclude(common):
     if EXCLUDE_START in body and EXCLUDE_END in body:
         body = body[:body.index(EXCLUDE_START)] + body[body.index(EXCLUDE_END) + len(EXCLUDE_END):]
         path.write_text(body.strip("\n") + "\n" if body.strip() else "", encoding="utf-8")
+
+
+def render_region(repo):
+    """The marked region for this repo: the fences of SKILL.md (the one copy), the cache blocks
+    only where the repo's stack calls for them."""
+    text = (SKILLS_ROOT / "skills/setup-skills/SKILL.md").read_text(encoding="utf-8")
+    fences = re.findall(r"```gitignore\n(.*?)```", text, re.S)
+    tracked = git(repo, "ls-files").splitlines()
+    has = lambda files, exts: any((repo / f).exists() for f in files) or any(t.endswith(exts) for t in tracked)
+    applies = {"# python caches": has(("pyproject.toml", "requirements.txt"), ".py"),
+               "# node caches": has(("package.json", "tsconfig.json"), (".ts", ".tsx"))}
+    blocks = [f.strip("\n") for f in fences if applies.get(f.split("\n", 1)[0], True)]
+    return "\n".join([REGION_START, "\n\n".join(blocks), REGION_END]) + "\n"
+
+
+def find_region(lines):
+    """The index range of the marked region in .gitignore's lines, None when there is none. A start
+    marker with no end after it raises: the region's extent is unknown, and a guess would rewrite
+    lines that are the repo's own."""
+    marks = [l.rstrip() for l in lines]
+    if REGION_START not in marks:
+        return None
+    start = marks.index(REGION_START)
+    if REGION_END not in marks[start:]:
+        raise ValueError(f"the region starts with {REGION_START!r} and no end line follows")
+    return start, marks.index(REGION_END, start) + 1
+
+
+def set_region(old, region):
+    """`old` with its marked region replaced by `region`, or with `region` added at the end."""
+    lines = old.splitlines(keepends=True)
+    span = find_region(lines)
+    if span is None:
+        head = old if old.endswith("\n") or not old else old + "\n"
+        return head + ("\n" if head else "") + region
+    return "".join(lines[:span[0]]) + region + "".join(lines[span[1]:])
+
+
+def drop_region(old):
+    """`old` without its marked region, and without the blank line before it when the region ended
+    the file: that line is the one set_region put there."""
+    lines = old.splitlines(keepends=True)
+    span = find_region(lines)
+    if span is None:
+        return old
+    start, end = span
+    if end == len(lines) and start > 0 and not lines[start - 1].strip():
+        start -= 1
+    return "".join(lines[:start] + lines[end:])
+
+
+def apply_region(repo, check_only, report):
+    """Rewrite the region of .gitignore, leaving every line outside it as it is. The edit stays
+    uncommitted. report["region"] says what was done, or would be."""
+    path = repo / ".gitignore"
+    try:
+        old = path.read_bytes().decode("utf-8") if path.exists() else ""
+        new = set_region(old, render_region(repo))
+    except ValueError as e:  # a start marker with no end, or text that is not UTF-8
+        report["problems"].append(f".gitignore left as it is: {e}")
+        return
+    update = REGION_START in old.splitlines()
+    if new == old:
+        report["region"] = "unchanged"
+    elif check_only:
+        report["region"] = "would update" if update else "would add"
+    else:
+        path.write_bytes(new.encode("utf-8"))
+        report["region"] = "updated" if update else "added"
+        report["edited"] = True
+
+
+def strip_region(repo):
+    """Remove the region from .gitignore, and the file with it when Install made it and nothing
+    else is in it. Returns whether the file changed."""
+    path = repo / ".gitignore"
+    if not path.exists():
+        return False
+    old = path.read_bytes().decode("utf-8")
+    new = drop_region(old)
+    if new == old:
+        return False
+    if not new and not git(repo, "ls-files", ".gitignore"):
+        path.unlink()
+    else:
+        path.write_bytes(new.encode("utf-8"))
+    return True
 
 
 def is_our_hook(h):
@@ -840,26 +915,6 @@ def override_plan(repo):
     return {n: v for n, v in settings.get("skillOverrides", {}).items() if n in skill_overrides()}
 
 
-def gitignore_missing(repo):
-    """Lines of the Onboard .gitignore blocks (the fences in SKILL.md, the one copy) that
-    apply to the repo and are absent from its .gitignore."""
-    fences = re.findall(r"```gitignore\n(.*?)```", (SKILLS_ROOT / "skills/setup-skills/SKILL.md")
-                        .read_text(encoding="utf-8"), re.S)
-    tracked = git(repo, "ls-files").splitlines()
-    has = lambda files, exts: any((repo / f).exists() for f in files) or any(t.endswith(exts) for t in tracked)
-    applies = {"# python caches": has(("pyproject.toml", "requirements.txt"), ".py"),
-               "# node caches": has(("package.json", "tsconfig.json"), (".ts", ".tsx"))}
-    gitignore = repo / ".gitignore"
-    present = {l.strip() for l in gitignore.read_text(encoding="utf-8", errors="replace").splitlines()} \
-        if gitignore.exists() else set()
-    missing = []
-    for fence in fences:
-        lines = [l.strip() for l in fence.splitlines()]
-        if applies.get(lines[0], True):
-            missing += [l for l in lines if l and not l.startswith("#") and l not in present]
-    return missing
-
-
 def onboard_items(repo):
     items = []
     if not main_only(repo) and not git(repo, "branch", "-r", "--list", "origin/development"):
@@ -871,17 +926,16 @@ def onboard_items(repo):
         items.append("no .pre-commit-config.yaml (the commit gate)")
     if not (repo / "docs" / "ARCHITECTURE.md").exists():
         items.append("no docs/ARCHITECTURE.md (the first recon map)")
-    missing = gitignore_missing(repo)
-    if missing:
-        items.append(f".gitignore lacks {len(missing)} Onboard block lines: {' '.join(missing)}")
     return items + contradictions(repo)
 
 
 # ---------------------------------------------------------------- per repo
 
 def status_lines(repo):
+    """git status lines except .gitignore's: its marked region is Install's own edit, reported
+    by name (apply_region), and every line outside the region is kept as it was."""
     out = git(repo, "status", "--porcelain", "--untracked-files=all")
-    return set(out.splitlines())
+    return {l for l in out.splitlines() if not l.endswith(" .gitignore")}
 
 
 def install(repo, mode, py, check_only, report):
@@ -890,7 +944,7 @@ def install(repo, mode, py, check_only, report):
     manifest_paths = set(manifest.get("installed", []))
     items = sources()
     before_status = status_lines(repo)
-    before_tracked = git(repo, "diff", "HEAD", "--stat")
+    before_tracked = git(repo, "diff", "HEAD", "--stat", "--", ".", ":(exclude).gitignore")
 
     installed, clashes, stale = [], [], []
     for rel, source in items.items():
@@ -918,9 +972,9 @@ def install(repo, mode, py, check_only, report):
     report["override_plan"] = override_plan(repo)
     report["bundled_plan"] = bundled_plan(repo)
     report["trail_plan"] = trail_plan(repo, report["common"], manifest)
+    apply_region(repo, check_only, report)
     if check_only:
         return
-    write_exclude(report["common"], installed)
     carry = {k: manifest[k] for k in
              ("created_settings", "added_worktree", "plugins", "marketplaces", "trail_mcp",
               "trail_hook", "slot_link") if k in manifest}
@@ -947,7 +1001,7 @@ def install(repo, mode, py, check_only, report):
     new_lines = status_lines(repo) - before_status
     if new_lines:
         report["problems"].append("install added lines to git status: " + ", ".join(sorted(new_lines)[:5]))
-    if git(repo, "diff", "HEAD", "--stat") != before_tracked:
+    if git(repo, "diff", "HEAD", "--stat", "--", ".", ":(exclude).gitignore") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
                    "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py"):
@@ -971,6 +1025,10 @@ def remove(repo, report):
             remove_path(target)
             removed += 1
     strip_exclude(report["common"])
+    try:
+        report["edited"] = strip_region(repo)
+    except ValueError as e:  # a start marker with no end, or text that is not UTF-8
+        report["problems"].append(f".gitignore left as it is: {e}")
     path = repo / ".claude" / "settings.local.json"
     try:
         settings = load_json(path, strict=True)
@@ -1052,20 +1110,32 @@ def main():
             continue
         common = Path(git(repo, "rev-parse", "--git-common-dir"))
         common = common if common.is_absolute() else repo / common
-        report = {"common": common, "problems": [], "prek": None,
+        report = {"common": common, "problems": [], "prek": None, "region": None, "edited": False,
                   "claude": shutil.which("claude"), "slot_linked": slot_linked}
 
         if args.remove:
             remove(repo, report)
-            print(f"  removed            {report['removed']} installed skills and agents, the exclude "
-                  "block, the hook entries and the trail wiring")
+            print(f"  removed            {report['removed']} installed skills and agents, the "
+                  ".gitignore region, the exclude block an earlier install wrote, the hook entries "
+                  "and the trail wiring")
             if report.get("kept"):
                 print(f"  kept               {report['kept']}")
+            if report["edited"]:
+                handoff.append(f"commit .gitignore in {repo}: Install removed its epf3 region, "
+                               "and Install never commits")
+            for p in report["problems"]:
+                print(f"  PROBLEM            {p}")
+                failed = True
             continue
 
         install(repo, mode, py, args.check, report)
         verb = "would install" if args.check else "installed"
         print(f"  {verb:18} {report['linked']} skills and agents ({mode})")
+        if report["region"]:
+            print(f"  {'.gitignore':18} epf3 region {report['region']}")
+        if report["edited"]:
+            handoff.append(f"commit .gitignore in {repo}: Install changed its epf3 region, "
+                           "and Install never commits")
         for rel in report["clashes"]:
             print(f"  CLASH              {rel} is the repo's own; left in place, ours not installed")
         for rel in report["stale_removed"]:
