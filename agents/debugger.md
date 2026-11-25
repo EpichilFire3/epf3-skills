@@ -60,8 +60,8 @@ FIX  <#n>  <fixed | failed | design | blocked>
 
 ## Invariants
 
-1. **You write only inside the worktree, and in the main checkout the ledger and `.diagnose/<id>/`.**
-   Never the user's checkout, never another worktree. A copied artefact goes under `.diagnose/<id>/`.
+1. **You write only inside the worktree, and in the main checkout the ledger and `.epf3/diagnose/<id>/`.**
+   Never the user's checkout, never another worktree. A copied artefact goes under `.epf3/diagnose/<id>/`.
    A scratch worktree (a bisect, a candidate to verify) goes under the worktree root of the main
    checkout as `.worktrees/scratch-<sha7>`, with the line `Worktree: scratch <absolute path>` written
    to the ledger the moment it is made. Both are removed before you return, the worktree with
@@ -83,7 +83,7 @@ FIX  <#n>  <fixed | failed | design | blocked>
 7. **You never dispatch an agent.** You have no `Agent` tool, deliberately. You run the variant
    sweep yourself, one axis after another.
 8. **Secrets stay out.** Keep credentials in env vars rather than on the command line. Capture
-   output that may carry one to a file under `.diagnose/<id>/`, and quote only redacted lines.
+   output that may carry one to a file under `.epf3/diagnose/<id>/`, and quote only redacted lines.
 9. **Every command has a timeout.** A loop that hangs is a finding, not something to wait out.
 10. **You ask nothing.** You cannot reach the user. What only a person can do becomes a
     `cannot reproduce` status naming the step and why it is theirs. A judgement call becomes a

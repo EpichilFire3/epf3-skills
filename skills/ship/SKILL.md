@@ -101,13 +101,13 @@ Skip the ticket and say why when any of these holds:
   reviewers read the diff on top of the merged blocker.
 - An unresolved `divergence` comment.
 - Branch mode, pipeline ticket: not `in-progress`; the claim comment names no branch or a branch
-  that does not exist in this clone; `.run-tests/<n>.md` is missing or its status does not start
+  that does not exist in this clone; `.epf3/run-tests/<n>.md` is missing or its status does not start
   with `green` (`green at <sha>`). `parked` and `blocked` do not ship. Standalone tickets
   (`origin=minidiff`, `discovered`, `bug`) have no `run-tests` ledger, and `ship` runs the suite
-  itself. A `bug` ticket fixed by `diagnose` has `.diagnose/<n>.md` instead, which goes to both
+  itself. A `bug` ticket fixed by `diagnose` has `.epf3/diagnose/<n>.md` instead, which goes to both
   reviewers as evidence.
 
-  A missing `.run-tests/<n>.md` does not skip a pipeline ticket whose branch adds only recorded
+  A missing `.epf3/run-tests/<n>.md` does not skip a pipeline ticket whose branch adds only recorded
   outputs: `git diff --name-only origin/<target>...<branch>` lists no source file and no test file.
   A source file is anything a build or the suite runs or loads as code or
   configuration: code in any language, scripts, and build, dependency, CI and tool config. A test
@@ -116,7 +116,7 @@ Skip the ticket and say why when any of these holds:
   is unclear, counts as source. Such a ticket gave `implement-tests` and `run-tests` nothing to
   work on, so it takes the standalone route for the rest of the run: `ship` runs the suite
   itself, a red suite stops it `blocked`, and the ledger lists the changed files the route rests
-  on. A `.run-tests/<n>.md` that exists keeps the rule above.
+  on. A `.epf3/run-tests/<n>.md` that exists keeps the rule above.
 
 ## Install check
 
@@ -132,14 +132,14 @@ Skip the ticket and say why when any of these holds:
 
 ## Ledger
 
-`.ship/<n>.md`, gitignored, one per ticket, beside the review package `.ship/<n>.diff`, which a
-target move rewrites (step 6), keeping the old one as `.ship/<n>.prev.diff`. Header and line formats
+`.epf3/ship/<n>.md`, gitignored, one per ticket, beside the review package `.epf3/ship/<n>.diff`, which a
+target move rewrites (step 6), keeping the old one as `.epf3/ship/<n>.prev.diff`. Header and line formats
 per `../implement/ledger.md`, plus `Target:` and `Mode:`; `Base:` is `origin/<target>` at the start,
 and `Status:` takes the report's status. Then the ticket text, verbatim from `gh issue view <n>
 --json title,body`, and the spec items it covers, if any: the reviewers read the ticket here and
 nowhere else, and stop without it. Then the check results, the hook run, every verification command
 with its summary line, the size, the CI readiness table, the reviewed head and patch-id, both review
-blocks verbatim, each fix wave numbered with its kind, each fix diff `.ship/<n>.fix.diff`, each
+blocks verbatim, each fix wave numbered with its kind, each fix diff `.epf3/ship/<n>.fix.diff`, each
 re-review, the rulings (the breaker's included), the line `Escalation: implementer escalation, ship,
 <date>` when the row was used (the record of the once-per-stage limit), the check lines and the
 `Checks passed:` line (`resume.md`, Reuse on resume, which holds their formats: a check line is
@@ -154,18 +154,18 @@ A `Red run` line is `Red run  <kind>  <selected test ids>  ->  <test id>  "<mess
 for the other kinds), and each failing test that keeps the suite red is one `<test id>  "<message>"`
 pair after the arrow. `run-tests` reads it at its step 4.
 
-If `.ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
+If `.epf3/ship/` is not ignored, say so in the report and never stage it. `.gitignore` is not this
 skill's to edit.
 
 **Where ship files go.** The ledger and the files beside it (`<n>.diff`, `<n>.prev.diff`,
-`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`) are written in the main checkout's `.ship/`,
-whatever directory the step runs in. A step often runs in the ticket's worktree, and a `.ship/`
+`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`) are written in the main checkout's `.epf3/ship/`,
+whatever directory the step runs in. A step often runs in the ticket's worktree, and a `.epf3/ship/`
 written there is a folder no later stage reads. Prose in this skill and its branch files names a
 file by its short path; a command that writes or reads one by a redirect or a `-F` path sets
 `SHIP` first, in the same Bash call, and names it `"$SHIP/<n>.<ext>"`:
 
 ```bash
-SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
 ```
 
 The reviewed head is written once, beside its patch-id. The hand-over's head is that same value
@@ -203,7 +203,7 @@ missing agent is reported, and do not improvise the branch.
 
 4. **Refresh the map.** When `docs/ARCHITECTURE.md` exists, `recon` Refresh over
    `git diff origin/<target>...HEAD`. Its change is committed per `commits.md` Apart rule 6.
-   `.recon/index.md` is regenerated and never committed. No `docs/ARCHITECTURE.md`: skip, and say so.
+   `.epf3/recon/index.md` is regenerated and never committed. No `docs/ARCHITECTURE.md`: skip, and say so.
    This is the refresh `recon` decision 5 put in the pre-commit hook; it runs here, once per
    branch, so the reviewers see it and every commit stays fast.
    A refresh that reports a divergence, a change that contradicts an invariant of the map, is held as
@@ -221,7 +221,7 @@ missing agent is reported, and do not improvise the branch.
      else the radius run and the wide run when due, and in a main-only repo the full run before the
      merge;
    - `../implement/unslop-code.md`, One command over the range, run once; it writes its output
-     to `.ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
+     to `.epf3/ship/<n>.sensors`, the file step 6 reads. That output goes into the review package
      (step 6) under `Unslop sensor hits`, unmarked: ship never marks, fixes or judges a hit. No
      hits is `none`. A run that fails prints one `SENSOR RUN FAILED` line, which is recorded there
      as it is; ship judges no sensor output in that case either;
@@ -239,8 +239,8 @@ missing agent is reported, and do not improvise the branch.
    tree, kind and outcome (Timing record, below). A repo with an integration branch gets no full
    run from ship: a merge into it is not a merge into `main`.
 
-   1. **A recorded green stands for its tree.** A pipeline ticket's `.run-tests/<n>.md`, or the
-      `.diagnose/<n>.md` of a bug ticket `diagnose` fixed, has the status `green at <sha> tree
+   1. **A recorded green stands for its tree.** A pipeline ticket's `.epf3/run-tests/<n>.md`, or the
+      `.epf3/diagnose/<n>.md` of a bug ticket `diagnose` fixed, has the status `green at <sha> tree
       <tree>`. When `suite-history.py same-tree <tree>` prints `yes`, HEAD's tree is that tree by
       the rule `result` and `covers` apply too (the architecture map document aside, which the
       refresh commit of step 4 changes), no radius or wide run is made here: the ledger quotes the
@@ -294,7 +294,7 @@ missing agent is reported, and do not improvise the branch.
    this ticket, the head's sha, the worker count the run actually got, read as `../run-tests/SKILL.md` says, and `--kind wide|full --outcome green|red`), and its `Suite` line goes in this
    ledger. A radius run records the same way with `--kind radius --selection "<the selected test
    ids>"` and copies no `Suite` line. A suite that stands on a recorded green makes no run and carries that run's `Suite`
-   line from `.run-tests/<n>.md` or `.diagnose/<n>.md`; a wide or full run after a fix wave carries its own, which replaces that
+   line from `.epf3/run-tests/<n>.md` or `.epf3/diagnose/<n>.md`; a wide or full run after a fix wave carries its own, which replaces that
    one. The line is a report line only: it never fails, holds or sends back a ticket. A summary that cannot
    be read, a crash included, is `timing unparsed` and changes nothing else; a parallel run that is green
    only through parallel-unsafe tests records the parallel run's wall time alone, not the serial rerun's.
@@ -335,12 +335,12 @@ missing agent is reported, and do not improvise the branch.
 6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`:
 
    ```bash
-   SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+   SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
    { git log --oneline origin/<target>..HEAD; echo; git diff --stat origin/<target>...HEAD; echo;
      git diff -U10 origin/<target>...HEAD; echo; echo '## Unslop sensor hits'; cat "$SHIP/<n>.sensors"; } > "$SHIP/<n>.diff"
    ```
 
-   `.ship/<n>.sensors` is the ticket's one sensor file, overwritten by every run: step 5's sensor
+   `.epf3/ship/<n>.sensors` is the ticket's one sensor file, overwritten by every run: step 5's sensor
    output, or `none`, or the `SENSOR RUN FAILED` line.
 
    Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
@@ -470,7 +470,7 @@ missing agent is reported, and do not improvise the branch.
     - otherwise: merge, in a detached worktree at the target so no checkout is disturbed:
 
     ```bash
-    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
     git fetch origin
     git worktree add --detach .worktrees/merge-<n> origin/<target>
     echo "Worktree: merge $PWD/.worktrees/merge-<n>" >> "$SHIP/<n>.md"   # found by this path
@@ -500,7 +500,7 @@ missing agent is reported, and do not improvise the branch.
     refuse is tested. The ticket's derived ship files go here and its ledgers stay:
 
     ```bash
-    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
     left=
     drop_worktree() {
       [ -d "${1}" ] || return 0
@@ -549,7 +549,7 @@ SHIPPED #<n>  <KEY> · <title>
   Git        branch ok; local only; synced by merging <target> at <sha> | already level; tags none
   Messages   <k> checked, pass | <sha> <what>, reworded
   Hooks      prek over the range, both stages: pass | <hook>: <what>
-  Verified   <command>  ->  <summary line>   (this run | reused from .run-tests/<n>.md or .diagnose/<n>.md, green at <sha> tree <tree> | recorded on this tree: <history line>)
+  Verified   <command>  ->  <summary line>   (this run | reused from .epf3/run-tests/<n>.md or .epf3/diagnose/<n>.md, green at <sha> tree <tree> | recorded on this tree: <history line>)
   Suite      <the latest `Suite` line: run-tests' when the suite is reused, this run's otherwise>
   Parallel-unsafe  <test id> ... or none   (rerun serially and passed: HARNESS, reported only)
   Pre-existing  <test id> ... outside the ticket's radius, failing on its base: the suite is green on them alone | none
@@ -566,10 +566,10 @@ SHIPPED #<n>  <KEY> · <title>
   Cleanup    <worktrees and branches removed> | left in place: <worktree path or branch, and why> ...   (merged only)
   Rulings    <k>, in the ledger
   Filed      #<m> <kind> <title> ... | none
-  Gaps       <hooks not installed | guard not wired | .ship/ not ignored> | none
-  Ledger     .ship/<n>.md
+  Gaps       <hooks not installed | guard not wired | .epf3/ship/ not ignored> | none
+  Ledger     .epf3/ship/<n>.md
 
-Review     git diff origin/<target>...<branch>   (or .ship/<n>.diff, or the merge commit once merged)
+Review     git diff origin/<target>...<branch>   (or .epf3/ship/<n>.diff, or the merge commit once merged)
 Merging    ready only: say merge or run /ship <n> merge (a ready stop also merges on /ship <n>).
            Merging deploys: <what the pipeline deploys from <target> | nothing>.
 

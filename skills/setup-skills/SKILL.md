@@ -60,7 +60,7 @@ What it writes, all untracked except the `.gitignore` region:
   `hooks/guard-dispatch.py` on `Agent` (which refuses `isolation: worktree`), `hooks/guard-limits.py` on `Agent` and `Workflow`,
   `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
-  (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and
+  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
 - `skillOverrides` in that same `.claude/settings.local.json`: `ship-local` and `steward` set to
   `off`, so epf3's `/ship` replaces Claude Code's bundled `/ship` and `/steward` (the bundled one
@@ -80,7 +80,7 @@ What it writes, all untracked except the `.gitignore` region:
   local-scope servers in `~/.claude.json` under the repo's path: neither tracked nor machine-wide.
 - `.git/hooks/post-commit` (or the one under `core.hooksPath`), which rebuilds the trail map in the
   background after each commit, and the first map, in `.trail/cache/` or `graft/`.
-- A marked region in `.gitignore` hiding all of it plus the agent working directories, the trail
+- A marked region in `.gitignore` hiding all of it plus the working root, the worktree root, the trail
   map and `.trail/` learnings (The `.gitignore` region, below). It is the one tracked file Install
   changes, and the edit is left uncommitted. Nothing goes into `.git/info/exclude`.
 - `.git/epf3-install.json`, the record `--remove` and the brief read, and that the `trail` skill
@@ -104,20 +104,7 @@ fences. The cache blocks go in only where the stack calls for them, as the text 
 
 ```gitignore
 # epf3 working files
-.brainstorm/
-.research/
-.experiment/
-.recon/
-.spec/
-.implement/
-.implement-tests/
-.run-tests/
-.wizard/
-.devops/
-.ship/
-.diagnose/
-.dispatch/
-.oneshot/
+.epf3/
 .worktrees/
 .trail/
 graft/
@@ -135,7 +122,8 @@ temp/
 nohup.out
 ```
 
-`.claude/` holds Install's links and `settings.local.json`; the two negations keep what a repo
+`.epf3/` is the working root: every skill's working folder sits under it, so a skill added later
+adds no ignore line. `.worktrees/` is the worktree root, kept apart from it. `.claude/` holds Install's links and `settings.local.json`; the two negations keep what a repo
 may commit there, its shared `settings.json` and its rules. `.trail/` and `graft/` are the trail
 map. The temp block keeps scratch folders, editor swap files and `nohup` output out of every commit.
 
@@ -310,7 +298,7 @@ is missing. Skip every step it does not list, except step 3, which runs when Ins
    next to this repo and run `python3 skills/setup-skills/setup.py` there. The session brief
    lists the lanes; start work through them.
 
-   - Codebase map: docs/ARCHITECTURE.md (committed) and .recon/index.md (derived). Ask Explore where
+   - Codebase map: docs/ARCHITECTURE.md (committed) and .epf3/recon/index.md (derived). Ask Explore where
      things live; it reads the map first.
    - Recurring bug classes and what prevents them: docs/MISTAKES.md. Read the entries whose Where matches the files you are changing.
    - Integration branch: development. Only main is protected: nothing is committed on main directly.
@@ -366,7 +354,7 @@ Report the ticket, the branch, the commits, the xdist line when step 8 gave one,
 - **Mutation testing and the remaining sensors** (`jscpd`, dependency-cruiser, import-linter,
   `knip`, `vulture`, `deptry`, `lizard`, `mutmut`, Stryker).
 - **`implement`'s write-scope hooks and `.claude/rules/` templates**
-  (`.research/implement-backend-profile.md`, D3 and D42 to D45).
+  (`.epf3/research/implement-backend-profile.md`, D3 and D42 to D45).
 
 ## Rules
 

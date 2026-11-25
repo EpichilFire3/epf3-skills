@@ -26,8 +26,8 @@ Round:     review | re-review
 Ticket:    #<n>  <title>
 Repo:      <owner/repo>, worktree at <absolute path>
 Target:    <integration branch>; the diff is the worktree against origin/<integration>
-Package:   <absolute path to .diagnose/<id>.diff in the main checkout>
-Ledger:    <absolute path to .diagnose/<id>.md in the main checkout>
+Package:   <absolute path to .epf3/diagnose/<id>.diff in the main checkout>
+Ledger:    <absolute path to .epf3/diagnose/<id>.md in the main checkout>
 Fixing:    <the installed skill link, <project dir>/.claude/skills/diagnose>/fixing.md
 Mistakes:  <absolute path to docs/MISTAKES.md in the worktree | none>
 Profile:   <the installed skill link, <project dir>/.claude/skills/implement/profiles/core.md>, <stack profile | none>
@@ -35,7 +35,7 @@ Profile:   <the installed skill link, <project dir>/.claude/skills/implement/pro
 
 Write the returned agent id into the ledger header beside the debugger's. The re-review resumes it.
 
-Before a `re-review`, copy the first package to `.diagnose/<id>.1.diff` and write the new one in
+Before a `re-review`, copy the first package to `.epf3/diagnose/<id>.1.diff` and write the new one in
 its place. Then send it to the reviewer that raised the findings, which has already read the
 ledger, `fixing.md` and the first package:
 
@@ -48,8 +48,8 @@ Re-review this fix.
 
 Axis:      Fix
 Round:     re-review
-Package:   <absolute path to .diagnose/<id>.diff in the main checkout>
-Previous:  <absolute path to .diagnose/<id>.1.diff in the main checkout>
+Package:   <absolute path to .epf3/diagnose/<id>.diff in the main checkout>
+Previous:  <absolute path to .epf3/diagnose/<id>.1.diff in the main checkout>
 Findings:  <the blocking findings sent to the debugger, verbatim, one per line>
 ```
 

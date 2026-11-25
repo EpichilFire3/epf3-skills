@@ -16,7 +16,8 @@ Spec epf3-root, Behaviour 2, 5, 6, 7, 8, 16, 17, 18, 19 and Failure 41; ticket E
 Each git-backed test builds a real temporary main checkout (one commit on main) and its linked
 worktrees under <main>/.worktrees/, with git's global and system config cut off and HOME in a
 temporary folder. Before the move (ER-04) the working folders sit at the top of the main checkout
-under their dotted names, which is where the tests place ledgers and sidecars.
+under their dotted names; since the move (ER-04) they sit under the working root .epf3/, and the
+tests place ledgers and sidecars where paths.get_work_dir says.
 
 The dispatch-guard project (agents copied, guard script stand-ins, a trust record) is
 tests/dispatch_guard/conftest.py's, loaded by path and re-exported.
@@ -250,15 +251,18 @@ def implementer_call(run_pre_tool):
 
 
 @pytest.fixture
-def implementer_tree(tmp_path, main_checkout, add_worktree):
+def implementer_tree(tmp_path, main_checkout, add_worktree, paths_module):
     """The implementer's world: worktree fix-100-x on branch fix/100-x, ledger 100 written in the
-    main checkout's implement folder, its worker sidecar not yet written, a second worktree
-    feat-101-y holding ticket 101 with its own ledger, and a folder outside every checkout."""
+    main checkout's implement working folder (under the working root, from paths.py), its worker
+    sidecar not yet written, a second worktree feat-101-y holding ticket 101 with its own ledger,
+    and a folder outside every checkout. implement_dir and author_dir are the implement and
+    implement-tests working folders."""
     main = main_checkout
     worktree = add_worktree(main, "fix-100-x", "fix/100-x")
     other_worktree = add_worktree(main, "feat-101-y", "feat/101-y")
-    ledger_dir = main / ".implement"
-    ledger_dir.mkdir()
+    ledger_dir = Path(paths_module.get_work_dir(str(main), "implement"))
+    author_dir = Path(paths_module.get_work_dir(str(main), "implement-tests"))
+    ledger_dir.mkdir(parents=True)
     ledger = ledger_dir / "100.md"
     ledger.write_text("# implement #100\n\nStatus: in progress\n", encoding="utf-8")
     other_ledger = ledger_dir / "101.md"
@@ -271,17 +275,20 @@ def implementer_tree(tmp_path, main_checkout, add_worktree):
         other_worktree=other_worktree,
         ledger=ledger,
         sidecar=ledger_dir / "100.workers",
+        implement_dir=ledger_dir,
+        author_dir=author_dir,
         other_ledger=other_ledger,
         elsewhere=elsewhere,
     )
 
 
 @pytest.fixture
-def hand_ledger_to_implementer():
+def hand_ledger_to_implementer(paths_module):
     """Journal the dispatch that handed the implementer under test the ledger `ledger`, as Claude
     Code's hooks report it and journal.py records it in hook mode, run from the main checkout `main`:
     SubagentStart for the agent, then the PostToolUse of the Agent call whose prompt names the ledger
-    by absolute path and whose response carries the agent id. Returns the journal file's path."""
+    by absolute path and whose response carries the agent id. Returns the journal file's path, in
+    the dispatch working folder of the main checkout (paths.py)."""
 
     def hand(main, ledger):
         env = dict(os.environ)
@@ -313,7 +320,7 @@ def hand_ledger_to_implementer():
             },
             tool_response={"agentId": IMPLEMENTER_AGENT_ID},
         )
-        return main / ".dispatch" / f"{SESSION_ID}.jsonl"
+        return Path(paths_module.get_work_dir(str(main), "dispatch")) / f"{SESSION_ID}.jsonl"
 
     return hand
 

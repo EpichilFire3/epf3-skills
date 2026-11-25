@@ -7,21 +7,22 @@ directory, and the working folders are the main checkout's) and 19 (worktrees fo
 hold, from git's worktree list; a detached head has no branch). Ticket ER-01, criteria 2 and 9.
 
 The seam is skills/setup-skills/hooks/paths.py, loaded by path the way the hooks load it, called
-on a real temporary main checkout and its linked worktrees under <main>/.worktrees/. Before the
-move (ER-04) the folders are where they are today: <main>/.implement, .implement-tests,
-.dispatch, .diagnose.
+on a real temporary main checkout and its linked worktrees under <main>/.worktrees/. Since the
+move (ER-04) the folders sit under the working root: <main>/.epf3/implement, implement-tests,
+dispatch, diagnose.
 """
 
 from pathlib import Path
 
 import pytest
 
-# skill name -> its working folder below the main checkout, today.
+# skill name -> its working folder below the main checkout: under the working root .epf3/, named
+# without a leading dot (spec Behaviour 1).
 WORK_DIRS = {
-    "implement": ".implement",
-    "implement-tests": ".implement-tests",
-    "dispatch": ".dispatch",
-    "diagnose": ".diagnose",
+    "implement": ".epf3/implement",
+    "implement-tests": ".epf3/implement-tests",
+    "dispatch": ".epf3/dispatch",
+    "diagnose": ".epf3/diagnose",
 }
 
 NAMED_BRANCH_FORMS = {"fix/200-b", "refs/heads/fix/200-b"}
@@ -111,13 +112,13 @@ def test_list_worktrees_outside_any_repo_is_none(paths_module, tmp_path):
 
 
 WORK_FOLDER_CASES = [
-    ("dispatch-folder", ".dispatch", True),
-    ("dispatch-file", ".dispatch/claims.json", True),
-    ("implement-ledger", ".implement/100.md", True),
-    ("implement-tests-ledger", ".implement-tests/177.md", True),
-    ("diagnose-ledger", ".diagnose/d-7.md", True),
-    ("folder-name-below-the-top", "src/.implement/100.md", False),
-    ("longer-name-with-the-same-start", ".implementation/notes.md", False),
+    ("dispatch-folder", ".epf3/dispatch", True),
+    ("dispatch-file", ".epf3/dispatch/claims.json", True),
+    ("implement-ledger", ".epf3/implement/100.md", True),
+    ("implement-tests-ledger", ".epf3/implement-tests/177.md", True),
+    ("diagnose-ledger", ".epf3/diagnose/d-7.md", True),
+    ("folder-name-below-the-top", "src/.epf3/implement/100.md", False),
+    ("longer-name-with-the-same-start", ".epf3-old/notes.md", False),
     ("source-file", "src/app.py", False),
     ("test-file", "tests/test_app.py", False),
 ]

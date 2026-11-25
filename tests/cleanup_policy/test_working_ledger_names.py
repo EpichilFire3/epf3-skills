@@ -8,7 +8,7 @@ folder, release ledgers included (today a release ledger is named `release-<repo
 Kubernetes snapshots ... keeping their `before-<name>` names."), and ticket #178 criteria 11 and 12.
 
 Seams, read as text: skills/diagnose/SKILL.md (`## Ledger` and Process step 5); ship's read of
-`.diagnose/<n>.md` in skills/ship/SKILL.md; skills/devops/SKILL.md `## Ledger`;
+`.epf3/diagnose/<n>.md` in skills/ship/SKILL.md; skills/devops/SKILL.md `## Ledger`;
 skills/devops/release.md; skills/devops/kubernetes.md `## Snapshot before a prod change`.
 """
 
@@ -20,7 +20,7 @@ NUMBER = r"\bnumber\b|<n>"
 FIRST_NAME_RULE = re.compile(
     r"\bkeeps? (its|the) first name\b|\bnever renamed\b|\bis not renamed\b", re.IGNORECASE
 )
-DIAGNOSIS_LEDGER_READ = ".diagnose/<n>.md"
+DIAGNOSIS_LEDGER_READ = ".epf3/diagnose/<n>.md"
 DATE_AND_SLUG = "<yyyy-mm-dd>-<slug>"
 OLD_RELEASE_NAME = "release-<repo>-<date>"
 SNAPSHOT_NAME = "before-<name>"

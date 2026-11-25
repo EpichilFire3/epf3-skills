@@ -23,7 +23,7 @@ ticket's own added and removed lines count. A recorded patch-id taken with conte
   files changed between the reviewed head and HEAD, with the runs of a sync added (`checks.md`,
   Sync with the target): the radius run of the incoming diff and the wide run, because the target's
   new code can still interact with the ticket and the suite is what catches that.
-- **Different:** keep the old package as `.ship/<n>.prev.diff`, write the new package after
+- **Different:** keep the old package as `.epf3/ship/<n>.prev.diff`, write the new package after
   the unslop command has run over the synced range (step 5 did, in a later run; the
   refused-push retry runs it here), and send the target-moved re-review per
   `reviewer-prompt.md`, Re-review, which owns the fix diff (the difference between the two

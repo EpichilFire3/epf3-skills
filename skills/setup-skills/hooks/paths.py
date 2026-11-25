@@ -1,9 +1,9 @@
 """Where epf3 keeps its working files: the one definition every hook and script reads.
 
-A skill's working folder (ledgers, review packages, scratch) sits in the main checkout, never in
-a worktree. Worktrees sit under the worktree root, each named after its branch with every `/`
-replaced by `-`, so no nested parent folder is made. A reader names a folder by its skill and
-takes the path from FOLDERS; moving the folders is a change to FOLDERS and nothing else.
+A skill's working folder (ledgers, review packages, scratch) sits under the working root of the
+main checkout, never in a worktree. Worktrees sit under the worktree root, each named after its
+branch with every `/` replaced by `-`, so no nested parent folder is made. A reader names a folder
+by its skill and takes the path from FOLDERS.
 
 Hooks may not import setup-time code, so this lives with the hooks and is loaded by path, the
 way they load each other. Standard library only; it prints nothing and never writes.
@@ -12,7 +12,8 @@ import os
 import subprocess
 from typing import NamedTuple
 
-FOLDERS = {name: "." + name for name in (
+WORKING_ROOT = ".epf3"
+FOLDERS = {name: f"{WORKING_ROOT}/{name}" for name in (
     "brainstorm", "research", "experiment", "recon", "spec", "implement", "implement-tests",
     "run-tests", "wizard", "devops", "ship", "diagnose", "dispatch", "oneshot")}
 WORKTREE_ROOT = ".worktrees"
@@ -65,7 +66,8 @@ def list_worktrees(start):
 
 
 def is_work_folder(rel):
-    """Whether `rel`, a path relative to the main checkout, is a working folder or inside one.
-    A prefix test: callers never keep a folder list of their own."""
+    """Whether `rel`, a path relative to the main checkout, is the working root or inside it. A
+    prefix test: callers never keep a folder list of their own, so a skill added later is covered.
+    The worktree root is not: what lies under it is code, not bookkeeping."""
     rel = rel.replace("\\", "/")
-    return any(rel == folder or rel.startswith(folder + "/") for folder in FOLDERS.values())
+    return rel == WORKING_ROOT or rel.startswith(WORKING_ROOT + "/")

@@ -1,6 +1,6 @@
 ---
 name: sync-skills
-description: "Pull the epf3-skills checkout and bring this machine in line with what the pull changed, then reinstall every installed epf3 tool whose folder changed. Reads the new commits and their diff, then decides: re-run setup for the installed repos when skills, agents, hooks or plugins changed (or when installs are copies), flag repos whose committed onboarding (CLAUDE.md block, commit gate config) fell behind, and tell the user what changed in how they work. Never discards local edits in the checkout. Use when the user types /sync-skills."
+description: "Pull the epf3-skills checkout and bring this machine in line with what the pull changed, then reinstall every installed epf3 tool whose folder changed. Reads the new commits and their diff, then decides: re-run setup for the installed repos when skills, agents, hooks or plugins changed (or when installs are copies), flag repos whose committed onboarding (CLAUDE.md block, commit gate config) fell behind, and tell the user what changed in how they work. Moves the repo it runs in from the old top-level working folders to the working root, once, through the migration. Never discards local edits in the checkout. Use when the user types /sync-skills."
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,7 @@ do.
 | `/sync-skills` | Pull, then act on what changed |
 | `/sync-skills check` | Fetch and report what a pull would bring and what it would do, tools included; change nothing |
 
-It asks nothing, except where a step says so.
+It asks nothing, except where a step says so (step 4a asks once).
 
 ## 1. Find the checkout
 
@@ -76,15 +76,16 @@ Decide from what the diff does, not from the file name alone:
 | the `gitignore` fences in `skills/setup-skills/SKILL.md` | the region template changed, so every installed region is behind | setup |
 | hook scripts (`skills/*/hooks/*.py`, `agents/*.md` frontmatter hooks) | live through the links, unless the change adds a hook event | setup when a hook event or matcher is new; else none |
 | the `CLAUDE.md` block in `skills/setup-skills/SKILL.md`, or `skills/ship/hooks/pre-commit-config.yaml` | every onboarded repo's committed copy is now behind | onboard drift, step 6 |
-| `README.md`, `.research/` | documentation | none |
+| `skills/sync-skills/migrate.py` | the migration changed; it runs every sync anyway | step 4a |
+| `README.md`, `.epf3/research/` | documentation | none |
 | anything else | unknown | read it and decide; say what you decided and why |
 
 Also note, for the report, every change in how the user works: a command added, renamed or
 removed, a new gate or question, a new prerequisite, a new environment variable, a lane moved.
 Commit bodies usually say; the diff of the skill's description and command table always does.
 
-In `check`, stop after this step and report what steps 4 to 6 would do; run the tool step (step 5) in
-its `check` form, and run the xdist note step (step 7), which `check` includes.
+In `check`, stop after this step and report what steps 4 to 6 would do; run the migration (step 4a) with
+`--check`, the tool step (step 5) in its `check` form, and the xdist note step (step 7), which `check` includes.
 
 ## 4. Re-run setup
 
@@ -123,6 +124,36 @@ sibling repos with the same GitHub owner. On Windows without `python3`, use `pyt
 Read its output: `PROBLEM` lines are failures to report, `YOURS` lines are the user's to do, each
 with its reason, `CLASH` lines are the repo's own skill or agent shadowing ours. A new skill that
 clashes is not installed in that repo; say so.
+
+## 4a. Migrate this repo
+
+Every run, after step 4, in the repo this session is in and in no other: step 4 reaches every
+installed repo, but moving folders under a session in another repo is the machine-wide cutover
+this design rejected, so each repo migrates when sync runs there. `check` runs the same command
+with `--check`, which changes nothing.
+
+```bash
+python3 "$S/skills/sync-skills/migrate.py" "$(git rev-parse --show-toplevel)"      # check: add --check
+```
+
+It moves each old top-level working folder's files under the working root `.epf3/`, rewrites the
+old paths in them and in the repo's `CLAUDE.md` agent workflow block and pre-commit agent-litter
+entry, replaces the old exclude and `.gitignore` blocks with Install's region, removes the merged
+clean `worktree-agent-*` worktrees and their branches, and commits its tracked changes on the
+integration branch in at most three commits under one ticket it files, or in none when nothing
+tracked changed. A repo already migrated gets one line saying so and nothing changes. By its exit:
+
+- **0:** show its lines under Done. A `CLASH` line goes under Yours: the folder named stayed where
+  it was, nothing was overwritten, and the user resolves the clash by hand and runs `/sync-skills`
+  again; the session brief keeps its GAPS line until then. An `agent branch left` line goes under
+  Yours too.
+- **1:** a `BLOCKED` line names what is in flight, or what else must be put right, and nothing was
+  moved. Under Problems, with its words about `/recover drop`. Never clear a run ledger or a
+  journal by hand, and never retry the migration around a blocker: it has no override.
+- **4:** it listed open tickets whose spec path names an old folder, and changed nothing. Ask the
+  user once, naming those tickets, whether to rewrite their `Spec:`, `Supersedes:` and `Covers`
+  paths. On yes, run the same command again with `--confirm`. On no, change nothing and say under
+  Yours that the migration is waiting: run `/sync-skills` again once the tickets may be edited.
 
 ## 5. Tools
 
@@ -175,11 +206,13 @@ What changed for you
 
 Done
 - setup re-run in <repos>: <new skills linked, stale removed, plugins changed, or "no change">
+- migration in <this repo>: <folders moved, tickets edited, the ticket filed and its commits, or "already migrated">
 - tools: <each reinstalled, each that would be reinstalled in check, each new to this machine, or "none out of date">
 - <or: setup not needed, and why>
 
 Yours
 - <each YOURS line from setup, with its reason>
+- migration: <each CLASH to resolve by hand, each agent branch left, or the tickets it is waiting on>, then run /sync-skills again
 - open a new Claude session in each repo: the current one keeps the skills, agents and hooks it
   loaded at start           (only when something was installed, removed or re-hooked)
 - /setup-skills onboard in <repo>: <what differs>
@@ -187,7 +220,7 @@ Yours
 - reload VS Code windows (only after wsl-notify was reinstalled)
 
 Problems
-- <PROBLEM lines, a failed tool reinstall with the installer's output, an installed tool whose folder
+- <BLOCKED lines of the migration, with its words about /recover drop; PROBLEM lines, a failed tool reinstall with the installer's output, an installed tool whose folder
   is gone, tool reinstalls skipped, a refused pull and "the tool step did not run", anything that
   stopped the run>
 ```
@@ -198,7 +231,8 @@ Leave out an empty section.
 
 - **Never lose local work in the checkout.** Fast-forward only; no stash, reset, checkout of
   another branch, or force.
-- **Never commit to a product repo from here.** Drift in committed files goes through
+- **Never commit to a product repo from here,** except the migration's own commits (step 4a), which
+  go under one ticket in the repo this session is in. Drift in committed files goes through
   `/setup-skills onboard`.
 - **Setup is the only installer.** Every change to an installed repo goes through `setup.py`,
   never a hand-made link or a hand edit to `settings.local.json`.

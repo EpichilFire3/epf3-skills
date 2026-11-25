@@ -1,6 +1,6 @@
 ---
 name: recon
-description: "Maintains and serves the codebase map. docs/ARCHITECTURE.md is committed prose covering semantics, invariants and boundaries. .recon/index.md is a gitignored, derived, per-file table of contents. Use it to answer where does X live, what is in this repo, and which files touch Y without a cold grep sweep, and to refresh the map after a change. The map is read on demand, never carried in context."
+description: "Maintains and serves the codebase map. docs/ARCHITECTURE.md is committed prose covering semantics, invariants and boundaries. .epf3/recon/index.md is a gitignored, derived, per-file table of contents. Use it to answer where does X live, what is in this repo, and which files touch Y without a cold grep sweep, and to refresh the map after a change. The map is read on demand, never carried in context."
 ---
 
 # Recon
@@ -70,7 +70,7 @@ Contents, in order.
 - **Vocabulary.** The handful of terms this codebase uses in a specific way, defined. Keep it brief.
 - **Setup and CI.** How to run it, how to test it, and what the CI gates are.
 
-### .recon/index.md, gitignored
+### .epf3/recon/index.md, gitignored
 
 Derived, regenerated, never committed. The rule is to commit what a human is accountable for and
 regenerate what can be rederived. A committed index goes stale at the speed of whichever branch
@@ -122,9 +122,9 @@ completes. `docs/ARCHITECTURE.md` lands in the same merge as the code change: in
 caused it when the code change is not yet committed, in its own `docs(architecture):` commit otherwise.
 This is the whole anti-staleness mechanism. The update is part of the change, not a chore to get
 to later. It was the pre-commit hook's job until 2026-09-15; a model call inside a git hook makes
-every commit slow and fires for people as well as agents (`.research/ship.md`, D7).
+every commit slow and fires for people as well as agents (`.epf3/research/ship.md`, D7).
 
-**Write scope.** Recon reads the repo and writes only to docs/ARCHITECTURE.md and `.recon/`. Never edit
+**Write scope.** Recon reads the repo and writes only to docs/ARCHITECTURE.md and `.epf3/recon/`. Never edit
 source while refreshing the map. This scoping is a discipline, not a guarantee. `tools` and
 `disallowedTools` are tool-level, not path-level, so enforcing it needs `permissions.deny` patterns
 or a `PreToolUse` hook. Until one exists, the rule holds because this file says so.

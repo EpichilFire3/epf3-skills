@@ -39,7 +39,7 @@ either the ledger failed or this skill is about to invent something. Both are wo
 
 ## Input gate
 
-The input is a ledger path and nothing else. `.brainstorm/<slug>.md`. Do not read the transcript
+The input is a ledger path and nothing else. `.epf3/brainstorm/<slug>.md`. Do not read the transcript
 even when it is sitting in context, because a spec that quietly depends on the conversation cannot
 be regenerated and nobody finds out until it matters.
 
@@ -83,13 +83,13 @@ reconstruct a ledger from memory.
 
 ## The spec
 
-Written to `.spec/<slug>.md`, gitignored by the region Install writes, same slug as the ledger. Add
+Written to `.epf3/spec/<slug>.md`, gitignored by the region Install writes, same slug as the ledger. Add
 no ignore line.
 
 ````markdown
 # Spec: <topic>
 
-Source: `.brainstorm/<slug>.md`
+Source: `.epf3/brainstorm/<slug>.md`
 Written: <YYYY-MM-DD>
 Review: <approved | findings fixed | findings open> <YYYY-MM-DD>
 
@@ -259,8 +259,8 @@ arrives one of two ways:
   `manage-tickets` amend with the spec path. Rerunning this skill on the ledger of a frozen spec
   does exactly this: an addendum from what the ledger adds, never a regeneration.
 - **Supersede.** When the change reverses anything the frozen spec says, an addendum would leave
-  two sections that contradict each other. Write a new spec at `.spec/<slug>-v<n>.md` with
-  `Supersedes: .spec/<slug>.md` in its header. `to-tickets` on the new spec retires the old
+  two sections that contradict each other. Write a new spec at `.epf3/spec/<slug>-v<n>.md` with
+  `Supersedes: .epf3/spec/<slug>.md` in its header. `to-tickets` on the new spec retires the old
   tickets through `manage-tickets` supersede.
 
 A spec with a `Clean room:` header was written by `clean-room`, not by this skill, and has no
@@ -276,8 +276,8 @@ addendum and a supersede.
 ```
 SPEC WRITTEN
 
-  Path       .spec/<slug>.md
-  From       .brainstorm/<slug>.md
+  Path       .epf3/spec/<slug>.md
+  From       .epf3/brainstorm/<slug>.md
   Size       <n> tokens
   Behaviour  <n> requirements, <n> failure cases
   Flow       <n> paths
@@ -293,7 +293,7 @@ SPEC WRITTEN
   Cold read  <the reviewer's paraphrase, verbatim: compare it with what you meant>
 
 Not committed. Committing it is your call.
-Next: /to-tickets .spec/<slug>.md
+Next: /to-tickets .epf3/spec/<slug>.md
 ```
 
 ## Formatting rules

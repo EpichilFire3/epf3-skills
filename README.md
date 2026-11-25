@@ -59,7 +59,8 @@ trust prompt (Claude Code skips the agents' guard hooks until then), and `gh aut
 says so.
 
 `/sync-skills` pulls this checkout and does what the pull calls for: re-runs setup when a skill,
-agent, hook or plugin changed, and names any repo whose committed onboarding fell behind. A plain
+agent, hook or plugin changed, names any repo whose committed onboarding fell behind, and moves the
+repo it runs in from the old top-level working folders to `.epf3/`, once. A plain
 `git pull` here also updates every installed repo's skill text, but links nothing new. `--check` reports without changing anything, `--remove` undoes the install. Inside Claude
 Code the same is `/setup-skills`. Needs git, Python 3.9 or later and Claude Code; setup
 installs prek itself and tells you if gh is missing.
@@ -578,7 +579,7 @@ sequenceDiagram
     O->>U: every failing row at once, each with its fix
     U->>O: fixed
   end
-  O->>O: bind the run: .oneshot/<slug>.md reads running
+  O->>O: bind the run: .epf3/oneshot/<slug>.md reads running
   Note over U: you can leave
   O->>O: brainstorm in waves, every question takes its recommendation
   O->>O: to-spec, spec-reviewer, to-tickets
@@ -677,13 +678,13 @@ Not steps in a lane. The lanes call on them.
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
-| `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, reinstalls installed tools whose folder changed, names onboard drift |
+| `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one from the main checkout and writes its tool stamp. Never removes a tool |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
 | `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one, workflow run and background shell this session started (shells are journaled as they start), records what it stopped, says it is safe to restart; `/recover` restarts agents and runs, never shells |
 | `/recover` | skill, you type | after a restart, crash or `/pause`: continues cut-off ad hoc agents by ID, hands pipeline work back as the command to retype, relaunches workflow runs. `drop` abandons, `kill` ends a lingering old process. In a fresh session it names the session that owns the work |
 | `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps, the ledgers in flight, sessions with work a restart cut off, and the MODELS and MAIN THREAD rules; when the machine is busy or strained it also carries a busy line |
-| `journal.py` | hooks on subagent start and stop, `UserPromptSubmit`, `Agent`, `SubagentHandback`, `Workflow`, background `Bash` | the dispatch journal: one line per event in `.dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused. On each prompt it shows you one line per report an old process's agent finished that `/recover` has not handed over (`undelivered report from <agent>, type /recover`), never the report |
+| `journal.py` | hooks on subagent start and stop, `UserPromptSubmit`, `Agent`, `SubagentHandback`, `Workflow`, background `Bash` | the dispatch journal: one line per event in `.epf3/dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused. On each prompt it shows you one line per report an old process's agent finished that `/recover` has not handed over (`undelivered report from <agent>, type /recover`), never the report |
 | `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, any build-lane agent from a session that ran a clean room, a pipeline agent on a model other than its pin without a `Model row:` line citing the model table, and an ad hoc agent above sonnet without `Work: reasoning` or `Work: design` |
 | `guard-limits.py` | hook, `PreToolUse` on `Agent` and `Workflow` | refuses new subagents and workflow runs once a usage window is down to its stop budget (5-hour: 2 + 0.5n % left, weekly: 0.5 + 0.1n % left, n = every live Claude session on this machine plus their running subagents); the conversation is never blocked. Reads the usage Claude Code caches in `~/.claude.json` (the `/usage` panel's numbers) and, only on a dispatch attempt, refreshes it in the background with `claude -p "/usage"`: a local command, no model request, no credential read. Every 2 h while the 5-hour window is at or under 70% and the weekly at or under 95%, every 20 min above that, every 2 min past 90% / 98%; a failed refresh waits as long. Lifts by itself at the reset |
 | `epf3-slot [--slots N] -- <command>` | command, setup links it to `~/.local/bin` | runs a heavy command (full suite, build, harness) through machine-wide slots, kernel-released file locks in the epf3 state directory, and records itself as a holder. Calm: nice 10, silent. Busy: nice 10 and one busy line. Strained: the busy line, then with no free slot a waiting line naming the holders, up to the margin (default 60 s), then nice 10 if a slot freed or nice 19 with 0 slots. Below the critical memory floor it waits with no time limit. `--slots N` holds up to N and keeps acquiring as they free. The command starts with `EPF3_SLOTS` set to the slots it holds at that moment, at least 1 (1 for a run with no slot or a direct run). A wrapper error runs the command directly |

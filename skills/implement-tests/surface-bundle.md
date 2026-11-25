@@ -34,7 +34,7 @@ Each section names the file each entry came from, because the author needs impor
 ## Building it
 
 **1. Find the seams.** For each acceptance criterion, name the boundary it observes. Read
-`docs/ARCHITECTURE.md` and `.recon/index.md` per `recon`'s read rules; dispatch `Explore` with the
+`docs/ARCHITECTURE.md` and `.epf3/recon/index.md` per `recon`'s read rules; dispatch `Explore` with the
 criterion text and the question "which route, resolver or exported function does this
 observation reach, and in which files" when the map does not settle it in a couple of reads.
 `Explore` returns paths and names. It does not return what the code does.
@@ -49,7 +49,7 @@ profile's command) into its usual path; slice by the seam's paths with `python3 
 Python, mypy's stubgen with docstrings:
 
 ```bash
-python3 -m mypy.stubgen --include-docstrings -o .implement-tests/stubs <file>...
+python3 -m mypy.stubgen --include-docstrings -o .epf3/implement-tests/stubs <file>...
 ```
 
 When mypy is not installed, `python3 -m pydoc <module>` renders signatures and docstrings and
@@ -59,7 +59,7 @@ signatures under this file's no-statement rule, and the report says the bundle w
 TypeScript, declaration emit:
 
 ```bash
-npx tsc --declaration --emitDeclarationOnly --outDir .implement-tests/stubs <file>...
+npx tsc --declaration --emitDeclarationOnly --outDir .epf3/implement-tests/stubs <file>...
 ```
 
 With a `tsconfig` the repo's flags apply; pass `-p` plus `--emitDeclarationOnly --outDir`.

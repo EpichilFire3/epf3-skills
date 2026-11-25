@@ -27,7 +27,7 @@ measurement lock.
 ```
 Run the experiment in this subrepo against this main repo.
 
-Subrepo:   <absolute path to .experiment/<slug> in the main checkout>
+Subrepo:   <absolute path to .epf3/experiment/<slug> in the main checkout>
 Main repo: <absolute path to the main repo root>
 ```
 

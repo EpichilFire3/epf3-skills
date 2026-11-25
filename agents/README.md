@@ -218,12 +218,12 @@ goes to waiting on benchmarks rather than generating tokens.
 - **Write scope is prose plus audit, not enforcement.** "Only inside the subrepo" is an invariant
   in the prompt, and `Bash` can write anywhere. The protection comes afterwards: the card and the
   harness are git-tagged inside the subrepo, and `experiment` diffs both against their tags before
-  it shows the verdict. A `PreToolUse` hook denying writes outside `.experiment/` is the hardening
+  it shows the verdict. A `PreToolUse` hook denying writes outside `.epf3/experiment/` is the hardening
   if a run is ever caught straying. Frontmatter cannot scope paths.
 - **Background dispatch means no questions mid-run.** The agent cannot reach the user, so anything
   the card does not settle becomes a recorded ruling. A card it cannot run comes back as
   `card rejected` and goes through gate 1 again.
-- **Parallel runs share the machine.** Timed work takes turns through `.experiment/.measure.lock`.
+- **Parallel runs share the machine.** Timed work takes turns through `.epf3/experiment/.measure.lock`.
   Untimed work overlaps.
 - **It loads `CLAUDE.md`.** Useful here, since the maintainability judgement compares each arm with
   the codebase's own conventions.
@@ -302,7 +302,7 @@ working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the 
 ## `test-author.md` - new agent, dispatched by `implement-tests` and `run-tests`
 
 Not an override. `implement-tests` names it once per ticket; `run-tests` names it for `TEST`
-and test-side `HARNESS` repairs. Research: `.research/implement-tests.md`.
+and test-side `HARNESS` repairs. Research: `.epf3/research/implement-tests.md`.
 
 ### Why an agent and not a prompt template
 
@@ -328,9 +328,9 @@ hooks:
 bypass of path deny rules in one move. The author cannot commit; the orchestrator commits by
 path after the gate.
 
-**`PreToolUse` hook.** Denies any of the five tools on a path without a `tests`, `test`,
-`__tests__` or `.implement-tests` directory component below the checkout root or a test-file
-basename, resolves `..` and symlinks first, denies `Grep` or `Glob` with no `path`, and denies a
+**`PreToolUse` hook.** Denies any of the five tools on a path without a `tests`, `test`
+or `__tests__` directory component below the checkout root or a test-file basename, other than
+`.epf3/implement-tests/` in the main checkout (the author's ledger), resolves `..` and symlinks first, denies `Grep` or `Glob` with no `path`, and denies a
 `Glob` pattern that is absolute, starts at `~` or has a `..` segment. The deny reason tells the
 agent to write a `needs surface` line instead. `Bash` is in the matcher as a second lock.
 
@@ -397,8 +397,8 @@ parallel and blocking, and dispatches a fresh Sonnet agent (the review step-down
 scoped re-review of each axis that had findings, over the fix diff alone. `diagnose` names it
 once per bug fix on the Fix axis, before the commit, and resumes it for one scoped re-review. Resuming depends on the
 harness: when `SendMessage` cannot reach the agent, a fresh dispatch carries the first payload plus
-the re-review lines, and reads the fix diff first. Research: `.research/ship.md`,
-`.research/diagnose.md`.
+the re-review lines, and reads the fix diff first. Research: `.epf3/research/ship.md`,
+`.epf3/research/diagnose.md`.
 
 ### Why an agent and not a prompt template
 
@@ -491,7 +491,7 @@ default cache TTL would expire across them.
 ## `debugger.md` - new agent, dispatched by `diagnose`
 
 Not an override. `diagnose` names it once per bug, blocking, and after the user's gate resumes the
-same agent with `SendMessage` to apply the fix. Research: `.research/diagnose.md`.
+same agent with `SendMessage` to apply the fix. Research: `.epf3/research/diagnose.md`.
 
 ### Why an agent and not a prompt template
 

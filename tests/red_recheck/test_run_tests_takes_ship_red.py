@@ -8,7 +8,7 @@ step 2 ("run-tests reads the red result for T as its round's run and goes straig
 triage") and step 4 ("Ship resumes"), and ticket RR-11 criteria 2 and 3. The ROUND block's `ship red`
 row is published verbatim in the bundle:
 
-    ship red   <the history script's `result` line, verbatim>  ->  <n> failing, from .ship/<n>.md
+    ship red   <the history script's `result` line, verbatim>  ->  <n> failing, from .epf3/ship/<n>.md
 
 Seams: skills/run-tests/SKILL.md, Process step "Run" and its paragraph "Ship's red result, when
 `ship` sent the ticket back.", Process step "Carry on into ship.", the Ledger section's ROUND block,
@@ -18,7 +18,7 @@ and the whole file for Failure 41.
 import re
 
 SHIP_RED = "Ship's red result"
-SHIP_RED_ROW_TAIL = "<n> failing, from .ship/<n>.md"
+SHIP_RED_ROW_TAIL = "<n> failing, from .epf3/ship/<n>.md"
 
 NO_RUN = (
     r"\b(?:without|no|not|never|nothing)\b(?:\W+\w+){0,4}?\W+(?:re-?run\w*|run(?:s|ning)?|suites?)\b"

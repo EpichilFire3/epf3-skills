@@ -8,8 +8,8 @@ orchestrator are not listed on their own." Failure 30: an orchestrator that dies
 crash, a pause" is re-dispatched.
 
 Values from Bundle round 1: role "orchestrator" for type ticket-orchestrator and "pipeline" for a
-pipeline role; a prompt naming `.implement/129.md` records cmd `/implement 129`, one naming
-`.implement-tests/130.md` records `/implement-tests 130`; a pause is a line
+pipeline role; a prompt naming `.epf3/implement/129.md` records cmd `/implement 129`, one naming
+`.epf3/implement-tests/130.md` records `/implement-tests 130`; a pause is a line
 `{"ev": "stopped-by-pause", "agent": <id>}`, and a paused agent's status is "paused".
 """
 
@@ -19,8 +19,8 @@ ORCHESTRATOR = "aorch129"
 IMPLEMENTER = "aimpl129"
 MAIN_THREAD_PIPELINE = "apipe130"
 ORCHESTRATOR_PROMPT = "Ticket: #129\nRun the chain for this ticket to ship ready."
-IMPLEMENTER_PROMPT = "Ledger: .implement/129.md\nImplement ticket 129."
-PIPELINE_PROMPT = "Ledger: .implement-tests/130.md\nWrite the tests for ticket 130."
+IMPLEMENTER_PROMPT = "Ledger: .epf3/implement/129.md\nImplement ticket 129."
+PIPELINE_PROMPT = "Ledger: .epf3/implement-tests/130.md\nWrite the tests for ticket 130."
 
 
 def listed(result, *keys):
@@ -83,10 +83,10 @@ def test_recover_lists_a_dead_main_thread_pipeline_agent_with_its_own_command(
 
 def test_recover_lists_only_the_top_of_each_dead_orchestrator_tree(journal, dispatch, doomed, journal_path, me):
     dispatch("aorch201", "ticket-orchestrator", "Ticket: #201\nRun the chain.", doomed.pid)
-    dispatch("aimpl201", "implementer", "Ledger: .implement/201.md\nGo.", doomed.pid, caller=("aorch201", "ticket-orchestrator"))
+    dispatch("aimpl201", "implementer", "Ledger: .epf3/implement/201.md\nGo.", doomed.pid, caller=("aorch201", "ticket-orchestrator"))
     dispatch("aorch202", "ticket-orchestrator", "Ticket: #202\nRun the chain.", doomed.pid)
     dispatch(
-        "atest202", "test-author", "Ledger: .implement-tests/202.md\nGo.", doomed.pid, caller=("aorch202", "ticket-orchestrator")
+        "atest202", "test-author", "Ledger: .epf3/implement-tests/202.md\nGo.", doomed.pid, caller=("aorch202", "ticket-orchestrator")
     )
     doomed.end()
 

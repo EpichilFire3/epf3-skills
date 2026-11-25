@@ -40,6 +40,10 @@ GUARD_SCRIPTS = {
 # Ruling in the ledger: the ticket's pipeline ledgers, each an existing file under the root.
 LEDGER_STAGES = ("implement", "implement-tests", "run-tests", "ship")
 
+# Ticket #180 (ER-04) spec, Behaviour 1: the working root is `.epf3/` at the top of the main checkout, one
+# working folder per skill, named without a leading dot.
+WORKING_ROOT = ".epf3"
+
 
 def _write_trust(config_dir, root, state):
     """Write <config_dir>/.claude.json for one trust state, or remove it for "no_config_file"."""
@@ -118,7 +122,7 @@ def ledgers(project):
     """The ticket's pipeline ledgers, written as existing files; returns their absolute paths."""
     paths = []
     for stage in LEDGER_STAGES:
-        path = project / f".{stage}" / f"{TICKET}.md"
+        path = project / WORKING_ROOT / stage / f"{TICKET}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"# {stage} #{TICKET}\n\nStatus: in progress\n", encoding="utf-8")
         paths.append(path)

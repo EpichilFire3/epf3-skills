@@ -3,11 +3,11 @@
 The `debugger`'s procedure for the Diagnose dispatch: steps 1 to 7, then the return. Everything
 happens in the worktree the dispatch names. The only files you may leave changed there are
 regression tests; every line of instrumentation comes out before you return. The sources for each
-rule are in `.research/diagnose.md`.
+rule are in `.epf3/research/diagnose.md`.
 
 ## 1. Read the evidence
 
-The evidence is in `.diagnose/<id>/evidence/` and the ticket thread. Read all of it before opening
+The evidence is in `.epf3/diagnose/<id>/evidence/` and the ticket thread. Read all of it before opening
 code.
 
 - **The thread, newest comments first.** Later comments carry narrowed steps, failed attempts and
@@ -28,7 +28,7 @@ code.
 - **External causes are measured, not named.** A CDN, a third-party API, another team's service:
   query it, or the attribution stays a hypothesis.
 
-The map (`docs/ARCHITECTURE.md`, `.recon/index.md`) narrows where to look. The code decides.
+The map (`docs/ARCHITECTURE.md`, `.epf3/recon/index.md`) narrows where to look. The code decides.
 
 ## 2. Pin the expected behaviour
 

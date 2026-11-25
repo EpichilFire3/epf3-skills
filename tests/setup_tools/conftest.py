@@ -37,6 +37,7 @@ GUARD_LIMITS_PARTS = ("skills", "setup-skills", "hooks", "guard-limits.py")
 # skills folder beside guard-limits (spec, Behaviour 5: one shared definition; ledger 177, Bundle,
 # round 1), so every temporary main checkout carries a copy of it too.
 PATHS_PARTS = ("skills", "setup-skills", "hooks", "paths.py")
+LOADER_PARTS = ("skills", "setup-skills", "shared", "skill_loader.py")
 IGNORE = shutil.ignore_patterns("__pycache__")
 
 GIT = (
@@ -175,6 +176,8 @@ def make_checkout(tmp_path, home):
         root.joinpath(*GUARD_LIMITS_PARTS).parent.mkdir(parents=True)
         shutil.copy2(REPO.joinpath(*GUARD_LIMITS_PARTS), root.joinpath(*GUARD_LIMITS_PARTS))
         shutil.copy2(REPO.joinpath(*PATHS_PARTS), root.joinpath(*PATHS_PARTS))
+        root.joinpath(*LOADER_PARTS).parent.mkdir(parents=True)
+        shutil.copy2(REPO.joinpath(*LOADER_PARTS), root.joinpath(*LOADER_PARTS))
         layouts = {
             "fake": lambda: _write_fake_tools(root / "tools"),
             "real": lambda: shutil.copytree(REPO / "tools", root / "tools", ignore=IGNORE),

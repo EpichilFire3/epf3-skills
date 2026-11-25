@@ -48,11 +48,11 @@ thing they read is the report.
 
 `/one-shot <scope> [--keys KEY,KEY]`. The scope resolves to the first match, in this order:
 
-1. **A run** in `.oneshot/` with that slug: resume it (see Resume).
+1. **A run** in `.epf3/oneshot/` with that slug: resume it (see Resume).
 2. **A brainstorm ledger** by path, slug, or a case-insensitive match on its `# Brainstorm:` title,
    so `/one-shot phase 1` finds `# Brainstorm: Phase 1 ...`. `Status: open` continues the design
    stage; `greenlit` or `handed off` starts at the spec stage.
-3. **A spec** `.spec/<slug>.md`: no `Tickets:` header line starts at the tickets stage; with one,
+3. **A spec** `.epf3/spec/<slug>.md`: no `Tickets:` header line starts at the tickets stage; with one,
    the build stage for its epic.
 4. **An epic**: `epic <e>`, or an open issue carrying the `epf3:epic` marker whose title matches.
    Starts at the build stage.
@@ -94,7 +94,7 @@ baseline's wide run apart (step 3). `<integration>` below is the repo's integrat
    `../ship/checks.md`, Worktree dependencies, removed with `git worktree remove` after the run). Record it from the main checkout's root, `python3
    .claude/skills/run-tests/suite-history.py record --ticket <slug> --sha <integration>
    --workers <w> --summary <file> --kind wide --outcome green|red` (`<w>` and `<file>` as
-   `../implement/worker.md` step 6 takes them, the file under the main checkout's `.oneshot/`),
+   `../implement/worker.md` step 6 takes them, the file under the main checkout's `.epf3/oneshot/`),
    so the next start on this tree reuses it. A red baseline is a `FAIL`: once the run starts it
    could not tell its own breakage from what was already there.
 4. **Pre-push checks.** The run pushes the integration branch from stage 4. The preflight's
@@ -103,9 +103,9 @@ baseline's wide run apart (step 3). `<integration>` below is the repo's integrat
 5. **Ask once, for what is left.** Put every remaining `FAIL` to the user in one message, each with
    the exact fix. A fix longer than one command goes to `/wizard <task>`: name it and let them run
    it. Re-run the preflight until no row fails. `WARN` rows are reported and do not block.
-6. **Bind the run.** Write `.oneshot/<slug>.md` (see Ledger) with `Status: running`, then
+6. **Bind the run.** Write `.epf3/oneshot/<slug>.md` (see Ledger) with `Status: running`, then
    `python3 .claude/skills/one-shot/hooks/run_guard.py start <slug>`. Tell the user one line:
-   `Prereqs clear. Run <slug> is going; the next thing from me is the report in .oneshot/<slug>.md.`
+   `Prereqs clear. Run <slug> is going; the next thing from me is the report in .epf3/oneshot/<slug>.md.`
    Then go straight on into the next stage, in the same turn.
 
 Credentials the design might need later cannot be known yet, and asking about them would be a
@@ -136,7 +136,7 @@ design question. The design stage handles them (see Stage 1).
 
 ## Stage 1: design, brainstorm on autopilot
 
-Follow `brainstorm`, ledger at `.brainstorm/<slug>.md`, with these overrides:
+Follow `brainstorm`, ledger at `.epf3/brainstorm/<slug>.md`, with these overrides:
 
 - **Rounds become waves.** Compute the frontier and write the round's blocks to the ledger as
   usual. Then, instead of waiting, answer every question with its recommendation and record it:
@@ -164,7 +164,7 @@ lists them as not committed.
 
 ## Stage 2: spec
 
-Follow `to-spec` with `.brainstorm/<slug>.md`, `spec-reviewer` included. A finding the skill would
+Follow `to-spec` with `.epf3/brainstorm/<slug>.md`, `spec-reviewer` included. A finding the skill would
 send to the user is ruled with the reading the ledger supports, and the ruling is logged.
 `blocked` (the reviewer could not read the ledger) stops the run: `Status: stopped`, with the reason.
 
@@ -174,7 +174,7 @@ At most two such loops; whatever still blocks is listed in the report and its ti
 
 ## Stage 3: tickets
 
-Follow `to-tickets` with `.spec/<slug>.md`. It publishes the epic and the tickets on GitHub. Copy the
+Follow `to-tickets` with `.epf3/spec/<slug>.md`. It publishes the epic and the tickets on GitHub. Copy the
 epic number, every ticket and its blocking links into the ledger's ticket table.
 
 ## Stage 4: build
@@ -193,7 +193,7 @@ is a prereq failure, never a reason to run a chain on this thread.
    moved-target check included), so merges go in blocking order. The merge goes into the
    integration branch, is pushed, and runs the after-merge steps that mark the ticket `done`. The
    push is what lets a `waiting` dependent sync with it.
-2. **The run ledger is the decision ledger.** No `.implement/epic-<e>.md` is created. The
+2. **The run ledger is the decision ledger.** No `.epf3/implement/epic-<e>.md` is created. The
    `Decision` entries this thread writes (`Chose`, `Why`, `Rejected`), and the recommendations
    each orchestrator's report carries, go under `## Decisions` here. Each ruling's entry names its
    ticket and the referral it rules on.
@@ -219,7 +219,7 @@ is a prereq failure, never a reason to run a chain on this thread.
 | ticket orchestrator `held` (ship's breaker stops: a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held; Result: `held` and the reasons verbatim; dependents skipped |
 | `/ship <n>` at a deploy stop (`ready, awaiting review`) | ticket held; dependents skipped; the run carries on |
 | ticket orchestrator `waiting` (run-tests green, a blocker still open) | not a stop; Stage: `waiting`; Result: `waiting on #<b>`; resumed once every blocker is `done` |
-| `implement-tests`: `ambiguous` rows | carry on; the report's ambiguous rows are read from each ticket's `.implement-tests/<n>.md` ledger at Stage 5 |
+| `implement-tests`: `ambiguous` rows | carry on; the report's ambiguous rows are read from each ticket's `.epf3/implement-tests/<n>.md` ledger at Stage 5 |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
 | a `propose ticket` item | filed through `manage-tickets` file and logged (`manage-tickets`, Discovered work, Exceptions) |
 | any skill: "tell the user" | written into the report instead |
@@ -241,26 +241,26 @@ ONE-SHOT  <slug>  done | stopped
   Scope: <what was asked, one line>
   Ran: <start> to <end>, <k> build waves
   Review first:
-    - <decision>  <why it needs eyes>  [.brainstorm/<slug>.md]
+    - <decision>  <why it needs eyes>  [.epf3/brainstorm/<slug>.md]
   Built:    #<n> <title>  <orchestrator status>  merged <short sha>
   Blocked:  #<n> <title>  <orchestrator status>  <reason>  -> <the command that picks it up>
   Skipped:  #<n> <title>  blocked by #<m>
-  Ambiguous: #<n> <row>  [.implement-tests/<n>.md]
+  Ambiguous: #<n> <row>  [.epf3/implement-tests/<n>.md]
   Needs:    <KEY> for <decision>
   Not committed: <tracked files the design stage changed>
-  Ledgers: .oneshot/<slug>.md  .brainstorm/<slug>.md  .spec/<slug>.md
+  Ledgers: .epf3/oneshot/<slug>.md  .epf3/brainstorm/<slug>.md  .epf3/spec/<slug>.md
 
 Next: <the one command worth typing first, or none>
 ```
 
 The Built and Blocked lines carry the status the ticket orchestrator reported; the Skipped line has
 no status slot, as a skipped ticket never had an orchestrator. The Ambiguous lines are the
-`ambiguous` rows read from each built ticket's `.implement-tests/<n>.md` ledger, one per row.
+`ambiguous` rows read from each built ticket's `.epf3/implement-tests/<n>.md` ledger, one per row.
 Drop a line that would be empty.
 
 ## Ledger
 
-`.oneshot/<slug>.md` in the main checkout, gitignored. The run guard reads its `Status:` line;
+`.epf3/oneshot/<slug>.md` in the main checkout, gitignored. The run guard reads its `Status:` line;
 nothing else in it is machine-read.
 
 ```markdown
@@ -269,8 +269,8 @@ nothing else in it is machine-read.
 Status: running | done | stopped
 Stage: prereqs | design | spec | tickets | build wave <k> | report
 Started: <timestamp>
-Brainstorm: .brainstorm/<slug>.md
-Spec: .spec/<slug>.md
+Brainstorm: .epf3/brainstorm/<slug>.md
+Spec: .epf3/spec/<slug>.md
 Epic: #<e>
 
 ## Prereqs
@@ -322,7 +322,7 @@ where it stopped.
 
 `hooks/run_guard.py`, wired by this file's frontmatter. Claude Code registers it when the user
 types `/one-shot` and keeps it for the rest of that session; it acts only while
-`.oneshot/active.json` names this session and the ledger reads `running`.
+`.epf3/oneshot/active.json` names this session and the ledger reads `running`.
 
 - **Approves tool calls**, so the run never waits on a permission prompt, after asking guard-git,
   guard-dispatch and the quarantine guard and passing on any denial they give. The quarantine

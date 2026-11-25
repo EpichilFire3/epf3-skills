@@ -29,14 +29,14 @@ Every `gh` command, label, marker, title format and branch rule lives in
 ## Non-goals
 
 - **Not an interview.** No questions, no approval gate, no confirmation prompts.
-- **Not the spec.** The epic is a short summary. `.spec/<slug>.md` stays the authority.
+- **Not the spec.** The epic is a short summary. `.epf3/spec/<slug>.md` stays the authority.
 - **Not the manager.** Claims, done, closes, bugs and discovered work belong to `manage-tickets`.
 - **Not a codebase document.** No file paths, function names or line numbers in any ticket.
 - **Not a scheduler.** No priorities, milestones, owners or dates.
 
 ## Input gate
 
-The input is a spec path, `.spec/<slug>.md`, and nothing else. Never the conversation.
+The input is a spec path, `.epf3/spec/<slug>.md`, and nothing else. Never the conversation.
 
 Stop and say why, writing nothing, when:
 
@@ -52,7 +52,7 @@ Two cases that proceed:
 
 - **An epic marker for this slug exists on GitHub but the spec has no `Tickets:` line.** An
   interrupted run. Resume it (see Re-runs).
-- **The header has `Supersedes: .spec/<old>.md`.** Publish as normal, then run `manage-tickets`
+- **The header has `Supersedes: .epf3/spec/<old>.md`.** Publish as normal, then run `manage-tickets`
   supersede from the old slug to this one.
 
 ## Process
@@ -137,7 +137,7 @@ Brief. It summarises and points; it never restates the spec.
 
 <Two or three sentences: the problem, and what is true once this ships.>
 
-**Spec:** `.spec/<slug>.md`, reviewed <YYYY-MM-DD>. The spec is the authority; this is a summary.
+**Spec:** `.epf3/spec/<slug>.md`, reviewed <YYYY-MM-DD>. The spec is the authority; this is a summary.
 
 **Tickets**
 - <KEY-01> · <title>
@@ -172,7 +172,7 @@ paths.>
 
 ## Covers
 
-Behaviour <n>, Failure <n>. Spec `.spec/<slug>.md`.
+Behaviour <n>, Failure <n>. Spec `.epf3/spec/<slug>.md`.
 
 ## Demo
 
@@ -217,7 +217,7 @@ At the start of every run, list open and closed issues carrying this spec's mark
 ```
 TICKETS PUBLISHED
 
-  Spec      .spec/<slug>.md   frozen
+  Spec      .epf3/spec/<slug>.md   frozen
   Repo      <owner/repo>
   Epic      #<n>  Epic: <title>
   Tickets   <n> created, <n> already present
@@ -238,6 +238,6 @@ Next: /implement epic <n>
 - **Line numbers never.**
 - **No code bodies.** A shape or contract written as a type is fine when prose is less precise. A
   working implementation is not. A shape from an experiment's chosen arm may be inlined, trimmed
-  to the decision, and marked as coming from `.experiment/<slug>.md`.
+  to the decision, and marked as coming from `.epf3/experiment/<slug>.md`.
 - **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in titles is the one
   exception, per `github.md`.

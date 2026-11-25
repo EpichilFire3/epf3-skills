@@ -9,8 +9,9 @@ the path. Data flow "Ledger written from a worktree". Ticket ER-01, criterion 7.
 
 The seam is skills/implement-tests/hooks/guard-implementer-tests.py, a PreToolUse hook, run with
 the hook JSON on stdin. The worktree is <main>/.worktrees/fix-100-x on branch fix/100-x, so the
-ticket is 100; the ledger is <main>/.implement/100.md and the worker sidecar <main>/.implement/
-100.workers (worker.md). The guard's docstring (bundle): from the main checkout, which is where an
+ticket is 100; the ledger is 100.md and the worker sidecar 100.workers (worker.md), both in the
+implement working folder of the main checkout, under the working root (<main>/.epf3/implement/,
+from paths.py; spec Behaviour 1: sidecar files keep their names relative to the folder). The guard's docstring (bundle): from the main checkout, which is where an
 Agent subagent without isolation starts, its worktrees are every worktree under the worktree root
 and its ledgers those of the tickets they hold; from inside a linked worktree, that one alone.
 
@@ -21,6 +22,8 @@ ledger and its sidecar (the ledger's stem and `.workers`) are the two files outs
 dispatch-scoped cases write that journal line through journal.py itself and run the guard with the
 cwd the main checkout.
 """
+
+from pathlib import Path
 
 import pytest
 
@@ -64,8 +67,8 @@ def test_implementer_in_its_worktree_writes_inside_its_worktree(implementer_call
 OUTSIDE = {
     "main-checkout-source": ("Write", lambda tree: tree.main / "src" / "app.py"),
     "other-ticket-ledger": ("Write", lambda tree: tree.other_ledger),
-    "other-ticket-sidecar": ("Write", lambda tree: tree.main / ".implement" / "101.workers"),
-    "test-author-ledger": ("Write", lambda tree: tree.main / ".implement-tests" / "100.md"),
+    "other-ticket-sidecar": ("Write", lambda tree: tree.implement_dir / "101.workers"),
+    "test-author-ledger": ("Write", lambda tree: tree.author_dir / "100.md"),
     "outside-every-checkout": ("Write", lambda tree: tree.elsewhere / "notes.txt"),
     "another-worktree": ("Edit", lambda tree: tree.other_worktree / "src" / "app.py"),
     "dotdot-out-of-the-worktree": ("Write", lambda tree: f"{tree.worktree}/../escape.txt"),
@@ -117,7 +120,7 @@ def test_implementer_from_the_main_checkout_writes_the_ledger_of_a_held_ticket(
 
 FROM_MAIN_OUTSIDE = {
     "main-checkout-source": lambda tree: tree.main / "src" / "app.py",
-    "unheld-ticket-ledger": lambda tree: tree.main / ".implement" / "102.md",
+    "unheld-ticket-ledger": lambda tree: tree.implement_dir / "102.md",
 }
 
 
@@ -133,13 +136,13 @@ def test_implementer_from_the_main_checkout_write_outside_the_worktrees_is_denie
 
 
 @pytest.fixture
-def spaced_tree(make_main, add_worktree):
+def spaced_tree(make_main, add_worktree, paths_module):
     """A main checkout whose folder name holds spaces and an accented letter, with worktree
-    fix-100-x and ledger 100."""
+    fix-100-x and ledger 100 in its implement working folder (paths.py)."""
     main = make_main("main checkout café")
     worktree = add_worktree(main, "fix-100-x", "fix/100-x")
-    ledger = main / ".implement" / "100.md"
-    ledger.parent.mkdir()
+    ledger = Path(paths_module.get_work_dir(str(main), "implement")) / "100.md"
+    ledger.parent.mkdir(parents=True)
     ledger.write_text("# implement #100\n", encoding="utf-8")
     return main, worktree, ledger
 
@@ -211,8 +214,8 @@ def test_dispatched_implementer_from_the_main_checkout_writes_inside_its_worktre
 DISPATCHED_OUTSIDE = {
     "another-worktree": ("Edit", lambda tree: tree.other_worktree / "src" / "app.py"),
     "other-ticket-ledger": ("Write", lambda tree: tree.other_ledger),
-    "other-ticket-sidecar": ("Write", lambda tree: tree.main / ".implement" / "101.workers"),
-    "test-author-ledger": ("Write", lambda tree: tree.main / ".implement-tests" / "100.md"),
+    "other-ticket-sidecar": ("Write", lambda tree: tree.implement_dir / "101.workers"),
+    "test-author-ledger": ("Write", lambda tree: tree.author_dir / "100.md"),
     "main-checkout-source": ("Write", lambda tree: tree.main / "src" / "app.py"),
     "main-checkout-notebook": ("NotebookEdit", lambda tree: tree.main / "analysis.ipynb"),
 }
@@ -250,7 +253,7 @@ def untyped_branch_tree(implementer_tree, add_worktree, hand_ledger_to_implement
     and ticket 101 stay held by their own worktrees."""
     tree = implementer_tree
     tree.untyped_worktree = add_worktree(tree.main, "hotfix-login", "hotfix-login")
-    tree.untyped_ledger = tree.main / ".implement" / "200.md"
+    tree.untyped_ledger = tree.implement_dir / "200.md"
     tree.untyped_ledger.write_text(
         "# implement #200\n\nStatus: in progress\nTicket: #200\nBranch: hotfix-login\n", encoding="utf-8"
     )
@@ -273,7 +276,7 @@ def test_dispatched_implementer_on_an_untyped_branch_writes_its_worker_sidecar(
 ):
     tree = untyped_branch_tree
 
-    result = implementer_call("Write", tree.main / ".implement" / "200.workers", tree.main, tree.main)
+    result = implementer_call("Write", tree.implement_dir / "200.workers", tree.main, tree.main)
 
     assert verdict(result) == ALLOWED
 

@@ -8,7 +8,7 @@ directory (`.claude/skills/<name>` resolved from the project root). Ticket ER-01
 
 Every seam is Markdown read as instructions by an agent: the dispatch prompt files and agent
 definitions the bundle names. A handover is a payload field in a fenced block, `<Label>: <value>`;
-a field whose value starts with a working folder (`.implement/...`) is relative, and one whose
+a field whose value starts with a working folder (`.epf3/implement/...`) is relative, and one whose
 value starts with `~`, `$HOME` or a bare `skills/` gives a skill folder other than the project's
 link. A sentence that negates what it names ("never in the worktree") is excused.
 """

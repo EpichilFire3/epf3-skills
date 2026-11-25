@@ -188,15 +188,15 @@ domain and why. The user decides.
 **Shallow does not clone.** README, docs, the public API listing, the last few releases, the open
 issue count. That is enough to answer whether something exists and is alive.
 
-**Deep may clone**, into `.research/scratch/<slug>/`, shallow depth, to read the source and see how
+**Deep may clone**, into `.epf3/research/scratch/<slug>/`, shallow depth, to read the source and see how
 the thing actually works. Read the entry points, the public surface, and whatever the write-ups
 told you was interesting. Building it or running its test suite is allowed when it is cheap and
 answers something the source does not.
 
 **Clean up.** Every clone and every scratch file is deleted before the run ends, including on the
 path where the run is abandoned (`../setup-skills/cleanup-policy.md`). Generated data of any kind,
-such as downloaded files, build output and measurements, is kept under `.research/scratch/` and
-nowhere else in `.research/`, so one deletion clears it. `.research/scratch/` is empty when you
+such as downloaded files, build output and measurements, is kept under `.epf3/research/scratch/` and
+nowhere else in `.epf3/research/`, so one deletion clears it. `.epf3/research/scratch/` is empty when you
 are done. What survives is the dossier and the index line, which means anything you learned from
 the clone has to be written down rather than left in the working tree.
 
@@ -313,7 +313,7 @@ report with irrelevant candidates to avoid an empty result.
 ### Shallow
 
 Answer in the conversation. No document. Working files, if you made any, go in
-`.research/scratch/` and are deleted before you answer.
+`.epf3/research/scratch/` and are deleted before you answer.
 
 ```
 PRIOR ART (shallow)
@@ -331,12 +331,12 @@ PRIOR ART (shallow)
 Next: none
 ```
 
-Append one line to `.research/index.md`: the date, the question, the verdict. That is the whole
+Append one line to `.epf3/research/index.md`: the date, the question, the verdict. That is the whole
 durable trace of a shallow run.
 
 ### Deep
 
-`.research/<slug>.md`, gitignored, plus the index line. Sections in this order.
+`.epf3/research/<slug>.md`, gitignored, plus the index line. Sections in this order.
 
 - **Question.** What was asked, restated in one sentence, and the date.
 - **Verdict.** The technique and the recommendation, with the one reason, before any evidence.
@@ -372,7 +372,7 @@ and the full list stays in the document.
 SUGGESTIONS  <the question, one line>
   1. <short, imperative title>   <S | M>   <one line: what it gives this repo>
   2. <...>
-  Document: .research/<slug>.md
+  Document: .epf3/research/<slug>.md
 
 Next: none
 ```
@@ -386,10 +386,10 @@ Next: none
 
 ### The index
 
-`.research/index.md`, gitignored, one line per run, newest first.
+`.epf3/research/index.md`, gitignored, one line per run, newest first.
 
 ```
-2026-09-06  deep     cross-process rate limiting   -> sliding window log; uber-go/ratelimit. .research/rate-limiting.md
+2026-09-06  deep     cross-process rate limiting   -> sliding window log; uber-go/ratelimit. .epf3/research/rate-limiting.md
 2026-09-06  shallow  markdown AST in Rust          -> comrak, maintained. no document
 ```
 

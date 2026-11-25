@@ -2,7 +2,7 @@
 
 Seam: `python3 skills/recover/hooks/journal.py` with the hook JSON on stdin (ledger, Bundle). The
 bundle states "Every failure exits 0", and the hook's only effect is a line appended to
-`.dispatch/<session_id>.jsonl`; input that is not a hook object carries no session id, so no
+`.epf3/dispatch/<session_id>.jsonl`; input that is not a hook object carries no session id, so no
 journal line is written (ledger, Rulings).
 """
 

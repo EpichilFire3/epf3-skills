@@ -1,6 +1,6 @@
 # Sources
 
-The upstream repos `.research/` cites, at the commits they were read at.
+The upstream repos `.epf3/research/` cites, at the commits they were read at.
 They are not committed here (53 MB, each its own git repo). Fetch them only to re-run or check
 research; nothing at run time reads them. `sources/claude_code_builtin/` is ours and is committed.
 

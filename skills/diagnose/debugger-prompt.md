@@ -28,10 +28,10 @@ Phase:     diagnose
 Id:        <#n or id>
 Repo:      <owner/repo>
 Worktree:  <absolute path>, detached at <base sha> (origin/<integration>)
-Evidence:  <absolute path to .diagnose/<id>/evidence/ in the main checkout>
+Evidence:  <absolute path to .epf3/diagnose/<id>/evidence/ in the main checkout>
 Ticket:    #<n> | none
 Report:    <the user's words or the ticket's symptom, verbatim, redacted>
-Ledger:    <absolute path to .diagnose/<id>.md in the main checkout>
+Ledger:    <absolute path to .epf3/diagnose/<id>.md in the main checkout>
 Skill:     <the installed skill link, <project dir>/.claude/skills/diagnose>
 ```
 
@@ -59,8 +59,8 @@ Branch:    fix/<n>-<slug>, checked out in the worktree
 Plan:      <the plan the gate approved, verbatim, with any change the user made>
 Frozen:    <each test path and its hash>
 Ticket:    #<n>
-Ledger:    <absolute path to .diagnose/<n>.md; renamed from the Diagnose payload's path when step 5 filed the ticket>
-Evidence:  <absolute path to .diagnose/<n>/evidence/, likewise>
+Ledger:    <absolute path to .epf3/diagnose/<n>.md; renamed from the Diagnose payload's path when step 5 filed the ticket>
+Evidence:  <absolute path to .epf3/diagnose/<n>/evidence/, likewise>
 ```
 
 When the harness cannot resume the agent (a new session, an expired id), dispatch a fresh

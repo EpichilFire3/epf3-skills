@@ -148,7 +148,7 @@ def test_a_wake_after_the_report_that_stops_without_one_is_still_finished(
     journal, journal_path, dispatch, launch_suite, hook_event, stop, doomed, reloaded, me
 ):
     """A leftover background wait wakes an agent that already reported; it ends at once."""
-    dispatch(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid)
+    dispatch(IMPLEMENTER, "implementer", "Ledger: .epf3/implement/76.md\nGo.", doomed.pid)
     launch_suite(IMPLEMENTER, "implementer", doomed.pid, SUITE)
     hook_event(
         "PreToolUse",
@@ -174,7 +174,7 @@ def test_a_continued_run_that_waits_on_its_own_suite_after_an_earlier_report_is_
 ):
     """Each run is tracked on its own (Behaviour 2): a fix wave sent by SendMessage after the first
     report starts a new run, which waits on its suite and has not reported."""
-    dispatch(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid)
+    dispatch(IMPLEMENTER, "implementer", "Ledger: .epf3/implement/76.md\nGo.", doomed.pid)
     hook_event(
         "PreToolUse",
         doomed.pid,

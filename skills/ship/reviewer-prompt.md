@@ -37,10 +37,10 @@ Round:     review | re-review
 Ticket:    #<n>  <KEY> · <title>
 Repo:      <owner/repo>, checked out at <absolute path>
 Target:    <target branch>; range origin/<target>...HEAD
-Package:   <absolute path to .ship/<n>.diff in the main checkout>
-Ledger:    <absolute path to .ship/<n>.md in the main checkout>
+Package:   <absolute path to .epf3/ship/<n>.diff in the main checkout>
+Ledger:    <absolute path to .epf3/ship/<n>.md in the main checkout>
 Profile:   <the installed skill link, <project dir>/.claude/skills/implement/profiles/core.md>, <stack profile or none>
-Evidence:  <absolute path to .implement/<n>.md or absent>, <absolute path to .run-tests/<n>.md or absent>, <absolute path to .diagnose/<n>.md or absent>, all in the main checkout
+Evidence:  <absolute path to .epf3/implement/<n>.md or absent>, <absolute path to .epf3/run-tests/<n>.md or absent>, <absolute path to .epf3/diagnose/<n>.md or absent>, all in the main checkout
 ```
 
 Write the head the review saw and the branch's patch-id into the ledger, as `SKILL.md` step 6
@@ -49,12 +49,12 @@ gives them. A later run diffs from that head.
 ## Re-review
 
 Commit the fix wave first. Run the unslop command (`../implement/unslop-code.md`, One command over
-the range) with `R='<reviewed sha>..HEAD'`, which writes `.ship/<n>.sensors`. Then write the fix
+the range) with `R='<reviewed sha>..HEAD'`, which writes `.epf3/ship/<n>.sensors`. Then write the fix
 diff, the only part of the branch that is new to the reviewer, with those hits at its end under
 `Unslop sensor hits`, unmarked as in the package (after a target move, the variant below):
 
 ```bash
-SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"   # the main checkout's, from any worktree
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"   # the main checkout's, from any worktree
 { git diff <reviewed sha> HEAD; echo; echo '## Unslop sensor hits'; cat "$SHIP/<n>.sensors"; } > "$SHIP/<n>.fix.diff"
 ```
 
@@ -75,7 +75,7 @@ Agent(
 Model row:    review step-down
 First review: <that axis's SHIP REVIEW block from the first review, verbatim>
 Rulings:      <the rulings on that axis's findings, verbatim, one per line | none>
-Fix diff:     <absolute path to .ship/<n>.fix.diff in the main checkout>
+Fix diff:     <absolute path to .epf3/ship/<n>.fix.diff in the main checkout>
 Fix range:    <reviewed sha>..<head sha>
 Findings:     <the blocking findings sent to the fix wave, verbatim, one per line | none>
 ```
@@ -87,12 +87,12 @@ each package's sensor section left out of the difference and the new package's h
 the unslop command over the synced range before writing it) at the end under the same heading:
 
 ```bash
-SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
 { diff -u <(sed '/^## Unslop sensor hits$/,$d' "$SHIP/<n>.prev.diff") <(sed '/^## Unslop sensor hits$/,$d' "$SHIP/<n>.diff")
   echo; echo '## Unslop sensor hits'; cat "$SHIP/<n>.sensors"; } > "$SHIP/<n>.fix.diff"
 ```
 
-`Fix range:` reads `ticket diff only: .ship/<n>.prev.diff -> .ship/<n>.diff (the target's merged
+`Fix range:` reads `ticket diff only: .epf3/ship/<n>.prev.diff -> .epf3/ship/<n>.diff (the target's merged
 changes are not in it)`, and both axes that had a review standing are dispatched, whether or not
 they had blocking findings, because the target's changes can alter how the ticket reads. The
 rest is the dispatch above: it is a scoped re-review over a fix diff, so it runs on Sonnet by the

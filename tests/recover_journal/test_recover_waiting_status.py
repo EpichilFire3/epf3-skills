@@ -36,7 +36,7 @@ SUITE = {
 
 AGENTS = [
     (ORCHESTRATOR, "ticket-orchestrator", "orchestrator", "Ticket: #76\nRun the chain."),
-    (IMPLEMENTER, "implementer", "pipeline", "Ledger: .implement/76.md\nGo."),
+    (IMPLEMENTER, "implementer", "pipeline", "Ledger: .epf3/implement/76.md\nGo."),
 ]
 AGENT_IDS = ["orchestrator", "pipeline_agent"]
 

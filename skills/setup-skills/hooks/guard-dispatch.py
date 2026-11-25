@@ -7,11 +7,11 @@ back to general-purpose or the main thread". That is prose. This makes it
 mechanical, for six cases:
 
 1. A pipeline payload sent to a general agent. A dispatch prompt that names a
-   pipeline ledger (.implement/, .ship/, ...) that exists is pipeline work; a
-   placeholder in prose (.ship/N.diff) is only a mention. And a
+   pipeline ledger (.epf3/implement/, .epf3/ship/, ...) that exists is pipeline work; a
+   placeholder in prose (.epf3/ship/N.diff) is only a mention. And a
    general-purpose agent holds Edit: a reviewer that can write fixes instead of
    reporting, and a test author that can read the code is not blind.
-   .brainstorm/ is left out on purpose: brainstorm hands its ledger to
+   .epf3/brainstorm/ is left out on purpose: brainstorm hands its ledger to
    research, which runs in a general agent by design.
 2. A guarded agent (implementer, test-author, debugger) whose frontmatter hook
    script is missing, or with no python to run it. The harness runs such an

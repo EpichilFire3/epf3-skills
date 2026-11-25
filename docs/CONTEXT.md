@@ -198,21 +198,34 @@ cite it and never restate it.
 
 ## Working paths
 
-**Working folder.** A skill's own gitignored folder in the main checkout (`.implement/`, `.ship/`,
-`.diagnose/`, ...), holding its ledgers and working files. Never inside a worktree. The list of
-them, the worktree root and the main-checkout lookup are `skills/setup-skills/hooks/paths.py`, the
-one definition every hook and script loads.
+**Main checkout.** The repo's own working tree, the one the user opened, as opposed to a worktree
+made from it: the parent of git's common directory. An agent working in a worktree finds it from
+there (`git rev-parse --git-common-dir`), and writes its ledger and every other working file there
+by absolute path.
 
-**Main checkout.** The repo's primary working tree, the parent of git's common directory. An
-agent working in a worktree finds it from there, and writes its ledger and every other working
-file there by absolute path.
+**Working root.** `.epf3/` at the top of the main checkout. Holds every working folder. Gitignored,
+by the region Install writes, so a skill added later adds no ignore line.
 
-**Worktree root.** `.worktrees/` at the top of the main checkout. epf3 makes every worktree under
-it with `git worktree add`, named after its branch with each `/` replaced by `-`, or with a role
-name (`merge-<n>`, `diagnose-<id>`, `baseline-<slug>`, `scratch-<sha7>`) when it holds no branch.
-Claude Code's `isolation: worktree` is refused.
+**Working folder.** One skill's folder under the working root, named without a leading dot:
+`.epf3/ship/`, `.epf3/spec/`. Holds that skill's ledgers and working files. Never inside a worktree.
+The list of them, the working root, the worktree root and the main-checkout lookup are
+`skills/setup-skills/hooks/paths.py`, the one definition every hook and script loads.
 
-**Worker sidecar.** The file `.implement/<n>.workers`, in which the implementer's wide run records
+**Worktree root.** `.worktrees/` at the top of the main checkout, where epf3 makes every worktree
+with `git worktree add`, named after its branch with each `/` replaced by `-`, or with a role name
+(`merge-<n>`, `diagnose-<id>`, `baseline-<slug>`, `scratch-<sha7>`) when it holds no branch. Not
+under the working root. Claude Code's own `.claude/worktrees/` is not used: `isolation: worktree`
+is refused.
+
+**Ledger.** A working file that records one run's state, with a `Status:` line. Lives in a working
+folder of the main checkout, never inside a worktree; grammar in `skills/implement/ledger.md`.
+
+**Migration.** The one-time move of a repo's old top-level working folders (one dotted folder per
+skill) under the working root, run by `/sync-skills` in the repo it runs in (`skills/sync-skills/migrate.py`).
+It refuses while a live session, a running run ledger or an unfinished dispatch is in the repo, and
+its old-to-new table is the one place a tracked file names an old path.
+
+**Worker sidecar.** The file `.epf3/implement/<n>.workers`, in which the implementer's wide run records
 the worker count it got. One of the two files the implementer may write outside its worktree, with
 its ledger.
 

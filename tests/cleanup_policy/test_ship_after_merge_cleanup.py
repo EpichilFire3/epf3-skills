@@ -31,7 +31,7 @@ TARGET = "main"
 TICKET_WORKTREE = ".worktrees/wt-ship"
 MERGE_WORKTREE = ".worktrees/merge-7"
 LIVE_QUESTION = ".claude/skills/setup-skills/hooks/sweep.py"
-SHIP_FOLDER = ".ship"
+SHIP_FOLDER = ".epf3/ship"
 
 PRELUDE = (
     "set -Eeuo pipefail; W=; trap 'echo \"cleanup FAILED. written before the failure:${W:- nothing}\"' ERR\n"
@@ -42,8 +42,8 @@ LIVE_REASON = "a live session, or the process table is unreadable"
 FAILED = "cleanup FAILED."
 
 DERIVED = ["7.diff", "7.prev.diff", "7.fix.diff", "7.sensors", "7.merge.md"]
-LEDGERS = [".ship/7.md", ".diagnose/7.md", ".implement-tests/7.md"]
-OTHER_TICKET_FILE = ".ship/70.diff"
+LEDGERS = [".epf3/ship/7.md", ".epf3/diagnose/7.md", ".epf3/implement-tests/7.md"]
+OTHER_TICKET_FILE = ".epf3/ship/70.diff"
 
 # The live question's stand-in: one word per path, `free` for any other path; any other question
 # is an error, so a changed call shows up as a worktree not removed.
@@ -248,4 +248,4 @@ def test_ship_cleanup_keeps_another_tickets_ship_file(repo, stage, run_cleanup):
 
     done = run_cleanup()
 
-    assert (repo.root / OTHER_TICKET_FILE).read_text(encoding="utf-8") == "content of .ship/70.diff\n", shown(done)
+    assert (repo.root / OTHER_TICKET_FILE).read_text(encoding="utf-8") == "content of .epf3/ship/70.diff\n", shown(done)

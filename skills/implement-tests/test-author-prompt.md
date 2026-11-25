@@ -34,7 +34,7 @@ Repo:         <owner/repo>, checked out at <absolute path of the checkout>
 Branch:       <branch>, already checked out. Do not switch branches.
 Profile:      <core only | python-pytest | typescript-jest>
 Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement-tests>
-Ledger:       <absolute path to .implement-tests/<n>.md in the main checkout>
+Ledger:       <absolute path to .epf3/implement-tests/<n>.md in the main checkout>
 Test dir:     <absolute path of the top-level test directory>
 ```
 
@@ -71,7 +71,7 @@ Matrix check, round <k>: <row> has status <s> but names no test on disk; ...
 
 `run-tests` dispatches a fresh `test-author` for `TEST` and test-side `HARNESS` verdicts. The
 payload is the one above plus a findings block, and the ledger it names is the
-`.implement-tests/<n>.md` ledger, which `run-tests` has appended the round history to:
+`.epf3/implement-tests/<n>.md` ledger, which `run-tests` has appended the round history to:
 
 ```
 Findings:

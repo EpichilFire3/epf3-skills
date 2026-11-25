@@ -17,7 +17,7 @@ import pytest
 ORCHESTRATOR = "aorch129"
 IMPLEMENTER = "aimpl129"
 ORCHESTRATOR_PROMPT = "Ticket: #129\nRun the chain for this ticket to ship ready."
-IMPLEMENTER_PROMPT = "Ledger: .implement/129.md\nImplement ticket 129."
+IMPLEMENTER_PROMPT = "Ledger: .epf3/implement/129.md\nImplement ticket 129."
 
 CALL_FORMS = [
     pytest.param("Agent", {"agentId": IMPLEMENTER}, id="agent-tool-dict-response"),

@@ -23,7 +23,7 @@ Triage these failures.
 
 Ticket:     #<n>  <KEY> · <title>
 Repo:       <owner/repo>, checked out at <absolute path>
-Ledger:     <absolute path to .implement-tests/<n>.md in the main checkout>   (ticket, spec items, bundle, rounds)
+Ledger:     <absolute path to .epf3/implement-tests/<n>.md in the main checkout>   (ticket, spec items, bundle, rounds)
 Domain:     <name>
 Test files: <absolute paths of the failing test files>
 
@@ -71,10 +71,10 @@ Ticket:       #<n>  <KEY> · <title>
 Repo:         <owner/repo>, checked out at <absolute path>
 Branch:       <branch>, already checked out. Commit here with Refs: #<n>.
 Integration:  <integration branch>
-Spec:         <absolute path to .spec/<slug>.md in the main checkout>
+Spec:         <absolute path to .epf3/spec/<slug>.md in the main checkout>
 Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement>
-Ledger:       <absolute path to .implement/<n>.md in the main checkout>
-Rounds:       <absolute path to .run-tests/<n>.md in the main checkout>   read the round history first
+Ledger:       <absolute path to .epf3/implement/<n>.md in the main checkout>
+Rounds:       <absolute path to .epf3/run-tests/<n>.md in the main checkout>   read the round history first
 
 Findings:
   <test id>  CODE
@@ -98,7 +98,7 @@ History:      rounds <list of the rounds that ran> by prior workers did not clea
 ## TEST and HARNESS fix
 
 One per domain with `TEST` or test-side `HARNESS` verdicts. Background. Before dispatching,
-append the findings block to `.implement-tests/<n>.md` under `## Round <k>`, because that
+append the findings block to `.epf3/implement-tests/<n>.md` under `## Round <k>`, because that
 ledger is the one file the author may read outside the test directory. Then extend the bundle:
 when code changed since it was last built or refreshed (a `CODE` dispatch in an earlier round, a
 ship fix wave), refresh the entries for the source files changed since the ledger's `Bundle at:`
@@ -140,7 +140,7 @@ Repo:         <owner/repo>, checked out at <absolute path>
 Branch:       <branch>, already checked out. Do not switch branches.
 Profile:      <core only | python-pytest | typescript-jest>
 Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement-tests>
-Ledger:       <absolute path to .implement-tests/<n>.md in the main checkout>   findings under "Round <k>"
+Ledger:       <absolute path to .epf3/implement-tests/<n>.md in the main checkout>   findings under "Round <k>"
 Test dir:     <absolute path of the top-level test directory>
 
 Findings:

@@ -39,7 +39,7 @@ Compare the new implementation with the original.
 
 Mode:        verify
 New code:    <absolute paths of the new implementation's source directories>
-Spec:        <absolute path to the released .spec/<slug>.md>
+Spec:        <absolute path to the released .epf3/spec/<slug>.md>
 Source:      <absolute path to source/>
 Skill dir:   <the installed skill link, as above>
 ```

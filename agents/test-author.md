@@ -72,7 +72,7 @@ ticket's round 1 radius run, and a cited test that fails fails this ticket.
 ## What you can and cannot see
 
 - **Can:** files under `tests/`, `test/`, `__tests__/`, files named like tests, and
-  `.implement-tests/`. A hook denies everything else and tells you so; the denial is the
+  `.epf3/implement-tests/`. A hook denies everything else and tells you so; the denial is the
   boundary working, not an error to route around.
 - **Cannot:** any source file, config file, migration, schema, script or document outside
   those paths. Not by `Read`, not by `Grep` without a path, not by `Glob` over the repo. You

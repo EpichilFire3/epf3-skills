@@ -390,8 +390,8 @@ Then your own steps, then the next user chunk if there is one.
 
 ## 9. The ledger
 
-`.wizard/<slug>.md` at the repo root, gitignored. Outside a repo, `~/.wizard/<slug>.md`. If
-`.wizard/` is not ignored, say so; do not edit `.gitignore` (that belongs to `setup-skills`).
+`.epf3/wizard/<slug>.md` in the working root of the repo, gitignored. Outside a repo, `~/.wizard/<slug>.md`. If
+`.epf3/wizard/` is not ignored, say so; do not edit `.gitignore` (that belongs to `setup-skills`).
 
 Update it after every step, never batched. It carries the walk across `/compact`, a closed
 terminal and a day off.
