@@ -976,8 +976,8 @@ def install(repo, mode, py, check_only, report):
     if check_only:
         return
     carry = {k: manifest[k] for k in
-             ("created_settings", "added_worktree", "plugins", "marketplaces", "trail_mcp",
-              "trail_hook", "slot_link") if k in manifest}
+             ("created_settings", "added_worktree", "added_bundled_off", "plugins", "marketplaces",
+              "trail_mcp", "trail_hook", "slot_link") if k in manifest}
     if report.get("slot_linked"):
         carry["slot_link"] = str(SLOT_BIN)
     problem = write_settings(repo, report["common"], py, carry)
