@@ -79,6 +79,16 @@ def last_line(text):
     return lines[-1] if lines else ""
 
 
+def expected_content(repo, name):
+    """What `stage` writes to a file, and what the fence must leave in a kept ledger. The ticket's ship
+    ledger also carries the line step 12 appends after adding the merge worktree: `Worktree: merge`
+    and the absolute path of the merge worktree (bundle round 2, N1)."""
+    text = "content of " + name + "\n"
+    if name == SHIP_FOLDER + "/" + TICKET + ".md":
+        text += "Worktree: merge " + str((repo.root / MERGE_WORKTREE).resolve()) + "\n"
+    return text
+
+
 def shown(done):
     return f"exit {done.returncode}, stdout {done.stdout!r}, stderr {done.stderr!r}"
 
@@ -110,7 +120,7 @@ def stage(repo):
         for name in [*(SHIP_FOLDER + "/" + derived for derived in DERIVED), *LEDGERS, OTHER_TICKET_FILE]:
             target = repo.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("content of " + name + "\n", encoding="utf-8")
+            target.write_text(expected_content(repo, name), encoding="utf-8")
         return path
 
     return build
@@ -163,7 +173,7 @@ def test_ship_cleanup_lists_the_worktree_it_left_for_a_live_session(stage, run_c
     done = run_cleanup({path: answer})
 
     last = last_line(done.stdout)
-    entry = " worktree " + TICKET_WORKTREE + " (" + LIVE_REASON + ");"
+    entry = " worktree " + str(path) + " (" + LIVE_REASON + ");"
     assert (last.startswith(LEFT_HEAD), entry in last) == (True, True), shown(done)
 
 
@@ -178,12 +188,12 @@ def test_ship_cleanup_leaves_a_worktree_that_needs_force(repo, stage, run_cleanu
 
 @pytest.mark.parametrize("change, locked", NEEDS_FORCE)
 def test_ship_cleanup_lists_a_worktree_that_needs_force(stage, run_cleanup, change, locked):
-    stage(change=change, locked=locked)
+    path = stage(change=change, locked=locked)
 
     done = run_cleanup()
 
     last = last_line(done.stdout)
-    assert (last.startswith(LEFT_HEAD), " worktree " + TICKET_WORKTREE + " (" in last) == (True, True), shown(done)
+    assert (last.startswith(LEFT_HEAD), " worktree " + str(path) + " (" in last) == (True, True), shown(done)
 
 
 @pytest.mark.parametrize("answer, commit_after_merge", REFUSED_BRANCH_DELETE)
@@ -230,7 +240,7 @@ def test_ship_cleanup_keeps_the_tickets_ledger(repo, stage, run_cleanup, ledger)
 
     done = run_cleanup()
 
-    assert (repo.root / ledger).read_text(encoding="utf-8") == "content of " + ledger + "\n", shown(done)
+    assert (repo.root / ledger).read_text(encoding="utf-8") == expected_content(repo, ledger), shown(done)
 
 
 def test_ship_cleanup_keeps_another_tickets_ship_file(repo, stage, run_cleanup):
