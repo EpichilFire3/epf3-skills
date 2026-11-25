@@ -129,6 +129,10 @@ def load_journal():
                                     "recover", "hooks", "journal.py"), "journal")
 
 
+def load_paths():
+    return load_module(os.path.join(os.path.dirname(os.path.abspath(__file__)), "paths.py"), "paths")
+
+
 def read_argv(pid, proc_root):
     try:
         with open(f"{proc_root}/{pid}/cmdline", "rb") as f:
@@ -154,7 +158,7 @@ def count_running(journal, repo, proc_root="/proc"):
     runs them, so each session counts its own. The
     agents inside a workflow run have their own start and stop lines, so they count one by one;
     a run itself has no end line and is not counted."""
-    directory = os.path.join(repo, journal.JOURNAL_DIR)
+    directory = os.path.join(repo, load_paths().FOLDERS["dispatch"])
     try:
         names = os.listdir(directory) if os.path.isdir(directory) else []
     except OSError:
@@ -173,14 +177,14 @@ def get_sessions(proc_root="/proc"):
     runs excluded, with its repo and the agents of its own still running in that repo's dispatch journals. Nothing
     registers a session: a crashed one is gone with its process. A session in a repo without a
     journal has 0 agents. Raises OSError when the process table cannot be listed."""
-    journal = load_journal()
+    journal, paths = load_journal(), load_paths()
     found = []
     for pid in sorted(int(p) for p in os.listdir(proc_root) if p.isdigit()):
         if not is_live_session(journal, pid, proc_root):
             continue
         try:
             cwd = os.readlink(f"{proc_root}/{pid}/cwd")
-            repo = journal.repo_root(cwd)
+            repo = paths.find_main_checkout(cwd)
         except OSError:
             cwd = repo = None  # the session still counts, its agents cannot
         found.append((pid, repo, cwd))
@@ -302,7 +306,7 @@ def sample_heavy_trees(wrappers, proc_root="/proc"):
     """The unwrapped command trees averaging at least HEAVY_CORES over a SAMPLE_S CPU sample,
     busiest first. Blocks for the sample: build_busy_line, its one caller, takes it only when the
     machine is busy or strained. Raises OSError when the process table cannot be listed."""
-    journal = load_journal()
+    journal, paths = load_journal(), load_paths()
     hz = os.sysconf("SC_CLK_TCK")
     before = read_procs(journal, proc_root, classify=False)
     t0 = time.monotonic()
@@ -320,7 +324,7 @@ def sample_heavy_trees(wrappers, proc_root="/proc"):
         if c < HEAVY_CORES:
             continue
         try:
-            repo = journal.repo_root(os.readlink(f"{proc_root}/{root}/cwd"))
+            repo = paths.find_main_checkout(os.readlink(f"{proc_root}/{root}/cwd"))
         except OSError:
             repo = None
         started = now - (up - after[root].start / hz) if up is not None else None

@@ -53,9 +53,9 @@ import time
 
 PROTECTED = {"main"}
 FINISHED = ("done", "fixed")
-LEDGER_DIRS = [".brainstorm", ".implement", ".implement-tests", ".run-tests", ".ship",
-               ".diagnose", ".experiment", ".wizard", ".devops", ".oneshot"]
-CHAIN_DIRS = {".implement", ".implement-tests", ".run-tests", ".ship"}
+LEDGER_SKILLS = ["brainstorm", "implement", "implement-tests", "run-tests", "ship",
+                 "diagnose", "experiment", "wizard", "devops", "oneshot"]
+CHAIN_SKILLS = {"implement", "implement-tests", "run-tests", "ship"}
 AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
           "test-triager", "ship-reviewer", "debugger", "clean-room-documenter",
           "clean-room-reviewer"]
@@ -284,9 +284,9 @@ def status_of(full):
     return last
 
 
-def merged_tickets(root):
-    """Ticket numbers whose ship ledger reads done after merge: their chain is finished."""
-    path = os.path.join(root, ".ship")
+def merged_tickets(path):
+    """Ticket numbers whose ship ledger in the folder `path` reads done after merge: their chain is
+    finished."""
     if not os.path.isdir(path):
         return set()
     return {name[:-3] for name in os.listdir(path)
@@ -302,10 +302,14 @@ def ledgers(root):
     merge-message file is never listed."""
     now = time.time()
     rows = []
-    merged = merged_tickets(root)
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths = load_module(os.path.join(here, "paths.py"), "paths")
+    main = paths.find_main_checkout(root)
+    merged = merged_tickets(os.path.join(main, paths.FOLDERS["ship"]))
     hidden = set()
-    for d in LEDGER_DIRS:
-        path = os.path.join(root, d)
+    for skill in LEDGER_SKILLS:
+        d = paths.FOLDERS[skill]
+        path = os.path.join(main, d)
         if not os.path.isdir(path):
             continue
         for name in sorted(os.listdir(path)):
@@ -317,11 +321,11 @@ def ledgers(root):
             if age > RECENT_DAYS:
                 continue
             ticket = name.split(".", 1)[0]
-            if d in CHAIN_DIRS and ticket in merged:
+            if skill in CHAIN_SKILLS and ticket in merged:
                 hidden.add(ticket)
                 continue
             status = status_of(full)
-            in_chain = d in CHAIN_DIRS and not name.startswith("epic-")
+            in_chain = skill in CHAIN_SKILLS and not name.startswith("epic-")
             if not in_chain and status.strip(" *").lower().startswith(FINISHED):
                 continue
             rows.append(f"  {d}/{name} ({age:.0f}d)" + (f" - {status[:60]}" if status else ""))

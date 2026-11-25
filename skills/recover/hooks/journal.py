@@ -46,11 +46,22 @@ import sys
 import time
 from typing import NamedTuple
 
-JOURNAL_DIR = ".dispatch"
 RETENTION_DAYS = 30
 REPORT_CAP = 20000
-LEDGER = re.compile(r"(?<![\w.])\.(implement-tests|implement|run-tests|ship|diagnose|experiment)"
-                    r"/([A-Za-z0-9_-]+)")
+
+
+def load_paths():
+    """paths.py, the one definition of the working folders, in the setup-skills hooks."""
+    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+    spec = importlib.util.spec_from_file_location(
+        "paths", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                              "setup-skills", "hooks", "paths.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+PATHS = load_paths()
 QUARANTINE = re.compile(r"\.cleanroom/([A-Za-z0-9_-]+)")
 RUN_ID = re.compile(r"\bwf_[a-z0-9-]{6,}")
 ORCHESTRATOR = "ticket-orchestrator"
@@ -59,10 +70,12 @@ COMMANDS = {
     "implement-tests": "/implement-tests {k}",
     "run-tests": "/run-tests {k}",
     "ship": "/ship {k}",
-    "diagnose": "/diagnose .diagnose/{k}.md",
-    "experiment": "the experiment skill on card .experiment/{k}",
+    "diagnose": f"/diagnose {PATHS.FOLDERS['diagnose']}/{{k}}.md",
+    "experiment": f"the experiment skill on card {PATHS.FOLDERS['experiment']}/{{k}}",
     "cleanroom": "/clean-room {k}",
 }
+LEDGER_KINDS = {PATHS.FOLDERS[name]: name for name in COMMANDS if name != "cleanroom"}
+LEDGER = re.compile(r"(?<![\w.])(" + "|".join(map(re.escape, LEDGER_KINDS)) + r")/([A-Za-z0-9_-]+)")
 
 
 # ---------------------------------------------------------------- processes
@@ -139,22 +152,9 @@ def alive(pid, start, proc_root="/proc"):
 
 # ---------------------------------------------------------------- the journal
 
-def repo_root(start):
-    """The main checkout, so a worktree's agents write to the same journal."""
-    try:
-        common = subprocess.run(["git", "-C", start, "rev-parse", "--path-format=absolute",
-                                 "--git-common-dir"], capture_output=True, text=True,
-                                timeout=5).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        common = ""
-    if common and os.path.basename(common) == ".git":
-        return os.path.dirname(common)
-    return start
-
-
 def journal_dir(start=None):
-    return os.path.join(repo_root(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()),
-                        JOURNAL_DIR)
+    """The journal folder in the main checkout, so a worktree's agents write to the same journal."""
+    return PATHS.get_work_dir(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(), "dispatch")
 
 
 def safe(session):
@@ -206,7 +206,8 @@ def prune(directory):
 
 def ledger_of(prompt):
     """(ledger path, command to retype) for the first pipeline ledger the prompt names."""
-    hits = [(m.start(), m.group(1), m.group(2), m.group(0)) for m in LEDGER.finditer(prompt or "")]
+    hits = [(m.start(), LEDGER_KINDS[m.group(1)], m.group(2), m.group(0))
+            for m in LEDGER.finditer(prompt or "")]
     hits += [(m.start(), "cleanroom", m.group(1), m.group(0)) for m in QUARANTINE.finditer(prompt or "")]
     if not hits:
         return None, None
@@ -473,7 +474,7 @@ def hook(data):
         except OSError as exc:
             error = str(exc)
         if error:
-            context("PostToolUse", f"Dispatch journal: agent {agent} is not in {JOURNAL_DIR}/ "
+            context("PostToolUse", f"Dispatch journal: agent {agent} is not in {PATHS.FOLDERS['dispatch']}/ "
                                    f"({error}). It runs, but /recover cannot pick it up after a "
                                    "VS Code restart. Tell the user.")
     elif event == "PostToolUse" and tool == "Bash":
@@ -613,7 +614,7 @@ def run_command(session):
     guard = run_guard()
     if guard is None:
         return both
-    root = repo_root(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    root = PATHS.find_main_checkout(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     try:
         _, marker = guard.find_active_run({"session_id": session, "cwd": root})
     except Exception:
@@ -621,7 +622,7 @@ def run_command(session):
     if isinstance(marker, dict) and marker.get("slug"):
         return f"/one-shot {marker['slug']}"
     try:
-        ledgers = os.path.join(root, ".implement")
+        ledgers = os.path.join(root, PATHS.FOLDERS["implement"])
         running = []
         for name in sorted(os.listdir(ledgers)) if os.path.isdir(ledgers) else []:
             if name.startswith("epic-") and name.endswith(".md") and \

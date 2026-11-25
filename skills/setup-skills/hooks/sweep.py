@@ -46,14 +46,24 @@ LEFTOVER_GB = 2
 IDLE_DAYS = 7
 UNMERGED_IDLE_DAYS = 30
 BIG_FOLDER_GB = 1
-WORKTREE_ROOT = ".worktrees"
-WORK_FOLDERS = tuple("." + name for name in (
-    "brainstorm", "research", "experiment", "recon", "spec", "implement", "implement-tests",
-    "run-tests", "wizard", "devops", "ship", "diagnose", "dispatch", "oneshot"))
 LEFTOVER_BUDGET = 3  # seconds of the brief's deadline the leftover check may use
 BUDGET = 7  # seconds; the brief's hook is killed at 10, and the brief must still load
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 POLICY = os.path.join(os.path.dirname(HOOKS), "cleanup-policy.md")
+
+
+def load_module(path, name):
+    """A sibling skill's script as a module; the skills are linked, so no __pycache__ is written."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+PATHS = load_module(os.path.join(HOOKS, "paths.py"), "paths")
 
 
 class Freed(NamedTuple):
@@ -62,14 +72,8 @@ class Freed(NamedTuple):
     exact: bool   # False when size is a lower bound
 
 
-class Worktree(NamedTuple):
-    path: str
-    branch: str
-    locked: bool
-
-
 class Leftover(NamedTuple):
-    wt: Worktree
+    wt: PATHS.Worktree
     size: int            # bytes of disk, complete
     commit: int | None   # unix time of HEAD's last commit; None when unread
     idle: bool
@@ -89,36 +93,19 @@ def git(root, deadline, *args):
         return 127, ""
 
 
-def load_module(path, name):
-    """A sibling skill's script as a module; the skills are linked, so no __pycache__ is written."""
-    sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def find_root(start, deadline):
-    """The main checkout, so a worktree's sweep covers the same repo; `start` when git cannot say."""
-    code, common = git(start, deadline, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    if code == 0 and common and os.path.basename(common) == ".git":
-        return os.path.dirname(common)
-    return start
+    """The main checkout, so a worktree's sweep covers the same repo; `start` when git cannot say
+    or the deadline has passed."""
+    left = deadline - time.time()
+    if left <= 0:
+        return start
+    return PATHS.find_main_checkout(start, min(5, left))
 
 
 def list_worktrees(root, deadline):
     """The linked worktrees, the main checkout left out; None when git could not list them."""
     code, out = git(root, deadline, "worktree", "list", "--porcelain")
-    if code != 0:
-        return None
-    found = []
-    for block in out.split("\n\n")[1:]:
-        fields = dict(line.partition(" ")[::2] for line in block.splitlines())
-        found.append(Worktree(fields.get("worktree", ""), fields.get("branch", ""),
-                              "locked" in fields))
-    return found
+    return PATHS.parse_worktrees(out) if code == 0 else None
 
 
 def load_guard():
@@ -284,7 +271,7 @@ def read_process_state(journal, root, session):
     journal or it recorded no process, and the age rule alone decides."""
     if journal.safe(session) != session:
         return None
-    events, _ = journal.read(os.path.join(root, journal.JOURNAL_DIR, session + ".jsonl"))
+    events, _ = journal.read(os.path.join(root, PATHS.FOLDERS["dispatch"], session + ".jsonl"))
     pid, start = journal.state(events)[3]
     if not (pid and start):
         return None
@@ -367,7 +354,7 @@ def sweep(start, current=None, proc_root="/proc", main_only=False, deadline=None
 
     for step in (lambda: git(root, deadline, "worktree", "prune"),
                  sweep_worktrees,
-                 lambda: prune_empty(os.path.join(root, WORKTREE_ROOT), deadline),
+                 lambda: prune_empty(os.path.join(root, PATHS.WORKTREE_ROOT), deadline),
                  sweep_scratch):
         try:
             step()
@@ -405,7 +392,7 @@ def list_big_folders(root, deadline):
     """(folder, bytes of disk, whether the count is complete) for each working folder of the main
     checkout over BIG_FOLDER_GB. The deadline cuts a count short, never a folder's listing."""
     found = []
-    for name in WORK_FOLDERS:
+    for name in PATHS.FOLDERS.values():
         path = os.path.join(root, name)
         if os.path.isdir(path) and not os.path.islink(path):
             size, complete = get_size(path, deadline)

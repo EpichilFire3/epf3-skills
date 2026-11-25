@@ -28,11 +28,11 @@ Phase:     diagnose
 Id:        <#n or id>
 Repo:      <owner/repo>
 Worktree:  <absolute path>, detached at <base sha> (origin/<integration>)
-Evidence:  <absolute path to .diagnose/<id>/evidence/>
+Evidence:  <absolute path to .diagnose/<id>/evidence/ in the main checkout>
 Ticket:    #<n> | none
 Report:    <the user's words or the ticket's symptom, verbatim, redacted>
-Ledger:    <absolute path to .diagnose/<id>.md>
-Skill:     <absolute path to the diagnose skill directory>
+Ledger:    <absolute path to .diagnose/<id>.md in the main checkout>
+Skill:     <the installed skill link, <project dir>/.claude/skills/diagnose>
 ```
 
 Write the returned agent's id into the ledger header. The Fix dispatch resumes that agent.

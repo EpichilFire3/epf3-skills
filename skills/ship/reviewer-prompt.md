@@ -37,10 +37,10 @@ Round:     review | re-review
 Ticket:    #<n>  <KEY> · <title>
 Repo:      <owner/repo>, checked out at <absolute path>
 Target:    <target branch>; range origin/<target>...HEAD
-Package:   <absolute path to .ship/<n>.diff>
-Ledger:    <absolute path to .ship/<n>.md>
-Profile:   <absolute path to skills/implement/profiles/core.md>, <stack profile or none>
-Evidence:  <absolute path to .implement/<n>.md or absent>, <absolute path to .run-tests/<n>.md or absent>, <absolute path to .diagnose/<n>.md or absent>
+Package:   <absolute path to .ship/<n>.diff in the main checkout>
+Ledger:    <absolute path to .ship/<n>.md in the main checkout>
+Profile:   <the installed skill link, <project dir>/.claude/skills/implement/profiles/core.md>, <stack profile or none>
+Evidence:  <absolute path to .implement/<n>.md or absent>, <absolute path to .run-tests/<n>.md or absent>, <absolute path to .diagnose/<n>.md or absent>, all in the main checkout
 ```
 
 Write the head the review saw and the branch's patch-id into the ledger, as `SKILL.md` step 6
@@ -75,7 +75,7 @@ Agent(
 Model row:    review step-down
 First review: <that axis's SHIP REVIEW block from the first review, verbatim>
 Rulings:      <the rulings on that axis's findings, verbatim, one per line | none>
-Fix diff:     <absolute path to .ship/<n>.fix.diff>
+Fix diff:     <absolute path to .ship/<n>.fix.diff in the main checkout>
 Fix range:    <reviewed sha>..<head sha>
 Findings:     <the blocking findings sent to the fix wave, verbatim, one per line | none>
 ```

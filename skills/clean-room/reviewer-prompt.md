@@ -29,7 +29,7 @@ Handoff:     <absolute path to handoff/spec.md or handoff/addendum-<n>.md>
 Fixtures:    <absolute path to handoff/fixtures>
 Source:      <absolute path to source/>
 Scan:        <absolute paths to shared-idents-<n> and shared-shingles-<n>, clean mode only>
-Skill dir:   <absolute path to skills/clean-room>
+Skill dir:   <the installed skill link, <project dir>/.claude/skills/clean-room>
 ```
 
 **Verify.**
@@ -41,7 +41,7 @@ Mode:        verify
 New code:    <absolute paths of the new implementation's source directories>
 Spec:        <absolute path to the released .spec/<slug>.md>
 Source:      <absolute path to source/>
-Skill dir:   <absolute path>
+Skill dir:   <the installed skill link, as above>
 ```
 
 The orchestrator writes the returned block to `reviews/review-<n>.md` (or `verify/review.md`)

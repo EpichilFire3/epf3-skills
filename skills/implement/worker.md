@@ -2,7 +2,8 @@
 
 The working instructions of the `implementer` agent, one ticket per worker. The orchestrator
 (`SKILL.md`, which the worker does not read) has already claimed the ticket (naming the branch), recorded the base SHA, created the ledger
-and dispatched it; the worker creates the branch itself, in its own worktree from `origin/<integration>`; this document is the process from the read to the report.
+and made the worktree, with the branch checked out in it from `origin/<integration>`, and
+dispatched the worker into it; this document is the process from the read to the report.
 The worker never claims.
 
 No file is read twice: each one named here is read once, at the step that names it. The profiles
@@ -14,7 +15,8 @@ A missing tracker section is `blocked`, below, not an install gap.
 
 ## Ledger
 
-`.implement/<n>.md`, gitignored, one per ticket. Header and line formats per `ledger.md`, next to
+`.implement/<n>.md`, gitignored, one per ticket, in the main checkout at the absolute path the
+dispatch hands over, never in the worktree. Header and line formats per `ledger.md`, next to
 this file (`Spec:` is `none` for an `origin=minidiff` ticket). Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report.
 
@@ -28,11 +30,12 @@ ledger and the log over memory.
 
 ## Process
 
-The worker runs these steps, one ticket per worker. Step 1, the claim, the branch name, the base SHA
-and the ledger, was the orchestrator's, done before the dispatch. The branch itself is not: the
-worker's first act is to create it in its worktree, `git switch -c <branch> origin/<integration>`
-(on resume it already exists; check it out), then sets up its dependencies per
-`../ship/checks.md`, Worktree dependencies.
+The worker runs these steps, one ticket per worker. Step 1, the claim, the branch name, the base SHA,
+the ledger and the worktree with its branch, was the orchestrator's, done before the dispatch. The
+worker's first act is to check that the worktree it was handed holds the branch the dispatch names
+(`git -C <worktree> branch --show-current`; any other branch is `blocked`), then to set up its
+dependencies per `../ship/checks.md`, Worktree dependencies. It starts in the main checkout, so
+every shell command runs from the worktree and every file-tool path is absolute.
 
 2. **Read**, in this order, and write what was found to the ledger.
    - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
@@ -142,14 +145,15 @@ worker's first act is to create it in its worktree, `git switch -c <branch> orig
      the xdist check included), never forced serial. A result already recorded for this tree
      (`python3 <skill dir>/../run-tests/suite-history.py result --kind wide`, which prints
      `<outcome>  <line>` or `none`) is reused, green or red, not run again. Otherwise have the
-     command write the workers it got (`sh -c 'echo "$EPF3_SLOTS" > .implement/<n>.workers;
-     <command>'`), save the runner's summary lines to a file under `.implement/`, and record the
-     run: `python3 <skill dir>/../run-tests/suite-history.py record --ticket <n> --sha HEAD
+     command write the workers it got to the sidecar path the dispatch handed over (`sh -c 'echo
+     "$EPF3_SLOTS" > <sidecar>; <command>'`, an absolute path in the main checkout, never one
+     relative to the worktree), save the runner's summary lines with the shell to a file beside
+     the ledger, and record the run: `python3 <skill dir>/../run-tests/suite-history.py record --ticket <n> --sha HEAD
      --workers <w> --summary <file> --kind wide --outcome green` (`red` on a failure), `<w>` the
      number in the workers file (`1` for a serial run, `unknown` for a runner that could not be
      read). The record appends one line to the suite history in the repo's git directory, which
-     every worktree of the repo shares: the one write outside the worktree that the implementer's
-     invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
+     every worktree of the repo shares: with the ledger and the sidecar, the only writes outside
+     the worktree that the implementer's invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
      like a red radius run, then the wide run is taken again.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over

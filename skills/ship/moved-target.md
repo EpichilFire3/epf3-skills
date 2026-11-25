@@ -39,7 +39,8 @@ Either way the ledger records the new `Reviewed:` head and `Reviewed patch-id:`,
 11 follow as they apply.
 
 **A refused push** (step 12) means the target moved. Retry once, in this run:
-`git worktree remove .worktrees/merge-<n>`, sync the ticket branch (step 2), then step 6, When
+`git worktree remove` the merge worktree (the path its `Worktree: merge` ledger line records), sync
+the ticket branch (step 2), then step 6, When
 the target moved (above), and on through steps 7 to 11 as they apply (fix waves and the breaker
 included, the step 8 re-check, the merge message and head rewritten for the synced tree), the
 merge gate checked again, `checks.md`, Before the merge, then step 12's merge block again. A second

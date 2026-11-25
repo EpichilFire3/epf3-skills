@@ -89,13 +89,17 @@ nickcrew `atomic-commits`)
    rewrite the previous commit) and never `--no-verify`.
 5. **Check each commit stands alone,** for a series of two or more, before the merge. For
    every commit but the last, a detached worktree at that commit with the dependency directory
-   linked from the checkout, then the stack profile's type check:
+   linked from the checkout, then the stack profile's type check. The scratch worktree sits under
+   the worktree root with a role name, its path goes into the ledger of the skill running the
+   step the moment it is made (`../implement/ledger.md`, Body), and the step removes it:
 
    ```bash
-   git worktree add --detach <scratch>/wt-<sha7> <sha>
-   ln -s "$PWD/node_modules" <scratch>/wt-<sha7>/node_modules     # or the venv
-   (cd <scratch>/wt-<sha7> && <type check command>)
-   git worktree remove <scratch>/wt-<sha7>
+   main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")   # the main checkout
+   git worktree add --detach "$main/.worktrees/scratch-<sha7>" <sha>
+   echo "Worktree: scratch $main/.worktrees/scratch-<sha7>" >> <ledger>   # absolute path, main checkout
+   ln -s "$PWD/node_modules" "$main/.worktrees/scratch-<sha7>/node_modules"     # or the venv
+   (cd "$main/.worktrees/scratch-<sha7>" && <type check command>)
+   git worktree remove "$main/.worktrees/scratch-<sha7>"
    ```
 
    The last commit is the tree `ship` already verified in full. A commit that fails alone is

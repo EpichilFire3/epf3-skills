@@ -10,13 +10,15 @@ As a command (`python3 check-debug-tags.py <worktree>...`) it prints the tagged
 lines in each working tree named and exits 1 when there are any, which is how
 diagnose checks the tree after each dispatch.
 
-In hook mode the trees scanned are the repository's worktrees under
-`.worktrees/diagnose-`, found from the hook's cwd. The debugger works there by
-absolute path while its shell may sit elsewhere, and the user's own checkout,
+In hook mode the trees scanned are the repository's worktrees that a diagnosis ledger
+records (a `Worktree: <role> <absolute path>` line in the diagnose working folder of the main
+checkout) and git's worktree list still shows, found from the hook's cwd. The debugger works
+there by absolute path while its shell may sit elsewhere, and the user's own checkout,
 which may carry tags of their own, is never scanned. When the hook has already
 blocked once (stop_hook_active), it lets the stop through: diagnose runs the
 same check as a command afterwards, so a loop here buys nothing.
 """
+import importlib.util
 import json
 import os
 import re
@@ -24,7 +26,9 @@ import subprocess
 import sys
 
 TAG = re.compile(r"\[DEBUG-[0-9a-fA-F]{4,8}\]")
-MARK = os.sep + ".worktrees" + os.sep + "diagnose-"
+RECORDED = re.compile(r"^Worktree: \S+ (/.+?)\s*$", re.M)
+PATHS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "setup-skills", "hooks",
+                     "paths.py")
 
 
 def git(cwd: str, *args: str) -> str:
@@ -40,13 +44,18 @@ def diagnose_worktrees(cwd: str) -> list:
     top = git(cwd, "rev-parse", "--show-toplevel").strip()
     if not top:
         return []
-    trees = []
-    for line in git(top, "worktree", "list", "--porcelain").splitlines():
-        if line.startswith("worktree "):
-            path = line[len("worktree "):]
-            if MARK in path + os.sep and path not in trees:
-                trees.append(path)
-    return trees
+    sys.dont_write_bytecode = True  # the skills are linked: no __pycache__ in this checkout
+    spec = importlib.util.spec_from_file_location("paths", PATHS)
+    paths = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(paths)
+    folder = paths.get_work_dir(top, "diagnose")
+    recorded = set()
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
+        if name.endswith(".md"):
+            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as f:
+                recorded.update(os.path.realpath(path) for path in RECORDED.findall(f.read()))
+    return [path for path, _ in paths.list_worktrees(top) or []
+            if os.path.realpath(path) in recorded]
 
 
 def tagged_lines(tree: str) -> list:

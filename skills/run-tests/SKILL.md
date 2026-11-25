@@ -77,7 +77,11 @@ mechanisms this loop is built on.
 
 ## Ledger
 
-`.run-tests/<n>.md`, gitignored, one per ticket. Header and line formats per
+`.run-tests/<n>.md`, gitignored, one per ticket. Every file the run writes into `.run-tests/` (this
+ledger, the worker count, the timing files) is written and read by absolute path in the main checkout,
+`<main>/.run-tests/<n>.md`, `<main>` being `dirname "$(git rev-parse --path-format=absolute
+--git-common-dir)"`, never by a path relative to the cwd, which for a test run is the ticket's worktree.
+Header and line formats per
 `../implement/ledger.md`, plus `Profile:` and `Tests ledger:` (the `implement-tests` ledger path).
 A ledger that ends green reads `Status: green at <sha> tree <tree>` (step 4). Then one block per
 round in the grammar below, and the report. The `implement-tests` ledger is
@@ -117,7 +121,8 @@ install gap: stop and report it as one, the way a missing agent is reported, and
 the branch.
 
 1. **Check out the branch** as `implement-tests` does: an existing worktree if there is one,
-   else `git worktree add .worktrees/<branch> <branch>` after `git fetch origin`. `git pull
+   else `git worktree add .worktrees/<dir> <branch>` after `git fetch origin`, `<dir>` being the
+   branch with each `/` replaced by `-`. `git pull
    --ff-only` in an existing worktree. Record the head as the base. A new worktree gets its
    dependencies per `../ship/checks.md`, Worktree dependencies.
 
@@ -183,7 +188,7 @@ the branch.
    summary line.
 
    **New-test time, from the first radius run.** The radius run also reports per-test durations (pytest
-   `--durations=0` added; jest or vitest `--json --outputFile=.run-tests/<n>.radius.json` added, vitest
+   `--durations=0` added; jest or vitest `--json --outputFile=<main>/.run-tests/<n>.radius.json` added, vitest
    with `--reporter=default --reporter=json`), which change neither what it selects nor that it is serial.
    Round 1's radius run is the first, and the only one that selects every test file the ticket added; a
    later round selects only what a fix reached. Whatever that run's result, take the ticket's own test
@@ -191,7 +196,7 @@ the branch.
    `origin/<integration>` and are not cited on an `existing` row or written for another ticket (a repair
    of such a test does not make it an own file), and run
    `python3 .claude/skills/run-tests/suite-history.py newtime (--durations <saved text> | --json
-   .run-tests/<n>.radius.json) --files <those files>`. Only tests in those files count: tests cited on
+   <main>/.run-tests/<n>.radius.json) --files <those files>`. Only tests in those files count: tests cited on
    `existing` rows and tests the last wide run kept, which the run also selects, never do. Copy the `New-test time` line verbatim into the ledger and
    the report beside the `Suite` line. Never sum durations yourself. Nothing fails on it: a large
    new-test time rules the round exactly as a small one does. A round 1 that selected all made no radius
@@ -219,15 +224,15 @@ the branch.
    **Timing record, after every radius run and wide run.** Whatever the run's result, and never changing it:
    - The 25 slowest tests of a wide run go to the ledger's `slowest` line. pytest: add `--durations=25` to the full
      command (when its runner can be read) and copy the runner's slowest-durations block. jest: add `--json
-     --outputFile=.run-tests/<n>.times.json` (when its runner can be read). vitest: add
-     `--reporter=default --reporter=json --outputFile=.run-tests/<n>.times.json`, which keeps the
+     --outputFile=<main>/.run-tests/<n>.times.json` (when its runner can be read). vitest: add
+     `--reporter=default --reporter=json --outputFile=<main>/.run-tests/<n>.times.json`, which keeps the
      `Duration` line on the terminal. For jest or vitest take
-     `python3 .claude/skills/run-tests/suite-history.py slowest --json .run-tests/<n>.times.json`.
+     `python3 .claude/skills/run-tests/suite-history.py slowest --json <main>/.run-tests/<n>.times.json`.
      A runner that could not be read, and a `Wide-run command:` that runs as written, have no such block, and the line says so.
    - The runner's summary text (its last lines, saved to a scratch file) goes to the history script with the
      worker count the run actually got (the wrapper sets `$EPF3_SLOTS` only in the command's own
      environment, and a busy machine can give fewer than `--slots N`, so the command writes it out
-     itself: `sh -c 'echo "$EPF3_SLOTS" > .run-tests/<n>.workers; <full command>'`, and the agent reads
+     itself: `sh -c 'echo "$EPF3_SLOTS" > <main>/.run-tests/<n>.workers; <full command>'`, and the agent reads
      that file; `1` for a serial run, a radius run and a `Wide-run command:` included, `unknown` for a runner that could not be read), the sha of the
      tree under test, and the run's kind and outcome (`green` at zero failures, `red` otherwise, a wide run with only pre-existing failures included), run from the repo under test:
      `python3 .claude/skills/run-tests/suite-history.py record --ticket <n> --sha HEAD --workers <w> --summary <file> --kind radius|wide --outcome green|red`,

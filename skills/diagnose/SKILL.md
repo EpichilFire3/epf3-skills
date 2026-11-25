@@ -127,7 +127,9 @@ memory when it cannot be resumed.
    field in anything shown or written outside `evidence/`.
 
 2. **Make the worktree.** `git fetch origin`, then
-   `git worktree add --detach .worktrees/diagnose-<id> origin/<integration>`, then its dependencies
+   `git worktree add --detach .worktrees/diagnose-<id> origin/<integration>`, then at once the line
+   `Worktree: diagnose <absolute path>` in the ledger (`../implement/ledger.md`, Body), which is how
+   `check-debug-tags.py` and cleanup find it, and its dependencies
    per `../ship/checks.md`, Worktree dependencies. The bug is in done
    work, so it reproduces on the integration branch. The user's checkout and its uncommitted work
    are never touched. Record the base SHA.

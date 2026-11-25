@@ -11,13 +11,14 @@ Agent(
   subagent_type:     implementer,
   description:       "Implement #<n> <KEY>",
   prompt:            <the payload below, filled in>,
-  isolation:         worktree,
   run_in_background: true
 )
 ```
 
 One dispatch per ticket, or one per batch of small same-shape tickets. Background, always; the
-orchestrator has other tickets to claim and reports to read.
+orchestrator has other tickets to claim and reports to read. No `isolation` parameter:
+`guard-dispatch.py` refuses `isolation: worktree`. The orchestrator makes the worktree before the
+dispatch (`SKILL.md`, Dispatch step 4) and the payload names it.
 
 Name no model. `agents/implementer.md` pins `sonnet`, and difficulty is not a reason to leave
 it. The one way up is the row in `escalation.md`. The rubric is in the session brief and the model table is
@@ -30,14 +31,24 @@ them. Never a cheaper model.
 Implement this ticket.
 
 Ticket:       #<n>  <KEY> · <title>
-Repo:         <owner/repo>, checked out at <absolute path of the worktree>
-Branch:       <type>/<n>-<slug>, to be created from origin/<integration>
+Repo:         <owner/repo>
+Worktree:     <absolute path of the worktree under .worktrees/>
+Branch:       <type>/<n>-<slug>, checked out in the worktree, made from origin/<integration>
 Integration:  <integration branch>
-Spec:         <absolute path to .spec/<slug>.md>
-Skill dir:    <absolute path to skills/implement>
-Ledger:       <absolute path to .implement/<n>.md>
+Spec:         <absolute path to .spec/<slug>.md in the main checkout>
+Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement>
+Ledger:       <absolute path to .implement/<n>.md in the main checkout>
+Sidecar:      <absolute path to .implement/<n>.workers in the main checkout>
 Claimed:      yes, by the orchestrator. Do not claim.
 ```
+
+The worker starts in the main checkout, not in the worktree, because the Agent tool starts a
+subagent in its parent's directory: it runs each shell command from the worktree (`cd <worktree>
+&& ...`) and gives the file tools absolute paths inside it. The ledger and the sidecar are the two
+files it may write outside the worktree, at these paths and no others; the file-writing tools
+refuse every path outside that worktree, the main checkout's own files and the other worktrees
+included. The hook learns the worktree from the first ledger path the payload names, which the
+dispatch journal records, so the `Ledger:` line stays above any other ledger path in it.
 
 An `origin=minidiff` ticket has no spec: the `Spec:` line reads `none, the ticket body is the
 authority`, and the worker builds from the four design parts in the body.
