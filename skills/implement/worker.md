@@ -15,12 +15,12 @@ A missing tracker section is `blocked`, below, not an install gap.
 
 ## Ledger
 
-`.implement/<n>.md`, gitignored, one per ticket, in the main checkout at the absolute path the
+`.epf3/implement/<n>.md`, gitignored, one per ticket, in the main checkout at the absolute path the
 dispatch hands over, never in the worktree. Header and line formats per `ledger.md`, next to
 this file (`Spec:` is `none` for an `origin=minidiff` ticket). Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report.
 
-If `.implement/` is not ignored, say so in the report. Do not edit `.gitignore`; it belongs to
+If `.epf3/implement/` is not ignored, say so in the report. Do not edit `.gitignore`; it belongs to
 `setup-skills`. Commit by path (below), so an unignored ledger never lands in a commit.
 
 **Resume.** A ledger for this ticket already on disk means a previous run (an old layout is read as
@@ -45,7 +45,7 @@ every shell command runs from the worktree and every file-tool path is absolute.
      `Open questions`. Not the rest. The ticket is what gets built; the spec says how the
      behaviour must hold and what was already thrown away. Never re-slice it.
    - **`docs/CONTEXT.md`** for names, when it exists. Glossary terms exactly.
-   - **The map.** `docs/ARCHITECTURE.md` and `.recon/index.md` per `recon`'s read rules: narrow, then
+   - **The map.** `docs/ARCHITECTURE.md` and `.epf3/recon/index.md` per `recon`'s read rules: narrow, then
      read the real files. When locating takes more than a couple of reads, search with your own tools (the trail map tools, Grep, Glob); a fact the repo does not reveal is a `needs context` report.
      The Invariants section is read whole, whatever the narrowing, and the ticket's requirements are
      checked against it.
@@ -209,7 +209,7 @@ IMPLEMENTED #<n>  <KEY> · <title>
   Unslop     fixed <n> in the diff. pre-existing: folded in <n>, noticed <n>
   Folded in  <what, <path>> ... | none
   Noticed    <line, why it matters> [propose ticket] ... | none
-  Ledger     .implement/<n>.md
+  Ledger     .epf3/implement/<n>.md
 ```
 
 The block goes into the ledger, with no `Status` row (the ledger header owns it, per `ledger.md`)

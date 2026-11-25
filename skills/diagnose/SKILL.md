@@ -26,7 +26,7 @@ It asks one question, at the gate, and only when the invocation has not already 
 Every `gh` command, label, marker, trailer and branch rule is in `../manage-tickets/github.md`.
 Every ticket write goes through `../manage-tickets/SKILL.md`. Commit shape is
 `../ship/commits.md`. Read all three once per session before the first write. Research:
-`.research/diagnose.md`.
+`.epf3/research/diagnose.md`.
 
 ## Goals
 
@@ -99,7 +99,7 @@ checked write scope and the reviewer's missing `Edit` are what this skill is bui
 
 ## Ledger
 
-`.diagnose/<id>.md`, gitignored, with working files beside it in `.diagnose/<id>/`. `<id>` is the
+`.epf3/diagnose/<id>.md`, gitignored, with working files beside it in `.epf3/diagnose/<id>/`. `<id>` is the
 ticket number when there is one, otherwise `<YYYY-MM-DD>-<slug>`. A ledger that starts without a
 ticket is renamed to the ticket number when step 5 files one, because `ship` reads the diagnosis
 ledger of a bug ticket by its number (`../ship/SKILL.md`, Input gate).
@@ -111,7 +111,7 @@ radius block included), the review blocks verbatim, the rulings (`Ruling: <what>
 if wrong>`), the mistakes change, the commit, and the report. Step 8's green adds a `Status:` line
 at the top. The debugger appends its working notes under `## Debugger`.
 
-If `.diagnose/` is not ignored, say so in the report and never stage it. `.gitignore` belongs to
+If `.epf3/diagnose/` is not ignored, say so in the report and never stage it. `.gitignore` belongs to
 `setup-skills`.
 
 **Resume.** A ledger on disk means a previous run. Read it, then `git -C <worktree> status` and
@@ -121,7 +121,7 @@ memory when it cannot be resumed.
 ## Process
 
 1. **Preserve the evidence.** Before anything runs again, copy every log, CI output and captured
-   payload into `.diagnose/<id>/evidence/`, and fetch the ticket's full thread with
+   payload into `.epf3/diagnose/<id>/evidence/`, and fetch the ticket's full thread with
    `gh issue view <n> --comments`. A re-run can destroy the only copy. Redact on the way out:
    `<REDACTED>` for every token, cookie, `Authorization` header, connection string and personal
    field in anything shown or written outside `evidence/`.
@@ -187,7 +187,7 @@ memory when it cannot be resumed.
      commit will carry the findings. Then the report, and stop.
 
    A ledger named by date and slug is renamed as soon as its ticket exists, whichever of the above
-   ran: `mv .diagnose/<id>.md .diagnose/<n>.md` and `mv .diagnose/<id> .diagnose/<n>`, with
+   ran: `mv .epf3/diagnose/<id>.md .epf3/diagnose/<n>.md` and `mv .epf3/diagnose/<id> .epf3/diagnose/<n>`, with
    `Ticket: #<n>` set in the header and a `Renamed from <id>` line in the body. `<id>` is `<n>` from
    here on, in every path this skill writes and hands to an agent. The worktree keeps the name it
    was made with: it is found by the path the ledger records.
@@ -207,7 +207,7 @@ memory when it cannot be resumed.
      `git checkout <blob> -- <file>` from the worktree, record the violation, and resume the
      debugger with it named.
    - **Red without the fix, green with it.** `git -C <worktree> add -N` every new file the fix
-     added, then `git -C <worktree> diff --binary -- <non-test paths> > .diagnose/<id>/fix.patch`,
+     added, then `git -C <worktree> diff --binary -- <non-test paths> > .epf3/diagnose/<id>/fix.patch`,
      `git -C <worktree> apply -R` it, and run the regression test: red, on the logged symptom.
      `git -C <worktree> apply` it back, and run it again: green.
    - The original, unminimised loop is green.
@@ -241,7 +241,7 @@ memory when it cannot be resumed.
 
     ```bash
     { git -C <worktree> diff --stat origin/<integration>; echo;
-      git -C <worktree> diff -U10 origin/<integration>; } > .diagnose/<id>.diff
+      git -C <worktree> diff -U10 origin/<integration>; } > .epf3/diagnose/<id>.diff
     ```
 
     Then one `ship-reviewer` dispatch on the Fix axis, per `reviewer-prompt.md`. Open what each
@@ -277,7 +277,7 @@ DIAGNOSED #<n>  <title>
   Mistakes   <class>: sighting <k> | new class <slug> | encoded: <mechanism> | none
   Profile    <the implement profile rule that caused it, and the change it needs> | none
   Filed      #<m> <kind> <title> ... | none
-  Ledger     .diagnose/<id>.md
+  Ledger     .epf3/diagnose/<id>.md
 
 Next: /ship <n> | resolve the divergence on #<n> | /brainstorm with the diagnosis on #<n> | /run-tests <n>
 ```
@@ -294,6 +294,6 @@ repo, so the profile's fix is reported under `Profile` and made there, separatel
   and modules instead.
 - **No code bodies** anywhere this skill writes. Signatures, commands, SHAs and one-line log
   excerpts are fine.
-- **Redacted, always.** Nothing outside `.diagnose/<id>/evidence/` carries a secret.
+- **Redacted, always.** Nothing outside `.epf3/diagnose/<id>/evidence/` carries a secret.
 - **Plain ASCII.** No emoji, no em dashes, no curly quotes. The middle dot in ticket titles is the
   one exception.

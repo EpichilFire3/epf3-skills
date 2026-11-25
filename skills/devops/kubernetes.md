@@ -81,13 +81,13 @@ kubectl --context <c> -n <ns> get secret <name> -o go-template='{{range $k, $v :
 
 ## Snapshot before a prod change
 
-Into `.devops/`, not the repo, beside the ledgers and keeping the `before-<name>` name (a
+Into `.epf3/devops/`, not the repo, beside the ledgers and keeping the `before-<name>` name (a
 snapshot is not a ledger):
 
 ```bash
 kubectl --context <c> -n <ns> get deploy,rs,pod,svc -o wide
 kubectl --context <c> -n <ns> rollout history deploy/<name>
-kubectl --context <c> -n <ns> get deploy/<name> -o yaml > .devops/before-<name>.yaml
+kubectl --context <c> -n <ns> get deploy/<name> -o yaml > .epf3/devops/before-<name>.yaml
 ```
 
 ## Diagnose

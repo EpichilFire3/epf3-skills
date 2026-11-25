@@ -35,10 +35,10 @@ Repo:         <owner/repo>
 Worktree:     <absolute path of the worktree under .worktrees/>
 Branch:       <type>/<n>-<slug>, checked out in the worktree, made from origin/<integration>
 Integration:  <integration branch>
-Spec:         <absolute path to .spec/<slug>.md in the main checkout>
+Spec:         <absolute path to .epf3/spec/<slug>.md in the main checkout>
 Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement>
-Ledger:       <absolute path to .implement/<n>.md in the main checkout>
-Sidecar:      <absolute path to .implement/<n>.workers in the main checkout>
+Ledger:       <absolute path to .epf3/implement/<n>.md in the main checkout>
+Sidecar:      <absolute path to .epf3/implement/<n>.workers in the main checkout>
 Claimed:      yes, by the orchestrator. Do not claim.
 ```
 

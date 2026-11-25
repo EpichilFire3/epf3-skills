@@ -19,7 +19,7 @@ not this skill's.
 | collect gate | `python3 -m pytest --collect-only -q <new test files>` | pytest not installed: say so, skip the gate, report it |
 | hygiene | `python3 <skill dir>/hooks/check-test-hygiene.py <new test files>` | always available |
 | lint on tests | `ruff check --select PT,B011,B017 <new test files>` | no ruff: skip, report it |
-| surface stubs | `python3 -m mypy.stubgen --include-docstrings -o .implement-tests/stubs <files>` | no mypy: `python3 -m pydoc <module>`, then `Explore` transcription, per `surface-bundle.md` |
+| surface stubs | `python3 -m mypy.stubgen --include-docstrings -o .epf3/implement-tests/stubs <files>` | no mypy: `python3 -m pydoc <module>`, then `Explore` transcription, per `surface-bundle.md` |
 | contract | the repo's OpenAPI export (`make openapi`), sliced with `python3 -c` over `json` | no export target: the route decorators via `grep -n -E '@router\.(get|post|put|patch|delete)\('` |
 | radius run, for `run-tests` | `python3 -m pytest <selection> -p no:cacheprovider -q -ra --durations=0`, `<selection>` being the test ids of the radius block's Selection | |
 | xdist check, for `run-tests` and `ship`, once per run | the full command's runner, up to and including `pytest`, then `--help`, piped to `grep -q -- --numprocesses`; exit 0 is available; any other result, including a check that itself errors, is not available | a full command whose runner cannot be read off it (a Makefile target or script that hides it): not available |

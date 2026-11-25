@@ -197,7 +197,7 @@ An arm that is plain code in the same language with nothing new gets one line: s
 - **Docs crawl.** The official docs and changelog: supported versions and platforms, deprecation
   notices, known issues that touch this use. Cite every page you rely on.
 - **Update frequency.** Last release, number of releases in the last twelve months, last commit,
-  whether recent issues get answers. If the main repo's `.research/` has a document on the
+  whether recent issues get answers. If the main repo's `.epf3/research/` has a document on the
   candidate, start from it and refresh its dates.
 
 **Feel, judged, a tiebreak only.** Maintainability is always on the list. Mark each candidate
@@ -264,7 +264,7 @@ In this order. Do not go looking for reasons that support the result you expecte
 ## The measurement lock
 
 Parallel experiments share one machine, and a benchmark running beside another benchmark measures
-both. The lock is the directory `.experiment/.measure.lock` in the main repo, created with `mkdir`,
+both. The lock is the directory `.epf3/experiment/.measure.lock` in the main repo, created with `mkdir`,
 which is atomic.
 
 - Hold it for the noise floor, measuring, confirmation and replay. Nothing else. Take the lock

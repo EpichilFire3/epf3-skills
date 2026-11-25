@@ -58,7 +58,7 @@ longer an ancestor runs over `git diff --name-only <T> HEAD`. Over `<H>..HEAD`:
 - the format check, lint and type check, over the files changed in `<H>..HEAD`;
 - the per-commit type check of a series, over the new commits;
 - the unslop command (`../implement/unslop-code.md`, One command over the range), which
-  overwrites the ticket's one `.ship/<n>.sensors` with its hits for `<H>..HEAD`, unmarked, as every
+  overwrites the ticket's one `.epf3/ship/<n>.sensors` with its hits for `<H>..HEAD`, unmarked, as every
   run does; nothing is appended, and no per-wave sensor file is written.
 
 The size is recounted over the whole branch, and the suite follows step 5's own rule, never this

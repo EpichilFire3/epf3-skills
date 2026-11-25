@@ -44,7 +44,7 @@ becomes or how small the change looks. The only files this skill writes are the 
 enter
   read the docs        docs/ARCHITECTURE.md, docs/CONTEXT.md, docs/adr/, any existing ledger
   scope pre-check      several independent subsystems? say so before question 1
-  open the ledger      .brainstorm/<slug>.md
+  open the ledger      .epf3/brainstorm/<slug>.md
   |
   +--> LOOP
   |      grow the tree      new decisions hanging off the last answers
@@ -212,7 +212,7 @@ record it as their decision and move on. One round of friction, not a campaign.
 
 ## The ledger
 
-Kept at `.brainstorm/<slug>.md`, gitignored by the region Install writes. Add no ignore line.
+Kept at `.epf3/brainstorm/<slug>.md`, gitignored by the region Install writes. Add no ignore line.
 Only the actual code changes get committed. The ledger and the spec are working material.
 
 Update it every round. It carries the design across a `/compact`, which is the only reason an
@@ -335,11 +335,11 @@ Two fields are load-bearing at the handoff, because `to-spec` gates on them:
   without it is treated as still unanswered and lands in the spec's open questions rather than
   being decided by the spec writer.
 
-Set both before handing over. `to-spec` writes to `.spec/<slug>.md` using this same slug.
+Set both before handing over. `to-spec` writes to `.epf3/spec/<slug>.md` using this same slug.
 
 Say what is being handed over:
 
-> Design settled over <n> rounds. Ledger at `.brainstorm/<slug>.md`, with <n> decisions,
+> Design settled over <n> rounds. Ledger at `.epf3/brainstorm/<slug>.md`, with <n> decisions,
 > <n> rejected options, and <n> minor decisions you can still overturn. Handing to `to-spec` now.
 
 ## Visual options

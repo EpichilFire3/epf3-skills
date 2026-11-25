@@ -65,7 +65,7 @@ main thread (this skill)                            experimenter (background)
   <--------------------------------------------------  verdict
   audit         card and harness intact? control stale?
   GATE 2        user decides
-  record        .experiment/<slug>.md, index line, caller's ledger, and in the same step
+  record        .epf3/experiment/<slug>.md, index line, caller's ledger, and in the same step
                 the subrepo is deleted
 ```
 
@@ -79,7 +79,7 @@ Before drafting anything, answer four things.
 2. **Which mode?** See above.
 3. **Is it one question?** One independent variable per card. Two questions are two cards, and two
    cards can run in parallel.
-4. **Has it been run?** Read `.experiment/index.md`. A recent record on the same question means
+4. **Has it been run?** Read `.epf3/experiment/index.md`. A recent record on the same question means
    showing it, and asking whether anything has changed since that would justify a rerun.
 
 ## The card
@@ -93,7 +93,7 @@ yourself, or dispatch `Explore` if finding it takes more than a couple of reads.
 
 Slug: <slug>
 Mode: implementation | parameter
-Caller: user | brainstorm, .brainstorm/<slug>.md
+Caller: user | brainstorm, .epf3/brainstorm/<slug>.md
 Drafted: <YYYY-MM-DD>
 
 ## Question
@@ -177,16 +177,16 @@ is one screen to read.
 On approval, open the subrepo:
 
 ```bash
-mkdir -p .experiment/<slug>
+mkdir -p .epf3/experiment/<slug>
 # write card.md into it, then:
-git -C .experiment/<slug> init -q
-git -C .experiment/<slug> add card.md
-git -C .experiment/<slug> -c user.name=experiment -c user.email=experiment@local commit -qm card
-git -C .experiment/<slug> tag card
+git -C .epf3/experiment/<slug> init -q
+git -C .epf3/experiment/<slug> add card.md
+git -C .epf3/experiment/<slug> -c user.name=experiment -c user.email=experiment@local commit -qm card
+git -C .epf3/experiment/<slug> tag card
 ```
 
 The inline identity keeps the commit from depending on the user's global git config. The parent
-repo never sees the nested one: `.experiment/` is in the `.gitignore` region Install writes. Add no
+repo never sees the nested one: `.epf3/experiment/` is in the `.gitignore` region Install writes. Add no
 ignore line.
 
 ## Dispatch
@@ -216,8 +216,8 @@ When the verdict comes back, check four things before showing it. They are cheap
 difference between a verdict and a claim.
 
 ```bash
-git -C .experiment/<slug> diff --quiet card -- card.md          # card untouched
-git -C .experiment/<slug> diff --quiet <lock tag> -- harness/    # harness untouched since its lock
+git -C .epf3/experiment/<slug> diff --quiet card -- card.md          # card untouched
+git -C .epf3/experiment/<slug> diff --quiet <lock tag> -- harness/    # harness untouched since its lock
 ```
 
 - **Card intact.** Any difference means the run is void. Say so. Do not present its numbers as a
@@ -246,7 +246,7 @@ EXPERIMENT: <question>
   Audit       card intact, harness intact under <tag>, control current | <what failed>
   Caveats     <what this result does not show>
 
-  The arms are on disk at .experiment/<slug>/arms/ until you decide.
+  The arms are on disk at .epf3/experiment/<slug>/arms/ until you decide.
 
   (a) take the recommendation   (b) take <other survivor>
   (c) none, keep the control    (d) follow-up card: <what it would ask>
@@ -261,7 +261,7 @@ recommendation and its reason.
 
 ## Record
 
-Once the user decides, write `.experiment/<slug>.md`. It is the only thing that survives.
+Once the user decides, write `.epf3/experiment/<slug>.md`. It is the only thing that survives.
 
 ```markdown
 # Experiment: <question>
@@ -293,11 +293,11 @@ place a code body is allowed, because the subrepo that held it is about to be de
 properly when it lands.>
 ```
 
-Append one line to `.experiment/index.md`, newest first:
+Append one line to `.epf3/experiment/index.md`, newest first:
 
 ```
-2026-09-12  impl   lru vs clock eviction for the session cache  -> clock, 18% lower p99. .experiment/session-cache-eviction.md
-2026-09-12  param  default db pool size                         -> 24, flat 16-40. .experiment/db-pool-size.md
+2026-09-12  impl   lru vs clock eviction for the session cache  -> clock, 18% lower p99. .epf3/experiment/session-cache-eviction.md
+2026-09-12  param  default db pool size                         -> 24, flat 16-40. .epf3/experiment/db-pool-size.md
 ```
 
 **If the caller is `brainstorm`**, the decision also goes into its ledger as an ordinary decision,
@@ -307,14 +307,14 @@ reaches `to-spec`.
 ## Delete
 
 The last part of the Record step, never a later one: the moment the record, the index line and the
-caller's ledger line are written, remove the subrepo, `rm -rf .experiment/<slug>/`
+caller's ledger line are written, remove the subrepo, `rm -rf .epf3/experiment/<slug>/`
 (`../setup-skills/cleanup-policy.md`). Check first that the path is exactly that directory and
 that the record exists. The arms, the harness and the ledger go with it. That is by design: what
 mattered is in the record, and code left lying around from an experiment rots fast and confuses
 the next reader. An experiment the user has not decided keeps its subrepo: nothing deletes it on
 a status line read later.
 
-Leave `.experiment/.measure.lock` alone if another experiment holds it.
+Leave `.epf3/experiment/.measure.lock` alone if another experiment holds it.
 
 ## Called from brainstorm
 

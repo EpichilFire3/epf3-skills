@@ -4,7 +4,7 @@ What goes in one commit, what goes in several, and how each message reads. Read 
 it commits uncommitted work, and by every skill that commits: `implement` (`worker.md` step 8),
 `implement-tests` step 9, the `run-tests` fix workers, and `diagnose` step 11. Trailers, branch names and merge
 methods are in `../manage-tickets/github.md` and are not repeated. The sources for every rule are
-in `.research/ship.md`.
+in `.epf3/research/ship.md`.
 
 ## The unit
 

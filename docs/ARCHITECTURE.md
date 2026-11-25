@@ -1,6 +1,6 @@
 # Architecture
 
-Committed prose. The per-file table of contents is .recon/index.md (gitignored, derived,
+Committed prose. The per-file table of contents is .epf3/recon/index.md (gitignored, derived,
 stamped with the commit it was built from). Terms are defined in docs/CONTEXT.md.
 
 ## What this repo is
@@ -18,7 +18,7 @@ copied and nothing tracked in a product repo changes.
 
 ## Codemap
 
-Module level. Each module is a folder; see .recon/index.md for the files.
+Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 
 - skills/<name>/ is one skill. SKILL.md is the entry (frontmatter: name, description, and
   `disable-model-invocation: true` for user-typed commands). Sibling .md files are read by the
@@ -50,13 +50,21 @@ Module level. Each module is a folder; see .recon/index.md for the files.
     suite-advice.py (advisory), sweep.py (the session-start cleanup of worktrees and scratch, and
     the leftover report; its `live <path>` form tells ship whether a session works in a path),
     machine.py (the shared live session and load view), paths.py (the one definition of the
-    working folders, the worktree root and the main-checkout lookup, which every hook and script
-    loads by path).
+    working root `.epf3/`, the working folders under it, the worktree root and the main-checkout
+    lookup, which every hook and script loads by path).
   - cleanup-policy.md is the one cleanup policy: what is removed unasked, what is only reported and
     who does each. ship, sweep.py, experiment and research cite it.
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
     which entries are its. It lives inside a skill so copy-mode installs carry it.
+- skills/sync-skills/migrate.py is the migration /sync-skills runs in the repo it runs in: it moves
+  the old top-level working folders under the working root, rewrites old paths in the moved files, in
+  the repo's CLAUDE.md block and in its pre-commit agent-litter entry, replaces the old exclude and
+  .gitignore blocks with Install's region, removes merged clean agent worktrees and their branches,
+  and commits its tracked changes in at most three commits under one ticket. Its old-to-new table is
+  the one place a tracked file names an old folder; session-brief.py's GAPS line reads that table to
+  say a repo is not migrated. It refuses while a live session, a running one-shot or epic run or an
+  unfinished dispatch is in the repo, and /recover drop clears what a crash left.
 - skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
@@ -277,20 +285,23 @@ What must stay true. Absences have their own lines.
 - No automatic cleanup forces a removal: a worktree goes with `git worktree remove` and no
   `--force` (forced only after the user confirms twice), a branch with `git branch -d` and never
   `-D`, and a worktree with a live session in it never goes (cleanup-policy.md).
-- Agent working files never ship. The ledger directories are gitignored, and root notes other than
+- Agent working files never ship. The working root `.epf3/` is gitignored, and root notes other than
   the allowlisted documents are refused by the commit gate, which also refuses anything staged
-  under a working folder or the worktree root.
-- Every hook and script takes the working folders, the worktree root and the main checkout from
-  hooks/paths.py; none keeps a folder list or a main-checkout lookup of its own. Ledgers and every
-  other file an agent writes into a working folder live in the main checkout, never in a worktree,
-  and are handed to agents by absolute path.
+  under the working root or the worktree root.
+- Every hook and script takes the working root, the working folders, the worktree root and the main
+  checkout from hooks/paths.py; none keeps a folder list or a main-checkout lookup of its own. Ledgers
+  and every other file an agent writes into a working folder live in the main checkout, never in a
+  worktree, and are handed to agents by absolute path.
+- One path per working file, no fallback: skills and hooks read only the working root and never an
+  old top-level folder. The migration's table names the old folders, and the migration and
+  /recover drop are the only readers of them, until a repo has been migrated.
 - epf3 makes every worktree itself, with `git worktree add` under `.worktrees/`, named after its
   branch with each `/` replaced by `-`. `isolation: worktree` is refused on every Agent call.
   A worktree is found by the branch it holds, or by the path its creator's ledger records when it
   holds none; never by its folder name.
 - The implementer writes only inside its worktree, plus its ledger and its worker sidecar, with the
   file-writing tools (a shell command is outside that guard).
-- docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .recon/ is never
+- docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .epf3/recon/ is never
   committed.
 
 ## Vocabulary
@@ -301,13 +312,13 @@ and the rest. Terms specific to this codebase and not defined there:
 - Lane. A route through the skills by what the user starts with. Printed by session-brief.py.
 - Pipeline role. One of the nine agents above. Also called a guarded agent when it carries hooks.
 - Ledger. Per-ticket or per-run state kept in a gitignored folder of the main checkout such as
-  .implement/, .ship/, .brainstorm/. Grammar in skills/implement/ledger.md.
+  .epf3/implement/, .epf3/ship/, .epf3/brainstorm/. Grammar in skills/implement/ledger.md.
 - Profile. A Markdown file of stack or goal rules read by implement and implement-tests.
 - Onboard. The once-per-repo step of /setup-skills that commits the CLAUDE.md block, the
   .gitignore region Install wrote and the commit gate config through a ticket.
 - Commit gate. The git hooks plus guard-git.py; the mechanical half of review.
 - Quarantine. The directory holding the original source in a clean room.
-- Map. This file plus .recon/index.md.
+- Map. This file plus .epf3/recon/index.md.
 
 ## Setup and CI
 

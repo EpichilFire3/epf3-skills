@@ -91,7 +91,7 @@ checkout can carry it by accident.
 ```
 
 The slug is the new name, lower-case, hyphenated. The target repo sees only what release copies
-into `.spec/`.
+into `.epf3/spec/`.
 
 ## Sides
 
@@ -149,7 +149,7 @@ layout, the spec, the review and the fixtures are the same.
      blocks release.** Every worktree checks it out, and ripgrep searches tracked files, so no
      guard keeps a clean agent from stumbling over it. It has to leave the repo on its own
      ticket before the clean lane starts. Say so now, not at release.
-   - Research that read it: `grep -il <name> <repo>/.research/*.md`, each checked for a
+   - Research that read it: `grep -il <name> <repo>/.epf3/research/*.md`, each checked for a
      `Clean room:` header line or a dossier on the original. See `research`, Licence.
 
 6. **Write `manifest.json`.**
@@ -230,14 +230,14 @@ Port mode has no sign-off: the review's `approved` releases it.
 
 1. **Clean mode: no tracked copy is left in the target repo.** Recheck; if one is, stop.
 2. **Copy by path**, never by reading and rewriting:
-   `mkdir -p <repo>/.spec/<slug>`, `cp "$Q/handoff/spec.md" <repo>/.spec/<slug>.md` and
-   `cp -r "$Q/handoff/fixtures" <repo>/.spec/<slug>/fixtures`.
+   `mkdir -p <repo>/.epf3/spec/<slug>`, `cp "$Q/handoff/spec.md" <repo>/.epf3/spec/<slug>.md` and
+   `cp -r "$Q/handoff/fixtures" <repo>/.epf3/spec/<slug>/fixtures`.
 3. **Check the hash.** `sha256sum` of the released spec equals the signed-off one (clean) or
    the approved one (port). A mismatch means something edited it in between: stop.
 4. **Log it.** `: cleanroom-log <slug> release <sha256> <fixture count> <holdout count>`.
 5. **Report**, below, and stop.
 
-`.spec/` is gitignored, and a released spec is edited only by addenda from `gap`, never by hand
+`.epf3/spec/` is gitignored, and a released spec is edited only by addenda from `gap`, never by hand
 and never by `to-spec`.
 
 ## The spec
@@ -254,7 +254,7 @@ Source: clean room <slug>
 Written: <YYYY-MM-DD>
 Review: approved by clean-room-reviewer before release
 Clean room: <clean | port> <slug>
-Fixtures: .spec/<slug>/fixtures/
+Fixtures: .epf3/spec/<slug>/fixtures/
 ```
 
 The `Review:` line is written by the documenter and true of every released copy, because
@@ -292,10 +292,10 @@ session first, as in Intake step 2.
    `handoff/addendum-<n>.md` in `to-spec`'s addendum shape, plus any new fixtures.
 3. Screen the addendum exactly as a spec: scan, review, sign-off in clean mode.
 4. Release: the addendum file opens with its own `## Addendum <n> (<date>)` heading, so
-   `cat "$Q/handoff/addendum-<n>.md" >> <repo>/.spec/<slug>.md`, then `cp -rn` the new
+   `cat "$Q/handoff/addendum-<n>.md" >> <repo>/.epf3/spec/<slug>.md`, then `cp -rn` the new
    fixtures. Log `: cleanroom-log <slug> release-addendum <n> <sha256 of the addendum>`.
 5. Report. Next, in a clean session: `manage-tickets` amend with the spec path, so the tickets
-   pick it up: `Next: manage-tickets amend .spec/<slug>.md`.
+   pick it up: `Next: manage-tickets amend .epf3/spec/<slug>.md`.
 
 ## Verify
 
@@ -340,7 +340,7 @@ CLEAN ROOM <slug>  <clean | port>
 
   Source     <origin>@<commit>  <licence>
   Target     <name>, <language>, <licence>
-  Spec       .spec/<slug>.md  sha256 <hash>
+  Spec       .epf3/spec/<slug>.md  sha256 <hash>
   Behaviour  <n> requirements, <n> failure cases, <n> semantics rows pinned
   Fixtures   <n> released, <n> held out
   Screen     scan <n> shared identifiers, <n> shared runs; review <status> in <n> rounds
@@ -350,11 +350,11 @@ CLEAN ROOM <slug>  <clean | port>
   <disclosure, clean mode>
 
 In a NEW session in <repo>:
-Next: /to-tickets .spec/<slug>.md
+Next: /to-tickets .epf3/spec/<slug>.md
 ```
 
 The report ends with the one line that applies: release as above; gap
-`Next: manage-tickets amend .spec/<slug>.md`; verify and every other stop `Next: none`.
+`Next: manage-tickets amend .epf3/spec/<slug>.md`; verify and every other stop `Next: none`.
 
 The disclosure, verbatim, in every clean-mode report and in the sign-off block:
 

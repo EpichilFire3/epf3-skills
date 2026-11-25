@@ -3,7 +3,7 @@
 The mechanical half of what the user asked the pre-commit hook to do. The judgement half (is the
 diff the right size for the ticket, does it reinvent something the repo has, is it too thin or
 too built, does it follow the spec) is `ship`'s reviewer, once per branch, because those are
-properties of the branch and not of a commit. Research: `.research/ship.md`, D1 to D6.
+properties of the branch and not of a commit. Research: `.epf3/research/ship.md`, D1 to D6.
 
 ## The layers
 
@@ -39,7 +39,7 @@ root and nowhere else: an agent harness, GitHub, a package registry. None of the
 included: `docs/ARCHITECTURE.md` (`recon`), `docs/CONTEXT.md` (`brainstorm`) and
 `docs/MISTAKES.md` (`diagnose`), alongside the repo's own `docs/adr/`, runbooks and schema notes.
 
-**Gitignored, derived.** `.recon/index.md`, and the `.<skill>/` ledgers.
+**Gitignored, derived.** `.epf3/recon/index.md`, and the `.epf3/<skill>/` ledgers.
 
 No new markdown at the root: the allowlist above is closed, plus whatever markdown a repo already
 had at its root when it was onboarded (`../setup-skills/SKILL.md`, Onboard step 5, Root
@@ -216,7 +216,7 @@ with a bare origin and two clones. Thirty cases, all as expected once the pre-pu
 fixed:
 
 - **Blocked:** commit on `main`; subject not Conventional; no trailer; subject over 72; trailer
-  not in the last paragraph; a GitHub token in a staged file; `.implement/1.md` staged; `NOTES.md`
+  not in the last paragraph; a GitHub token in a staged file; `.epf3/implement/1.md` staged; `NOTES.md`
   at the root; trailing whitespace in an added line; a 600 kB file; push to the default branch; a
   push carrying a trailerless commit made in another clone; a bad message through `prek run
   --hook-stage commit-msg`; ruff on an unused import; each of the sentence style's failures
@@ -243,7 +243,7 @@ passed a 12-character and a 40-character SHA with a subject, `unknown (omission)
 `unknown (not bisectable)`, and a message with no `Fixes:`. It blocked `Fixes: #412`, lower-case
 `fixes: #412`, an unknown reason, a 7-character SHA, a SHA with no subject, a cross-repo issue,
 and a `Fixes: #12` line in the body rather than the trailers, since GitHub reads the whole message.
-The `agent-litter` pattern, run through Python's `re`, blocks `.diagnose/` ledgers and evidence and
+The `agent-litter` pattern, run through Python's `re`, blocks `.epf3/diagnose/` ledgers and evidence and
 allows `docs/MISTAKES.md`.
 
 Again on 2026-09-20, when the canonical documents moved under `docs/` (Document paths, above).
@@ -251,7 +251,7 @@ Only the `agent-litter` allowlist changed, so only that pattern was re-run, thro
 over twenty paths. It allows `docs/ARCHITECTURE.md`, `docs/CONTEXT.md`, `docs/MISTAKES.md`,
 `docs/adr/0001-x.md`, `docs/notes.md`, a nested `packages/api/README.md`, and each root document
 still on the list. It now blocks `ARCHITECTURE.md`, `CONTEXT.md` and `MISTAKES.md` at the root,
-which is what keeps the three from drifting back, alongside `NOTES.md`, `.diagnose/1.md`,
+which is what keeps the three from drifting back, alongside `NOTES.md`, `.epf3/diagnose/1.md`,
 `temp/x.md` and `scratch/y.md`. Not re-run under prek: the other hooks did not change.
 
 On 2026-11-07, when ticket branches became local only (`../manage-tickets/github.md`, Branch

@@ -71,14 +71,14 @@ product. See `test-author-prompt.md`.
 
 ## Ledger
 
-`.implement-tests/<n>.md`, gitignored, one per ticket. It is also the surface bundle's home, because
+`.epf3/implement-tests/<n>.md`, gitignored, one per ticket. It is also the surface bundle's home, because
 it is the one path outside the test directory the author may read. Header and line formats per
 `../implement/ledger.md`, which the orchestrator alone reads (the author's guard denies it, and the
 author's prompt carries the lines it writes), plus `Profile:`. Then the ticket text, verbatim (the
 author's only view of it), the narrowed spec items, the surface bundle, the author's
 plan-and-matrix table, the gate output, and the report.
 
-If `.implement-tests/` is not ignored, say so in the report. Do not edit `.gitignore`; commit
+If `.epf3/implement-tests/` is not ignored, say so in the report. Do not edit `.gitignore`; commit
 by path so the ledger never lands.
 
 **Resume.** A ledger on disk means a previous run. Read it, then `git log` on the branch, and
@@ -208,7 +208,7 @@ TESTS WRITTEN #<n>  <KEY> · <title>
   Bundle     <n> symbols, <n> routes, <n> fixtures; rebuilt <n> times
   Gate       collect ok, hygiene by Stop hook | collect ok, hygiene ok | <what failed and was fixed>
   Rulings    <n>, in the ledger
-  Ledger     .implement-tests/<n>.md
+  Ledger     .epf3/implement-tests/<n>.md
 
 Not run.
 Next: /run-tests <n>

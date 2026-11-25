@@ -30,7 +30,7 @@ Skill dir: <absolute path of the installed skill link under the project director
 
 ## The epic ledger
 
-`.implement/epic-<e>.md` is the one exception to the header above. Its title is
+`.epf3/implement/epic-<e>.md` is the one exception to the header above. Its title is
 `# implement epic <e>` and its `Status:` is `running`, `done` or `stopped`; `Ticket:` names the
 epic, and the other keys are written only where they apply. The session brief lists it until its
 status reads `done`.

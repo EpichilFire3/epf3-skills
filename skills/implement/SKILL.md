@@ -109,9 +109,9 @@ the main checkout, like the spec.
 
 ## Ledger
 
-`.implement/<n>.md` in the main checkout, never in a worktree, gitignored, one per ticket, kept by
+`.epf3/implement/<n>.md` in the main checkout, never in a worktree, gitignored, one per ticket, kept by
 the worker per `worker.md` and `ledger.md` and handed to it by absolute path, with the ticket's
-worker sidecar `.implement/<n>.workers` beside it. An epic run adds `.implement/epic-<e>.md`, one per epic (Epic orchestration). When
+worker sidecar `.epf3/implement/<n>.workers` beside it. An epic run adds `.epf3/implement/epic-<e>.md`, one per epic (Epic orchestration). When
 the implementer escalation row is used, the orchestrator adds one line
 `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage limit.
 
@@ -173,7 +173,7 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
 6. **Handle the status.**
    - `done`: the ticket enters the Chain, or ends here under `only`.
    - `done with concerns`: read them. Correctness or scope concerns get a re-dispatch with the
-     concern named. Observations stay in `.implement/<n>.md`, which ship's review package carries
+     concern named. Observations stay in `.epf3/implement/<n>.md`, which ship's review package carries
      (Chain), and the ticket enters the Chain like `done`.
    - `needs context`: supply it and resume the same agent.
    - `blocked`: the worker already commented on the ticket, unless its report says it could not
@@ -199,7 +199,7 @@ reported, with nothing built inline. Every other ticket runs:
    says; ordering, gates and the word are that step's. Each chained ticket's run-tests is its
    own run for step 12, so a green ticket does not wait for the slowest.
 
-Ship's reviewers read `.implement/<n>.md` through the `Evidence` line of their payload, so the
+Ship's reviewers read `.epf3/implement/<n>.md` through the `Evidence` line of their payload, so the
    implement report's concerns reach them there and nowhere else.
 
 Every stage's report is printed as it arrives, and a passing stage's `Next:` line is dropped: the
@@ -232,7 +232,7 @@ and `ship` without a push.
 ## Epic orchestration
 
 `/implement epic <e>`. This thread is the epic orchestrator. It claims, gates, builds, tests and
-reviews nothing itself, and creates no `.implement/<n>.md`: each ticket's chain (the stages above
+reviews nothing itself, and creates no `.epf3/implement/<n>.md`: each ticket's chain (the stages above
 and `/ship <n> ready`) runs inside a `ticket-orchestrator` (`agents/ticket-orchestrator.md`), so
 none of the stages' output reaches this thread, only the orchestrators' reports. Check the install
 first: `ticket-orchestrator` must be in `.claude/agents/` or `~/.claude/agents/`; if not, say so and
@@ -240,7 +240,7 @@ stop, and never run a chain here instead. Each ticket orchestrator claims its ti
 implement stage and runs implement's input gate there; this thread only reads the tickets' states on
 GitHub.
 
-**The epic ledger.** `.implement/epic-<e>.md`, gitignored, written by this thread alone; ticket
+**The epic ledger.** `.epf3/implement/epic-<e>.md`, gitignored, written by this thread alone; ticket
 orchestrators never write it. Header per the epic section of `ledger.md`. Then one table row
 per ticket (state: queued, running, waiting, ready, merged, referred, deploy stop, skipped), and the
 decisions, each in this shape:
@@ -312,7 +312,7 @@ checks still apply, in each ticket's own orchestrator.
 
 **A referral.** The report's `Referral` is a brainstorm-format question. Rule on it yourself when
 the conversation already answers it: write the `Decision` entry to the epic ledger, print the
-ruling with a pointer to its entry (`.implement/epic-<e>.md`, `#<n>`), then resume the same
+ruling with a pointer to its entry (`.epf3/implement/epic-<e>.md`, `#<n>`), then resume the same
 ticket orchestrator with the ruling. Otherwise put the question to the user in brainstorm
 format (the situation, the options, a recommendation, the trade-off), and resume the same
 orchestrator with the answer, then write the answer as a `Decision` too. Never decide a stop the

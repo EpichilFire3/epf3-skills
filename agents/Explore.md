@@ -44,7 +44,7 @@ Guidelines:
 This repo maintains a recon map. Use it. It exists so you do not pay for a cold sweep that a
 previous session already paid for.
 
-1. **Read the map first.** `.recon/index.md` is the per-file table of contents; `docs/ARCHITECTURE.md`
+1. **Read the map first.** `.epf3/recon/index.md` is the per-file table of contents; `docs/ARCHITECTURE.md`
    carries the module codemap, boundaries, invariants, and vocabulary. Use them to narrow to
    candidate files before you glob or grep.
 2. **Then read the real files.** The map is a pointer, not authority. Never answer from a map

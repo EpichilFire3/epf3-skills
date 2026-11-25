@@ -56,7 +56,7 @@ nothing, and a run with no hits at all prints `none`.
 
 ```bash
 R='origin/<target>...HEAD'   # the range: reviewer-prompt.md, Re-review, passes <reviewed sha>..HEAD
-SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"   # the main checkout's, from any worktree
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"   # the main checkout's, from any worktree
 (
 set -eEuo pipefail; shopt -s inherit_errexit
 trap 'e=$?; echo "SENSOR RUN FAILED (exit $e, line $LINENO)"; exit $e' ERR
@@ -122,7 +122,7 @@ Row 17 drops the stage ledger directories, the row's own exception. Every row pr
 capture, so output is written only at the end and no scratch file is made. Any command failing,
 inside a row or before one, fails that capture and writes one `SENSOR RUN FAILED` line and no hits:
 a failing `git diff` or `grep` is a failed run, never an empty one. The output, or that line, goes
-to the ticket's one `.ship/<n>.sensors` in the main checkout, overwritten by each run and read by
+to the ticket's one `.epf3/ship/<n>.sensors` in the main checkout, overwritten by each run and read by
 the package or fix diff written next.
 
 ## Reporting

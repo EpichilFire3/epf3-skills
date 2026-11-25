@@ -33,7 +33,7 @@ or `disputed`.
 
 At most once per ticket per stage (implement, ship). Before escalating, read the stage's ledger
 for `Escalation: implementer escalation, <stage>, <date>`; when it is there, do not escalate.
-Otherwise write that line (`.implement/<n>.md` for implement, `.ship/<n>.md` for ship) and
+Otherwise write that line (`.epf3/implement/<n>.md` for implement, `.epf3/ship/<n>.md` for ship) and
 dispatch. When the Opus attempt also fails in `implement`, the ticket stays `blocked` with both
 reports on it, no third attempt is dispatched, and the user is told in the stage's report. In
 `ship` the escalation is the second review fix wave, and when it fails the outcome is `ship`'s

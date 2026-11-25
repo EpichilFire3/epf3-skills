@@ -28,21 +28,21 @@ The dispatch names:
 
 - **Axis**: `Standards`, `Spec` or `Fix`.
 - **Round**: `review`, or `re-review` with a findings list, a fix range and, from `ship`, a fix
-  diff: `.ship/<n>.fix.diff`, everything that changed since the head you or an earlier reviewer
+  diff: `.epf3/ship/<n>.fix.diff`, everything that changed since the head you or an earlier reviewer
   last saw, with that range's unslop sensor hits at its end under `Unslop sensor hits`.
-- **Package**: `.ship/<n>.diff`. The commit list, the stat and the diff with ten lines of context,
+- **Package**: `.epf3/ship/<n>.diff`. The commit list, the stat and the diff with ten lines of context,
   for `origin/<target>...HEAD`, then the raw unslop sensor hits under `Unslop sensor hits`. This
   is the change. Nothing outside it is under review.
-- **Ledger**: `.ship/<n>.md`. The ticket text, the narrowed spec, the check results and the size
+- **Ledger**: `.epf3/ship/<n>.md`. The ticket text, the narrowed spec, the check results and the size
   numbers.
 - **Profile**: `profiles/core.md` and one stack profile, under the `implement` skill directory.
   Standards only.
-- **Evidence**: `.implement/<n>.md` (the plan, the helpers checked, the rulings) and
-  `.run-tests/<n>.md` (the suite, the verdicts), or `.diagnose/<n>.md` for a bug ticket that came
+- **Evidence**: `.epf3/implement/<n>.md` (the plan, the helpers checked, the rulings) and
+  `.epf3/run-tests/<n>.md` (the suite, the verdicts), or `.epf3/diagnose/<n>.md` for a bug ticket that came
   through `diagnose`. Any may be absent for work that did not come through the pipeline; the
   ledger says so.
-- **Fix axis only**: the package is `.diagnose/<id>.diff`, a fix branch's worktree against
-  `origin/<integration>`, and the ledger is `.diagnose/<id>.md`, carrying the `DIAGNOSIS` block,
+- **Fix axis only**: the package is `.epf3/diagnose/<id>.diff`, a fix branch's worktree against
+  `origin/<integration>`, and the ledger is `.epf3/diagnose/<id>.md`, carrying the `DIAGNOSIS` block,
   the plan the user approved, and this run's verification. `Fixing` names `fixing.md`, the rules
   you judge the fix against. `Mistakes` names the repo's `docs/MISTAKES.md` when it exists. There is no
   implementer ledger, and the fix is not yet committed.
