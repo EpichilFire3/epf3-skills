@@ -12,7 +12,6 @@ The one program that knows what the tools are, which are installed and what thei
 An installed tool is one whose config file exists in ~/.local/share/claude-<tool>/. The tool
 stamp, the git tree hash of tools/<tool> at the main checkout's HEAD, sits beside it.
 """
-import importlib.util
 import os
 import re
 import subprocess
@@ -46,14 +45,13 @@ def main_checkout():
     return root if os.path.isdir(os.path.join(root, "tools")) else None
 
 
+sys.path.insert(0, os.path.join(HERE, "..", "setup-skills", "shared"))
+import skill_loader  # noqa: E402  the shared folder joins the path on the line above
+
+
 def load_hook(*parts):
-    """A sibling skill's hook script as a module, loaded at run time from the checkout."""
-    sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location("hook_" + parts[-1][:-3].replace("-", "_"),
-                                                  os.path.join(HERE, "..", *parts))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    """A sibling skill's script as a module, loaded at run time from the checkout."""
+    return skill_loader.load_hook(HERE, *parts)
 
 
 def default_branches(main):

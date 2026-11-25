@@ -20,7 +20,6 @@ Exit status: 0 migrated, already migrated, or --check; 1 refused or failed; 4 wa
 user's yes (nothing changed). Python 3.9 or later, stdlib only.
 """
 import argparse
-import importlib.util
 import json
 import os
 import re
@@ -35,14 +34,13 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 MAX_TEXT_BYTES = 5_000_000
 
 
+sys.path.insert(0, os.path.join(HERE, "..", "setup-skills", "shared"))
+import skill_loader  # noqa: E402  the shared folder joins the path on the line above
+
+
 def load_hook(*parts):
     """A sibling skill's script as a module, loaded at run time from the checkout."""
-    sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location("epf3_" + parts[-1][:-3].replace("-", "_"),
-                                                  os.path.join(HERE, "..", *parts))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return skill_loader.load_hook(HERE, *parts)
 
 
 PATHS = load_hook("setup-skills", "hooks", "paths.py")
