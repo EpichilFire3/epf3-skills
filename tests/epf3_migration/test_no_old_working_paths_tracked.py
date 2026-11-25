@@ -121,6 +121,13 @@ def _hits(rel, table):
 def test_tracked_files_name_no_old_working_path(area):
     table = _table_lines()
 
-    hits = [hit for rel in _tracked() if _area(rel) == area for hit in _hits(rel, table)]
+    # .gitignore's old unmarked blocks are the migration's to rewrite, in each repo, when sync runs
+    # there (spec rule 33), so this repo's .gitignore is checked after its sync, not here.
+    hits = [
+        hit
+        for rel in _tracked()
+        if _area(rel) == area and rel != ".gitignore"
+        for hit in _hits(rel, table)
+    ]
 
     assert hits == [], "old top-level working paths in tracked files:\n" + "\n".join(hits)
