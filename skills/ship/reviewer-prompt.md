@@ -54,7 +54,8 @@ diff, the only part of the branch that is new to the reviewer, with those hits a
 `Unslop sensor hits`, unmarked as in the package (after a target move, the variant below):
 
 ```bash
-{ git diff <reviewed sha> HEAD; echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.fix.diff
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"   # the main checkout's, from any worktree
+{ git diff <reviewed sha> HEAD; echo; echo '## Unslop sensor hits'; cat "$SHIP/<n>.sensors"; } > "$SHIP/<n>.fix.diff"
 ```
 
 Dispatch one fresh `ship-reviewer` per axis that had blocking findings (the target-moved
@@ -86,8 +87,9 @@ each package's sensor section left out of the difference and the new package's h
 the unslop command over the synced range before writing it) at the end under the same heading:
 
 ```bash
-{ diff -u <(sed '/^## Unslop sensor hits$/,$d' .ship/<n>.prev.diff) <(sed '/^## Unslop sensor hits$/,$d' .ship/<n>.diff)
-  echo; echo '## Unslop sensor hits'; cat .ship/<n>.sensors; } > .ship/<n>.fix.diff
+SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.ship"
+{ diff -u <(sed '/^## Unslop sensor hits$/,$d' "$SHIP/<n>.prev.diff") <(sed '/^## Unslop sensor hits$/,$d' "$SHIP/<n>.diff")
+  echo; echo '## Unslop sensor hits'; cat "$SHIP/<n>.sensors"; } > "$SHIP/<n>.fix.diff"
 ```
 
 `Fix range:` reads `ticket diff only: .ship/<n>.prev.diff -> .ship/<n>.diff (the target's merged

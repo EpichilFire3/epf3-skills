@@ -47,9 +47,13 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   - hooks/ holds the session-wide hooks: session-brief.py (SessionStart context), guard-dispatch.py
     and guard-limits.py (PreToolUse on dispatches), edit-counter.py, context-nudge.py,
     typed-commands.py (UserPromptSubmit: names the commands typed on a message's later lines),
-    suite-advice.py (advisory), sweep.py (safe cleanup of worktrees), machine.py (the shared live
-    session and load view), paths.py (the one definition of the working folders, the worktree
-    root and the main-checkout lookup, which every hook and script loads by path).
+    suite-advice.py (advisory), sweep.py (the session-start cleanup of worktrees and scratch, and
+    the leftover report; its `live <path>` form tells ship whether a session works in a path),
+    machine.py (the shared live session and load view), paths.py (the one definition of the
+    working folders, the worktree root and the main-checkout lookup, which every hook and script
+    loads by path).
+  - cleanup-policy.md is the one cleanup policy: what is removed unasked, what is only reported and
+    who does each. ship, sweep.py, experiment and research cite it.
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
     which entries are its. It lives inside a skill so copy-mode installs carry it.
@@ -154,6 +158,10 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   test-author guards and check-debug-tags.py in temporary git repos with linked worktrees, and checks
   the hooks and scripts for folder lists and the skill text for worktree creation, recorded worktree
   paths, prompt handover paths and ship's cleanup by branch.
+  tests/cleanup_policy/ runs sweep.py and ship's after-merge cleanup block, read from the skill text,
+  in temporary git repos with linked worktrees, a bare origin and a stand-in process table, and checks
+  the cleanup policy text, ship's ship-file paths and the diagnose, devops, experiment, research,
+  glossary and session-brief text the policy changes.
 - skills/run-tests/suite-history.py appends a full run's line to the suite history (in the repo's
   git directory, never committed), finds the baseline and prints the growth line, and sums a radius
   run's durations over the ticket's own test files (newtime); run-tests, ship, the implementer,
@@ -266,6 +274,9 @@ What must stay true. Absences have their own lines.
 - The clean-room clean side never reads the quarantine; guard-quarantine.py denies it.
 - Skill text carries no `$0`, `$1`, ... positionals in SKILL.md (Claude Code substitutes them);
   .pre-commit-config.yaml enforces this.
+- No automatic cleanup forces a removal: a worktree goes with `git worktree remove` and no
+  `--force` (forced only after the user confirms twice), a branch with `git branch -d` and never
+  `-D`, and a worktree with a live session in it never goes (cleanup-policy.md).
 - Agent working files never ship. The ledger directories are gitignored, and root notes other than
   the allowlisted documents are refused by the commit gate, which also refuses anything staged
   under a working folder or the worktree root.

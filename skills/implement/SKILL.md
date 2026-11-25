@@ -225,8 +225,9 @@ result as its round, per `../run-tests/SKILL.md` step 12, and only its breaker e
 **Several tickets chain independently.** A ticket that stops stops only itself.
 
 Worktrees: made by the orchestrator, Dispatch step 4, under `.worktrees/`. They are removed
-after the merge (`ship`'s after-merge run), not here. Every worktree shares the clone, so the
-local branch is visible to `implement-tests`, `run-tests` and `ship` without a push.
+after the merge (`ship`'s after-merge run, by `../setup-skills/cleanup-policy.md`), not here.
+Every worktree shares the clone, so the local branch is visible to `implement-tests`, `run-tests`
+and `ship` without a push.
 
 ## Epic orchestration
 

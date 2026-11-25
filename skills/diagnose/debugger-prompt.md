@@ -59,6 +59,8 @@ Branch:    fix/<n>-<slug>, checked out in the worktree
 Plan:      <the plan the gate approved, verbatim, with any change the user made>
 Frozen:    <each test path and its hash>
 Ticket:    #<n>
+Ledger:    <absolute path to .diagnose/<n>.md; renamed from the Diagnose payload's path when step 5 filed the ticket>
+Evidence:  <absolute path to .diagnose/<n>/evidence/, likewise>
 ```
 
 When the harness cannot resume the agent (a new session, an expired id), dispatch a fresh

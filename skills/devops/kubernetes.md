@@ -81,7 +81,8 @@ kubectl --context <c> -n <ns> get secret <name> -o go-template='{{range $k, $v :
 
 ## Snapshot before a prod change
 
-Into `.devops/`, not the repo:
+Into `.devops/`, not the repo, beside the ledgers and keeping the `before-<name>` name (a
+snapshot is not a ledger):
 
 ```bash
 kubectl --context <c> -n <ns> get deploy,rs,pod,svc -o wide

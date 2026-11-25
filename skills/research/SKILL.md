@@ -194,9 +194,11 @@ told you was interesting. Building it or running its test suite is allowed when 
 answers something the source does not.
 
 **Clean up.** Every clone and every scratch file is deleted before the run ends, including on the
-path where the run is abandoned. `.research/scratch/` is empty when you are done. What survives is
-the document, which means anything you learned from the clone has to be written down rather than
-left in the working tree.
+path where the run is abandoned (`../setup-skills/cleanup-policy.md`). Generated data of any kind,
+such as downloaded files, build output and measurements, is kept under `.research/scratch/` and
+nowhere else in `.research/`, so one deletion clears it. `.research/scratch/` is empty when you
+are done. What survives is the dossier and the index line, which means anything you learned from
+the clone has to be written down rather than left in the working tree.
 
 Never run a candidate against our own problem or wire it into this repo. That is `experiment`.
 

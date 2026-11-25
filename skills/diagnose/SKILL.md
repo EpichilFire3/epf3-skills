@@ -101,7 +101,8 @@ checked write scope and the reviewer's missing `Edit` are what this skill is bui
 
 `.diagnose/<id>.md`, gitignored, with working files beside it in `.diagnose/<id>/`. `<id>` is the
 ticket number when there is one, otherwise `<YYYY-MM-DD>-<slug>`. A ledger that starts without a
-ticket keeps its first name; its header records the ticket once step 5 files it.
+ticket is renamed to the ticket number when step 5 files one, because `ship` reads the diagnosis
+ledger of a bug ticket by its number (`../ship/SKILL.md`, Input gate).
 
 Header: input, repo, integration branch, base SHA, worktree, branch, ticket, debugger agent id,
 reviewer agent id, skill directory. Then the evidence list, the debugger's `DIAGNOSIS` block
@@ -184,6 +185,12 @@ memory when it cannot be resumed.
      then `manage-tickets` claim, role `diagnose`, naming that branch.
    - Diagnosis only, design, or spec undecided: `manage-tickets` diagnosis on the ticket, since no
      commit will carry the findings. Then the report, and stop.
+
+   A ledger named by date and slug is renamed as soon as its ticket exists, whichever of the above
+   ran: `mv .diagnose/<id>.md .diagnose/<n>.md` and `mv .diagnose/<id> .diagnose/<n>`, with
+   `Ticket: #<n>` set in the header and a `Renamed from <id>` line in the body. `<id>` is `<n>` from
+   here on, in every path this skill writes and hands to an agent. The worktree keeps the name it
+   was made with: it is found by the path the ledger records.
 
 6. **Fix.** Resume the same `debugger` per `debugger-prompt.md`, Fix, with the plan the gate
    approved. It follows `fixing.md` and returns.

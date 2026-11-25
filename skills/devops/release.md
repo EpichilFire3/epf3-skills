@@ -42,8 +42,8 @@ green full run, run now or recorded on this tree, goes on to the PR:
 gh pr create --base main --head development --title "Release <version>" --body-file <file>
 ```
 
-The PR body is the release summary. Write it to `.devops/release-<repo>-<date>.md` (gitignored)
-as well, so the ledger holds it:
+The PR body is the release summary. Write it to the release's ledger,
+`.devops/<yyyy-mm-dd>-release-<repo>.md` (gitignored), as well, so the ledger holds it:
 
 ```
 Production release: <repo>, development at <sha> (<short date>)
@@ -109,7 +109,7 @@ never runs one.
 
 **Red stops the promotion.** A run with failures after the serial rerun, or one that crashes or does
 not finish, is red. No PR is opened and nothing merges. The summary, written to
-`.devops/release-<repo>-<date>.md` and shown in the report in place of a PR body, opens
+`.devops/<yyyy-mm-dd>-release-<repo>.md` and shown in the report in place of a PR body, opens
 `Promotion stopped: full run red on <sha>` (a hotfix names its branch), gives the runner's summary
 line, then one line per failing test, `/diagnose <test id>` (a crash gives the runner's last lines
 instead), then the `Full run` row's line `parallel-unsafe: <test id> ... | none`, since a red run
