@@ -330,7 +330,8 @@ named paths:
 Python 3.9 or later, git and Claude Code are needed; setup installs prek and, for trail-code,
 needs Node.js 20. In Claude Code the same is /setup-skills; /sync-skills pulls and re-runs it.
 
-Tests. There is no pytest config file (no pytest.ini, pyproject.toml or conftest.py); the .gitignore
+Tests. There is no pytest config file (no pytest.ini, pyproject.toml or tox.ini) and no root
+conftest.py; most feature folders under tests/ carry their own conftest.py for their harness. The
 tests under tests/setup_skills/ load setup.py by path with importlib and use git in temp repos. pytest
 is not a dependency of anything here, so it runs through uv, from the repo root. The full command,
 which run-tests and ship read, is in tests/README.md.
