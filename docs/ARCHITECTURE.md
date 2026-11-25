@@ -72,10 +72,12 @@ Module level. Each module is a folder; see .recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
-- tests/setup_skills/ holds pytest tests of setup.py's .gitignore onboarding logic and of its
+- tests/setup_skills/ holds pytest tests of setup.py's .gitignore region (install, re-run and
+  --remove on temp repos, the tracked-change check, the Onboard items) and of its
   typed-commands.py wiring, a text check of the Onboard section's missing pytest-xdist note, and
   the bundled /ship override: install, re-run and --remove on temp repos, the brief's gap line,
-  and the docs that state it.
+  and the docs that state it. tests/ignore_lines/ checks that no skill's text adds an ignore line
+  and that sync runs no ignore drift check.
   tests/tools_import/ checks the epf3-tools import against a captured fixture of the original
   commits and issues. tests/shared_settings_file/ covers the shared loader and hook removal.
   tests/tool_install/ runs the tool installers against a temporary home, with the Windows side
@@ -219,8 +221,8 @@ What triggers execution, and what crosses each boundary.
   which paths it linked, and what it created, so --remove undoes exactly that. It also keeps a
   backup of settings.local.json beside it.
 - Symlinks into product repos. setup.py links each skills/<name>/ to <repo>/.claude/skills/<name>
-  and each agents/<role>.md to <repo>/.claude/agents/, hides them through .git/info/exclude, and
-  links epf3-slot onto the user's PATH. Hence edits here reach every installed repo at once.
+  and each agents/<role>.md to <repo>/.claude/agents/, hides them through its marked .gitignore
+  region, and links epf3-slot onto the user's PATH. Hence edits here reach every installed repo at once.
 - Trail and plugins. setup.py also builds trail-code once per machine and registers it as an MCP
   server at local scope, and sets LSP and UI plugins per repo at local scope.
 
@@ -228,10 +230,13 @@ What triggers execution, and what crosses each boundary.
 
 What must stay true. Absences have their own lines.
 
-- Install changes no tracked file in a product repo. setup.py compares `git diff HEAD --stat` and
-  git status before and after and reports a problem if either moved.
-- Install writes only under .claude/ (links and settings.local.json), .git/ (exclude, install
-  record, hooks), and the user-level slot link and trail home.
+- Install changes no tracked file in a product repo except its own marked region in .gitignore,
+  which it leaves uncommitted and names as the file to commit. setup.py compares `git diff HEAD
+  --stat` and git status before and after, .gitignore aside, and reports a problem if either moved.
+- epf3 writes ignore lines only inside Install's .gitignore region. Nothing adds to
+  .git/info/exclude, Onboard writes no .gitignore line, and no skill appends its own.
+- Install writes only under .claude/ (links and settings.local.json), .git/ (install record,
+  hooks), its .gitignore region, and the user-level slot link and trail home.
 - Nothing from this repo is copied into a product repo. Links only.
 - Pipeline roles run only in their own agents, never in general-purpose or the main thread.
   guard-dispatch.py enforces it for pipeline ledgers and for model pins.
@@ -288,7 +293,7 @@ and the rest. Terms specific to this codebase and not defined there:
   .implement/, .ship/, .brainstorm/. Grammar in skills/implement/ledger.md.
 - Profile. A Markdown file of stack or goal rules read by implement and implement-tests.
 - Onboard. The once-per-repo step of /setup-skills that commits the CLAUDE.md block, the
-  .gitignore block and the commit gate config through a ticket.
+  .gitignore region Install wrote and the commit gate config through a ticket.
 - Commit gate. The git hooks plus guard-git.py; the mechanical half of review.
 - Quarantine. The directory holding the original source in a clean room.
 - Map. This file plus .recon/index.md.

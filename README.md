@@ -18,9 +18,11 @@ Clone it next to the epf3 repos you work in. Run from here, setup installs into 
 sibling repo with the same GitHub owner; run from inside one repo, into that repo; or pass paths.
 This checkout has no GitHub origin at the moment, so run from here it has no owner to match and
 stops: run it from inside a repo, or pass the paths.
-It detects the rest and asks nothing. Nothing tracked in a repo changes: skills and agents are
-linked into the repo's `.claude/` and hidden through `.git/info/exclude`, and the hooks go in
-`.claude/settings.local.json`.
+It detects the rest and asks nothing. Nothing tracked in a repo changes except one marked region
+of its `.gitignore`: skills and agents are linked into the repo's `.claude/` and hidden through
+that region, which setup rewrites on every run and leaves uncommitted (it names `.gitignore` as the
+file to commit), and the hooks go in `.claude/settings.local.json`. Setup writes nothing to
+`.git/info/exclude`.
 
 It also sets the repo's plugins, all at local scope so each repo carries its own: in a repo that
 ships a UI, `frontend-design` plus the Chrome DevTools and Playwright MCP plugins. It detects a
@@ -63,7 +65,7 @@ Code the same is `/setup-skills`. Needs git, Python 3.9 or later and Claude Code
 installs prek itself and tells you if gh is missing.
 
 Once per repo: `/setup-skills onboard` from a Claude session in that repo commits the `CLAUDE.md`
-block, the `.gitignore` block and the commit gate config through a ticket and `/ship`.
+block, the commit gate config and the `.gitignore` region setup left through a ticket and `/ship`.
 
 ## Workflow map
 

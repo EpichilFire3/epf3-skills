@@ -261,7 +261,9 @@ def test_install_leaves_git_status_unchanged(machine, repo):
     completed = _install(machine, repo)
 
     status = _git(machine, "-C", str(repo), "status", "--porcelain", "--untracked-files=all")
-    assert status == "", _output(completed)
+    # B14: Install changes no tracked file except its own marked region in .gitignore, left uncommitted.
+    other_paths = [line[3:] for line in status.splitlines() if line[3:] != ".gitignore"]
+    assert other_paths == [], _output(completed)
 
 
 # AC4: the report names the override in one line.

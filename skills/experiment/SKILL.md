@@ -185,9 +185,9 @@ git -C .experiment/<slug> -c user.name=experiment -c user.email=experiment@local
 git -C .experiment/<slug> tag card
 ```
 
-The inline identity keeps the commit from depending on the user's global git config. Add
-`.experiment/` to the main repo's `.gitignore` if it is not already there, so the parent repo never
-sees the nested one.
+The inline identity keeps the commit from depending on the user's global git config. The parent
+repo never sees the nested one: `.experiment/` is in the `.gitignore` region Install writes. Add no
+ignore line.
 
 ## Dispatch
 
