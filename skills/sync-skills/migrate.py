@@ -74,8 +74,8 @@ def git(root, *args):
 
 
 def rewrite_paths(text, root):
-    """`text` with every old working path rewritten to the new one, in the form `.ship/...` and in
-    the absolute form `<root>/.ship/...`; the same table for both, the rewrite idempotent."""
+    """`text` with every old working path rewritten to the new one, in the relative form and in the
+    absolute form under the repo root; the same table for both, the rewrite idempotent."""
     text = re.sub(re.escape(root) + ABSOLUTE_FORM,
                   lambda m: root + "/" + OLD_TO_NEW["." + m.group(1)], text)
     return RELATIVE_FORM.sub(lambda m: OLD_TO_NEW["." + m.group(1)], text)
