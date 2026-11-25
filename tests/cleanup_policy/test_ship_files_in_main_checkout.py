@@ -15,7 +15,7 @@ from a linked worktree of a temporary repo; ship's steps 6, 11, 12 and 13, revie
 moved-target.md and unslop-code.md's "One command over the range" read as text; skills/ship/resume.md;
 the shell fences of the whole of skills/ship/SKILL.md for the forced commands (a prose sentence
 saying "never `-D`" is not a command). The ship folder of the main checkout is
-`<main>/.ship` (ledger, Ruling 1).
+`<main>/.epf3/ship` (spec epf3-root, Behaviour 1).
 """
 
 import os
@@ -23,12 +23,12 @@ import re
 
 import pytest
 
-SHIP_FOLDER = ".ship"
+SHIP_FOLDER = ".epf3/ship"
 
-# A write command aimed at a `.ship/` path not written through $SHIP or an absolute prefix, so relative
-# to the step's directory: a redirect, `tee` or a `-F` file argument straight onto `.ship/`. Prose and
-# payload placeholder lines that merely name a ship file are not writes.
-RELATIVE_WRITE_TARGET = re.compile(r"(>>?|\btee\b(\s+-a)?|\s-F)\s*[\"']?\.ship/")
+# A write command aimed at a `.epf3/ship/` path not written through $SHIP or an absolute prefix, so
+# relative to the step's directory: a redirect, `tee` or a `-F` file argument straight onto
+# `.epf3/ship/`. Prose and payload placeholder lines that merely name a ship file are not writes.
+RELATIVE_WRITE_TARGET = re.compile(r"(>>?|\btee\b(\s+-a)?|\s-F)\s*[\"']?\.epf3/ship/")
 SENSOR = re.compile(r"\bsensors?\b", re.IGNORECASE)
 APPENDING = re.compile(r"\bappend(s|ed|ing)?\b", re.IGNORECASE)
 NEGATED = re.compile(

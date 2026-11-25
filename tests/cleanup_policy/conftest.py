@@ -60,8 +60,8 @@ CONTEXT_DOC = REPO / "docs" / "CONTEXT.md"
 
 # The worktree root stays at the top level as `.worktrees/` (spec epf3-root, Rejected options).
 WORKTREE_ROOT = ".worktrees"
-# Today's ship working folder (Ruling 1 in the ledger).
-SHIP_FOLDER = ".ship"
+# The ship working folder under the working root (spec epf3-root, Behaviour 1).
+SHIP_FOLDER = ".epf3/ship"
 
 OLD_TIME = 978307200  # 2001-01-01T00:00:00Z
 OLD_DATE = "2001-01-01T00:00:00+0000"

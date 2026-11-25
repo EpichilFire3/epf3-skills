@@ -131,7 +131,7 @@ def test_a_prompt_names_an_undelivered_old_process_report_and_says_to_type_recov
     reported(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/76.md\nGo.",
+        "Ledger: .epf3/implement/76.md\nGo.",
         doomed.pid,
         REPORT,
         after_dispatch=reloaded,
@@ -149,7 +149,7 @@ def test_a_prompt_gives_one_notice_per_agent_with_an_undelivered_report(
     reported(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/76.md\nGo.",
+        "Ledger: .epf3/implement/76.md\nGo.",
         doomed.pid,
         REPORT,
         after_dispatch=reloaded,
@@ -164,7 +164,7 @@ def test_a_prompt_gives_one_notice_per_agent_with_an_undelivered_report(
 def test_a_prompt_gives_no_notice_for_a_report_recover_delivered(
     reported, doomed, reloaded, delivered, prompt_submit
 ):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", doomed.pid, REPORT)
+    reported(IMPLEMENTER, "implementer", "Ledger: .epf3/implement/76.md\nGo.", doomed.pid, REPORT)
     doomed.end()
     reloaded()
     delivered(IMPLEMENTER)
@@ -180,7 +180,7 @@ def test_a_prompt_still_names_the_report_recover_has_not_delivered(
     reported(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/76.md\nGo.",
+        "Ledger: .epf3/implement/76.md\nGo.",
         doomed.pid,
         REPORT,
         after_dispatch=reloaded,
@@ -218,7 +218,7 @@ def test_a_prompt_names_only_the_agent_that_reported_beside_one_that_waits(
     reported(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/76.md\nGo.",
+        "Ledger: .epf3/implement/76.md\nGo.",
         doomed.pid,
         REPORT,
         after_dispatch=reloaded,
@@ -233,7 +233,7 @@ def test_the_notice_does_not_carry_the_report_text(reported, doomed, reloaded, p
     reported(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/76.md\nGo.",
+        "Ledger: .epf3/implement/76.md\nGo.",
         doomed.pid,
         REPORT,
         after_dispatch=reloaded,
@@ -252,7 +252,7 @@ def test_a_prompt_leaves_the_report_undelivered_for_recover(
     reported(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/76.md\nGo.",
+        "Ledger: .epf3/implement/76.md\nGo.",
         doomed.pid,
         REPORT,
         after_dispatch=reloaded,
@@ -268,7 +268,7 @@ def test_a_prompt_leaves_the_report_undelivered_for_recover(
 def test_a_prompt_gives_no_notice_for_a_report_from_the_current_process(
     reported, me, prompt_submit
 ):
-    reported(IMPLEMENTER, "implementer", "Ledger: .implement/76.md\nGo.", me[0], REPORT)
+    reported(IMPLEMENTER, "implementer", "Ledger: .epf3/implement/76.md\nGo.", me[0], REPORT)
 
     result = prompt_submit()
 

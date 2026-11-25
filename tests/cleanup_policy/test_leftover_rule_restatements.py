@@ -5,7 +5,7 @@ machine-awareness design's rule that leftover worktrees are removed only on the 
 the unmerged, clean, idle case; that spec takes its second addendum, and the glossary entry and
 session brief description that restate the old rule change with it.") and ticket #178 criterion 14.
 
-Seams: .spec/machine-awareness.md of the main checkout (gitignored, so read there; ledger, Ruling
+Seams: .epf3/spec/machine-awareness.md of the main checkout (gitignored, so read there; ledger, Ruling
 5), whose last addendum today is `## Addendum 1 (2026-11-15)`; docs/CONTEXT.md, the
 `**Leftover worktree.**` entry under `## Machine`; skills/setup-skills/hooks/session-brief.py, its
 module docstring. A sentence naming dirty worktrees may keep the user's word: rule 23 gives their
@@ -40,7 +40,7 @@ def old_rule_sentences(found):
 
 
 def test_machine_awareness_spec_carries_a_second_addendum_for_the_thirty_day_rule(main_checkout):
-    text = (main_checkout / ".spec" / "machine-awareness.md").read_text(encoding="utf-8")
+    text = (main_checkout / ".epf3" / "spec" / "machine-awareness.md").read_text(encoding="utf-8")
 
     addendum = second_addendum(text)
 

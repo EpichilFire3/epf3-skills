@@ -4,13 +4,13 @@ Spec two-level-orchestration, Behaviour 23 to 25 and Failure 30. The seams (ledg
 Bundle round 1):
 
 - hook mode, `python3 <script>` with the hook JSON on stdin, which appends one JSON line per event
-  to `.dispatch/<session_id>.jsonl` under the main checkout of the git repo holding the input's
+  to `.epf3/dispatch/<session_id>.jsonl` under the main checkout of the git repo holding the input's
   `cwd`, and exits 0 on every failure;
 - the module functions `read`, `state` and `summary`, loaded by path with importlib (the hook runs
   only under `__main__`).
 
 Each test gets its own temporary git repository as the main checkout and a temporary home, so no
-test reaches the real `.dispatch/` folder.
+test reaches the real `.epf3/dispatch/` folder.
 
 Processes (Bundle round 1, N3): start lines record the pid and start time of the process named by
 CLAUDE_PID when that process exists. A test makes an agent live by recording it under this test
@@ -30,6 +30,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[2]
 JOURNAL = REPO / "skills" / "recover" / "hooks" / "journal.py"
 SESSION = "sess-129"
+DISPATCH_DIR = ".epf3/dispatch"
 
 GIT = (
     "git",
@@ -135,10 +136,11 @@ def status_lines(checkout):
 
 @pytest.fixture
 def journal_files(checkout):
-    """The session journals under the checkout's `.dispatch/` folder, as relative paths."""
+    """The session journals under the checkout's dispatch working folder (`.epf3/dispatch/`), as
+    relative paths."""
 
     def files():
-        return sorted(str(path.relative_to(checkout)) for path in checkout.glob(".dispatch/*.jsonl"))
+        return sorted(str(path.relative_to(checkout)) for path in checkout.glob(f"{DISPATCH_DIR}/*.jsonl"))
 
     return files
 
@@ -146,7 +148,7 @@ def journal_files(checkout):
 @pytest.fixture
 def journal_path(checkout):
     """The journal of the session every test dispatches in."""
-    return checkout / ".dispatch" / f"{SESSION}.jsonl"
+    return checkout / DISPATCH_DIR / f"{SESSION}.jsonl"
 
 
 @pytest.fixture

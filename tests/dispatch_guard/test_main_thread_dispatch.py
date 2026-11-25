@@ -39,7 +39,7 @@ def test_main_thread_general_agent_naming_no_ledger_is_allowed(run_guard, verdic
 def test_main_thread_general_agent_naming_a_ledger_that_does_not_exist_is_allowed(
     project, run_guard, verdict
 ):
-    missing = project / ".implement-tests" / "999.md"
+    missing = project / ".epf3" / "implement-tests" / "999.md"
 
     result = run_guard("general-purpose", f"Read {missing} and summarise it.")
 

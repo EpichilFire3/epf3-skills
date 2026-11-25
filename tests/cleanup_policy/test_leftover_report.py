@@ -15,7 +15,7 @@ import re
 
 import pytest
 
-SHIP_FOLDER = ".ship"
+SHIP_FOLDER = ".epf3/ship"
 DATA_BYTES = 1_000_000
 
 
@@ -35,7 +35,7 @@ def dirty_beside_clean(repo):
 def ship_folder_data(repo):
     """A 1 MB file in the main checkout's ship working folder."""
     folder = repo.root / SHIP_FOLDER
-    folder.mkdir()
+    folder.mkdir(parents=True)
     data = folder / "data.bin"
     data.write_bytes(b"\x01" * DATA_BYTES)
     return data

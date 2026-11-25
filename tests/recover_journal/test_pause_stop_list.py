@@ -19,11 +19,11 @@ def test_pause_stop_list_holds_the_live_orchestrator_and_its_live_nested_impleme
     dispatch(
         IMPLEMENTER,
         "implementer",
-        "Ledger: .implement/129.md\nImplement ticket 129.",
+        "Ledger: .epf3/implement/129.md\nImplement ticket 129.",
         me[0],
         caller=(ORCHESTRATOR, "ticket-orchestrator"),
     )
-    dispatch(DEAD_PIPELINE, "test-author", "Ledger: .implement-tests/130.md\nGo.", doomed.pid)
+    dispatch(DEAD_PIPELINE, "test-author", "Ledger: .epf3/implement-tests/130.md\nGo.", doomed.pid)
     doomed.end()
 
     result = journal.summary(journal_path, me)

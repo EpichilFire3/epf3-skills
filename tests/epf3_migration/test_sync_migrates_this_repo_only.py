@@ -22,8 +22,9 @@ _reader_spec.loader.exec_module(reader)
 SYNC_SKILL = reader.REPO / "skills" / "sync-skills" / "SKILL.md"
 MIGRATE_STEP = "4a. Migrate this repo"
 
-THIS_REPO_ONLY = r"\bonly\b"
+THIS_REPO_ONLY = r"\b(only|no other)\b"
 REPO_WORD = r"\b(repo|repository)\b"
+SYNC_REPO_NAMED = r"\b(this session|sync runs|sync is running|this repo|current repo)\b"
 
 
 def _step_units():
@@ -37,6 +38,6 @@ def test_sync_migrate_step_runs_migrate_py():
 
 
 def test_sync_migrate_step_is_for_the_repo_sync_runs_in_only():
-    assert reader.any_unit_matches(_step_units(), THIS_REPO_ONLY, REPO_WORD), (
+    assert reader.any_unit_matches(_step_units(), THIS_REPO_ONLY, REPO_WORD, SYNC_REPO_NAMED), (
         "sync-skills' `## 4a. Migrate this repo` does not say the migration runs only in the repo sync runs in"
     )

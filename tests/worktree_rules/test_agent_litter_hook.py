@@ -2,8 +2,9 @@
 
 Spec epf3-root, Behaviour 5: the check matches any path under the working folders and under the
 worktree root `.worktrees/` (Behaviour 2); given a file staged under the dispatch working folder,
-it rejects the commit (today it misses that folder). Ticket ER-01, criterion 1. Before the move
-(ER-04) the dispatch folder is `.dispatch/` at the top of the checkout.
+it rejects the commit (today it misses that folder). Ticket ER-01, criterion 1. Since the move
+(ER-04) the working folders sit under the working root, `.epf3/` (paths.WORKING_ROOT), and the
+dispatch folder is `.epf3/dispatch/`.
 
 The seam is the hook as prek runs it, `prek run agent-litter --config <config>`, in a temporary
 git repository with files staged, for both configs: the template installed into repos
@@ -24,11 +25,12 @@ CONFIGS = {
     "repo": REPO / ".pre-commit-config.yaml",
 }
 
-# Working-folder files of today's layout, one per folder kind.
+# Working-folder files, one per folder kind, as a function of the working root (paths.WORKING_ROOT):
+# the dispatch and implement folders sit under it; the worktree root is its own top-level folder.
 LITTER = {
-    "dispatch": ".dispatch/claims.json",
-    "worktrees": ".worktrees/fix-100-x/app.py",
-    "implement": ".implement/100.md",
+    "dispatch": lambda working_root: f"{working_root}/dispatch/claims.json",
+    "worktrees": lambda working_root: ".worktrees/fix-100-x/app.py",
+    "implement": lambda working_root: f"{working_root}/implement/100.md",
 }
 
 REJECTED = 1
@@ -73,8 +75,8 @@ def _run_agent_litter(root):
 
 
 @pytest.mark.parametrize(("config", "folder"), CASES, ids=CASE_IDS)
-def test_agent_litter_rejects_a_file_staged_under_a_working_folder(staged_repo, config, folder):
-    root = staged_repo(config, LITTER[folder])
+def test_agent_litter_rejects_a_file_staged_under_a_working_folder(staged_repo, paths_module, config, folder):
+    root = staged_repo(config, LITTER[folder](paths_module.WORKING_ROOT))
 
     result = _run_agent_litter(root)
 

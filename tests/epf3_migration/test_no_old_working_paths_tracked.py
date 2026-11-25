@@ -8,7 +8,8 @@ working paths, and ticket ER-04 criterion 2 (a search of tracked files finds old
 folder paths only in the migration's old-to-new table).
 
 Seam: the tracked files of this checkout (`git ls-files`), read as text. An old path is a dotted
-Behaviour 1 name followed by `/`, not preceded by a word character, a dot or a hyphen, and not
+Behaviour 1 name followed by `/`, at a token's start or after `./` (not after a word character, a
+dot, a hyphen or another `<segment>/`, which makes the path nested, not top-level), and not
 preceded by `~/`, `HOME/` or `HOME}/`, the home folder that keeps files that do not move (ledger,
 Rulings). The table is the module-level assignment to OLD_TO_NEW in
 skills/sync-skills/migrate.py, found by ast; its lines are the one exception. Binary files are
@@ -88,6 +89,19 @@ def _text(path):
         return None
 
 
+def _top_level(prefix):
+    """True when the text before a match leaves it at the top level: at a token's start, or after `./`.
+
+    A match after any other `<segment>/` (`src/` + a dotted name) is a nested path, not a top-level one.
+    """
+    if not prefix.endswith("/"):
+        return True
+    if not prefix.endswith("./"):
+        return False
+    before = prefix[:-2]
+    return not before or before[-1] not in "./-_" and not before[-1].isalnum()
+
+
 def _hits(rel, table):
     text = _text(REPO / rel)
     if text is None:
@@ -97,7 +111,8 @@ def _hits(rel, table):
         if rel == MIGRATE_REL and number in table:
             continue
         for match in OLD_PATH.finditer(line):
-            if not line[: match.start()].endswith(HOME_PREFIXES):
+            prefix = line[: match.start()]
+            if not prefix.endswith(HOME_PREFIXES) and _top_level(prefix):
                 found.append(f"{rel}:{number}: {line.strip()[:160]}")
     return found
 

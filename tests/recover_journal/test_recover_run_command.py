@@ -8,14 +8,14 @@ a dead tree whose topmost agent is a ticket orchestrator." Ticket TLO-08 criteri
 
 Values from the Bundle: the repo root is CLAUDE_PROJECT_DIR, else the cwd. `run_command` returns
 `/one-shot <slug>` when the one-shot run is bound to the session as run_guard decides it:
-`<root>/.oneshot/active.json` names the session and has a `slug`, AND `<root>/.oneshot/<slug>.md` has
-`Status: running` (the marker alone is not a bound run); else `/implement epic <e>` when exactly one
-`<root>/.implement/epic-<e>.md` has a line `Status: running`; else the literal
+`<root>/.epf3/oneshot/active.json` names the session and has a `slug`, AND
+`<root>/.epf3/oneshot/<slug>.md` has `Status: running` (the marker alone is not a bound run); else
+`/implement epic <e>` when exactly one `<root>/.epf3/implement/epic-<e>.md` has a line `Status: running`; else the literal
 `/implement epic <e> or /one-shot <slug>`. `rerun_hint` returns ` -> run <command> again; it
 re-dispatches this orchestrator, which resumes from the stage ledgers`.
 
 `python3 journal.py status` (Bundle round 1) prints to stdout, from the journals under
-`<root>/.dispatch/<session>.jsonl`, this session (CLAUDE_CODE_SESSION_ID) first: each unfinished
+`<root>/.epf3/dispatch/<session>.jsonl`, this session (CLAUDE_CODE_SESSION_ID) first: each unfinished
 agent as `  [<status>] <role>: <type> <agent id>`, an orchestrator line followed directly by
 `rerun_hint(mine)`. Each other session with unfinished work gets a header `OTHER SESSION ...` and
 `  <role>: <type> <agent id>` per agent; an orchestrator line gets `rerun_hint(<that session>)` only
@@ -33,9 +33,9 @@ OTHER_SLUG = "other-run"
 BOTH_FORMS = "/implement epic <e> or /one-shot <slug>"
 HINT_TAIL = " again; it re-dispatches this orchestrator, which resumes from the stage ledgers"
 
-ACTIVE = ".oneshot/active.json"
-ONESHOT_LEDGER = f".oneshot/{SLUG}.md"
-OTHER_LEDGER = f".oneshot/{OTHER_SLUG}.md"
+ACTIVE = ".epf3/oneshot/active.json"
+ONESHOT_LEDGER = f".epf3/oneshot/{SLUG}.md"
+OTHER_LEDGER = f".epf3/oneshot/{OTHER_SLUG}.md"
 BOUND = json.dumps({"session": SESSION, "slug": SLUG})
 ONESHOT_RUNNING = f"# One-shot {SLUG}\n\nStatus: running\n"
 ONESHOT_DONE = f"# One-shot {SLUG}\n\nStatus: done\n"
@@ -45,9 +45,9 @@ OTHER_RUN = {
     OTHER_LEDGER: f"# One-shot {OTHER_SLUG}\n\nStatus: running\n",
 }
 
-EPIC_120 = ".implement/epic-120.md"
-EPIC_121 = ".implement/epic-121.md"
-EPIC_110 = ".implement/epic-110.md"
+EPIC_120 = ".epf3/implement/epic-120.md"
+EPIC_121 = ".epf3/implement/epic-121.md"
+EPIC_110 = ".epf3/implement/epic-110.md"
 RUNNING = "# Epic #120\n\nStatus: running\nBase: c5ca3f9\n"
 FINISHED = "# Epic #110\n\nStatus: done\nBase: a05680e\n"
 
@@ -83,7 +83,7 @@ def write_files(root, files):
         ({EPIC_120: RUNNING, EPIC_110: FINISHED}, "/implement epic 120"),
         ({EPIC_120: RUNNING, EPIC_121: RUNNING}, BOTH_FORMS),
         ({EPIC_110: FINISHED}, BOTH_FORMS),
-        ({".implement/133.md": "# implement #133\n\nStatus: running\n"}, BOTH_FORMS),
+        ({".epf3/implement/133.md": "# implement #133\n\nStatus: running\n"}, BOTH_FORMS),
         ({}, BOTH_FORMS),
     ],
     ids=[
@@ -196,7 +196,7 @@ def test_status_adds_no_hint_to_a_dead_pipeline_line(checkout, dispatch, doomed,
     dispatch(
         "apipe133",
         "test-author",
-        "Ledger: .implement-tests/133.md\nGo.",
+        "Ledger: .epf3/implement-tests/133.md\nGo.",
         doomed.pid,
         session=SESSION,
         described=False,
