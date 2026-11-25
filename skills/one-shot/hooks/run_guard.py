@@ -4,8 +4,8 @@ ask the user anything.
 
 Wired from the one-shot skill's frontmatter, so Claude Code registers it only in a session where
 the user typed /one-shot, and it stays registered for the rest of that session. Everything it does
-is gated on the run marker, .oneshot/active.json in the main checkout, naming this session, and on
-the run ledger .oneshot/<slug>.md reading `Status: running`. No marker, another session's marker,
+is gated on the run marker, .epf3/oneshot/active.json in the main checkout, naming this session, and on
+the run ledger .epf3/oneshot/<slug>.md reading `Status: running`. No marker, another session's marker,
 or a ledger that says anything else: it prints nothing and the session behaves as it always does.
 
 Hook mode (hook JSON on stdin):
