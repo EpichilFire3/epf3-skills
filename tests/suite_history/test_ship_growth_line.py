@@ -9,7 +9,7 @@ outcome.
 
 The seam is skills/ship/SKILL.md: section "Report", section "Process", and the whole file where the
 bundle names no section. This repo's branches have no PR; ship's merge commit message file
-`.ship/<n>.merge.md` stands for the PR body (ledger, Bundle, Seams). The growth line is published as
+`.epf3/ship/<n>.merge.md` stands for the PR body (ledger, Bundle, Seams). The growth line is published as
 the `Suite` line (ledger, Bundle, round 1: ship's Report template line "Suite <the latest `Suite`
 line: run-tests' when the suite is reused, this run's otherwise>"), so it is matched as either the
 word growth or the `Suite` line.

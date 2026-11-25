@@ -4,7 +4,7 @@ Expected values come from spec rerun-radius, Behaviour 26 ("When ship's suite co
 its serial rerun, ship stops with `back to run-tests`.") and Failure 44 ("Behaviour 26 applies to
 pipeline tickets, which have a run-tests ledger. A ticket ship takes without one (from minidiff, a
 discovered ticket, a bug ticket) keeps today's rule: a red suite in ship stops it `blocked`, naming
-the failing tests."), and ticket RR-11 criterion 5. The run-tests ledger is `.run-tests/<n>.md`, and
+the failing tests."), and ticket RR-11 criterion 5. The run-tests ledger is `.epf3/run-tests/<n>.md`, and
 ship's Report Status row is published verbatim in the bundle:
 
     Status     done after merge | ready, awaiting review | held | blocked | back to run-tests
@@ -16,7 +16,7 @@ STATUS_ROW = "Status done after merge | ready, awaiting review | held | blocked 
 
 BACK = r"\bback to run-tests\b"
 RED = r"\bred\b"
-RUN_TESTS_LEDGER = r"\.run-tests/|\brun-tests`?(?:'|s')?\s+ledger\b"
+RUN_TESTS_LEDGER = r"\.epf3/run-tests/|\brun-tests`?(?:'|s')?\s+ledger\b"
 ABSENT = r"\b(?:no|without|lacks?|lacking|missing|absent|none)\b"
 BLOCKED = r"\bblocked\b"
 FAILING_TESTS = r"\bfail(?:ing|ed)\s+(?:tests?|set)\b|\btests?\s+that\s+fail\w*"
