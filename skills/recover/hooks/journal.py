@@ -702,7 +702,7 @@ def stop_runs(root, me):
         with open(path, "rb") as f:
             rows = f.read().splitlines(keepends=True)
         first = next(i for i, row in enumerate(rows) if row.lower().startswith(b"status:"))
-        rows[first] = b"Status: stopped (dropped with /recover drop)" + rows[first][len(rows[first].rstrip(b"\r\n")):]
+        rows[first] = b"Status: stopped" + rows[first][len(rows[first].rstrip(b"\r\n")):]
         with open(path, "wb") as f:
             f.write(b"".join(rows))
         marker = os.path.join(os.path.dirname(path), guard.MARKER)
