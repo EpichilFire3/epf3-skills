@@ -181,7 +181,8 @@ A branch reference named in this skill (`working-tree.md`, `resume.md`, `moved-t
 missing agent is reported, and do not improvise the branch.
 
 1. **Resolve and check out.** `checks.md` Setup. Branch mode: the ticket's worktree when `git
-   worktree list` shows one, otherwise `git worktree add .worktrees/<branch> <branch>` after
+   worktree list` shows one, otherwise `git worktree add .worktrees/<dir> <branch>` (`<dir>` is
+   the branch with each `/` replaced by `-`), then
    its dependencies per `checks.md`, Worktree dependencies. Working-tree mode: read `working-tree.md` now. Record the base.
 
 2. **Git state.** `checks.md` checks 1 to 10, in order, with the repairs and stops written there.
@@ -458,6 +459,7 @@ missing agent is reported, and do not improvise the branch.
     ```bash
     git fetch origin
     git worktree add --detach .worktrees/merge-<n> origin/<target>
+    echo "Worktree: merge $PWD/.worktrees/merge-<n>" >> "$PWD/.ship/<n>.md"   # found by this path
     git -C .worktrees/merge-<n> merge --no-ff <branch> -F "$PWD/.ship/<n>.merge.md"
     git -C .worktrees/merge-<n> push origin HEAD:refs/heads/<target>
     ```
@@ -473,17 +475,22 @@ missing agent is reported, and do not improvise the branch.
     with the evidence in the merge commit's body, as one Bash call. Then the local cleanup, one Bash
     call too, under the prelude of `manage-tickets/github.md`, One call per operation, with
     `cleanup` as its name and a one-line summary. Each item is skipped when absent, never `--force`
-    and never `-D`:
+    and never `-D`. A worktree is found by what it holds, never by its folder name: every worktree
+    git lists on the branch (a diagnosis worktree switched to the branch included), and the merge
+    worktree, which holds none, by the path the ledger recorded when it was made:
 
     ```bash
-    if [ -d .worktrees/<branch> ]; then git worktree remove .worktrees/<branch>; fi
+    git worktree list --porcelain | awk -v ref=refs/heads/<branch> \
+      '/^worktree /{n++; p=substr($(0), 10)} n > 1 && $(0) == "branch " ref {print p}' |
+      while IFS= read -r wt; do git worktree remove "$wt"; done
     if [ "$(git branch --show-current)" = <branch> ]; then   # working-tree mode
       git switch <target>; git merge --ff-only origin/<target>
     fi
-    if git show-ref -q --verify refs/heads/<branch>; then
-      git -C .worktrees/merge-<n> branch -d <branch>   # its HEAD holds the merge
+    merge_wt=$(sed -n 's/^Worktree: merge //p' .ship/<n>.md | tail -n 1)
+    if git show-ref -q --verify refs/heads/<branch> && [ -d "$merge_wt" ]; then
+      git -C "$merge_wt" branch -d <branch>   # its HEAD holds the merge
     fi
-    if [ -d .worktrees/merge-<n> ]; then git worktree remove .worktrees/merge-<n>; fi
+    if [ -d "$merge_wt" ]; then git worktree remove "$merge_wt"; fi
     if git ls-remote --exit-code --heads origin <branch> >/dev/null; then   # pushed before check 6
       git push origin --delete <branch>
     fi

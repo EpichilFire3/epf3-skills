@@ -188,6 +188,26 @@ busy, heavy commands run past the slot count.
 **Leftover worktree.** A registered worktree of a repo that is still on disk after its work
 stopped: its branch is unmerged or dirty, or it is merged and clean but not yet removed.
 
+## Working paths
+
+**Working folder.** A skill's own gitignored folder in the main checkout (`.implement/`, `.ship/`,
+`.diagnose/`, ...), holding its ledgers and working files. Never inside a worktree. The list of
+them, the worktree root and the main-checkout lookup are `skills/setup-skills/hooks/paths.py`, the
+one definition every hook and script loads.
+
+**Main checkout.** The repo's primary working tree, the parent of git's common directory. An
+agent working in a worktree finds it from there, and writes its ledger and every other working
+file there by absolute path.
+
+**Worktree root.** `.worktrees/` at the top of the main checkout. epf3 makes every worktree under
+it with `git worktree add`, named after its branch with each `/` replaced by `-`, or with a role
+name (`merge-<n>`, `diagnose-<id>`, `baseline-<slug>`, `scratch-<sha7>`) when it holds no branch.
+Claude Code's `isolation: worktree` is refused.
+
+**Worker sidecar.** The file `.implement/<n>.workers`, in which the implementer's wide run records
+the worker count it got. One of the two files the implementer may write outside its worktree, with
+its ledger.
+
 ## Tools
 
 **epf3 tool.** A Claude Code add-on in its own folder under `tools/`, with its own installer and

@@ -57,7 +57,7 @@ What it writes, all untracked except the `.gitignore` region:
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
 - Hooks in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py` beside
   this file, and `PreToolUse` runs `ship/hooks/guard-git.py` and, advisory only, `hooks/suite-advice.py` on `Bash`,
-  `hooks/guard-dispatch.py` on `Agent`, `hooks/guard-limits.py` on `Agent` and `Workflow`,
+  `hooks/guard-dispatch.py` on `Agent` (which refuses `isolation: worktree`), `hooks/guard-limits.py` on `Agent` and `Workflow`,
   `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
   (`Agent`, `Workflow`); it writes `.dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and

@@ -235,7 +235,8 @@ goes to waiting on benchmarks rather than generating tokens.
 ## `implementer.md` - new agent, dispatched by `implement`
 
 Not an override. `implement` names it explicitly, in the background, one dispatch per ticket or
-per batch of small same-shape tickets, each with `isolation: worktree`. Several run at once.
+per batch of small same-shape tickets, each in a worktree `implement` makes for it before the
+dispatch (`guard-dispatch.py` refuses `isolation: worktree`). Several run at once.
 
 ### Why an agent and not a prompt template
 
@@ -272,11 +273,20 @@ working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the 
 
 ### Known wiring caveats
 
-- **Write scope is prose plus a hook, not frontmatter.** "Only inside your worktree" is an
-  invariant in the prompt, and `Bash` can write anywhere. The `PreToolUse` write-allowlist hook
-  planned for `setup-skills` is the enforcement, and hooks from settings files run inside
-  subagents (verified 2026-09-15 on the hooks page).
-- **Test paths are denied by a frontmatter hook, since 2026-09-15.** `Edit`, `Write` and
+- **Write scope is a hook on the file tools, and prose for `Bash`.** `guard-implementer-tests.py`
+  denies `Edit`, `Write` and `NotebookEdit` on any path outside the worktree except the ticket's
+  ledger and worker sidecar (both in the main checkout's working folder), and names the path.
+  The Agent tool starts a subagent without isolation in its parent's directory, the main
+  checkout, so the hook cannot take the worktree from the cwd. It takes what the dispatch handed
+  over: the dispatch journal records the ledger the prompt gave each agent id, the worktree is
+  the one holding the branch that ledger's header names, and the sidecar sits beside the ledger.
+  A background dispatch, which the implementer always is, writes that journal line before the
+  agent's first write. A foreground one writes it only when the agent ends, so the hook falls
+  back to the cwd: from the main checkout every worktree under `.worktrees/` and the ledgers of
+  the tickets they hold count as the agent's own, and the main checkout's own files do not; from
+  inside one worktree, that worktree alone. `Bash` can write anywhere, and the hook does not
+  see it: "only inside your worktree" stays an invariant in the prompt for shell commands.
+- **Test paths are denied by the same frontmatter hook, since 2026-09-15.** `Edit`, `Write` and
   `NotebookEdit` on a test path are denied by `guard-implementer-tests.py`; `Bash` writes to
   tests are not caught here but are caught by `run-tests`'s hash check, which reverts the file
   and fails the round. The script runs from the linked `.claude/skills/implement-tests/hooks/`.
@@ -517,7 +527,8 @@ what broke, to the depth the cause reaches. No `Agent`.
 **No `skills:` preload.** Its procedure is `investigate.md` and `fixing.md`, which the payload's
 skill directory points at. Preloading `SKILL.md` would hand it the orchestrator's steps.
 
-**`Stop` hook.** `check-debug-tags.py` finds the repo's `.worktrees/diagnose-*` worktrees and
+**`Stop` hook.** `check-debug-tags.py` finds the worktrees a diagnosis ledger records (a
+`Worktree: <role> <absolute path>` line) that git's worktree list still shows, and
 blocks on any added line carrying a `[DEBUG-<hex>]` tag. It lets the second stop through
 (`stop_hook_active`), because `diagnose` runs the same script as a command after every dispatch,
 so a loop in the hook would buy nothing.
@@ -526,8 +537,9 @@ so a loop in the hook would buy nothing.
 
 - **The write scope before the gate is audited, not prevented.** The skill reverts any non-test
   change and dispatches again; a second violation stops the run.
-- **The hook finds the worktree by a path convention,** `.worktrees/diagnose-<id>`. It does not
-  scan a worktree made anywhere else, and the skill's own check is then the only one.
+- **The hook finds a worktree by the path its ledger records,** never by its folder name. A
+  worktree the ledger does not record is not scanned, and the skill's own check is then the only
+  one.
 - **Resuming depends on the harness.** When `SendMessage` cannot reach the agent, a fresh dispatch
   reads the ledger, and the Fix phase pays for re-reading the code.
 - **It loads `CLAUDE.md`.** That is context, and it is where the pointer to `docs/MISTAKES.md` lives.

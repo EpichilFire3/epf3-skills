@@ -21,30 +21,35 @@ import time
 
 LIMIT = 8
 RETENTION_DAYS = 30
-LEDGERS = {".implement", ".implement-tests", ".run-tests", ".ship", ".diagnose", ".brainstorm",
-           ".oneshot", ".dispatch", ".recon", ".spec"}
 EDITS = {"Edit", "Write", "NotebookEdit"}
 RESETS = {"Agent", "Task", "Workflow"}
 
 
-def get_state_dir():
-    """The epf3 state directory, by guard-limits.py's get_state_dir, the one copy."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard-limits.py")
+def load_module(name, filename):
+    """A sibling hook script as a module; the skills are linked, so no __pycache__ is written."""
     sys.dont_write_bytecode = True
-    spec = importlib.util.spec_from_file_location("guard_limits", path)
+    spec = importlib.util.spec_from_file_location(
+        name, os.path.join(os.path.dirname(os.path.abspath(__file__)), filename))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.get_state_dir()
+    return module
+
+
+def get_state_dir():
+    """The epf3 state directory, by guard-limits.py's get_state_dir, the one copy."""
+    return load_module("guard_limits", "guard-limits.py").get_state_dir()
 
 
 def is_bookkeeping(path, cwd):
-    """Under the repo root: a ledger, the glossary, an ADR. Under ~/.claude: memory."""
+    """A working folder of the main checkout, the glossary or an ADR, or memory under ~/.claude."""
     path = os.path.abspath(os.path.join(cwd or "", path))
     home_claude = os.path.join(os.path.expanduser("~"), ".claude") + os.sep
     if path.startswith(home_claude):
         return "memory" in path[len(home_claude):].split(os.sep)[:-1]
+    paths = load_module("paths", "paths.py")
+    in_main = os.path.relpath(path, paths.find_main_checkout(cwd or os.getcwd()))
     parts = os.path.relpath(path, cwd or "").replace("\\", "/").split("/")
-    return (parts[0] in LEDGERS
+    return (paths.is_work_folder(in_main)
             or parts[:1] == ["docs"] and (parts[1:] == ["CONTEXT.md"] or parts[1:2] == ["adr"]))
 
 

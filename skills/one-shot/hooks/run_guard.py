@@ -44,11 +44,11 @@ import subprocess
 import sys
 import time
 
-RUN_DIR = ".oneshot"
 MARKER = "active.json"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.normpath(os.path.join(HERE, "..", ".."))
 JOURNAL = os.path.join(SKILLS, "recover", "hooks", "journal.py")
+PATHS = os.path.join(SKILLS, "setup-skills", "hooks", "paths.py")
 QUARANTINE_GUARD = os.path.join(SKILLS, "clean-room", "hooks", "guard-quarantine.py")
 QUARANTINE_TOOLS = {"Read", "Grep", "Glob", "Bash", "Edit", "Write", "NotebookEdit", "WebFetch",
                     "WebSearch"}
@@ -106,11 +106,13 @@ def load_module(path, name):
     return module
 
 
+WORK_PATHS = load_module(PATHS, "paths")
+RUN_FOLDER = WORK_PATHS.FOLDERS["oneshot"]  # relative to the main checkout, for messages
+
+
 def find_run_dir(start=None):
-    """.oneshot in the main checkout, the same directory rule the dispatch journal uses."""
-    journal = load_module(JOURNAL, "journal")
-    return os.path.join(journal.repo_root(start or os.environ.get("CLAUDE_PROJECT_DIR")
-                                          or os.getcwd()), RUN_DIR)
+    """The one-shot working folder in the main checkout, the same rule the dispatch journal uses."""
+    return WORK_PATHS.get_work_dir(start or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(), "oneshot")
 
 
 def read_json(path):
@@ -229,7 +231,7 @@ def pre_tool_use(data, raw):
     if tool == "AskUserQuestion":
         decide("PreToolUse", "deny",
                f"One-shot run {slug} is going and the user is away. Do not ask: take your "
-               f"recommendation, record it under Decisions in {RUN_DIR}/{slug}.md with the options "
+               f"recommendation, record it under Decisions in {RUN_FOLDER}/{slug}.md with the options "
                "that lost, and carry on.")
         return
     why = check_floor(tool, tin)
@@ -271,7 +273,7 @@ def stop(data):
     if is_paused(data) is not False:
         return  # paused, or the journal cannot say: let the session stop
     print(json.dumps({"decision": "block", "reason": (
-        f"One-shot run {slug} is not finished: {RUN_DIR}/{slug}.md reads Status: running. Re-read "
+        f"One-shot run {slug} is not finished: {RUN_FOLDER}/{slug}.md reads Status: running. Re-read "
         "the ledger and the one-shot skill, then take the next step. Do not ask the user anything "
         "and do not summarise for them: they are away. Decide with your recommendation and log it. "
         "When every ticket is done or blocked, write the report into the ledger, set Status: done, "
@@ -313,7 +315,7 @@ def command(argv):
             return 0
         print(f"marker: run {marker.get('slug')} bound to session {marker.get('session')}, "
               f"started {marker.get('started')}")
-        print(f"ledger: {RUN_DIR}/{marker.get('slug')}.md, Status: "
+        print(f"ledger: {RUN_FOLDER}/{marker.get('slug')}.md, Status: "
               f"{read_ledger_status(directory, marker.get('slug', ''))}")
         return 0
     if verb == "end":
@@ -339,7 +341,7 @@ def command(argv):
                   "session is gone, start again with --take-over.", file=sys.stderr)
             return 1
         if read_ledger_status(directory, slug) != "running":
-            print(f"{RUN_DIR}/{slug}.md must exist and read Status: running first", file=sys.stderr)
+            print(f"{RUN_FOLDER}/{slug}.md must exist and read Status: running first", file=sys.stderr)
             return 1
         write_json(path, {"session": session, "slug": slug,
                           "started": time.strftime("%Y-%m-%dT%H:%M:%S")})

@@ -23,7 +23,7 @@ Triage these failures.
 
 Ticket:     #<n>  <KEY> · <title>
 Repo:       <owner/repo>, checked out at <absolute path>
-Ledger:     <absolute path to .implement-tests/<n>.md>   (ticket, spec items, bundle, rounds)
+Ledger:     <absolute path to .implement-tests/<n>.md in the main checkout>   (ticket, spec items, bundle, rounds)
 Domain:     <name>
 Test files: <absolute paths of the failing test files>
 
@@ -71,10 +71,10 @@ Ticket:       #<n>  <KEY> · <title>
 Repo:         <owner/repo>, checked out at <absolute path>
 Branch:       <branch>, already checked out. Commit here with Refs: #<n>.
 Integration:  <integration branch>
-Spec:         <absolute path to .spec/<slug>.md>
-Skill dir:    <absolute path to skills/implement>
-Ledger:       <absolute path to .implement/<n>.md>
-Rounds:       <absolute path to .run-tests/<n>.md>   read the round history first
+Spec:         <absolute path to .spec/<slug>.md in the main checkout>
+Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement>
+Ledger:       <absolute path to .implement/<n>.md in the main checkout>
+Rounds:       <absolute path to .run-tests/<n>.md in the main checkout>   read the round history first
 
 Findings:
   <test id>  CODE
@@ -139,8 +139,8 @@ Ticket:       #<n>  <KEY> · <title>
 Repo:         <owner/repo>, checked out at <absolute path>
 Branch:       <branch>, already checked out. Do not switch branches.
 Profile:      <core only | python-pytest | typescript-jest>
-Skill dir:    <absolute path to skills/implement-tests>
-Ledger:       <absolute path to .implement-tests/<n>.md>   findings under "Round <k>"
+Skill dir:    <the installed skill link, <project dir>/.claude/skills/implement-tests>
+Ledger:       <absolute path to .implement-tests/<n>.md in the main checkout>   findings under "Round <k>"
 Test dir:     <absolute path of the top-level test directory>
 
 Findings:

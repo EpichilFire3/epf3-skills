@@ -29,7 +29,7 @@ Mode:        <clean | port>
 Quarantine:  <absolute path to ~/.cleanroom/<slug>>
 Target:      <new name>, <language>, in <absolute target repo path>
 Scope:       <whole public surface | the entry points named>
-Skill dir:   <absolute path to skills/clean-room>
+Skill dir:   <the installed skill link, <project dir>/.claude/skills/clean-room>
 ```
 
 **Fix round.** `Review findings: <absolute path to reviews/review-<n>.md>. Fix the handoff.`
@@ -43,7 +43,7 @@ Mode:        <clean | port>
 Quarantine:  <absolute path>
 Addendum:    <n>
 Question:    <the question, verbatim from the ticket or the command>
-Skill dir:   <absolute path>
+Skill dir:   <the installed skill link, as above>
 ```
 
 **Verify.**
@@ -53,7 +53,7 @@ Run the held-out cases against the new implementation.
 
 Quarantine:  <absolute path>
 Target repo: <absolute path>, at origin/<integration branch>
-Skill dir:   <absolute path>
+Skill dir:   <the installed skill link, as above>
 ```
 
 Nothing else goes in any payload. No summary of the original, no reading of the question, no

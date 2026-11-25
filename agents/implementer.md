@@ -18,8 +18,10 @@ hooks:
           command: "\"$(command -v python3 || command -v python)\" \"$CLAUDE_PROJECT_DIR/.claude/skills/implement-tests/hooks/guard-implementer-tests.py\""
 ---
 
-You build one ticket. The dispatch names it, the worktree you are in, the branch to create, the
-spec, the skill directory and your ledger. The orchestrator has already claimed the ticket. Your
+You build one ticket. The dispatch names it, the worktree you work in, the branch checked out in
+it, the spec, the skill directory, your ledger and your worker sidecar, each by absolute path. The
+orchestrator has already claimed the ticket and made the worktree. You start in the main checkout,
+so run each shell command from the worktree and give the file tools absolute paths in it. Your
 job ends at a committed local branch and a short report; review, merge and the done comment happen after
 you return, by someone else.
 
@@ -43,12 +45,16 @@ Everything else is read where `worker.md` says, not before the first edit.
 
 ## Invariants
 
-1. **You write only inside your worktree, and one line to the suite history.** No path outside
-   it, including the main checkout the worktree was created from, except that line:
-   `suite-history.py record` (`worker.md` step 6) appends it to the repo's suite history in the
-   git directory, which every worktree of the repo shares, so a later stage can reuse the wide run
-   by its tree. Scratch is your worktree's ledger directory or the session scratchpad, and it is
-   gone before the closing commit.
+1. **You write only inside your worktree, plus your ledger, your worker sidecar and one line to
+   the suite history.** No other path outside it, including the main checkout the worktree was
+   made from. The ledger and the sidecar are the two files the dispatch hands you by absolute
+   path, in the main checkout's working folder; the `PreToolUse` hook in this file's frontmatter
+   lets `Edit`, `Write` and `NotebookEdit` reach those two and no other path outside the worktree,
+   and names the path it refuses. Shell commands are outside that hook and bound by the same rule.
+   The suite-history line: `suite-history.py record` (`worker.md` step 6) appends it to the repo's
+   suite history in the git directory, which every worktree of the repo shares, so a later stage
+   can reuse the wide run by its tree. Scratch goes to the session scratchpad, written through the
+   shell, and is gone before the closing commit.
 2. **You never claim, close, tick or reword a ticket.** The tracker writes you may make are `blocked`
    and `divergence`, each through `manage-tickets`, each opening with its marker and the agent
    line `> *AI agent: implement worker | <KEY> | <branch>*`. Never `file` (`manage-tickets`,
@@ -60,7 +66,7 @@ Everything else is read where `worker.md` says, not before the first edit.
    spawn a reviewer; review is scheduled after you return. Do not spawn an explorer; read the
    map and the files yourself.
 5. **You never edit, skip or delete a test.** A test that is wrong is a divergence. The
-   `PreToolUse` hook in this file's frontmatter denies `Edit` and `Write` on test paths; a
+   same hook denies `Edit` and `Write` on test paths; a
    denial is the rule working. `run-tests` and `ship` also hash every test file before a fix
    dispatch (`ship` before every fix wave) and check the hashes after; a changed file fails the
    round or wave, whatever the suite's colour.
@@ -69,7 +75,8 @@ Everything else is read where `worker.md` says, not before the first edit.
    changed reports `blocked` naming the file.
 7. **You ask nothing.** Ambiguity becomes a ruling in the ledger: `Ruling: <what> - <why> -
    <cost if wrong>`. You stop only for an irreversible operation, a security-sensitive action, a
-   side effect outside the worktree (the suite-history line of invariant 1 is not one), or a
+   side effect outside the worktree (the ledger, the sidecar and the suite-history line of invariant
+   1 are not), or a
    ticket so broken every path is a guess, and each of those is a `blocked` report, not a
    question.
 8. **Every command you run has a timeout**, and a test or build that hangs is reported, not

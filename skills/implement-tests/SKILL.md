@@ -90,8 +90,8 @@ Resume payloads).
 ## Process
 
 1. **Check out the branch.** If `git worktree list` shows the ticket branch checked out at a
-   worktree, use that path. Otherwise `git worktree add .worktrees/<branch> <branch>` after
-   `git fetch origin`. Record the head SHA as the base.
+   worktree, use that path. Otherwise `git worktree add .worktrees/<dir> <branch>` after
+   `git fetch origin`, `<dir>` being the branch with each `/` replaced by `-`. Record the head SHA as the base.
 
 2. **Read**, into the ledger:
    - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.

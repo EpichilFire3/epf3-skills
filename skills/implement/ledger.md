@@ -14,7 +14,7 @@ Ticket: #<n> <title>
 Branch: <branch>
 Base: <sha>
 Spec: <path, or none>
-Skill dir: <absolute path>
+Skill dir: <absolute path of the installed skill link under the project directory>
 <keys this stage alone needs>
 ```
 
@@ -39,6 +39,11 @@ status reads `done`.
 
 - **Progress line**: `<step>  <what happened>  ->  <result>`, one per step, in the order done.
 - **Decision on a finding or an ambiguity**: `Ruling: <what> - <why> - <cost if wrong>`.
+- **A worktree that holds no branch** (ship's merge worktree, diagnose's worktree, one-shot's
+  baseline worktree, a short-lived scratch worktree) is recorded in its creator's own ledger the
+  moment it is made: `Worktree: <role> <absolute path>`, one line each, `<role>` being `merge`,
+  `diagnose`, `baseline` or `scratch`. Cleanup and the debug-tag check find such a worktree by
+  that path, never by its folder name; one left behind by a step that died is found there.
 - **A fact another ledger owns is cited**: quote the line and name the ledger
   (`implement ledger: "Escalation: ..."`), never restate it. Two copies stay because each is its
   reader's only input: the ticket body in the implement-tests ledger and in the ship ledger.
