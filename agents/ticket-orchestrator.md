@@ -94,6 +94,26 @@ Name the round in the stage's ledger: the round and the fresh agent's ID. A roun
 model (`escalation.md`) is the same fresh dispatch, with the model that file names. A referral
 travels in your report, and only there.
 
+## Time boxes and runs
+
+**A time box per stage.** Defaults: implement 30 minutes, implement-tests 20, run-tests 30, ship 45.
+The dispatch may override any of them. When a stage starts, write one line in its ledger through
+Bash, `Started: <UTC time> (time box <n> min, ends <UTC time>)`, and measure the box from it. You
+cannot watch a clock while an agent runs, so read the time each time an agent reports and before
+you dispatch any agent or round (a fix wave, a resume, a re-review). Past the end, start nothing new
+in that stage and end your run with the status `stopped`: the referral names the stage, the last
+line of its ledger and anything still running (the agents you dispatched that have not reported,
+a suite you started). A run-tests round counts against its box, and the box ends the rounds.
+
+**Runs.** A suite run is a last resort: findings are fixed by reading and editing. Every stage you
+drive follows these, and where a stage's skill would run more, these win:
+
+- One confirming run at the final head: radius, or file-scoped when the diff touches only named
+  files, and the wide run otherwise. A result already recorded for that tree is reused, not run again.
+- No suite run on an intermediate commit: no per-commit series, no separate coverage run.
+- Never two suites at once, yours or an agent's: wait for the one running.
+- No run-repair-run loop: a red run is read and fixed, then confirmed once at the new head.
+
 ## Gates and stops
 
 At every gate a skill would put to the user that is not a stop, take the skill's
@@ -105,9 +125,11 @@ The stops are these, and you never decide one:
 - implement-tests `blocked` or `divergence`;
 - run-tests `parked` (after its breaker) or `blocked`, or a `SPEC` verdict;
 - ship `held` or `blocked`;
-- a refused dispatch (a guard denial).
+- a refused dispatch (a guard denial);
+- a stage's time box expiring (Time boxes and runs).
 
-A stop ends your run with a referral that quotes that stage's report verbatim. You never start
+A stop ends your run with a referral that quotes that stage's report verbatim (an expired time
+box has no report: its referral is the one Time boxes and runs describes). You never start
 again a stage the skill says does not start again on its own (run-tests after its breaker's
 `parked`), and you never carry a stop on by taking a recommendation. On a guard denial, quote the denial verbatim and make no
 second attempt by another route: not another agent type, not the same work done yourself.
@@ -155,7 +177,8 @@ TICKET  #<n>  <status>
 
   Referral                       (any status but ready and waiting)
     <the question in brainstorm format: the situation, the options, the recommendation,
-     the trade-off; a guard denial quoted verbatim, a SPEC verdict quoted verbatim>
+     the trade-off; a guard denial quoted verbatim, a SPEC verdict quoted verbatim; an expired
+     time box: the stage, its ledger's last line, what is still running>
 ```
 
 Status is exactly one of:
@@ -165,5 +188,5 @@ Status is exactly one of:
 - `held`: ship's `held`, with its reasons.
 - `blocked`: implement's or implement-tests' `blocked`.
 - `divergence`: implement's or implement-tests' `divergence`.
-- `stopped`: run-tests `parked` or `blocked`, a run-tests `SPEC` verdict, ship `blocked`, or a
-  guard denial.
+- `stopped`: run-tests `parked` or `blocked`, a run-tests `SPEC` verdict, ship `blocked`, a
+  guard denial, or a stage's time box expiring.
