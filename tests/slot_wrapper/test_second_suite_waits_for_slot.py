@@ -10,9 +10,8 @@ long that takes".
 Seam: `epf3-slot [--slots N] -- <command>` (ledger, Bundle, Seams), run as a program by the harness in
 conftest.py. The machine has 3 slots (conftest MACHINE_SLOTS); another wrapper holds all 3.
 
-The waiting case cannot be seen without letting time pass: the wrapper is watched for a fixed window
-longer than the margin (margin_s=1, a key the conftest configs already carry) that the old behaviour
-waited before running with no slot. The window is a bounded wait on the process, not a sleep.
+The waiting case cannot be seen without letting time pass: the wrapper is watched for a fixed window,
+a bounded wait on the process, not a sleep.
 """
 
 import subprocess
@@ -25,7 +24,6 @@ REPO = Path(__file__).resolve().parents[2]
 SLOT_SCRIPT = REPO / "skills" / "setup-skills" / "epf3-slot.py"
 
 MACHINE_SLOTS = 3
-MARGIN_S = 1
 OBSERVE_WINDOW_S = 4
 
 WRITE_WORKER_COUNT = (
@@ -45,7 +43,7 @@ def test_second_command_does_not_run_while_the_first_holds_every_slot(
     level, hold_slots, slot_env, elsewhere, tmp_path
 ):
     hold_slots(MACHINE_SLOTS)
-    env = slot_env(level, margin_s=MARGIN_S)
+    env = slot_env(level)
     ran = tmp_path / "second-ran.txt"
     second = subprocess.Popen(
         [sys.executable, str(SLOT_SCRIPT), "--slots", "2", "--", sys.executable, "-c", WRITE_WORKER_COUNT, str(ran)],

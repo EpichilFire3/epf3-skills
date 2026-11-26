@@ -43,7 +43,6 @@ LEVEL_CONFIGS = {
         "strained_mem_mb": 1,
         "critical_mem_mb": 1,
         "slots": MACHINE_SLOTS,
-        "margin_s": 1,
     },
     "strained": {
         "busy_load": 0.001,
@@ -52,7 +51,6 @@ LEVEL_CONFIGS = {
         "strained_mem_mb": 1000000000,
         "critical_mem_mb": 1,
         "slots": MACHINE_SLOTS,
-        "margin_s": 1,
     },
 }
 

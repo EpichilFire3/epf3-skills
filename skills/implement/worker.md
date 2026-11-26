@@ -135,8 +135,8 @@ every shell command runs from the worktree and every file-tool path is absolute.
      (`agents/implementer.md`, Fix rounds), and `run-tests` or `ship` takes the wide run when the
      fix made it due. A selection of `none` runs no test, and
      when every changed file hit the `docs` rule no wide run is due either: the ledger says so.
-     A red run is fixed in a new commit and run again over that commit alone (`--base` the head
-     that ran red).
+     A red run is read and fixed in a new commit, then confirmed once over that commit alone
+     (`--base` the head that ran red). Red again: report it, never a third run.
    - **Wide run**, once, after a green radius run or in place of one that answered `all`, with
      the profile's wide-run row. With no profile it is the command a `Wide-run command:` line of
      the repo's `## Agent workflow` block names, else the repo's full command. Either way it runs

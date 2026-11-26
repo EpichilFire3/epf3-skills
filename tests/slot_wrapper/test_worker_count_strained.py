@@ -37,7 +37,7 @@ def test_command_that_waited_on_a_strained_machine_reads_the_slots_it_holds_once
     hold_slots, slot_env, read_worker_count, wait_until_another_waits
 ):
     holder = hold_slots(3)
-    env = slot_env("strained", margin_s=30)
+    env = slot_env("strained")
 
     def free_the_slots_while_the_wrapper_waits(wrapper):
         wait_until_another_waits(wrapper)
