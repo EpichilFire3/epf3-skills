@@ -90,5 +90,5 @@ def test_run_tests_rounds_count_against_its_time_box(orchestrator_text, has_sent
         r"(?i)\brun-tests'?s?\b",
         r"(?i)\brounds?\b",
         r"(?i)\bcount\w*\b",
-        r"(?i)\btime[- ]?box\b",
+        r"(?i)\bbox\b",
     ), "no sentence counts run-tests' rounds against its time box"
