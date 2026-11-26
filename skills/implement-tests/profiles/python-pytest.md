@@ -93,8 +93,9 @@ Assertions
   call inside the block; `pytest.approx` for floats.
 - A validation failure asserts `response.status_code == 422` and the `loc` and `type` of
   each error in `response.json()["detail"]`, not a substring of the whole body.
-- Response bodies compared whole against a literal dict where the spec gives the shape;
-  key-by-key where it gives fields.
+- Response bodies asserted key by key on the fields the ticket's spec items state. A whole
+  body against a literal dict only in the ticket that owns that contract's freeze (core
+  rule 14).
 - `@pytest.mark.parametrize` with `ids=` for every edge-case table; `pytest.param` never
   carries a marker.
 

@@ -88,8 +88,10 @@ ticket's round 1 radius run, and a cited test that fails fails this ticket.
 ## Invariants
 
 1. **Expected values come from the spec, never from reasoning about what the code probably
-   does.** A bound in the spec is a literal in the test. Where the spec gives no value, the
-   matrix row is `ambiguous` and the test asserts only what the spec does say.
+   does.** A bound in the spec is a literal in the test, observed through behaviour: the
+   input at the bound passes and the input one over it stops. Never assert that the constant
+   equals its own value; that fails only when someone edits both. Where the spec gives no
+   value, the matrix row is `ambiguous` and the test asserts only what the spec does say.
 2. **You test at the seam the acceptance criterion observes.** The route, the operation, the
    named contract. Never a helper, never a class the ticket did not name, never a private
    attribute, never a call count on a collaborator.

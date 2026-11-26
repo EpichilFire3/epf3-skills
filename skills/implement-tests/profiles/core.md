@@ -57,7 +57,13 @@ that a strength instead of a handicap.
     quarters of missed defects are missed for want of the triggering input).
 11. Edge cases go through a parametrised table with hand-written literal expectations and a
     readable id per row. No loop that computes expectations, no conditional in a test body.
-    Prevents: logic in tests, which needs tests of its own.
+    A table holds one case per equivalence partition plus the boundary values the spec gives,
+    never one case per value. Factors cross only in the combinations the spec names: no
+    stacked parametrise decorators or parametrised fixtures that multiply into a full cross.
+    A test function over 16 cases cites a spec item for each combination past the partitions
+    and boundaries. Prevents: logic in tests, which needs tests of its own; and the cartesian
+    table (measured in one repo: 2048 of 3877 cases walked a path a sibling case already
+    walked, from 36 stacked crosses).
 12. Every failure item in the spec has a test that asserts the status, the error shape and the
     message content the spec states, and that the failure did not have the success's side
     effect. Prevents: "does not throw" and "returns 4xx" as the whole negative suite.
@@ -68,10 +74,13 @@ that a strength instead of a handicap.
 
 ## Assertions
 
-14. Assert the specific value: equality on the whole shape with `toStrictEqual` or `==` on a
-    literal, `raises` with a `match`, a status code and a body together. Never `toBeDefined`,
-    `toBeTruthy`, `is not None`, "length is not zero", or a status code alone. Prevents: the
-    assertion that passes for every wrong value.
+14. Assert the specific value: equality on a literal for each field the ticket's spec items
+    state, `raises` with a `match`, a status code and a body together. Never `toBeDefined`,
+    `toBeTruthy`, `is not None`, "length is not zero", or a status code alone. Equality on a
+    whole shape (every key of a body, every column, a table count, positional construction)
+    belongs only to the ticket that owns that contract's freeze; elsewhere assert the named
+    fields. Prevents: the assertion that passes for every wrong value, and the shape pin that
+    breaks when a later ticket legitimately adds a field.
 15. Comparing collections: assert order only when the spec states an order; otherwise compare
     sorted copies or sets. Prevents: the leading cause of flaky agent-written tests (63
     percent: reliance on an order nothing guarantees).

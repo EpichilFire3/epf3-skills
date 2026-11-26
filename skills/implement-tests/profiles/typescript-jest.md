@@ -95,8 +95,9 @@ Fixtures and the harness
 
 Assertions
 
-- `toStrictEqual` on whole response bodies against a literal; `toBe` for primitives;
-  `toBeCloseTo` for floats; `toMatchObject` only when the spec gives fields, not a shape.
+- `toMatchObject` with a literal of the fields the ticket's spec items state; `toStrictEqual`
+  on a whole body only in the ticket that owns that contract's freeze (core rule 14); `toBe`
+  for primitives; `toBeCloseTo` for floats.
 - `await expect(promise).rejects.toThrow(/message/)`, always awaited; `expect.assertions(n)`
   in every async test that asserts inside a callback.
 - GraphQL errors asserted on `body.errors[0].extensions.code` and the message the spec states;
