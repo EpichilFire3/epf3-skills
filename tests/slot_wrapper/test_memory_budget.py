@@ -40,10 +40,14 @@ NO_WORKER_FITS_GB = 1000000
 # A budget any real machine's memory covers many times over.
 EVERY_WORKER_FITS_GB = 0.001
 
+# The stub records the per-worker budget the config holds at the moment it starts, so the order
+# "budget lowered, then the command started" is read from a file, not from a clock.
 RECORD_START = (
-    "import os, sys, time\n"
+    "import json, sys\n"
+    "with open(sys.argv[2], encoding='utf-8') as config:\n"
+    "    budget = json.load(config)['worker_mem_gb']\n"
     "with open(sys.argv[1], 'w', encoding='utf-8') as out:\n"
-    "    out.write(repr(time.time()))\n"
+    "    out.write(repr(budget))\n"
 )
 
 BUDGET_LINE = re.compile(r"budget|per[- ]worker|worker_mem", re.IGNORECASE)
@@ -113,9 +117,12 @@ def test_command_waits_while_no_worker_fits_in_memory_and_starts_when_the_budget
     env = slot_env("calm", worker_mem_gb=NO_WORKER_FITS_GB)
     config_path = Path(env["XDG_CONFIG_HOME"]) / "epf3" / "machine.json"
     slots_dir = state_home / "epf3" / "slots"
-    started = tmp_path / "started-at.txt"
+    started = tmp_path / "budget-at-start.txt"
     wrapper = subprocess.Popen(
-        [sys.executable, str(SLOT_SCRIPT), "--slots", "1", "--", sys.executable, "-c", RECORD_START, str(started)],
+        [
+            sys.executable, str(SLOT_SCRIPT), "--slots", "1", "--",
+            sys.executable, "-c", RECORD_START, str(started), str(config_path),
+        ],
         cwd=str(elsewhere),
         env=env,
         text=True,
@@ -129,19 +136,19 @@ def test_command_waits_while_no_worker_fits_in_memory_and_starts_when_the_budget
                 raise RuntimeError(f"the wrapper ended before it waited: exit {wrapper.returncode}")
             if time.monotonic() > deadline:
                 raise RuntimeError("the wrapper never recorded itself as a holder")
-        lowered_at = time.time()
+        started_before_lowering = started.exists()
         config = json.loads(config_path.read_text(encoding="utf-8"))
         config["worker_mem_gb"] = EVERY_WORKER_FITS_GB
         replacement = config_path.with_name("machine.json.new")
         replacement.write_text(json.dumps(config), encoding="utf-8")
         os.replace(replacement, config_path)
         wrapper.communicate(timeout=SUBPROCESS_TIMEOUT_S)
-    except BaseException:
+    finally:
         wrapper.kill()
         wrapper.communicate()
-        raise
 
-    assert float(started.read_text(encoding="utf-8")) >= lowered_at
+    assert not started_before_lowering
+    assert float(started.read_text(encoding="utf-8")) == EVERY_WORKER_FITS_GB
 
 
 def test_status_prints_the_default_budget_of_2_gb_when_none_is_configured(budget_lines):
