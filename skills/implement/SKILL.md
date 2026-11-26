@@ -273,7 +273,8 @@ checks still apply, in each ticket's own orchestrator.
    `calm` or `busy`, dispatch. That is the only pacing: no cap on how many orchestrators run at
    once, every ticket of the wave minus the overlap-sequenced ones.
 3. **Dispatch** one `ticket-orchestrator` per ticket, never claiming it, with the ticket number,
-   in the background, and nothing else in the payload. The ticket orchestrator claims inside its
+   in the background, and nothing else in the payload but a time-box override the user's ruling for
+   this run set (its default boxes and run discipline are its own text). The ticket orchestrator claims inside its
    implement stage, and its pipeline agents are its own to dispatch.
 4. **Handle each report as it arrives**; print it, the referrals and the rulings as they arrive.
    Write its recommendations to the epic ledger.
@@ -310,6 +311,17 @@ checks still apply, in each ticket's own orchestrator.
 6. **The run ends** when no ticket of the epic can start and no orchestrator is live. Print the
    summary line `<n> merged, <n> waiting, <n> referred, <n> deploy stop, <n> skipped`, set the
    ledger `Status`, and say which tickets wait on the user and for what, and which on a blocker.
+
+**The check-in.** At the run's start, before the first dispatch, schedule a recurring 30-minute
+check-in with CronCreate (session-only; it fires while this thread is idle, which is where it waits
+for reports). CronDelete it when the run ends (step 6), and when the run stops. Each check-in reads
+the last line of every stage ledger (`.epf3/<stage>/<n>.md`) of each live ticket, one that is
+dispatched and has not ended, and reports to the user each ticket whose last line has not changed
+since the previous check-in or whose stage's `Started:` line is older than that stage's time box
+(`agents/ticket-orchestrator.md`, Time boxes and runs): the ticket, the stage, the last line, the
+minutes since the stage started. It rules and resumes nothing; the stall is the user's to read. It
+is an instruction because Claude Code fires hooks on events, never on a timer. Where CronCreate is
+unavailable, the same check runs each time a report arrives and before each dispatch.
 
 **A referral.** The report's `Referral` is a brainstorm-format question. Rule on it yourself when
 the conversation already answers it: write the `Decision` entry to the epic ledger, print the
