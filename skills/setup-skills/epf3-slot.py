@@ -2,11 +2,13 @@
 """epf3-slot: run heavy commands through machine-wide slots. Setup links it onto the user's PATH
 as `epf3-slot`.
 
-  epf3-slot [--slots N] -- <command>   run the command by machine level, holding up to N slots,
-                                       with EPF3_SLOTS set to the slots it starts with (at least 1)
+  epf3-slot [--slots N] -- <command>   run the command once it holds a slot, up to N slots and no
+                                       more than available memory covers at the per-worker budget,
+                                       with EPF3_SLOTS set to the slots it starts with. With no slot
+                                       or no memory free it waits, however long that takes
   epf3-slot --status                   the machine level, load and cores, available memory, the
-                                       slot count, the holders, and every live Claude session
-                                       with its repo and running agents
+                                       slot count, the per-worker memory budget, the holders, and
+                                       every live Claude session with its repo and running agents
 """
 import argparse
 import fcntl
@@ -27,6 +29,8 @@ except Exception:  # fails open: with no machine view the command runs directly,
     machine = None
 
 POLL_S = 0.5
+SAY_EVERY_S = 60  # how often a wait says what it waits for
+NICE = 10
 SLOTS_ENV = "EPF3_SLOTS"  # the worker count the command is handed
 
 
@@ -35,7 +39,6 @@ class Interrupted(BaseException):
 
 
 class StartPlan(NamedTuple):
-    nice: int        # the priority to run the command at
     total: int       # the machine's slot count
     journal: object  # the recover journal module, for the holder record
     started: float   # epoch seconds, kept across the record's rewrites
@@ -130,10 +133,34 @@ def get_busy_line(level, reading, holders, held, wanted):
     return f"{line}; got {len(held)} of {wanted} slots" if len(held) < wanted else line
 
 
+def get_affordable(wanted, reading, config):
+    """The slots to ask for: `wanted`, capped at the workers available memory covers. A memory
+    that cannot be read caps nothing."""
+    return wanted if reading is None else min(wanted, machine.get_memory_slots(reading, config))
+
+
+def wait_for_slot(slots_dir, held, wanted, total):
+    """Block, with no time limit, until the command holds a slot. Memory and config are read again
+    each poll, so freed memory or a lowered budget lets it start. A run that holds no slot never
+    starts beside one that does: that is how two suites on a 12 GB machine lost a worker."""
+    next_say = 0.0
+    while not held:
+        reading, config = machine.read_machine(), machine.read_config()
+        take_slots(slots_dir, held, get_affordable(wanted, reading, config), total)
+        if held:
+            return
+        if time.monotonic() >= next_say:
+            why = ("memory covers no worker" if get_affordable(wanted, reading, config) == 0
+                   else "no free slot")
+            others = [h for h in machine.read_holders(slots_dir) if h.pid != os.getpid()]
+            say(f"waiting: {why}; holders: {machine.format_holders(others, time.time())}")
+            next_say = time.monotonic() + SAY_EVERY_S
+        time.sleep(POLL_S)
+
+
 def plan_start(command, wanted, slots_dir, held):
     """Everything the command waits for before it starts: the memory floor, the holder record,
-    the slots, the level's lines. Returns the StartPlan: nice value, slot count, journal and
-    start time."""
+    the slots, the level's line. Returns the StartPlan: slot count, journal and start time."""
     reading = wait_for_memory()
     config = machine.read_config()
     journal = machine.load_journal()
@@ -141,35 +168,24 @@ def plan_start(command, wanted, slots_dir, held):
     os.makedirs(os.path.join(slots_dir, "holders"), exist_ok=True)
     total = machine.get_slots(reading.cores if reading else os.cpu_count() or 1, config)
     holders = machine.read_holders(slots_dir)  # also drops stale records before this one is written
-    take_slots(slots_dir, held, wanted, total)
+    take_slots(slots_dir, held, get_affordable(wanted, reading, config), total)
     write_holder(slots_dir, journal, command, started, held)
     level = machine.get_level(reading, config) if reading else "calm"
-    nice = 10
     if level != "calm":
         say(get_busy_line(level, reading, holders, held, wanted))
-        if level == "strained" and not held:
-            margin = config["margin_s"]
-            say(f"no free slot, waiting up to {margin:g} s; holders: "
-                f"{machine.format_holders(holders, time.time())}")
-            deadline = time.monotonic() + margin
-            while not held and time.monotonic() < deadline:
-                time.sleep(POLL_S)
-                take_slots(slots_dir, held, wanted, total)
-            if not held:
-                say(f"no slot freed in {margin:g} s: running at nice 19 with 0 slots")
-                nice = 19
+    wait_for_slot(slots_dir, held, wanted, total)
     write_holder(slots_dir, journal, command, started, held)
-    return StartPlan(nice, total, journal, started)
+    return StartPlan(total, journal, started)
 
 
 def keep_taking(slots_dir, held, wanted, total, record, stop):
-    """While the command runs, go on acquiring slots as they free, up to `wanted` and never more
-    than the machine has."""
-    want = min(wanted, total)
-    while len(held) < want and not stop.wait(POLL_S):
+    """While the command runs, go on acquiring slots as they free, up to `wanted`, never more
+    than the machine has and never more than available memory covers."""
+    while len(held) < min(wanted, total) and not stop.wait(POLL_S):
         before = len(held)
         try:
-            take_slots(slots_dir, held, want, total)
+            take_slots(slots_dir, held,
+                       get_affordable(wanted, machine.read_machine(), machine.read_config()), total)
             if len(held) != before:
                 record()
         except OSError:
@@ -194,7 +210,7 @@ def run_command(command, wanted):
     try:
         slots_dir = machine.get_slots_dir()
         plan = plan_start(command, wanted, slots_dir, held)
-        os.setpriority(os.PRIO_PROCESS, 0, max(os.getpriority(os.PRIO_PROCESS, 0), plan.nice))
+        os.setpriority(os.PRIO_PROCESS, 0, max(os.getpriority(os.PRIO_PROCESS, 0), NICE))
     except Interrupted as e:
         say("interrupted while waiting: the command did not start")
         release(slots_dir, held)
@@ -238,11 +254,14 @@ def print_status():
         print(f"load      {reading.load:.1f} on {reading.cores} cores")
         print(f"memory    {reading.avail_mb / 1024:.1f} GB available")
         print(f"slots     {machine.get_slots(reading.cores, config)}")
+        print(f"budget    {config['worker_mem_gb']:g} GB per worker, memory covers "
+              f"{machine.get_memory_slots(reading, config)}")
     else:
         cores = os.cpu_count() or 1
         print("level     calm (load and memory could not be read)")
         print(f"cores     {cores}")
         print(f"slots     {machine.get_slots(cores, config)}")
+        print(f"budget    {config['worker_mem_gb']:g} GB per worker")
     holders = machine.read_holders(machine.get_slots_dir())
     print(f"holders   {len(holders)} running")
     for h in holders:
