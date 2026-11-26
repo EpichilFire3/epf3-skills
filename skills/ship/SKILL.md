@@ -228,6 +228,13 @@ missing agent is reported, and do not improvise the branch.
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5).
 
+   **No verification run the skill does not name.** Ship, and any orchestrator running it, makes
+   the checks above and no other. Forbidden by name: a suite run on an intermediate commit (the
+   series check is the type check, or a collect-only run where the repo has none, never a test
+   run: `commits.md`, step 5), and a coverage run to prove a criterion. A criterion no named check
+   shows is reported unverified, never proven by an extra run. Two suites never run at once,
+   whichever skill started them: every suite goes through `epf3-slot`, which makes the second wait.
+
    The ledger gets a `Checks passed:` line for the head, naming each check above, the suite
    apart, that passed, as soon as the checks of this step have run: a failed check stays off the
    line, and a red suite, or a static failure that goes to a fix wave, does not stop the passed

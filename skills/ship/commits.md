@@ -89,7 +89,8 @@ nickcrew `atomic-commits`)
    rewrite the previous commit) and never `--no-verify`.
 5. **Check each commit stands alone,** for a series of two or more, before the merge. For
    every commit but the last, a detached worktree at that commit with the dependency directory
-   linked from the checkout, then the stack profile's type check. The scratch worktree sits under
+   linked from the checkout, then the stack profile's type check (a collect-only run where the
+   repo has no type check; never a test run, and never a suite on an intermediate commit). The scratch worktree sits under
    the worktree root with a role name, its path goes into the ledger of the skill running the
    step the moment it is made (`../implement/ledger.md`, Body), and the step removes it:
 
