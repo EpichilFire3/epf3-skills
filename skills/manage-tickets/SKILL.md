@@ -21,7 +21,7 @@ once per session before the first write.
 | scope | any caller, for a feedback issue the user asked to have worked | before its claim; the issue becomes the ticket, nothing new is filed |
 | done | `ship`, in its after-merge run | once the ticket branch is merged into the integration branch |
 | file | `minidiff` always; any other caller only for work the user approved | before the first commit of work that has no ticket |
-| bug | any agent; `diagnose` files the ones it diagnoses | a defect in work already done or closed |
+| bug | any agent; `diagnose` files the ones it diagnoses | a defect in work already merged (`done`) or closed, never in a ticket still in flight |
 | diagnosis | `diagnose` | a diagnosis ends without a fix commit to carry it |
 | blocked | a worker | it cannot continue |
 | divergence | a worker | the ticket or the spec says something the code cannot or must not do |
@@ -34,7 +34,9 @@ once per session before the first write.
 1. **No ticket, no commit.** Work without a ticket gets one first: an open issue that already covers
    the change is `scope`d (a feedback issue) or claimed, and `file` runs only when none does. A
    ticket is the record of one change and carries as many commits as it takes; it is never cut per
-   commit.
+   commit. Tickets are few and large: a semantic grouping of several commits. A small bug or
+   deviation found on a ticket in flight is a typed commit on that ticket (Discovered work), never
+   a ticket with its own reviews and gates.
 2. **Workers never claim.** GitHub has no atomic claim, so two agents picking their own tickets can
    take the same one. The orchestrator claims and hands the number over.
 3. **Three comments in a ticket's normal life:** claim, done, and blocked if it happens. The
@@ -159,15 +161,24 @@ one exists.
 
 ### Discovered work
 
-No skill or agent files a ticket for something it found on its own. First
+No skill or agent files a ticket for something it found on its own. A ticket is in flight from
+its claim until its branch merges into the integration branch. First
 think hard about overlap: is it part of the ticket in hand, an open issue of any kind (a feedback
 issue included), a spec item, or a file this change already touches? Then:
 
+0. **Inside a ticket in flight** (a bug, a deviation from the spec, a missed case or a wrong test in
+   behaviour that ticket's covered spec items state, whatever its size): a typed commit on that
+   ticket (`fix:`, `test:`, `refactor:`, `docs:`) under its `Refs:` trailer, named in the report
+   under `Folded in`. No ticket, and no review or gate of its own: the ticket's own run and review
+   carry the commit. A role that does not edit (a reviewer, a triager) routes it as a finding to
+   that ticket's fix path. A fix that needs a decision the spec does not make is a `divergence` on
+   the ticket, not a ticket.
 1. **Tiny and fits this commit** (about 10 changed lines or fewer, in a file this change touches
    or right beside it, no behaviour that would need its own acceptance criterion): fix it in this
    commit, under this ticket's trailer, and name it in the report under `Folded in`. No ticket.
 2. **Already covered** by an open issue or spec item: name that number in the report. No ticket.
-3. **Anything else:** one line in the report under `Noticed`, saying why it matters. Mark it
+3. **Anything else**, which is work outside every in-flight ticket's covered spec items: one line
+   in the report under `Noticed`, saying why it matters. Mark it
    `propose ticket` only when you judge it actually important; most notices are not. A subagent
    stops there. The main thread puts every proposal to the user in one batched question, and
    `file` runs only for what the user approves.
@@ -235,7 +246,9 @@ A defect in done or closed work. A new ticket, label `bug`, marker `origin=bug`,
 `Follow-up to #<orig>.` That line puts a link on the original's timeline without writing to it.
 Under an open epic it is a sub-issue of that epic; otherwise standalone. Never reopen the original.
 
-A defect in the ticket you are working on is not a bug ticket. It is part of that work.
+A defect in the ticket you are working on, or in any ticket still in flight (claimed, its branch
+not yet merged), is not a bug ticket. It is part of that work: a typed commit on that ticket's
+branch, per Discovered work, item 0.
 
 `diagnose` files a bug after its diagnosis, so `<orig>` is the ticket whose work introduced the
 bug. When there is none (the code predates the tracker), the `Follow-up to` line is left out. The

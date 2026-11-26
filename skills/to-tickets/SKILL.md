@@ -97,10 +97,13 @@ is one layer of a feature is a horizontal slice and is wrong.
 **Sized to one fresh context window.** An implementer holding the ticket, the spec and the repo map
 finishes it without compacting. Bigger splits, smaller merges. A chain of more than three trivial
 tickets is sliced too thin. Past 15 tickets, look for horizontal slices before accepting the count.
+Lean to fewer, larger tickets: each one a semantic grouping that carries several commits, since every
+ticket buys its own tests, review and gates.
 
 **A ticket is one reviewable change, not a commit.** It carries as many commits as the change takes,
 and a commit is never a reason to cut another ticket. Never two tickets where one change would
-merge as one.
+merge as one. A small fix, a follow-up or a feedback item that lands inside a ticket's covered spec
+items is a commit on that ticket, never a ticket of its own.
 
 **Prefactor first.** When a restructure makes the change easy, the restructure is its own ticket
 and blocks the ones it helps.
@@ -194,7 +197,7 @@ Run against the finished plan. Partial is a fail.
 | --- | --- |
 | Coverage | Every Behaviour and Failure item is covered, or listed as waiting on an open question |
 | Vertical | No ticket is one layer of a feature, except expand, migrate and contract tickets |
-| Size | Each ticket fits one fresh context window; no chain of trivial tickets; no two that would merge as one change |
+| Size | Each ticket fits one fresh context window; no chain of trivial tickets; no two that would merge as one change; no ticket that is only a small fix or follow-up to another ticket's spec items |
 | Order | No ticket is blocked by a higher key; no cycles |
 | False today | Every acceptance criterion fails at the current commit |
 | Interfaces | Every produced shape has its consumer blocked on it |

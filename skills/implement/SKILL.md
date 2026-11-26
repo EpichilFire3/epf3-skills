@@ -11,8 +11,9 @@ the spec is the authority it was cut from, the profile is how the code gets writ
 repo's own commands are the proof.
 
 It asks nothing. What the ticket and spec do not settle becomes a ruling, written down. What they
-settle wrongly becomes a divergence, filed. What turns up on the way is folded in when tiny, and
-otherwise reported as Noticed and not edited, per `../manage-tickets/SKILL.md`, Discovered work.
+settle wrongly becomes a divergence, filed. What turns up on the way inside the ticket's covered
+spec items is a typed commit on the ticket; outside them it is folded in when tiny, and otherwise
+reported as Noticed and not edited, per `../manage-tickets/SKILL.md`, Discovered work.
 
 Every `gh` command, label, marker, title, trailer and branch rule is in
 `../manage-tickets/github.md`. Every ticket write goes through `../manage-tickets/SKILL.md`. Read

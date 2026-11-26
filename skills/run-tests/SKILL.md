@@ -323,9 +323,10 @@ the branch.
      Step 10.
    - Round 4 done, or two consecutive rounds with an unchanged failing set: **the breaker.**
      For each open failure the orchestrator adjudicates, in the ledger, one of: park with a
-     ruling (the test is right, the code is wrong, and the fix needs a decision or a change
-     the ticket does not license: `bug` ticket filed, sub-issue of the epic, which becomes
-     `diagnose`'s input once this ticket ships); park as `SPEC`
+     ruling (the test is right, the code is wrong, and the fix needs a change outside the
+     spec items the ticket covers: `bug` ticket filed, sub-issue of the epic, which becomes
+     `diagnose`'s input once this ticket ships; a fix inside them stays this ticket's work,
+     parked on it, never a new ticket); park as `SPEC` (a fix that needs a decision)
      (divergence); or park as `HARNESS` with the missing piece named for `setup-skills`.
      Nothing is edited, nothing is skipped, no marker is added. The ticket stays
      `in-progress` with a `blocked` comment naming the parked failures.

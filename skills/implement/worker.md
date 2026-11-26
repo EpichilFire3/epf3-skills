@@ -174,9 +174,10 @@ every shell command runs from the worktree and every file-tool path is absolute.
 ## Discovered work, divergence, blocked
 
 - **Something wrong that the ticket did not ask about**: the rule in
-  `../manage-tickets/SKILL.md`, Discovered work. Fold it in when tiny, name the open ticket or spec
-  item that covers it, or write a `Noticed` line (`propose ticket` only when important). File
-  nothing. This includes every place where the code you read disagrees with the profile.
+  `../manage-tickets/SKILL.md`, Discovered work. Inside this ticket's covered spec items, whatever
+  its size, fix it as its own typed commit on this ticket and name it under `Folded in`. Outside
+  them, fold it in when tiny, name the open ticket or spec item that covers it, or write a
+  `Noticed` line (`propose ticket` only when important). File nothing. This includes every place where the code you read disagrees with the profile.
 - **The ticket or the spec says something the code cannot or must not do**: `manage-tickets`
   divergence. Stop on this ticket. Never reword the ticket, never edit the spec.
   A requirement that would break an invariant stated in `docs/ARCHITECTURE.md` is this case: the

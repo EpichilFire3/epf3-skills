@@ -175,7 +175,8 @@ readers nobody reported fail quietly: a missing message, a silent default.
 
 Every surviving hit gets a disposition in the plan:
 - **fix**: same cause, same layer, inside the budget in `fixing.md`;
-- **ticket**: a different layer or module, or over the budget;
+- **ticket**: a different layer or module, or over the budget, and outside the covered spec items
+  of every ticket still in flight (inside them it is a typed commit on that ticket, never a ticket);
 - **safe**: with the reason.
 
 ## 6. Origin

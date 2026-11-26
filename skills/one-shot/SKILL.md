@@ -220,6 +220,7 @@ is a prereq failure, never a reason to run a chain on this thread.
 | `/ship <n>` at a deploy stop (`ready, awaiting review`) | ticket held; dependents skipped; the run carries on |
 | ticket orchestrator `waiting` (run-tests green, a blocker still open) | not a stop; Stage: `waiting`; Result: `waiting on #<b>`; resumed once every blocker is `done` |
 | `implement-tests`: `ambiguous` rows | carry on; the report's ambiguous rows are read from each ticket's `.epf3/implement-tests/<n>.md` ledger at Stage 5 |
+| a bug or deviation in a ticket still in flight | a typed commit on that ticket, through its own fix path (`manage-tickets`, Discovered work, item 0); never a new ticket |
 | a bug in work already done | filed through `manage-tickets`, as the skill says. Never `diagnose`: it has a user gate |
 | a `propose ticket` item | filed through `manage-tickets` file and logged (`manage-tickets`, Discovered work, Exceptions) |
 | any skill: "tell the user" | written into the report instead |

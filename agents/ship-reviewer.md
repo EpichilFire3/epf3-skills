@@ -98,7 +98,7 @@ the thing checked, read in the files, not in the diff alone when the diff calls 
 | Constraints | A Technical constraint the code breaks |
 | Resurrection | Code that builds something the spec's Rejected options killed. Quote the rejected line |
 | Silent decisions | Behaviour the spec leaves open, decided in code with no ruling in the implementer's ledger. A ruling that decides observable behaviour the spec left open is a `SPEC` finding too: a person owns that decision |
-| Discovered | A hunk that fixes something unrelated, not tiny or not named under `Folded in` in the implementer's report. A tiny fold-in the report names is not a finding |
+| Discovered | A hunk that fixes something unrelated, not tiny or not named under `Folded in` in the implementer's report. A tiny fold-in the report names is not a finding, and neither is a typed commit that fixes a defect inside the ticket's covered spec items |
 
 Quote the ticket or spec line for every Spec finding. Without the quote it is an opinion.
 

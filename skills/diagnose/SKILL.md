@@ -177,6 +177,11 @@ memory when it cannot be resumed.
 
    Then the ticket, through `manage-tickets`:
    - Input was an open ticket: keep it.
+   - The introducing ticket is still in flight (claimed, its branch not yet merged): keep that
+     ticket and file nothing (`manage-tickets`, Discovered work, item 0). Fixing now commits a
+     typed `fix:` commit under `Refs: #<orig>` on that ticket's branch, in the worktree its
+     `.epf3/implement/<orig>.md` ledger records, with no claim; step 10 does not run, because the
+     ticket's own `ship` reviews the commit.
    - Otherwise `bug`: the body opens `Follow-up to #<orig>.` with the introducing ticket from the
      diagnosis (left out when the origin has none). `What to build` names the spec item to
      restore, `Acceptance criteria` are that item's Given/When/Then plus "the regression test
@@ -197,7 +202,8 @@ memory when it cannot be resumed.
 
 7. **File what the fix does not cover,** before the commit, so the message can cite the numbers.
    Every variant the plan disposed of as `ticket`: the user approved the plan at the gate, so
-   those tickets stand. `manage-tickets` file, `discovered`, a sub-issue of the introducing
+   those tickets stand, except a variant inside the covered spec items of a ticket still in
+   flight, which is a typed commit on that ticket. `manage-tickets` file, `discovered`, a sub-issue of the introducing
    ticket's epic when that is open, standalone otherwise. One ticket per independent cause, not
    one per site. A tactical fix's follow-up is filed with the variants, approved at the gate
    (`fixing.md`, A tactical fix).
