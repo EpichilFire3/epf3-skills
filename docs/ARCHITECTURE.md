@@ -39,7 +39,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
   ticket-orchestrator is not a pipeline role: it runs one ticket's chain up to ship's ready stop, or
   to `waiting` while a blocker is open, by dispatching the pipeline roles, for /implement epic and
-  one-shot's build stage.
+  one-shot's build stage. It keeps a time box per stage and a run discipline (one confirming run at
+  the final head), and the epic orchestrator's 30-minute check-in reports the tickets that stall.
   agents/README.md says when each is needed and how pins work.
 - skills/setup-skills/ is the installer and the always-on hooks.
   - setup.py installs, checks and removes. epf3-slot.py is a machine-wide slot wrapper for heavy
@@ -106,7 +107,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   folding, pause's stop list, that an agent waiting on its own background work stays unfinished,
   and the prompt-submit notice for an old process's undelivered report.
   tests/epic_orchestration/ checks the implement skill's epic orchestration text: mode selection,
-  the wave loop, referrals and the merge of a ready ticket.
+  the wave loop, referrals, the merge of a ready ticket and the 30-minute check-in.
   tests/oneshot_build/ checks one-shot's build stage text: ticket orchestrators, the run ledger as
   the decision ledger, held tickets and the deploy stop.
   tests/author_reuse/ checks the test-author, implement-tests, run-tests and core profile text for
