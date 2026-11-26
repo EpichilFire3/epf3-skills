@@ -175,15 +175,16 @@ A `HARNESS` verdict, not a failure of the ticket.
 repo it is in and whether or not that repo is onboarded.
 
 **Machine level.** How loaded the machine is: **calm** (nothing is said or held), **busy** (a line
-is said to whoever starts heavy work) or **strained** (heavy work waits for a slot, then runs at
-low priority). Not an escalation, which is a model term.
+is said to whoever starts heavy work) or **strained** (a busy line, and a heavy command waits for a slot as
+it does on every level). Not an escalation, which is a model term.
 
 **Heavy command.** A command run through the slot wrapper: a full suite, a build, an experiment
 harness. A targeted test run while iterating is not one.
 
 **Slot.** One share of the machine's capacity for heavy commands. A heavy command holds one slot,
-or the number it declares. Slots make work wait only when the machine is strained; when calm or
-busy, heavy commands run past the slot count.
+or the number it declares, no more than available memory covers at the per-worker budget
+(`worker_mem_gb`, default 2 GB). A heavy command with no slot or no memory free waits, on every
+machine level, and never runs beside a holder without one.
 
 **Leftover worktree.** A registered worktree of a repo that is still on disk after its work
 stopped and the cleanup policy kept it: dirty, locked, or clean and unmerged and idle under 30

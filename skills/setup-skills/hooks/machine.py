@@ -24,7 +24,8 @@ DEFAULTS = {
     "strained_mem_mb": 1024,  # available memory under this is strained
     "critical_mem_mb": 800,   # below strained: heavy commands wait for memory
     "slots": 0,               # 0 means cores / 3, at least 1
-    "margin_s": 60,           # how long a strained wait for a slot lasts
+    "worker_mem_gb": 2,       # memory budgeted per worker: a start takes no more slots than the
+                              # available memory covers at this each
 }
 
 
@@ -91,6 +92,11 @@ def read_config(path=None):
 
 def get_slots(cores, config):
     return int(config["slots"]) or max(cores // 3, 1)
+
+
+def get_memory_slots(reading, config):
+    """How many workers the available memory covers at `worker_mem_gb` each; 0 means none fits."""
+    return int(reading.avail_mb / (config["worker_mem_gb"] * 1024))
 
 
 def get_level(reading, config):
