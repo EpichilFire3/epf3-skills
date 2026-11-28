@@ -331,7 +331,7 @@ the branch.
      Nothing is edited, nothing is skipped, no marker is added. The ticket stays
      `in-progress` with a `blocked` comment naming the parked failures.
    - Otherwise round `k+1`. A domain with a failure that persisted (dispatched in an
-     earlier round, still failing), and the round after a failed hash
+     earlier round, still failing), unless its worker's `blocked` report names a limit (`escalation.md`), and the round after a failed hash
      check (step 8): read `escalation.md` now. Otherwise, including a failure first seen in round 3 or 4, a `TEST` repair is a fresh
      test-author on `sonnet` with `Model row: repair step-down`, per `triager-prompt.md`. Neither row
      has a once-per-stage limit: the breaker above is the limit. In any other dispatch

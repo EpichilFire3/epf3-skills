@@ -3,6 +3,11 @@
 Read from `SKILL.md` (steps 8 and 9) when a domain has a failure that persisted, or the round after a
 failed hash check, and not before. A round whose failures are all new, with every hash intact, never reads it.
 
+- **A blocked worker on a limit is not escalated.** Before escalating a domain whose last worker
+  returned `blocked`, read the block. A block on a file or action the worker's invariants forbid
+  (implementer invariant 6, the test-author's write rules), or on a decision the ticket and spec do
+  not make, is not escalated: the failure goes to step 9's breaker at once, parked with a ruling that
+  names the file or the decision for the user. Any other block escalates as the bullets below say.
 - **After a failed hash check** (step 8), the next round dispatches every worker of that round
   (implementer or test-author) fresh on `opus` with `Model row: run-tests escalation`, the ledger's
   round history and the violation named in the payload.
