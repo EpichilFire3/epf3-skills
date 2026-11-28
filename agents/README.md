@@ -33,7 +33,7 @@ pins `effort: high`, so the session's effort setting does not reach it.
 | Role | Pin | Effort pin |
 |---|---|---|
 | `implementer`, `experimenter` | Sonnet | none |
-| `ticket-orchestrator` | Opus | none; 1-hour cache TTL (`experimental.cacheTtl`) |
+| `ticket-orchestrator` | Sonnet | none; 1-hour cache TTL (`experimental.cacheTtl`) |
 | `test-author`, `ship-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
 
 A dispatch that names a model other than the pin does it by a row of `MODEL_TABLE` in

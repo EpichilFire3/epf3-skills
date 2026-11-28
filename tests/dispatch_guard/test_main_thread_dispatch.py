@@ -3,8 +3,9 @@
 Spec two-level-orchestration, Behaviour 18, 19 and 20 and Failure 36; ticket TLO-03 criterion 1.
 A general agent (general-purpose, claude, fork, Plan or the default) whose prompt names an existing
 pipeline ledger is refused, forks included. A `ticket-orchestrator` dispatch is allowed even when
-it names its ticket's ledgers; its pin is Opus and a dispatch naming another model is refused,
-naming the pin. The level comes from the hook input's agent type, never from prompt text.
+it names its ticket's ledgers; its Sonnet pin (ticket #186 Addendum 2, Behaviour 44) is tested in
+test_orchestrator_model_guard.py. The level comes from the hook input's agent type, never from
+prompt text.
 """
 
 import pytest
@@ -16,8 +17,6 @@ GENERAL_KINDS = ["general-purpose", "claude", "fork", "Plan", None]
 GENERAL_IDS = ["general-purpose", "claude", "fork", "Plan", "default"]
 
 PLAIN_PROMPT = "Find where the session brief is printed and report the file and the line."
-ORCHESTRATOR_PROMPT = "Ticket #128. Run implement, implement-tests, run-tests and ship ready."
-OTHER_MODELS = ["sonnet", "haiku", "claude-sonnet-4-5"]
 
 
 @pytest.mark.parametrize("target", GENERAL_KINDS, ids=GENERAL_IDS)
@@ -73,27 +72,3 @@ def test_main_thread_ticket_orchestrator_naming_its_ledgers_is_allowed(
     result = run_guard("ticket-orchestrator", ledger_prompt)
 
     assert verdict(result) == ALLOWED
-
-
-def test_main_thread_ticket_orchestrator_naming_opus_is_allowed(run_guard, verdict):
-    result = run_guard("ticket-orchestrator", ORCHESTRATOR_PROMPT, model="opus")
-
-    assert verdict(result) == ALLOWED
-
-
-@pytest.mark.parametrize("model", OTHER_MODELS, ids=OTHER_MODELS)
-def test_main_thread_ticket_orchestrator_naming_another_model_is_refused(
-    run_guard, verdict, model
-):
-    result = run_guard("ticket-orchestrator", ORCHESTRATOR_PROMPT, model=model)
-
-    assert verdict(result) == REFUSED
-
-
-@pytest.mark.parametrize("model", OTHER_MODELS, ids=OTHER_MODELS)
-def test_main_thread_ticket_orchestrator_model_refusal_names_the_opus_pin(
-    run_guard, refusal_reason, model
-):
-    result = run_guard("ticket-orchestrator", ORCHESTRATOR_PROMPT, model=model)
-
-    assert "opus" in refusal_reason(result).lower()

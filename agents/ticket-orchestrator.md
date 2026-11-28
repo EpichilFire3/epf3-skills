@@ -9,7 +9,7 @@ description: |
   merge and when its blockers are done; re-dispatched fresh only after a death, when the epic
   run's command runs again. Not a pipeline role: it writes no code, tests, triage verdicts or
   reviews, never merges and never pushes.
-model: opus
+model: sonnet
 tools: [Read, Grep, Glob, Bash, Agent]
 color: purple
 experimental:

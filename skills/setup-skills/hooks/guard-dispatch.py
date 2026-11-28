@@ -40,7 +40,7 @@ mechanical, for six cases:
 Every case runs at every orchestration level. The caller is the agent_type the
 harness puts in the hook input, never text in the prompt. From the main thread (no
 agent_type) the rules above stand, and a ticket-orchestrator dispatch is allowed
-even when it names its ticket's ledgers, on its Opus pin alone. Inside a
+even when it names its ticket's ledgers, on its Sonnet pin alone. Inside a
 ticket-orchestrator only ORCHESTRATOR_ALLOWS may be dispatched; a pipeline role
 holds no Agent tool, so any dispatch from one is refused as a backstop.
 
