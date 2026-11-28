@@ -321,7 +321,8 @@ the branch.
 9. **Next round, or stop.** The loop is per ticket, rounds are numbered across all domains.
    - Failing set empty (a wide run's pre-existing failures never enter it): green, as step 4 defines it.
      Step 10.
-   - Round 4 done, or two consecutive rounds with an unchanged failing set: **the breaker.**
+   - Round 4 done, two consecutive rounds with an unchanged failing set, or a persisted failure
+     whose worker is blocked on a limit (`escalation.md`): **the breaker.**
      For each open failure the orchestrator adjudicates, in the ledger, one of: park with a
      ruling (the test is right, the code is wrong, and the fix needs a change outside the
      spec items the ticket covers: `bug` ticket filed, sub-issue of the epic, which becomes
@@ -330,12 +331,13 @@ the branch.
      (divergence); or park as `HARNESS` with the missing piece named for `setup-skills`.
      Nothing is edited, nothing is skipped, no marker is added. The ticket stays
      `in-progress` with a `blocked` comment naming the parked failures.
-   - Otherwise round `k+1`. A domain with a failure that persisted (dispatched in an
-     earlier round, still failing), unless its worker's `blocked` report names a limit (`escalation.md`), and the round after a failed hash
-     check (step 8): read `escalation.md` now. Otherwise, including a failure first seen in round 3 or 4, a `TEST` repair is a fresh
-     test-author on `sonnet` with `Model row: repair step-down`, per `triager-prompt.md`. Neither row
-     has a once-per-stage limit: the breaker above is the limit. In any other dispatch
-     the same implementer is resumed when the harness allows it; the ledger is the memory either way.
+   - Otherwise round `k+1`. A domain with a failure that persisted (dispatched in an earlier
+     round, still failing), and the round after a failed hash check (step 8): read
+     `escalation.md` now. Otherwise, including a failure first seen in round 3 or 4, a `TEST`
+     repair is a fresh test-author on `sonnet` with `Model row: repair step-down`, per
+     `triager-prompt.md`. Neither row has a once-per-stage limit: the breaker above is the
+     limit. In any other dispatch the same implementer is resumed when the harness allows it;
+     the ledger is the memory either way.
 
 10. **Commit state.** Workers commit their own fixes on the branch with `Refs: #<n>`. The
     orchestrator commits nothing except a reverted test file from step 8, and that as
