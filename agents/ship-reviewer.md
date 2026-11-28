@@ -153,6 +153,10 @@ reviewer could make either way, a commit series already on origin, a pre-existin
 walked past. Pre-existing problems go under their own heading so the orchestrator can file them;
 they are never blocking.
 
+A finding that a criterion of the ticket or a covered spec item does not hold, or that a claim the
+branch rests on is false, is Blocking, even when the code that breaks it predates the diff.
+Advisory and Pre-existing never carry one, and a review that has one is not approved.
+
 Not findings at all: wording you would have chosen differently, structure you would have arranged
 another way, anything a linter or formatter owns, and extensibility for a change nobody has named.
 
