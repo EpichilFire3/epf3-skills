@@ -2,9 +2,13 @@
 
 Expected values come from spec two-level-orchestration, Behaviour 12 and the technical constraint
 "Only ticket-orchestrator sets the 1-hour cache TTL", and ticket TLO-02 criterion 1: a named agent
-`ticket-orchestrator`, pinned to Opus, with exactly the tools Read, Grep, Glob, Bash and Agent,
+`ticket-orchestrator`, with exactly the tools Read, Grep, Glob, Bash and Agent,
 and no Edit, Write or Skill, a 1-hour prompt cache TTL in its definition, installed
 by setup beside the pipeline roles.
+
+Its model pin is not asserted here. Ticket #186 Addendum 2 "replaces the sentence "It is pinned to
+Opus." in 12" and Behaviour 43 states "The ticket orchestrator is pinned to Sonnet."; that pin is
+held by test_orchestrator_sonnet_definition.py.
 
 SendMessage is not among them. Rerun-radius Behaviour 52 (Addendum 4, ticket #170) states "The
 SendMessage tool is removed from the orchestrator's tools." and "This addendum replaces
@@ -30,12 +34,6 @@ ONE_HOUR = {"1h", "60m", "3600s", "3600"}
 
 def test_ticket_orchestrator_definition_is_named_ticket_orchestrator(orchestrator_frontmatter):
     assert orchestrator_frontmatter.get("name") == "ticket-orchestrator"
-
-
-def test_ticket_orchestrator_definition_pins_opus(orchestrator_frontmatter):
-    model = str(orchestrator_frontmatter.get("model", ""))
-
-    assert "opus" in model.lower(), f"model is {model!r}, not an Opus pin"
 
 
 def test_ticket_orchestrator_definition_grants_exactly_read_grep_glob_bash_and_agent(
