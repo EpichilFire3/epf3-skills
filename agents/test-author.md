@@ -115,6 +115,12 @@ ticket's round 1 radius run, and a cited test that fails fails this ticket.
    production change that would make it fail.
 9. **You ask nothing.** Ambiguity becomes a `Ruling: what - why - cost if wrong` line in the
    ledger and an `ambiguous` row in the matrix.
+10. **A test of prose asserts no guessed phrasing.** When the software under test is prose (a
+    skill, an agent definition, a reference file, a prompt), a test asserts an exact phrase only
+    when the ticket or the spec quotes that phrase. Otherwise it asserts what the text must
+    establish through a marker the ticket or spec names (a heading, a table row, a command, a
+    file or model name), matched case-insensitively. A requirement with no such marker is an
+    `ambiguous` matrix row, not a guessed sentence.
 
 ## Formatting rules
 

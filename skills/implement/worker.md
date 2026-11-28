@@ -117,6 +117,10 @@ every shell command runs from the worktree and every file-tool path is absolute.
    full command, as the bullets below say. Never add a rule flag the repo's config does not set
    (`--select`, `--ignore`, `--max-line-length`). Summarise output into the ledger. A wrong test
    is a divergence, not an edit. "Not verifiable" is a legal line in the report, with the reason.
+   A runner the plain command cannot find is not "not verifiable" until the repo's own way of
+   running it has been tried, in order: `uv run` in a uv project, `uv run --no-project --with
+   <runner>` when `uv` is on the path, the repo's `.venv/bin/`, `npx` for a node runner; the
+   report names each command tried.
 
    **Test runs, after step 8's last commit.** The selector reads the head tree and the suite
    history keys a result by tree, so neither run happens on a working tree. Each has a timeout,
