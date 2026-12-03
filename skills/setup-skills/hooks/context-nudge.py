@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Advisory context nudge: when a main-thread turn ends with the context at 400k or more, tells the
+"""Advisory context nudge: when a main-thread turn ends with the context at 500k or more, tells the
 user (never the model) that /clear before new work would pay. Stop hook; it never blocks the stop.
 
 The size is the transcript's last usage record: input + cache-read + cache-creation tokens. After a
-nudge at size S the next needs S + 100k, unless the size fell under 400k since (a /clear or a
+nudge at size S the next needs S + 100k, unless the size fell under 500k since (a /clear or a
 compaction), which re-arms it. Silent while background work this session started is running, and in
 a /one-shot run. State is one file per session under the epf3 state directory, pruned after 30
 days. Every failure exits 0 with no output. Installed by setup-skills.
@@ -16,7 +16,7 @@ import re
 import sys
 import time
 
-THRESHOLD = 400_000
+THRESHOLD = 500_000
 STEP = 100_000
 RETENTION_DAYS = 30
 TAIL_BYTES = 4_000_000
