@@ -2,7 +2,7 @@
 
 Expected values come from spec rerun-radius, Behaviour 37 (the sync check accepts a block that has
 the `Wide-run command:` and `Always-run tests:` lines or lacks them), and ticket RR-02 criterion 2
-(a repo block with both lines filled, such as json-rag's, gets no drift for them; nor does a block
+(a repo block with both lines filled, such as jsonrag's, gets no drift for them; nor does a block
 that lacks them, such as this repo's).
 
 The seam is the "Onboard drift" section of skills/sync-skills/SKILL.md, read as instructions by an
@@ -37,5 +37,5 @@ def test_onboard_drift_accepts_a_block_with_or_without_the_line(onboard_drift_un
 
     assert accepting != [], (
         f"sync-skills' Onboard drift section does not accept the `{name}:` line both filled and "
-        "missing, so json-rag's filled block or a block without the line would be reported as drift"
+        "missing, so jsonrag's filled block or a block without the line would be reported as drift"
     )

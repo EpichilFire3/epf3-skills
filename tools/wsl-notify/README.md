@@ -7,7 +7,7 @@ for the VS Code extension: click the toast and the right editor window comes for
 open in the Claude sidebar, even when you run many sessions in parallel.
 
 ```
- Windows toast (Claude Code)                     VS Code, json-rag [WSL: Ubuntu]
+ Windows toast (Claude Code)                     VS Code, jsonrag [WSL: Ubuntu]
  +--------------------------------------+        +-----------------------------+
  | Your choice is needed in Claude      |  click | ...        | Claude sidebar |
  | session "Refactor the parser"        | -----> |            | > Refactor the |

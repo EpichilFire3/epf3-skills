@@ -129,7 +129,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   reused and ran ledger lines.
   tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
   tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
-  json-rag's block, read from its checkout on this machine. It also drives the radius selector,
+  jsonrag's block, read from its checkout on this machine. It also drives the radius selector,
   skills/run-tests/radius.py, in throwaway pytest, jest and vitest git repos it builds, and checks
   the jest profile's radius-run row.
   tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
