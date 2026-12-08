@@ -258,9 +258,17 @@ def spec_items(text: str) -> set:
     return {(m.group(1), int(n)) for m in SPEC_ITEM.finditer(text) for n in re.findall(r"\d+", m.group(2))}
 
 
-def skip_reason(lines: list, at: int, col: int) -> str:
-    """The reason of the skip starting at lines[at][col:]: its call's parentheses and the rest of the
-    line they close on. A skip with no call parentheses has only its own line."""
+JS_SKIP_NAME = re.compile(r"""[\w.]+(?:\([^()]*\))?\s*\(\s*(['"`])(?:\\.|(?!\1).)*\1""")
+
+
+def skip_reason(path: str, lines: list, at: int, col: int) -> str:
+    """The reason of the skip starting at lines[at][col:]. A Python skip: its call's parentheses and
+    the rest of the line they close on. A JavaScript or TypeScript skip: its test name, never the
+    body its call closes after; the rest of its own line when the name is not a literal on it."""
+    if not path.endswith(".py"):
+        rest = lines[at][col:]
+        named = JS_SKIP_NAME.match(rest)
+        return (named.group(0) if named else rest) + "\n"
     text, depth = "", 0
     for line in lines[at:at + 10]:
         chunk = line[col:]
@@ -294,7 +302,7 @@ def token_findings(path: str, source: str, covers=None) -> list:
             out.append(f"{path}:{lineno}: wall-clock read outside a clock freeze")
         hit = next(((m, label) for pattern, label in SKIPS if (m := re.search(pattern, line))), None)
         if hit:
-            reason = skip_reason(lines, lineno - 1, hit[0].start())
+            reason = skip_reason(path, lines, lineno - 1, hit[0].start())
             out.extend(filter(None, [skip_finding(path, lineno, hit[1], reason, covers)]))
         for pattern, label in BANNED:
             if re.search(pattern, line):
