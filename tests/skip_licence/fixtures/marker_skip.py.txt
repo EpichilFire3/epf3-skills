@@ -1,0 +1,6 @@
+import pytest
+
+
+@pytest.mark.skip(reason="REASON_TEXT")
+def test_reads_the_history():
+    assert 1 + 1 == 2
