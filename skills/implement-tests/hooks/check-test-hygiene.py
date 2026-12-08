@@ -11,8 +11,15 @@ findings for the files named and exits 1 when there are any, which is how
 run-tests runs it over a branch.
 
 Tokens are banned because each one is a way to be green without testing:
-focus and skip markers, expected failures, sleeps standing in for waits,
-suppressions, and swallowing handlers around assertions. A wall-clock read is
+focus markers, expected failures, sleeps standing in for waits, suppressions,
+and swallowing handlers around assertions. A skip is banned unless it carries
+a skip licence: its reason, the arguments of the skip call, cites a spec item
+in the form of a ticket's Covers line (`Behaviour 15`, `Failure 27, 28`). Every
+skip form counts: markers, `.skip` and `skipIf` calls, `importorskip`,
+`skipTest`, and a bare imported `skip(...)`. Run as the Stop hook, or as a
+command with no `--covers`, the check reads the form only. As a command with
+`--covers "<the ticket's Covers text>"` (run-tests' test-unslop pass) it also
+reports a skip citing an item the ticket does not cover. A wall-clock read is
 banned too, unless a clock freeze surrounds it in the same file: a freeze_time
 or time_machine.travel context manager or decorator, the freezer fixture, an
 earlier monkeypatch.setattr of the clock function it calls, an earlier
@@ -33,13 +40,11 @@ import sys
 
 BANNED = [
     (r"\.only\(", "focused test (.only)"),
-    (r"\b(it|test|describe)\.skip\(", "skipped test (.skip)"),
-    (r"\b(xit|xtest|xdescribe)\(", "skipped test (x-prefix)"),
     (r"\b(it|test)\.todo\(", "todo test"),
     (r"\b(it|test)\.fails\(", "expected-failure test (.fails)"),
-    (r"pytest\.mark\.(skip|skipif|xfail)", "pytest skip or xfail marker"),
-    (r"pytest\.(skip|xfail)\(", "pytest.skip or pytest.xfail call"),
-    (r"unittest\.(skip|expectedFailure)", "unittest skip or expectedFailure"),
+    (r"pytest\.mark\.xfail", "pytest xfail marker"),
+    (r"pytest\.xfail\(", "pytest.xfail call"),
+    (r"unittest\.expectedFailure", "unittest expectedFailure"),
     (r"\btime\.sleep\(", "time.sleep in a test"),
     (r"\basyncio\.sleep\(", "asyncio.sleep in a test"),
     (r"new Promise\(\s*\(?\s*r\w*\s*\)?\s*=>\s*setTimeout", "setTimeout used as a wait"),
@@ -49,6 +54,18 @@ BANNED = [
     (r"\bassert True\b|expect\(true\)\.toBe\(true\)", "vacuous assertion"),
     (r"^\s*(import|from)\s+.*\b(src|app)\b.*\b(_private|internal)\b", "import of a private module"),
 ]
+SKIPS = [
+    (r"\b(it|test|describe)(\.\w+)*\.skip\b", "skipped test (.skip)"),
+    (r"\b(it|test|describe)(\.\w+)*\.(skipIf|runIf)\b", "conditional skip (skipIf or runIf)"),
+    (r"\b(xit|xtest|xdescribe)\(", "skipped test (x-prefix)"),
+    (r"pytest\.mark\.skip\w*", "pytest skip marker"),
+    (r"pytest\.skip\(", "pytest.skip call"),
+    (r"unittest\.skip\w*", "unittest skip"),
+    (r"\bimportorskip\(", "skip on a missing import (importorskip)"),
+    (r"\b(skipTest|this\.skip)\(", "skip call of the test case itself"),
+    (r"(?<![\w.])(skip|skipIf|skipUnless)\(|^\s*@(skip|skipIf|skipUnless)\b", "bare imported skip call"),
+]
+SPEC_ITEM = re.compile(r"\b(Behaviour|Failure)\s+(\d+(?:\s*,\s*\d+)*)")
 WALL_CLOCK = re.compile(r"datetime\.now\(|date\.today\(|time\.time\(|Date\.now\(|new Date\(\)")
 FREEZE_CALL = re.compile(r"\b(useFakeTimers|setSystemTime)\(")
 TS_BLOCK_OPEN = re.compile(r"^(\s*)(describe|it|test|beforeEach|beforeAll|afterEach|afterAll)(\.\w+)*\(")
@@ -236,25 +253,62 @@ def unfrozen_reads(path: str, source: str) -> list:
     return sorted(bad)
 
 
-def token_findings(path: str, source: str) -> list:
+def spec_items(text: str) -> set:
+    """The (kind, number) pairs a text cites, in the form of a Covers line: `Behaviour 10, 11, Failure 27`."""
+    return {(m.group(1), int(n)) for m in SPEC_ITEM.finditer(text) for n in re.findall(r"\d+", m.group(2))}
+
+
+def skip_reason(lines: list, at: int, col: int) -> str:
+    """The reason of the skip starting at lines[at][col:]: its call's parentheses and the rest of the
+    line they close on. A skip with no call parentheses has only its own line."""
+    text, depth = "", 0
+    for line in lines[at:at + 10]:
+        chunk = line[col:]
+        col = 0
+        text += chunk + "\n"
+        for ch in chunk:
+            depth += (ch == "(") - (ch == ")")
+        if depth <= 0:
+            break
+    return text
+
+
+def skip_finding(path: str, lineno: int, label: str, reason: str, covers) -> str:
+    cited = spec_items(reason)
+    if not cited:
+        return (f"{path}:{lineno}: {label} without a skip licence "
+                "(its reason must cite a spec item, as Behaviour <n> or Failure <n>)")
+    uncovered = sorted(cited - covers) if covers is not None else []
+    if uncovered:
+        names = ", ".join(f"{kind} {n}" for kind, n in uncovered)
+        return f"{path}:{lineno}: {label} cites {names}, which the ticket does not cover"
+    return ""
+
+
+def token_findings(path: str, source: str, covers=None) -> list:
     out = []
     refused = set(unfrozen_reads(path, source))
-    for lineno, line in enumerate(source.splitlines(), 1):
+    lines = source.splitlines()
+    for lineno, line in enumerate(lines, 1):
         if lineno in refused:
             out.append(f"{path}:{lineno}: wall-clock read outside a clock freeze")
+        hit = next(((m, label) for pattern, label in SKIPS if (m := re.search(pattern, line))), None)
+        if hit:
+            reason = skip_reason(lines, lineno - 1, hit[0].start())
+            out.extend(filter(None, [skip_finding(path, lineno, hit[1], reason, covers)]))
         for pattern, label in BANNED:
             if re.search(pattern, line):
                 out.append(f"{path}:{lineno}: {label}")
     return out
 
 
-def check(path: str) -> list:
+def check(path: str, covers=None) -> list:
     try:
         with open(path, encoding="utf-8") as fh:
             source = fh.read()
     except OSError as err:
         return [f"{path}: unreadable: {err}"]
-    findings = token_findings(path, source)
+    findings = token_findings(path, source, covers)
     if path.endswith(".py"):
         findings += python_findings(path, source)
     return findings
@@ -298,8 +352,14 @@ def changed_test_files(cwd: str, rules) -> list:
 
 
 def main() -> None:
-    if len(sys.argv) > 1:
-        files = sys.argv[1:]
+    args = sys.argv[1:]
+    covers = None
+    if "--covers" in args:
+        at = args.index("--covers")
+        covers = spec_items(" ".join(args[at + 1:at + 2]))
+        del args[at:at + 2]
+    if args:
+        files = args
         as_hook = False
         cwd = os.getcwd()
     else:
@@ -311,7 +371,7 @@ def main() -> None:
         files = changed_test_files(cwd, load_module(TEST_PATHS, "guard_implementer_tests"))
         as_hook = True
 
-    findings = [f for path in files for f in check(path)]
+    findings = [f for path in files for f in check(path, covers)]
     if not findings:
         sys.exit(0)
     text = "\n".join(findings)
