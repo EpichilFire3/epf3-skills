@@ -1,0 +1,7 @@
+import pytest
+
+yaml = pytest.importorskip("yaml", reason="REASON_TEXT")
+
+
+def test_reads_a_mapping():
+    assert yaml.safe_load("a: 1") == {"a": 1}

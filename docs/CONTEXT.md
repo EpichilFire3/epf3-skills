@@ -136,6 +136,15 @@ orchestrator resumes the ticket once every blocker is `done`.
 
 **Hygiene check.** The script `check-test-hygiene.py`: banned tokens, tests without assertions,
 broad excepts. Run as the test-author's Stop hook and as five of the test-unslop pass's sensors.
+The Stop-hook run reads a skip licence's form only; the run in the test-unslop pass, given the
+ticket's `Covers` line, also checks the cited item is covered.
+
+**Skip licence.** The reason of a test skip citing a spec item in the form of a ticket's `Covers`
+line (`Behaviour <n>`, `Failure <n>`). The one skip the hygiene check allows.
+
+**Test change.** The field of an implementer's `blocked` report naming each existing test file its
+fix needs changed and the spec item that requires it. Handled by a test-author repair, never by an
+implementer.
 
 **Test-unslop pass.** `run-tests`' 20-sensor pass over new and changed tests
 (`unslop-tests.md`), the hygiene check included. Not the same as the hygiene check alone.

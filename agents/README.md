@@ -335,7 +335,8 @@ or `__tests__` directory component below the checkout root or a test-file basena
 agent to write a `needs surface` line instead. `Bash` is in the matcher as a second lock.
 
 **`Stop` hook.** Scans every added or modified test file in the working tree and blocks
-completion (exit 2, reason on stderr) on skip, focus, todo, expected-failure, sleep,
+completion (exit 2, reason on stderr) on a skip with no skip licence (a reason citing
+a spec item), focus, todo, expected-failure, sleep,
 suppression, cast, vacuous assertion, broad except, or a Python test function with no
 assertion. The same script is `run-tests`'s sensor 1 and 2.
 

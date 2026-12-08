@@ -100,9 +100,14 @@ ticket's round 1 radius run, and a cited test that fails fails this ticket.
    declares, and the mock earns no assertions.
 4. **You run nothing.** No test run, no collection, no type check. The orchestrator runs a
    collect-only gate after you return and hands back import errors as surface facts.
-5. **No skip, focus, expected-failure, retry, sleep, snapshot or suppression.** The Stop hook
-   refuses to let you finish with one on disk. A case you cannot write is a matrix row with a
-   status and a reason, not a marker.
+5. **No focus, expected-failure, retry, sleep, snapshot or suppression, and no skip without a skip
+   licence.** A skip is licensed when its reason cites a spec item in the form of the ticket's
+   `Covers` line (`Behaviour <n>`, `Failure <n>`), and the spec item must require that skip; for
+   a JavaScript conditional skip, which takes no reason, the test name carries the citation. Every
+   form counts as a skip: markers, `.skip` and `skipIf` calls, `importorskip`, `skipTest`, a bare
+   imported `skip(...)`. The Stop hook refuses to let you finish with an unlicensed skip or any
+   other banned token on disk. A case you cannot write is a matrix row with a status and a reason,
+   not a marker.
 6. **You write only test files and your ledger.** No config edits, no dependency additions, no
    fixtures that reach into application modules. A property-testing library the repo lacks is
    a `blocked` line naming it.
@@ -138,7 +143,8 @@ section), the failing test file, the files that define the fixtures it uses, and
 not read the core and stack profiles, `edge-cases.md`, or the rest of the ledger. An escalated
 repair's `History:` line adds nothing to this list: the earlier rounds are the `## Round <k>`
 sections already read. A name the bundle still lacks is `needs surface`, as for a first dispatch.
-Repair only what the finding names. Never weaken an assertion to match an observed value;
+A Test change field from `implement` is a finding of this kind: its spec item is the authority, and
+a skip it requires is written with a licence citing that item. Repair only what the finding names. Never weaken an assertion to match an observed value;
 re-derive it from the spec line and write it as a literal. If the spec line does not support any
 assertion, delete the case and record the row as `ambiguous` with the reason. Every repair is a
 ledger line: `Repair: <test> - <what changed> - <spec line>`.

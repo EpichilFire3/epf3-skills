@@ -191,6 +191,10 @@ every shell command runs from the worktree and every file-tool path is absolute.
   the section.
 - **Cannot continue**: `manage-tickets` blocked, with what would unblock it. Stop on this
   ticket. Other tickets continue.
+- **The fix needs a change inside an existing test file**: change no test. Commit the code part of
+  the fix first (step 8), then report `blocked` with the `Test change` field of
+  `agents/implementer.md`, Statuses: each test file and the spec item that requires its change,
+  as the ticket's `Covers` line names it. The `blocked` comment carries the field.
 
 **The tracker read, only for these writes.** Before the first write, and not earlier, read the
 section for that one operation in `../manage-tickets/SKILL.md` (`### divergence <n>`
