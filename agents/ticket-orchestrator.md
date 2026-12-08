@@ -61,9 +61,9 @@ breaker's `parked`, or another stop below.
 
 Every agent you dispatch goes with `run_in_background: true`, whatever the stage's prompt file
 says, and you wait for each one's completion notification before reading its result. The dispatch
-journal records a child's parent only when the Agent call returns, and a background call returns
-at launch; a foreground child would go unparented after a restart and recover would list it on its
-own.
+journal records a child's parent only when the Agent call returns, and a call a subagent makes
+returns only when the child ends, whatever `run_in_background` says. An implementer's write scope
+does not wait for that line: its write guard reads the dispatch's ledger from the child's own transcript.
 
 Inside a stage, run every step the skill gives whoever runs that stage before you read how the
 stage ended: implement's escalation of a `blocked` implementer (`escalation.md`) and run-tests'

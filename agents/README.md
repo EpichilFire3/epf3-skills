@@ -234,7 +234,7 @@ goes to waiting on benchmarks rather than generating tokens.
 
 ## `implementer.md` - new agent, dispatched by `implement`
 
-Not an override. `implement` names it explicitly, in the background, one dispatch per ticket or
+Not an override. `implement` names it explicitly, one dispatch per ticket or
 per batch of small same-shape tickets, each in a worktree `implement` makes for it before the
 dispatch (`guard-dispatch.py` refuses `isolation: worktree`). Several run at once.
 
@@ -277,20 +277,23 @@ working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the 
   denies `Edit`, `Write` and `NotebookEdit` on any path outside the worktree except the ticket's
   ledger and worker sidecar (both in the main checkout's working folder), and names the path.
   The Agent tool starts a subagent without isolation in its parent's directory, the main
-  checkout, so the hook cannot take the worktree from the cwd. It takes what the dispatch handed
-  over: the dispatch journal records the ledger the prompt gave each agent id, the worktree is
-  the one holding the branch that ledger's header names, and the sidecar sits beside the ledger.
-  A background dispatch, which the implementer always is, writes that journal line before the
-  agent's first write. A foreground one writes it only when the agent ends, so the hook falls
-  back to the cwd: from the main checkout every worktree under `.worktrees/` and the ledgers of
-  the tickets they hold count as the agent's own, and the main checkout's own files do not; from
-  inside one worktree, that worktree alone. `Bash` can write anywhere, and the hook does not
-  see it: "only inside your worktree" stays an invariant in the prompt for shell commands.
+  checkout, and every agent of a session shares the shell's folder, so the hook never takes the
+  worktree from the cwd. It takes what the dispatch handed over: the ledger the prompt gave the
+  agent id. It looks that up in order, the first source naming a ledger winning: a binding the
+  dispatch journal already holds for the agent id; the journal's detail line for it, which a
+  dispatch made by the main thread writes before the agent's first write and a dispatch made by a
+  subagent writes only when the child ends; the agent's own transcript, searched as raw text for
+  the prompt's ledger, the hit recorded in the journal as the agent's binding. The worktree is the
+  one holding the branch that ledger's header names, and the sidecar sits beside the ledger. An
+  agent with no binding has every file-tool write denied, naming the fix: dispatch it through
+  `/implement`, or run setup-skills. Every deny names the path and is final: the implementer
+  reports blocked and never writes that path another way. `Bash` can write anywhere, and the hook
+  does not see it: "only inside your worktree" stays an invariant in the prompt for shell commands.
 - **Test paths are denied by the same frontmatter hook, since 2026-09-15.** `Edit`, `Write` and
   `NotebookEdit` on a test path are denied by `guard-implementer-tests.py`; `Bash` writes to
   tests are not caught here but are caught by `run-tests`'s hash check, which reverts the file
   and fails the round. The script runs from the linked `.claude/skills/implement-tests/hooks/`.
-- **Background dispatch means no questions.** Ambiguity becomes a ruling in the ledger; the four
+- **A dispatched implementer asks no questions.** Ambiguity becomes a ruling in the ledger; the four
   hard stops become a `blocked` report.
 - **It loads `CLAUDE.md`.** Useful, since the target repo's `CLAUDE.md` is where the map pointer
   and any repo-local conventions live.

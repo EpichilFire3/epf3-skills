@@ -15,8 +15,8 @@ Agent(
 )
 ```
 
-One dispatch per ticket, or one per batch of small same-shape tickets. Background, always; the
-orchestrator has other tickets to claim and reports to read. No `isolation` parameter:
+One dispatch per ticket, or one per batch of small same-shape tickets. Dispatch it with
+`run_in_background: true`; the orchestrator has other tickets to claim and reports to read. No `isolation` parameter:
 `guard-dispatch.py` refuses `isolation: worktree`. The orchestrator makes the worktree before the
 dispatch (`SKILL.md`, Dispatch step 4) and the payload names it.
 

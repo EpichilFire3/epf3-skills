@@ -97,8 +97,8 @@ Chain those orchestrators follow, and nothing of it runs on this thread for an e
 claim, the input gate and the ledger of each ticket belong to its ticket orchestrator.
 `/implement <n>` and `/implement <n> <m> ...` dispatch no ticket orchestrator.
 
-**Dispatched, always.** One `implementer` per ticket, a single ticket included, in the
-background, each in its own worktree, which the orchestrator makes. See Dispatch. The orchestrator
+**Dispatched, always.** One `implementer` per ticket, a single ticket included, each in
+its own worktree, which the orchestrator makes. See Dispatch. The orchestrator
 claims, makes the worktree, dispatches and reads reports, and edits nothing itself. There is no
 inline mode.
 

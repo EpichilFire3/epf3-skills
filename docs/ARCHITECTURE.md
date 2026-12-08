@@ -222,8 +222,9 @@ What triggers execution, and what crosses each boundary.
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
 - Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
   writes and writes outside its worktree, its ledger and worker sidecar excepted, via
-  implement-tests/hooks/guard-implementer-tests.py, which reads the dispatch journal for the
-  ledger the dispatch handed the agent), test-author (PreToolUse
+  implement-tests/hooks/guard-implementer-tests.py, which takes the ledger the dispatch handed
+  the agent from the dispatch journal, else from the agent's own transcript, and denies every write of an
+  agent with no such ledger), test-author (PreToolUse
   guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
   They fire only inside that agent, and only if the skill is linked and the repo folder trusted;
   guard-dispatch.py refuses to dispatch these agents otherwise. The one-shot skill carries its
