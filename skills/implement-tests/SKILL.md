@@ -25,7 +25,7 @@ first write.
 2. **No test can pass by agreeing with the implementation**, because the author never saw it.
 3. **Edge and failure behaviour is tested by construction**: every applicable row of the
    checklist is in the matrix with a status, and `missing` blocks `done`.
-4. **The suite is honest on disk before anyone runs it**: no skip, focus, sleep, snapshot,
+4. **The suite is honest on disk before anyone runs it**: no unlicensed skip, no focus, sleep, snapshot,
    suppression, mock of an application module, or test without an assertion.
 5. **A fresh session can pick the ticket up** from the ledger and `git log`.
 
@@ -152,7 +152,8 @@ Resume payloads).
    - **Hygiene**: the Stop hook already ran it when the installed `test-author.md` lists
      `check-test-hygiene.py` under `Stop` in its frontmatter and `EPF3_HOOKS` is not `off`
      (`echo "$EPF3_HOOKS"`); then the gate does not run it a second time. Otherwise run
-     `python3 <skill dir>/hooks/check-test-hygiene.py <new and changed test files>`. Findings go
+     `python3 <skill dir>/hooks/check-test-hygiene.py <new and changed test files>` (no `--covers`:
+     this run reads a skip licence's form only, as the Stop hook does). Findings go
      back to the author as a `needs surface`-style resume with the lines.
    - **Collect**: the stack profile's collect command (`pytest --collect-only -q <files>`, or
      `npx tsc --noEmit -p <test tsconfig>` plus the runner's `--listTests`). This imports the

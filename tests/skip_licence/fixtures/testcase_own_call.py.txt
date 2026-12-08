@@ -1,0 +1,7 @@
+import unittest
+
+
+class HistoryTest(unittest.TestCase):
+    def test_reads_the_history(self):
+        self.skipTest("REASON_TEXT")
+        self.assertEqual(1 + 1, 2)

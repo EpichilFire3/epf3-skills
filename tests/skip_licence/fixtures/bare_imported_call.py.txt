@@ -1,0 +1,6 @@
+from pytest import skip
+
+
+def test_reads_the_history():
+    skip("REASON_TEXT")
+    assert 1 + 1 == 2

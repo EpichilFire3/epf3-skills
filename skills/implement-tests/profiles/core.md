@@ -121,8 +121,9 @@ that a strength instead of a handicap.
 
 ## Honesty on disk
 
-26. No skip, focus, expected-failure, todo, retry or quarantine marker, ever. A case that
-    cannot be written is a matrix row with a status and a reason. The Stop hook enforces this;
+26. No focus, expected-failure, todo, retry or quarantine marker, ever, and no skip without a
+    skip licence: a reason citing the spec item (`Behaviour <n>`, `Failure <n>`) that requires
+    it. A case that cannot be written is a matrix row with a status and a reason. The Stop hook enforces this;
     the rule is here so the reason is known. Prevents: green by exclusion.
 27. No suppression comment, no `any` cast, no broad `except`, no `# noqa`. A type error in a
     test is a surface fact for the gate. Prevents: the suppressed error that hid the wrong

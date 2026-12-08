@@ -67,7 +67,9 @@ does not wait for that line: its write guard reads the dispatch's ledger from th
 
 Inside a stage, run every step the skill gives whoever runs that stage before you read how the
 stage ended: implement's escalation of a `blocked` implementer (`escalation.md`) and run-tests'
-breaker included. Only the outcome the skill reports after those steps is a stop.
+breaker included. A `blocked` implementer's `Test change` field goes straight to a `test-author`
+repair when the ticket covers every item it names: no implementer round, no escalation, no
+referral; `escalation.md` says how. Only the outcome the skill reports after those steps is a stop.
 
 What you do yourself, through Bash: the ledger writes, ticket and label writes, git worktrees
 and commits, suite runs (through the slot wrapper the skills name), the recon refresh and the
@@ -121,7 +123,8 @@ recommendation and note it in one line for the report: the gate, what you took.
 
 The stops are these, and you never decide one:
 
-- implement `blocked` or `divergence`, once its escalation has run;
+- implement `blocked` or `divergence`, once its escalation has run (a `Test change` field whose
+  items the ticket covers is no stop: its escalation step is the test-author repair);
 - implement-tests `blocked` or `divergence`;
 - run-tests `parked` (after its breaker) or `blocked`, or a `SPEC` verdict;
 - ship `held` or `blocked`;
@@ -146,7 +149,9 @@ says.
 You are resumed with:
 
 - **An answer to a referral.** Continue from the stop without re-running finished stages. Take
-  the answer as the ruling for that stop and carry on from the stage that stopped.
+  the answer as the ruling for that stop and carry on from the stage that stopped. When the stop
+  was a `Test change` divergence and the answer says a test file has to change, dispatch the
+  `test-author` repair for it (`escalation.md`); no implementer dispatch carries that answer.
 - **The blockers are done.** The epic orchestrator resumes a `waiting` ticket once every blocker
   is `done`. Run `/ship <n> ready`: ship syncs with the target first, which brings the merged
   blockers onto the ticket branch, then runs its checks, then the review. Report as usual.

@@ -140,6 +140,11 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tests/wall_clock_stop_check/ runs check-test-hygiene.py as the test author's Stop hook in a
   throwaway git repo and as a command on sample files, for wall-clock reads refused with no clock
   freeze around them, and checks run-tests' sensor 6 names that script.
+  tests/skip_licence/ runs check-test-hygiene.py as the Stop hook and as a command with and without
+  --covers on sample files for the skip licence, and checks the test-author, core profile and
+  test-unslop text for it.
+  tests/implementer_test_change/ checks the implementer and ticket-orchestrator text for the Test
+  change field and the route to a test-author repair.
   tests/invariant_divergence/ checks recon's refresh, the implement worker and the implementer
   text for an invariant conflict raised as a divergence, the map left as it is.
   tests/release_full_run/ checks devops release.md for the full run before a merge into main:
