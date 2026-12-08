@@ -22,6 +22,7 @@ number as a standalone number. Repo path prefixes are removed from that line fir
 line numbers a test names as candidates count.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -32,6 +33,18 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+def _load_event_model():
+    """tests/hook_event_model.py, the shared model every hook input is taken from (spec
+    dispatch-binding-and-test-edits, Behaviour 19 to 21), loaded by path."""
+    spec = importlib.util.spec_from_file_location("wall_clock_event_model", REPO / "tests" / "hook_event_model.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+event_model = _load_event_model()
 HYGIENE = REPO / "skills" / "implement-tests" / "hooks" / "check-test-hygiene.py"
 SAMPLES = Path(__file__).resolve().parent / "fixtures"
 SESSION = "wall-clock-stop-check-session"
@@ -119,15 +132,14 @@ def stop_check(checkout, tmp_path):
         _git("-C", str(checkout), "add", relative)
         _git("-C", str(checkout), "commit", "-q", "-m", "placeholder test")
         _write_sample(checkout, sample)
-        hook_input = {
-            "session_id": SESSION,
-            "transcript_path": str(transcript),
-            "cwd": str(checkout),
-            "hook_event_name": "SubagentStop",
-            "stop_hook_active": False,
-            "agent_id": "test-author-under-test",
-            "agent_type": "test-author",
-        }
+        hook_input = event_model.subagent_stop(
+            SESSION,
+            checkout,
+            "test-author-under-test",
+            "test-author",
+            transcript_path=str(transcript),
+            stop_hook_active=False,
+        )
         return subprocess.run(
             [sys.executable, str(HYGIENE)],
             input=json.dumps(hook_input),

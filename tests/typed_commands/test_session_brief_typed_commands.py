@@ -50,15 +50,19 @@ def load_lanes():
     return module.LANES
 
 
+def load_event_model():
+    """tests/hook_event_model.py, the shared model every hook input is taken from (spec
+    dispatch-binding-and-test-edits, Behaviour 19 to 21), loaded by path."""
+    spec = importlib.util.spec_from_file_location("epf3_session_brief_event_model", REPO / "tests" / "hook_event_model.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def printed_brief():
     environment = {key: value for key, value in os.environ.items() if key != "EPF3_HOOKS"}
     environment["CLAUDE_PROJECT_DIR"] = str(REPO)
-    payload = {
-        "session_id": "sess-172",
-        "hook_event_name": "SessionStart",
-        "source": "startup",
-        "cwd": str(REPO),
-    }
+    payload = load_event_model().session_start("sess-172", REPO, "startup")
     result = subprocess.run(
         [sys.executable, str(SESSION_BRIEF)],
         cwd=str(REPO),

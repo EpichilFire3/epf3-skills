@@ -43,6 +43,18 @@ PATHS_SCRIPT = REPO / "skills" / "setup-skills" / "hooks" / "paths.py"
 SESSION_BRIEF = REPO / "skills" / "setup-skills" / "hooks" / "session-brief.py"
 FAKE_GH = Path(__file__).resolve().parent / "fake_gh.py"
 
+
+def _load_event_model():
+    """tests/hook_event_model.py, the shared model every hook input is taken from (spec
+    dispatch-binding-and-test-edits, Behaviour 19 to 21), loaded by path."""
+    spec = importlib.util.spec_from_file_location("epf3_migration_event_model", REPO / "tests" / "hook_event_model.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+event_model = _load_event_model()
+
 SUBPROCESS_TIMEOUT_S = 300
 
 # Behaviour 1: the working folders, one per skill, named without a leading dot.
@@ -512,7 +524,7 @@ def journal_hook(migration_env):
     """Send one journal.py hook event of session `session` from the repo, run under this process."""
 
     def send(repo, session, event, **fields):
-        payload = {"hook_event_name": event, "session_id": session, "cwd": str(repo.root), **fields}
+        payload = event_model.hook_input(event, session, repo.root, **fields)
         return subprocess.run(
             [sys.executable, str(JOURNAL)],
             cwd=str(repo.root),

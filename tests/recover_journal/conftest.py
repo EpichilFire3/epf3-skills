@@ -32,6 +32,18 @@ JOURNAL = REPO / "skills" / "recover" / "hooks" / "journal.py"
 SESSION = "sess-129"
 DISPATCH_DIR = ".epf3/dispatch"
 
+
+def _load_event_model():
+    """tests/hook_event_model.py, the shared model every hook input is taken from (spec
+    dispatch-binding-and-test-edits, Behaviour 19 to 21), loaded by path."""
+    spec = importlib.util.spec_from_file_location("recover_journal_event_model", REPO / "tests" / "hook_event_model.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+event_model = _load_event_model()
+
 GIT = (
     "git",
     "-c",
@@ -156,7 +168,7 @@ def hook_event(checkout):
     """Send one hook event of session SESSION, run under the Claude process `pid` (CLAUDE_PID)."""
 
     def send(event, pid, **fields):
-        payload = {"hook_event_name": event, "session_id": SESSION, "cwd": str(checkout), **fields}
+        payload = event_model.hook_input(event, SESSION, checkout, **fields)
         return subprocess.run(
             [sys.executable, str(JOURNAL)],
             cwd=str(checkout),
