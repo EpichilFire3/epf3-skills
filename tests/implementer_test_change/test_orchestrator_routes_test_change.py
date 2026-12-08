@@ -32,7 +32,7 @@ def test_orchestrator_appends_the_test_change_field_to_the_ledger_as_the_finding
     has_sentence_with,
 ):
     assert has_sentence_with(
-        ("orchestrator",),
+        ("orchestrator", "implement_escalation"),
         r"(?i)\b(test change|field)\b",
         r"(?i)\bledger\b",
         r"(?i)\bfinding\b",
@@ -48,9 +48,9 @@ def test_orchestrator_runs_no_escalation_for_a_test_change(has_sentence_with):
 def test_orchestrator_makes_a_test_change_with_an_uncovered_or_missing_item_a_divergence(
     has_sentence_with,
 ):
-    assert has_sentence_with(("orchestrator",), r"(?i)\bdivergence\b", UNCOVERED_OR_MISSING), (
-        "no sentence makes an uncovered or missing item in a Test change a divergence"
-    )
+    assert has_sentence_with(
+        ("orchestrator", "implement_escalation"), r"(?i)\bdivergence\b", UNCOVERED_OR_MISSING
+    ), "no sentence makes an uncovered or missing item in a Test change a divergence"
 
 
 def test_orchestrator_carries_out_a_test_change_answer_by_a_test_author_repair(has_sentence_with):

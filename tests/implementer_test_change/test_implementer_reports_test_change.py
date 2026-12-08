@@ -32,6 +32,11 @@ def test_implementer_instructions_commit_the_code_part_before_reporting_the_test
 
 
 def test_implementer_instructions_name_test_files_only_in_the_test_change_field(has_sentence_with):
+    # Spec Behaviour 10: "The field names test files only." The sentence may name the field as
+    # "Test change" or as "the field".
     assert has_sentence_with(
-        IMPLEMENTER_DOCS, TEST_CHANGE, r"(?i)\bonly\b", r"(?i)\btest files?\b"
+        IMPLEMENTER_DOCS,
+        r"(?i)\b(test change|the field)\b",
+        r"(?i)\bonly\b",
+        r"(?i)\btest files?\b",
     ), "no sentence limits the Test change field to test files"
