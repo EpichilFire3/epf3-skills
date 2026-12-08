@@ -11,6 +11,7 @@ temporary home, so no real skill folder answers. The project is named by CLAUDE_
 input's `cwd` and by the process's working directory alike. EPF3_HOOKS is unset, so the hook is on.
 """
 
+import importlib.util
 import json
 import os
 import subprocess
@@ -23,6 +24,18 @@ REPO = Path(__file__).resolve().parents[2]
 HOOK = REPO / "skills" / "setup-skills" / "hooks" / "typed-commands.py"
 INSTALLED_SKILLS = ("ship", "recover")
 SESSION = "sess-172"
+
+
+def load_event_model():
+    """tests/hook_event_model.py, the shared model every hook input is taken from (spec
+    dispatch-binding-and-test-edits, Behaviour 19 to 21), loaded by path."""
+    spec = importlib.util.spec_from_file_location("typed_commands_event_model", REPO / "tests" / "hook_event_model.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+event_model = load_event_model()
 
 
 @pytest.fixture
@@ -71,12 +84,7 @@ def submit(project, run_hook):
     """The user submits `prompt`: the UserPromptSubmit input as Claude Code sends it."""
 
     def send(prompt, **extra_env):
-        payload = {
-            "session_id": SESSION,
-            "hook_event_name": "UserPromptSubmit",
-            "cwd": str(project),
-            "prompt": prompt,
-        }
+        payload = event_model.prompt_submitted(SESSION, project, prompt)
         return run_hook(json.dumps(payload), **extra_env)
 
     return send

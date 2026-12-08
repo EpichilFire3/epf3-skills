@@ -89,6 +89,8 @@ def _load(path, name):
 _dispatch = _load(TESTS / "dispatch_guard" / "conftest.py", "worktree_rules_dispatch_harness")
 reader = _load(TESTS / "parallel_full_run" / "conftest.py", "worktree_rules_markdown_reader")
 _steps = _load(TESTS / "author_reuse" / "conftest.py", "worktree_rules_step_reader")
+# The shared model every hook input is taken from (spec dispatch-binding-and-test-edits, B19-21).
+model = _load(TESTS / "hook_event_model.py", "worktree_rules_event_model")
 
 # The dispatch-guard project and its readers, re-exported as fixtures of this package.
 claude_config = _dispatch.claude_config
@@ -202,15 +204,9 @@ def run_pre_tool(hook_env):
     """Run a PreToolUse guard on one tool call; returns the finished process."""
 
     def run(script, tool_name, tool_input, cwd, agent_type, project_dir):
-        hook_input = {
-            "session_id": SESSION_ID,
-            "cwd": str(cwd),
-            "hook_event_name": "PreToolUse",
-            "tool_name": tool_name,
-            "tool_input": tool_input,
-            "agent_type": agent_type,
-            "agent_id": f"{agent_type}-under-test",
-        }
+        hook_input = model.tool_call(
+            SESSION_ID, cwd, tool_name, tool_input, agent_type=agent_type, agent_id=f"{agent_type}-under-test"
+        )
         return _run_script(script, hook_input, cwd, project_dir)
 
     return run
@@ -295,8 +291,7 @@ def hand_ledger_to_implementer(paths_module):
         env["CLAUDE_PROJECT_DIR"] = str(main)
         env.pop("CLAUDE_PID", None)
 
-        def send(event, **fields):
-            payload = {"hook_event_name": event, "session_id": SESSION_ID, "cwd": str(main), **fields}
+        def send(payload):
             subprocess.run(
                 [sys.executable, str(JOURNAL_HOOK)],
                 input=json.dumps(payload),
@@ -308,18 +303,11 @@ def hand_ledger_to_implementer(paths_module):
                 timeout=60,
             )
 
-        send("SubagentStart", agent_id=IMPLEMENTER_AGENT_ID, agent_type="implementer")
-        send(
-            "PostToolUse",
-            tool_name="Agent",
-            tool_input={
-                "subagent_type": "implementer",
-                "description": "implementer for the ticket",
-                "prompt": f"Ledger: {ledger}\nImplement the ticket.",
-                "run_in_background": True,
-            },
-            tool_response={"agentId": IMPLEMENTER_AGENT_ID},
+        events = model.main_thread_dispatch(
+            SESSION_ID, main, (IMPLEMENTER_AGENT_ID, "implementer"), f"Ledger: {ledger}\nImplement the ticket."
         )
+        for payload in events:
+            send(payload)
         return Path(paths_module.get_work_dir(str(main), "dispatch")) / f"{SESSION_ID}.jsonl"
 
     return hand
@@ -337,14 +325,8 @@ def run_dispatch(project):
         tool_input = {"description": "dispatch under test", "prompt": prompt, "isolation": isolation}
         subagent = {True: {}, False: {"subagent_type": target}}[target is None]
         tool_input.update(subagent)
-        hook_input = {
-            "session_id": SESSION_ID,
-            "cwd": str(project),
-            "hook_event_name": "PreToolUse",
-            "tool_name": "Agent",
-            "tool_input": tool_input,
-        }
-        hook_input.update({True: {}, False: {"agent_type": caller}}[caller is None])
+        caller_fields = {True: {}, False: {"agent_type": caller}}[caller is None]
+        hook_input = model.tool_call(SESSION_ID, project, "Agent", tool_input, **caller_fields)
         return _run_script(DISPATCH_GUARD, hook_input, project)
 
     return run
@@ -355,12 +337,7 @@ def run_debug_tag_stop(hook_env):
     """Run check-debug-tags.py as the debugger's Stop hook, its first stop, from `cwd`."""
 
     def run(cwd):
-        hook_input = {
-            "session_id": SESSION_ID,
-            "cwd": str(cwd),
-            "hook_event_name": "SubagentStop",
-            "stop_hook_active": False,
-        }
+        hook_input = model.subagent_stop(SESSION_ID, cwd, "debugger-under-test", "debugger", stop_hook_active=False)
         return _run_script(DEBUG_TAG_CHECK, hook_input, cwd, cwd)
 
     return run

@@ -106,6 +106,9 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tests/recover_journal/ feeds journal.py hook inputs and checks the parent field, recover's tree
   folding, pause's stop list, that an agent waiting on its own background work stays unfinished,
   and the prompt-submit notice for an old process's undelivered report.
+  tests/hook_inputs/ checks tests/hook_event_model.py, the one shared model of the event orders the
+  harness produces (a main-thread background dispatch, a nested dispatch, a turn ending on a
+  background shell), and lints every test file under tests/ for a hook input built outside it.
   tests/epic_orchestration/ checks the implement skill's epic orchestration text: mode selection,
   the wave loop, referrals, the merge of a ready ticket and the 30-minute check-in.
   tests/oneshot_build/ checks one-shot's build stage text: ticket orchestrators, the run ledger as
@@ -129,7 +132,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   reused and ran ledger lines.
   tests/rerun_radius/ checks the Agent workflow block's optional Wide-run command and Always-run
   tests lines: setup-skills' template, sync-skills' drift check, the profiles' wide-run row and
-  json-rag's block, read from its checkout on this machine. It also drives the radius selector,
+  jsonrag's block, read from its checkout on this machine. It also drives the radius selector,
   skills/run-tests/radius.py, in throwaway pytest, jest and vitest git repos it builds, and checks
   the jest profile's radius-run row.
   tests/repair_surface/ checks the triager's names-only surface line, the test author's narrow
@@ -227,8 +230,9 @@ What triggers execution, and what crosses each boundary.
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
 - Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
   writes and writes outside its worktree, its ledger and worker sidecar excepted, via
-  implement-tests/hooks/guard-implementer-tests.py, which reads the dispatch journal for the
-  ledger the dispatch handed the agent), test-author (PreToolUse
+  implement-tests/hooks/guard-implementer-tests.py, which takes the ledger the dispatch handed
+  the agent from the dispatch journal, else from the agent's own transcript, and denies every write of an
+  agent with no such ledger), test-author (PreToolUse
   guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
   They fire only inside that agent, and only if the skill is linked and the repo folder trusted;
   guard-dispatch.py refuses to dispatch these agents otherwise. The one-shot skill carries its
@@ -337,7 +341,8 @@ Python 3.9 or later, git and Claude Code are needed; setup installs prek and, fo
 needs Node.js 20. In Claude Code the same is /setup-skills; /sync-skills pulls and re-runs it.
 
 Tests. There is no pytest config file (no pytest.ini, pyproject.toml or tox.ini) and no root
-conftest.py; most feature folders under tests/ carry their own conftest.py for their harness. The
+conftest.py; most feature folders under tests/ carry their own conftest.py for their harness, and each
+builds its hook inputs through tests/hook_event_model.py. The
 tests under tests/setup_skills/ load setup.py by path with importlib and use git in temp repos. pytest
 is not a dependency of anything here, so it runs through uv, from the repo root. The full command,
 which run-tests and ship read, is in tests/README.md.

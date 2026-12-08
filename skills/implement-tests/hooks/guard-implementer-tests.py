@@ -7,16 +7,17 @@ Write and NotebookEdit: "never edit, skip or delete a test", and "write only ins
 worktree". The two files it may write outside the worktree are its ledger and that ticket's
 worker sidecar (the ledger's stem and `.workers`), both in the working folder of the main checkout.
 The Agent tool starts a subagent without isolation in its parent's directory, the main checkout,
-so the hook cannot take its worktree from the cwd. It takes the dispatch's instead: the dispatch
-journal records, under the agent id, the ledger the prompt handed over, and the worktree is the one
-holding the branch that ledger's header names. A dispatch returns, and the journal writes that line,
-before the agent's first write when it runs in the background, which the implementer always does.
-Where no line exists (a foreground dispatch writes it only once the agent has ended), the cwd
-decides: from the main checkout "its worktree" is every worktree under the worktree root and its
-ledgers and sidecars are those of the tickets they hold (the number after the type in the branch,
-`fix/100-x` is ticket 100); from inside a linked worktree it is that worktree alone.
-Bash writes (redirects, sed -i) are not caught here; the run-tests hash check
-catches those after the fact and fails the round.
+and every agent of a session shares the shell's folder, so the hook never takes a worktree from the
+cwd. It takes the dispatch's: the ledger the prompt handed over, whose header names a branch, and the
+worktree is the one holding it. It looks the ledger up in order, and the first source naming one
+wins: a binding the journal already holds for the agent id; the journal's detail line for the
+agent id, which a dispatch made by the main thread has written before the agent's first write and a
+dispatch made by a subagent writes only when the child ends; the agent's own transcript
+(<transcript dir>/<session>/subagents/agent-<agent id>.jsonl), its first line (the dispatch prompt)
+searched as raw text for the ledger, whose hit is recorded in the journal as a `binding` line so
+later writes are decided from the journal. An agent with no binding has every write denied. Every
+deny names the path and says it is final.
+Bash writes (redirects, sed -i) are not caught here; a deny being final is the defence.
 
 Reads the hook JSON on stdin; prints a deny decision or nothing.
 
@@ -38,9 +39,12 @@ TEST_BASENAME = re.compile(
 HERE = os.path.dirname(os.path.abspath(__file__))
 PATHS = os.path.join(HERE, "..", "..", "setup-skills", "hooks", "paths.py")
 JOURNAL = os.path.join(HERE, "..", "..", "recover", "hooks", "journal.py")
-TICKET_IN_BRANCH = re.compile(r"/(\d+)-")
 LEDGER_BRANCH = re.compile(r"^Branch:[ \t]*(\S+)", re.M)
 HEADER_BYTES = 4000  # the ledger header sits at the top, as the session brief reads it
+FINAL = ("This deny is final: report blocked, and never write {target} another way, through the "
+         "shell or any other tool.")
+NO_DISPATCH = ("no dispatch is on record for this implementer (its dispatch prompt names no ledger); "
+               "dispatch it through /implement, or run setup-skills")
 
 
 def find_checkout_root(path: str) -> str | None:
@@ -91,19 +95,44 @@ def load_module(path, name):
     return module
 
 
-def find_handed_ledger(event, cwd, paths):
-    """The implement ledger this agent's dispatch handed it, as the dispatch journal recorded it
-    under the agent's id; None when no line names one."""
+def read_transcript_ledger(event, session, journal):
+    """The ledger the dispatch prompt names, searched as raw text in the first line of the agent's
+    own transcript (one JSON entry per line, the prompt first), with the pattern the journal records
+    a returned dispatch's ledger by; None when the transcript is missing, unreadable or its first
+    line names none, so a ledger the agent later reads or quotes never binds it."""
+    transcript = event.get("transcript_path")
+    if not transcript:
+        return None
+    name = f"agent-{journal.safe(event['agent_id'])}.jsonl"
+    try:
+        with open(os.path.join(os.path.dirname(transcript), session, "subagents", name),
+                  encoding="utf-8", errors="replace") as f:
+            return journal.ledger_of(f.readline())[0]
+    except OSError:
+        return None
+
+
+def find_handed_ledger(event, work, paths):
+    """The implement ledger this agent's dispatch handed it, from the first source that names one:
+    the binding the journal holds for the agent's id, the journal's detail line for it, the agent's
+    transcript, whose hit is then recorded as the binding. None when none names an implement ledger."""
     journal = load_module(JOURNAL, "journal")
     session = journal.safe(event.get("session_id"))
     if not (session and event.get("agent_id")):
         return None
-    events, _ = journal.read(os.path.join(journal.journal_dir(cwd), session + ".jsonl"))
-    named = (journal.state(events)[0].get(event["agent_id"]) or {}).get("ledger") or ""
-    folder, key = os.path.split(named)
+    log = os.path.join(journal.journal_dir(work), session + ".jsonl")
+    events, _ = journal.read(log)
+    named = next((e.get("ledger") for e in events
+                  if e.get("ev") == "binding" and e.get("agent") == event["agent_id"]), None)
+    named = named or (journal.state(events)[0].get(event["agent_id"]) or {}).get("ledger")
+    if not named:
+        named = read_transcript_ledger(event, session, journal)
+        if named:
+            journal.append(log, {"ev": "binding", "agent": event["agent_id"], "ledger": named})
+    folder, key = os.path.split(named or "")
     if folder != paths.FOLDERS["implement"]:
         return None
-    return os.path.realpath(os.path.join(paths.get_work_dir(cwd, "implement"), key + ".md"))
+    return os.path.realpath(os.path.join(paths.get_work_dir(work, "implement"), key + ".md"))
 
 
 def get_handed_scope(ledger, held):
@@ -118,40 +147,27 @@ def get_handed_scope(ledger, held):
     return trees, [ledger, os.path.splitext(ledger)[0] + ".workers"]
 
 
-def get_cwd_scope(work, main_dir, held, paths):
-    """(worktrees, files) when no dispatch is on record: the worktree the cwd is in, or from the
-    main checkout every worktree under the worktree root, with the ledgers and sidecars of the
-    tickets they hold."""
-    root = os.path.join(main_dir, paths.WORKTREE_ROOT) + os.sep
-    trees = [path for path in held if (path.startswith(root) if work == main_dir else path == work)]
-    folder = paths.get_work_dir(work, "implement")
-    tickets = [m.group(1) for path in trees if (m := TICKET_IN_BRANCH.search(held[path]))]
-    return trees, [os.path.realpath(os.path.join(folder, t + ext)) for t in tickets
-                   for ext in (".md", ".workers")]
-
-
 def find_stray_write(target, event, cwd):
     """The deny reason for a path outside the implementer's worktree that is not its ledger or
-    worker sidecar, else None. Nothing is denied when the cwd is in no checkout or git cannot list
-    the worktrees."""
-    work = find_checkout_root(os.path.realpath(cwd))
-    if not work:
-        return None
+    worker sidecar, else None. An agent whose dispatch is not on record gets every path denied."""
+    # The session's project decides which repo is read; the shell's folder only when it is unset.
+    project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
+    work = find_checkout_root(project) or project
     paths = load_module(PATHS, "paths")
-    main_dir = os.path.realpath(paths.find_main_checkout(work))
+    ledger = find_handed_ledger(event, work, paths)
+    if not ledger:
+        return NO_DISPATCH
     listed = paths.list_worktrees(work)
     if listed is None:
-        return None
+        return "git cannot list the worktrees"
     held = {os.path.realpath(path): branch.removeprefix("refs/heads/") for path, branch in listed}
-    ledger = find_handed_ledger(event, work, paths)
-    trees, files = (get_handed_scope(ledger, held) if ledger
-                    else get_cwd_scope(work, main_dir, held, paths))
+    trees, files = get_handed_scope(ledger, held)
     full = os.path.realpath(os.path.join(cwd, target))
     if full in files or any((full + os.sep).startswith(tree + os.sep) for tree in trees):
         return None
-    return (f"the implementer writes only inside its worktree ({', '.join(trees) or 'none found'}), "
-            "its ledger and its worker sidecar" + (f" ({', '.join(files)})" if files else "")
-            + f"; {target} is outside them. Scratch goes through the shell, never a file tool.")
+    return (f"the implementer writes only inside its worktree ({', '.join(trees) or 'no worktree was found'}), "
+            f"its ledger and its worker sidecar ({', '.join(files)}); {target} is outside them. "
+            "Scratch goes to the session scratchpad, through the shell")
 
 
 def main() -> None:
@@ -179,6 +195,7 @@ def main() -> None:
             stray = f"the hook could not load the paths or the journal ({exc!r}); call refused"
         reason = f"{tool} on {target}: {stray}" if stray else None
     if reason:
+        reason = f"{reason.rstrip('.')}. {FINAL.format(target=target)}"
         print(json.dumps({
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",

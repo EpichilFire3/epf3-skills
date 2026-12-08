@@ -658,7 +658,7 @@ flowchart LR
 | `Explore` | `brainstorm`, `minidiff`, `experiment`, `implement`, `implement-tests`, `wizard`, or any session | replaces the built-in `Explore`; reads the recon map first |
 | `spec-reviewer` | `to-spec` | once per spec, then one scoped re-review after fixes, blocking |
 | `experimenter` | `experiment` | one per approved card, background, several at once |
-| `implementer` | `implement`, every ticket; `run-tests` and `ship` for `CODE` fixes | one per ticket, background, own worktree |
+| `implementer` | `implement`, every ticket; `run-tests` and `ship` for `CODE` fixes | one per ticket, own worktree |
 | `test-author` | `implement-tests`; `run-tests` and `ship` for `TEST` fixes | one per ticket; blocking below 3 tickets, background at 3+ |
 | `test-triager` | `run-tests`, every failure domain | one per domain, in parallel, blocking |
 | `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then a scoped re-review after each review fix wave |

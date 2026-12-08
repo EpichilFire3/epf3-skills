@@ -26,6 +26,10 @@ by relaunching it from its run ID in the session that started it.
 **Dispatch journal.** The per-session, append-only record of dispatches starting and stopping,
 written by hooks whether or not the user paused.
 
+**Dispatch binding.** The ledger an implementer's dispatch handed it, keyed by the agent's ID and
+found in the dispatch journal or, failing that, in the agent's own transcript. It decides which
+worktree, ledger and worker sidecar are the implementer's.
+
 **Unfinished dispatch.** A dispatch with no stop line and no handled line in the journal after its
 latest start line. A stopped-by-pause line does not finish it, and neither does a stop line while
 it waits on a background shell it started since its last report.
@@ -238,6 +242,10 @@ its old-to-new table is the one place a tracked file names an old path.
 **Worker sidecar.** The file `.epf3/implement/<n>.workers`, in which the implementer's wide run records
 the worker count it got. One of the two files the implementer may write outside its worktree, with
 its ledger.
+
+**Skip licence.** A spec item, named in a test skip's reason, whose behaviour requires the test to
+skip under a condition (no git history, a missing runner). A skip is allowed only with one, and
+only for an item the ticket covers.
 
 ## Tools
 

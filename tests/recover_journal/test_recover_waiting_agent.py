@@ -109,19 +109,12 @@ def test_a_waiting_stop_from_the_old_process_is_not_an_undelivered_report(
 
 
 def test_the_report_of_a_waiting_agent_that_then_finishes_in_the_old_process_is_undelivered(
-    journal, journal_path, waiting_orchestrator, hook_event, stop, reloaded, me
+    journal, journal_path, waiting_orchestrator, restart_agent, hand_back, stop, reloaded, me
 ):
     reloaded()
     pid = waiting_orchestrator.pid
-    hook_event("SubagentStart", pid, agent_id=ORCHESTRATOR, agent_type="ticket-orchestrator")
-    hook_event(
-        "PreToolUse",
-        pid,
-        tool_name="SubagentHandback",
-        tool_input={"message": "#76  ready, awaiting review"},
-        agent_id=ORCHESTRATOR,
-        agent_type="ticket-orchestrator",
-    )
+    restart_agent(ORCHESTRATOR, "ticket-orchestrator", pid)
+    hand_back(ORCHESTRATOR, "ticket-orchestrator", pid, "#76  ready, awaiting review")
     stop(ORCHESTRATOR, "ticket-orchestrator", pid, "")
 
     result = journal.summary(journal_path, me)
@@ -145,21 +138,14 @@ def test_a_fork_that_stops_without_a_hand_back_is_finished(
 
 
 def test_a_wake_after_the_report_that_stops_without_one_is_still_finished(
-    journal, journal_path, dispatch, launch_suite, hook_event, stop, doomed, reloaded, me
+    journal, journal_path, dispatch, launch_suite, restart_agent, hand_back, stop, doomed, reloaded, me
 ):
     """A leftover background wait wakes an agent that already reported; it ends at once."""
     dispatch(IMPLEMENTER, "implementer", "Ledger: .epf3/implement/76.md\nGo.", doomed.pid)
     launch_suite(IMPLEMENTER, "implementer", doomed.pid, SUITE)
-    hook_event(
-        "PreToolUse",
-        doomed.pid,
-        tool_name="SubagentHandback",
-        tool_input={"message": "#76  done"},
-        agent_id=IMPLEMENTER,
-        agent_type="implementer",
-    )
+    hand_back(IMPLEMENTER, "implementer", doomed.pid, "#76  done")
     stop(IMPLEMENTER, "implementer", doomed.pid, "")
-    hook_event("SubagentStart", doomed.pid, agent_id=IMPLEMENTER, agent_type="implementer")
+    restart_agent(IMPLEMENTER, "implementer", doomed.pid)
     stop(IMPLEMENTER, "implementer", doomed.pid, "That notification is a leftover wait. The report has gone.")
     doomed.end()
     reloaded()
@@ -170,21 +156,14 @@ def test_a_wake_after_the_report_that_stops_without_one_is_still_finished(
 
 
 def test_a_continued_run_that_waits_on_its_own_suite_after_an_earlier_report_is_unfinished(
-    journal, journal_path, dispatch, launch_suite, hook_event, stop, doomed, reloaded, me
+    journal, journal_path, dispatch, launch_suite, restart_agent, hand_back, stop, doomed, reloaded, me
 ):
     """Each run is tracked on its own (Behaviour 2): a fix wave sent by SendMessage after the first
     report starts a new run, which waits on its suite and has not reported."""
     dispatch(IMPLEMENTER, "implementer", "Ledger: .epf3/implement/76.md\nGo.", doomed.pid)
-    hook_event(
-        "PreToolUse",
-        doomed.pid,
-        tool_name="SubagentHandback",
-        tool_input={"message": "#76  done"},
-        agent_id=IMPLEMENTER,
-        agent_type="implementer",
-    )
+    hand_back(IMPLEMENTER, "implementer", doomed.pid, "#76  done")
     stop(IMPLEMENTER, "implementer", doomed.pid, "")
-    hook_event("SubagentStart", doomed.pid, agent_id=IMPLEMENTER, agent_type="implementer")
+    restart_agent(IMPLEMENTER, "implementer", doomed.pid)
     launch_suite(IMPLEMENTER, "implementer", doomed.pid, SUITE)
     stop(IMPLEMENTER, "implementer", doomed.pid, "The fix is in. Waiting on the full suite.", [SUITE])
     reloaded()

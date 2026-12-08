@@ -76,9 +76,14 @@ def machine():
 
 @pytest.fixture
 def budget_lines(slot_env, elsewhere):
-    """Run `epf3-slot --status` on a calm machine with `overrides` and return its budget lines."""
+    """Run `epf3-slot --status` on a calm machine with `overrides` and return its budget lines.
+
+    With no worker_mem_gb override the config holds no per-worker budget at all (None leaves the key
+    out), so the default the wrapper applies is the one `--status` prints.
+    """
 
     def run(**overrides):
+        overrides = {"worker_mem_gb": None, **overrides}
         done = subprocess.run(
             [sys.executable, str(SLOT_SCRIPT), "--status"],
             cwd=str(elsewhere),

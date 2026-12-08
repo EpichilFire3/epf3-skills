@@ -13,6 +13,7 @@ XDG_STATE_HOME and EPF3_CLEANROOM_HOME point at empty temporary folders, so no t
 writes the real ones. A test that wants one check to fail removes that one piece.
 """
 
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -22,6 +23,18 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+def _load_event_model():
+    """tests/hook_event_model.py, the shared model every hook input is taken from (spec
+    dispatch-binding-and-test-edits, Behaviour 19 to 21), loaded by path."""
+    spec = importlib.util.spec_from_file_location("dispatch_guard_event_model", REPO / "tests" / "hook_event_model.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+event_model = _load_event_model()
 GUARD = REPO / "skills" / "setup-skills" / "hooks" / "guard-dispatch.py"
 AGENTS = REPO / "agents"
 SESSION_ID = "dispatch-guard-test-session"
@@ -150,15 +163,8 @@ def run_guard(project):
             tool_input["subagent_type"] = target
         if model is not None:
             tool_input["model"] = model
-        hook_input = {
-            "session_id": SESSION_ID,
-            "cwd": str(project),
-            "hook_event_name": "PreToolUse",
-            "tool_name": tool_name,
-            "tool_input": tool_input,
-        }
-        if caller is not None:
-            hook_input["agent_type"] = caller
+        caller_fields = {} if caller is None else {"agent_type": caller}
+        hook_input = event_model.tool_call(SESSION_ID, project, tool_name, tool_input, **caller_fields)
         return subprocess.run(
             [sys.executable, str(GUARD)],
             input=json.dumps(hook_input),

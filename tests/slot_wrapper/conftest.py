@@ -32,6 +32,12 @@ SLOT_SCRIPT = REPO / "skills" / "setup-skills" / "epf3-slot.py"
 # The slot count every machine.json here declares (DEFAULTS key `slots`).
 MACHINE_SLOTS = 3
 
+# A per-worker memory budget (DEFAULTS key `worker_mem_gb`) that any real machine's memory covers many
+# times over, so the machine's own free memory never lowers the slots a command is granted below the
+# MACHINE_SLOTS the harness fixes. A test that needs the 2 GB default passes worker_mem_gb=None to
+# slot_env, which leaves the key out of machine.json.
+EVERY_WORKER_FITS_GB = 0.001
+
 # Every DEFAULTS key, each a positive number. Calm: no load or memory reading reaches a threshold.
 # Strained: any load and any real memory reading is past both thresholds, while the critical floor
 # stays low enough that the wrapper never waits on memory.
@@ -43,6 +49,7 @@ LEVEL_CONFIGS = {
         "strained_mem_mb": 1,
         "critical_mem_mb": 1,
         "slots": MACHINE_SLOTS,
+        "worker_mem_gb": EVERY_WORKER_FITS_GB,
     },
     "strained": {
         "busy_load": 0.001,
@@ -51,6 +58,7 @@ LEVEL_CONFIGS = {
         "strained_mem_mb": 1000000000,
         "critical_mem_mb": 1,
         "slots": MACHINE_SLOTS,
+        "worker_mem_gb": EVERY_WORKER_FITS_GB,
     },
 }
 
@@ -101,6 +109,7 @@ def slot_env(tmp_path, home, state_home):
         machine_json = config_home / "epf3" / "machine.json"
         machine_json.parent.mkdir(parents=True, exist_ok=True)
         config = {**LEVEL_CONFIGS[level], **overrides}
+        config = {key: value for key, value in config.items() if value is not None}
         machine_json.write_text(json.dumps(config), encoding="utf-8")
         env = dict(os.environ)
         env.pop("EPF3_SLOTS", None)

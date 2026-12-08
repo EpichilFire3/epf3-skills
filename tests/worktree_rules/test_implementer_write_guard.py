@@ -11,12 +11,14 @@ The seam is skills/implement-tests/hooks/guard-implementer-tests.py, a PreToolUs
 the hook JSON on stdin. The worktree is <main>/.worktrees/fix-100-x on branch fix/100-x, so the
 ticket is 100; the ledger is 100.md and the worker sidecar 100.workers (worker.md), both in the
 implement working folder of the main checkout, under the working root (<main>/.epf3/implement/,
-from paths.py; spec Behaviour 1: sidecar files keep their names relative to the folder). The guard's docstring (bundle): from the main checkout, which is where an
-Agent subagent without isolation starts, its worktrees are every worktree under the worktree root
-and its ledgers those of the tickets they hold; from inside a linked worktree, that one alone.
+from paths.py; spec Behaviour 1: sidecar files keep their names relative to the folder). The shell's
+folder, the main checkout where an Agent subagent without isolation starts or a linked worktree,
+never decides the scope (spec dispatch-binding, Behaviour 1).
 
-The journal-less cases above run that cwd fallback. The scope the real pipeline takes is the
-dispatch's: journal.py (hook mode) records, under the agent id, the ledger the prompt handed over;
+An implementer with no dispatch binding has every file-tool write denied (spec dispatch-binding,
+Failure 23); the journal-less cases here are denials only, and the allowed writes are dispatched
+ones. The scope the real pipeline takes is the dispatch's: journal.py (hook mode) records, under the
+agent id, the ledger the prompt handed over;
 the guard takes the worktree holding the branch that ledger's header names (`Branch:`), and the
 ledger and its sidecar (the ledger's stem and `.workers`) are the two files outside it. The
 dispatch-scoped cases write that journal line through journal.py itself and run the guard with the
@@ -31,36 +33,10 @@ ALLOWED = (0, "allow")
 REFUSED = (0, "deny")
 
 
-@pytest.mark.parametrize("tool_name", ["Write", "Edit"])
-def test_implementer_in_its_worktree_writes_its_ledger(implementer_call, verdict, implementer_tree, tool_name):
-    tree = implementer_tree
-
-    result = implementer_call(tool_name, tree.ledger, tree.worktree, tree.main)
-
-    assert verdict(result) == ALLOWED
-
-
-def test_implementer_in_its_worktree_writes_its_worker_sidecar(implementer_call, verdict, implementer_tree):
-    tree = implementer_tree
-
-    result = implementer_call("Write", tree.sidecar, tree.worktree, tree.main)
-
-    assert verdict(result) == ALLOWED
-
-
 INSIDE = {
     "Write": lambda tree: tree.worktree / "src" / "app.py",
     "NotebookEdit": lambda tree: tree.worktree / "notebooks" / "analysis.ipynb",
 }
-
-
-@pytest.mark.parametrize("tool_name", sorted(INSIDE), ids=sorted(INSIDE))
-def test_implementer_in_its_worktree_writes_inside_its_worktree(implementer_call, verdict, implementer_tree, tool_name):
-    tree = implementer_tree
-
-    result = implementer_call(tool_name, INSIDE[tool_name](tree), tree.worktree, tree.main)
-
-    assert verdict(result) == ALLOWED
 
 
 # id -> (tool, target) for a write outside the worktree that is neither L nor the sidecar.
@@ -100,24 +76,6 @@ def test_implementer_write_outside_its_worktree_names_the_path(implementer_call,
     assert path in refusal_reason(result)
 
 
-def test_implementer_from_the_main_checkout_writes_inside_a_worktree(implementer_call, verdict, implementer_tree):
-    tree = implementer_tree
-
-    result = implementer_call("Write", tree.worktree / "src" / "app.py", tree.main, tree.main)
-
-    assert verdict(result) == ALLOWED
-
-
-def test_implementer_from_the_main_checkout_writes_the_ledger_of_a_held_ticket(
-    implementer_call, verdict, implementer_tree
-):
-    tree = implementer_tree
-
-    result = implementer_call("Write", tree.ledger, tree.main, tree.main)
-
-    assert verdict(result) == ALLOWED
-
-
 FROM_MAIN_OUTSIDE = {
     "main-checkout-source": lambda tree: tree.main / "src" / "app.py",
     "unheld-ticket-ledger": lambda tree: tree.implement_dir / "102.md",
@@ -138,17 +96,23 @@ def test_implementer_from_the_main_checkout_write_outside_the_worktrees_is_denie
 @pytest.fixture
 def spaced_tree(make_main, add_worktree, paths_module):
     """A main checkout whose folder name holds spaces and an accented letter, with worktree
-    fix-100-x and ledger 100 in its implement working folder (paths.py)."""
+    fix-100-x and ledger 100, whose header names branch fix/100-x, in its implement working folder
+    (paths.py)."""
     main = make_main("main checkout café")
     worktree = add_worktree(main, "fix-100-x", "fix/100-x")
     ledger = Path(paths_module.get_work_dir(str(main), "implement")) / "100.md"
     ledger.parent.mkdir(parents=True)
-    ledger.write_text("# implement #100\n", encoding="utf-8")
+    ledger.write_text(
+        "# implement #100\n\nStatus: in progress\nTicket: #100\nBranch: fix/100-x\n", encoding="utf-8"
+    )
     return main, worktree, ledger
 
 
-def test_implementer_in_a_checkout_with_spaces_writes_its_ledger(implementer_call, verdict, spaced_tree):
+def test_implementer_in_a_checkout_with_spaces_writes_its_ledger(
+    implementer_call, verdict, spaced_tree, hand_ledger_to_implementer
+):
     main, worktree, ledger = spaced_tree
+    hand_ledger_to_implementer(main, ledger)
 
     result = implementer_call("Write", ledger, worktree, main)
 
@@ -209,8 +173,8 @@ def test_dispatched_implementer_from_the_main_checkout_writes_inside_its_worktre
     assert verdict(result) == ALLOWED
 
 
-# Outside the handed worktree, ledger and sidecar. Another worktree under .worktrees/ is writable
-# in the journal-less fallback, so only the dispatch scope denies it.
+# Outside the handed worktree, ledger and sidecar. An implementer with no dispatch binding is denied
+# every write, so only a dispatched implementer shows the scope denying another worktree and the rest.
 DISPATCHED_OUTSIDE = {
     "another-worktree": ("Edit", lambda tree: tree.other_worktree / "src" / "app.py"),
     "other-ticket-ledger": ("Write", lambda tree: tree.other_ledger),
