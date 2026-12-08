@@ -9,9 +9,10 @@ failed hash check, and not before. A round whose failures are all new, with ever
   not make, is not escalated: the failure goes to step 9's breaker at once, parked with a ruling that
   names the file or the decision for the user. Any other block escalates as the bullets below say.
 - **A `blocked` with a `Test change` field** (a fix-round implementer whose fix needs a change inside
-  an existing test file) is not escalated either: each file of the field is a `TEST` finding for
-  the next round, its authority the spec item the field names, and a file with no item parks as
-  `SPEC` at the breaker.
+  an existing test file) is not escalated either. When the ticket covers every item the field
+  names, each file of the field is a `TEST` finding for the next round, its authority the spec
+  item. A file with no item, or an item the ticket does not cover, parks as `SPEC` at the breaker (a
+  divergence for the user), as `../implement/escalation.md` routes the same field.
 - **After a failed hash check** (step 8), the next round dispatches every worker of that round
   (implementer or test-author) fresh on `opus` with `Model row: run-tests escalation`, the ledger's
   round history and the violation named in the payload.

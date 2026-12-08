@@ -23,8 +23,13 @@ a fix-wave implementer in `ship` that returns `blocked`.
     spec item quoted from the spec). The implement-tests ledger's header and ticket text are
     written first when that stage has not run (`../implement-tests/SKILL.md`, Ledger). The
     dispatch names no model, so the agent's pin applies. The author never edits code. On its
-    `done`, the orchestrator commits the files as `triager-prompt.md` says, the implement stage
-    counts as finished and the chain continues from the stage after it. A repair that does not
+    `done`, the orchestrator commits the files as `triager-prompt.md` says (a `test(` subject), and
+    in `implement` that stage counts as finished and the chain continues from the stage after it.
+    That stage, `implement-tests`, runs with `--again`, because the repair commit already carries a
+    `test(` subject and its input gate would otherwise say the suite exists, and it resumes the
+    implement-tests ledger written first here (its Ledger, Resume rule). In `ship`, a fix-wave
+    implementer's `Test change` is routed by `ship` step 7's `TEST` route (a `test-author` dispatch
+    with the field as the finding), never an implementer, and no chain continues. A repair that does not
     resolve the change ends where `run-tests` ends after its last repair round (its step 9, the
     breaker): each open failure parked with a ruling, the ticket `in-progress` with a `blocked`
     comment naming them.

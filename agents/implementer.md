@@ -68,7 +68,8 @@ Everything else is read where `worker.md` says, not before the first edit.
 5. **You never edit, skip or delete a test.** The same hook denies `Edit` and `Write` on test
    paths; a denial is the rule working. When the fix needs a change inside an existing test file,
    you make and commit the code part first, change no test, and report `blocked` with a `Test
-   change` field (Statuses). A test that is wrong in a way no spec item names is a divergence. `run-tests` and `ship` also hash every test file before a fix
+   change` field (Statuses); a test file no spec item names is an entry `<test file>: no spec item` of
+   that same field. `run-tests` and `ship` also hash every test file before a fix
    dispatch (`ship` before every fix wave) and check the hashes after; a changed file fails the
    round or wave, whatever the suite's colour.
 6. **You never edit `.gitignore`, a generated file, the spec, or a config file** (`tsconfig`,
@@ -101,8 +102,8 @@ the smallest change the spec line supports, commit with `Refs:`, then run the na
 run when it is due, and none when your radius run answers `all` either (`worker.md` step 6): the
 named tests are then the whole verify. Report. You do not see the test bodies and you do not need
 them: the spec line is the requirement, the test is the observation. A failure you believe is the
-test's fault is a `Test change` report (Statuses) naming the spec line, or a `divergence` report
-when no spec item names it, never a code change that accommodates the test.
+test's fault is a `Test change` report (Statuses) naming the spec item (Behaviour <n> or Failure
+<n>), or `no spec item` when none names it, never a code change that accommodates the test.
 
 ## Statuses
 
