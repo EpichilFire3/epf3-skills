@@ -2,11 +2,10 @@
 
 Spec dispatch-binding-and-test-edits, Behaviour 11, 12 and 13 and Failure 27; ticket DBT-02,
 acceptance criteria 2 to 5. The seam is the orchestrator's instructions, agents/ticket-orchestrator.md;
-the escalation a blocked implementer report leads to is skills/implement/escalation.md, and the end
-run-tests reaches after its last repair round is in skills/run-tests/SKILL.md and
-skills/run-tests/escalation.md. Each test asserts one statement as a sentence holding the markers the
-ticket and spec name: "Test change", "test-author repair", "escalation", "divergence", "answer",
-"ruling", "parked".
+the escalation a blocked implementer report leads to is skills/implement/escalation.md, which also
+states where an unresolved test-author repair ends. Each test asserts one statement as a sentence
+holding the markers the ticket and spec name: "Test change", "test-author repair", "escalation",
+"divergence", "answer", "ruling", "parked", "last repair round".
 """
 
 TEST_CHANGE = r"(?i)\btest change\b"
@@ -72,6 +71,17 @@ def test_orchestrator_takes_any_other_answer_as_the_ruling_for_the_stop(has_sent
 
 
 def test_unresolved_test_change_repair_parks_the_open_failures(has_sentence_with):
+    # Failure 27: "A test-author repair that does not resolve the change goes through the same end
+    # run-tests reaches after its last repair round: each open failure is parked with a ruling, ..."
     assert has_sentence_with(
-        ("orchestrator", "run_tests", "run_tests_escalation"), TEST_CHANGE, r"(?i)\bpark\w*"
-    ), "no sentence ends an unresolved Test change repair with the open failures parked"
+        ("orchestrator", "implement_escalation"),
+        REPAIR,
+        r"(?i)(\bnot resolve|n't resolve|\bunresolved\b|\bfails? to resolve)",
+        r"(?i)\bchange\b",
+        r"(?i)(\bbreaker\b|\blast repair round\b)",
+        r"(?i)\bpark\w*",
+        r"(?i)\bfailures?\b",
+    ), (
+        "no sentence ends a test-author repair that does not resolve the change where run-tests"
+        " ends after its last repair round, with the open failures parked"
+    )

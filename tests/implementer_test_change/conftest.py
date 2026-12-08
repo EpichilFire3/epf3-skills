@@ -69,11 +69,6 @@ def sentences_of(*names):
     return found
 
 
-def doc_text(name):
-    """The whole document, whitespace collapsed."""
-    return " ".join(DOCS[name].read_text(encoding="utf-8").split())
-
-
 @pytest.fixture
 def has_sentence_with():
     """True when one sentence of the named documents matches every pattern."""
