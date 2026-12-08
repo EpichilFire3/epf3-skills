@@ -12,6 +12,27 @@ The row, quoted from the model table:
 Read each `blocked` report for what would unblock the ticket. This holds for `implement` and for
 a fix-wave implementer in `ship` that returns `blocked`.
 
+- **A `Test change` field** (the implementer's fix needs a change inside an existing test file; the
+  code part is already committed on the branch): neither a decision nor a failure to escalate, and
+  no implementer is dispatched for it, Opus included. Read the field against the ticket's `Covers`
+  line: the items it names are `Behaviour <n>` and `Failure <n>`.
+  - **Every test file has a spec item and the ticket covers every item named**: dispatch a
+    `test-author` repair for those files, the dispatch `../run-tests/triager-prompt.md` (TEST and
+    HARNESS fix) gives for a test fault, with the field appended to the ticket's implement-tests
+    ledger under `## Round <k>` as the finding (`change` is the field's entry, `authority` the
+    spec item quoted from the spec). The implement-tests ledger's header and ticket text are
+    written first when that stage has not run (`../implement-tests/SKILL.md`, Ledger). The
+    dispatch names no model, so the agent's pin applies. The author never edits code. On its
+    `done`, the orchestrator commits the files as `triager-prompt.md` says, the implement stage
+    counts as finished and the chain continues from the stage after it. A repair that does not
+    resolve the change ends where `run-tests` ends after its last repair round (its step 9, the
+    breaker): each open failure parked with a ruling, the ticket `in-progress` with a `blocked`
+    comment naming them.
+  - **Any test file has no spec item, or the field names an item the ticket does not cover**: the
+    report is a `divergence` (`manage-tickets` divergence, quoting the field and the `Covers`
+    line), and it travels to the user as a referral. Nothing is escalated. The user's answer that a
+    test file has to change is carried out by a `test-author` repair as above, never an
+    implementer; any other answer is the ruling for that stop.
 - **A decision** (a design choice the ticket and the spec do not make): the design is unsettled.
   The ticket stops, the user is told, and the design is settled upstream by an addendum or a
   superseding spec. Nothing is escalated.

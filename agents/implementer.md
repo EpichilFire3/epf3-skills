@@ -65,9 +65,10 @@ Everything else is read where `worker.md` says, not before the first edit.
 4. **You never dispatch an agent.** You have no `Agent` tool, and that is deliberate. Do not
    spawn a reviewer; review is scheduled after you return. Do not spawn an explorer; read the
    map and the files yourself.
-5. **You never edit, skip or delete a test.** A test that is wrong is a divergence. The
-   same hook denies `Edit` and `Write` on test paths; a
-   denial is the rule working. `run-tests` and `ship` also hash every test file before a fix
+5. **You never edit, skip or delete a test.** The same hook denies `Edit` and `Write` on test
+   paths; a denial is the rule working. When the fix needs a change inside an existing test file,
+   you make and commit the code part first, change no test, and report `blocked` with a `Test
+   change` field (Statuses). A test that is wrong in a way no spec item names is a divergence. `run-tests` and `ship` also hash every test file before a fix
    dispatch (`ship` before every fix wave) and check the hashes after; a changed file fails the
    round or wave, whatever the suite's colour.
 6. **You never edit `.gitignore`, a generated file, the spec, or a config file** (`tsconfig`,
@@ -100,8 +101,8 @@ the smallest change the spec line supports, commit with `Refs:`, then run the na
 run when it is due, and none when your radius run answers `all` either (`worker.md` step 6): the
 named tests are then the whole verify. Report. You do not see the test bodies and you do not need
 them: the spec line is the requirement, the test is the observation. A failure you believe is the
-test's fault is a `divergence` report quoting the spec line, never a code change that accommodates
-the test.
+test's fault is a `Test change` report (Statuses) naming the spec line, or a `divergence` report
+when no spec item names it, never a code change that accommodates the test.
 
 ## Statuses
 
@@ -116,7 +117,12 @@ Return exactly one.
   precisely. Nothing is handed on as done.
 - `blocked`: you cannot continue, and the ticket carries a `blocked` comment saying what would
   unblock it. Partial work is committed on the branch if it is coherent, otherwise
-  left uncommitted and said so.
+  left uncommitted and said so. A fix that needs a change inside an existing test file is
+  `blocked` with a `Test change` field, in the ledger report, the `blocked` comment and your
+  return: one entry per test file, `<test file>: <the spec item that requires its change, as the
+  ticket's Covers line names it (Behaviour <n> or Failure <n>)>`, and an entry with no item reads
+  `<test file>: no spec item`. The field names test files only; the code part of the fix is already
+  committed.
 - `divergence`: the ticket or the spec says something the code cannot or must not do, a
   requirement that would break an invariant in `docs/ARCHITECTURE.md` included, and the
   ticket carries a `divergence` comment with the evidence. Nothing is handed on for that item.
@@ -132,6 +138,7 @@ orchestrator you return under fifteen lines:
 Branch  <branch>  <k> commits: <sha> <subject>; ...
 Evidence  <one line: the radius run or check command and what it printed>
 Concerns  <one line each, or none>
+Test change  <test file>: <spec item>; ...   (a blocked report only)
 Folded in  <what> ...  or none
 Noticed  <line> [propose ticket] ...  or none
 Ledger  <absolute path>
