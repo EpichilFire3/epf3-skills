@@ -520,21 +520,22 @@ def run_migration_from_a_session(claude_link):
 
 
 @pytest.fixture
-def journal_hook(migration_env):
-    """Send one journal.py hook event of session `session` from the repo, run under this process."""
+def journal_dispatch(migration_env):
+    """Journal, from the repo and under this process, the main thread's dispatch of `agent_type`
+    agent `agent` with `prompt` in session `session`, as the shared event model orders its events."""
 
-    def send(repo, session, event, **fields):
-        payload = event_model.hook_input(event, session, repo.root, **fields)
-        return subprocess.run(
-            [sys.executable, str(JOURNAL)],
-            cwd=str(repo.root),
-            input=json.dumps(payload),
-            env={**os.environ, "CLAUDE_PID": str(os.getpid())},
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=SUBPROCESS_TIMEOUT_S,
-        )
+    def send(repo, session, agent, agent_type, prompt):
+        for payload in event_model.main_thread_dispatch(session, repo.root, (agent, agent_type), prompt):
+            subprocess.run(
+                [sys.executable, str(JOURNAL)],
+                cwd=str(repo.root),
+                input=json.dumps(payload),
+                env={**os.environ, "CLAUDE_PID": str(os.getpid())},
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=SUBPROCESS_TIMEOUT_S,
+            )
 
     return send
 

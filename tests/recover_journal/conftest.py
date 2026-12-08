@@ -164,15 +164,15 @@ def journal_path(checkout):
 
 
 @pytest.fixture
-def hook_event(checkout):
-    """Send one hook event of session SESSION, run under the Claude process `pid` (CLAUDE_PID)."""
+def send_event(checkout):
+    """Send one event built by the shared event model to the journal hook, run under the Claude
+    process `pid` (CLAUDE_PID)."""
 
-    def send(event, pid, **fields):
-        payload = event_model.hook_input(event, SESSION, checkout, **fields)
+    def send(event, pid):
         return subprocess.run(
             [sys.executable, str(JOURNAL)],
             cwd=str(checkout),
-            input=json.dumps(payload),
+            input=json.dumps(event),
             env={**os.environ, "CLAUDE_PID": str(pid)},
             capture_output=True,
             text=True,
@@ -184,12 +184,17 @@ def hook_event(checkout):
 
 
 @pytest.fixture
-def dispatch(hook_event):
-    """Record one dispatch as Claude Code reports it: SubagentStart for the new agent, then the
-    PostToolUse of the caller's Agent call. A main-thread call carries no `agent_id` of its own; a
-    call from inside an agent carries that agent's `agent_id` and `agent_type`. `session` records the
-    dispatch in another session's journal than SESSION; `described=False` sends the Agent call with
-    no `description`."""
+def dispatch(send_event, checkout):
+    """Record one dispatch in the order the harness sends its events (the model's scenarios).
+
+    A main-thread dispatch is the background order: SubagentStart, then the returned Agent call, which
+    carries no `agent_id` of its own. A dispatch made from inside an agent (`caller`, as (agent_id,
+    agent_type)) is the nested order: SubagentStart, the child's stop when it ends, and only then the
+    returned Agent call, carrying the caller's `agent_id` and `agent_type`. By default the nested
+    child is still running, so only its SubagentStart has been sent and its returned call has not
+    landed; `ended=True` sends the whole order. `session` records the dispatch in another session's
+    journal than SESSION; `described=False` sends the Agent call with no `description`; `tool_name`
+    and `response` change the returned call."""
 
     def run(
         agent,
@@ -201,59 +206,96 @@ def dispatch(hook_event):
         response=None,
         session=None,
         described=True,
+        ended=False,
     ):
-        session_fields = {} if session is None else {"session_id": session}
-        hook_event("SubagentStart", pid, agent_id=agent, agent_type=agent_type, **session_fields)
-        caller_fields = {} if caller is None else {"agent_id": caller[0], "agent_type": caller[1]}
-        tool_input = {"prompt": prompt, "subagent_type": agent_type}
-        if described:
-            tool_input["description"] = f"{agent_type} {agent}"
-        hook_event(
-            "PostToolUse",
-            pid,
-            tool_name=tool_name,
-            tool_input=tool_input,
-            tool_response={"agentId": agent} if response is None else response,
-            **session_fields,
-            **caller_fields,
-        )
+        session_id = SESSION if session is None else session
+        child = (agent, agent_type)
+        if caller is None:
+            events = event_model.main_thread_dispatch(session_id, checkout, child, prompt)
+        else:
+            events = event_model.nested_dispatch(session_id, checkout, caller, child, prompt)
+            events = {True: events, False: events[:1]}[ended]
+        for event in events:
+            if event.get("tool_name") == "Agent":
+                event["tool_name"] = tool_name
+                if response is not None:
+                    event["tool_response"] = response
+                if not described:
+                    del event["tool_input"]["description"]
+            send_event(event, pid)
 
     return run
 
 
 @pytest.fixture
-def launch_suite(hook_event):
+def launch_suite(send_event, checkout):
     """The agent runs `task`'s command in the background (a Bash call with run_in_background); the
     harness answers with `task`'s id as the background task id."""
 
     def run(agent, agent_type, pid, task):
-        hook_event(
-            "PostToolUse",
-            pid,
-            tool_name="Bash",
-            tool_input={"command": task["command"], "run_in_background": True},
-            tool_response={"backgroundTaskId": task["id"]},
+        event = event_model.tool_returned(
+            SESSION,
+            checkout,
+            "Bash",
+            {"command": task["command"], "run_in_background": True},
+            {"backgroundTaskId": task["id"]},
             agent_id=agent,
             agent_type=agent_type,
         )
+        send_event(event, pid)
 
     return run
 
 
 @pytest.fixture
-def stop(hook_event):
+def stop(send_event, checkout):
     """SubagentStop: the agent ended its turn; `pending` is what the harness still runs."""
 
     def run(agent, agent_type, pid, text, pending=()):
-        hook_event(
-            "SubagentStop",
-            pid,
-            agent_id=agent,
-            agent_type=agent_type,
+        event = event_model.subagent_stop(
+            SESSION,
+            checkout,
+            agent,
+            agent_type,
             last_assistant_message=text,
             background_tasks=list(pending),
             session_crons=[],
         )
+        send_event(event, pid)
+
+    return run
+
+
+@pytest.fixture
+def hand_back(send_event, checkout):
+    """The agent calls SubagentHandback with `message`: its report."""
+
+    def run(agent, agent_type, pid, message):
+        event = event_model.tool_call(
+            SESSION, checkout, "SubagentHandback", {"message": message}, agent_id=agent, agent_type=agent_type
+        )
+        send_event(event, pid)
+
+    return run
+
+
+@pytest.fixture
+def restart_agent(send_event, checkout):
+    """The harness starts the agent again (a wake from its background work, a message to it)."""
+
+    def run(agent, agent_type, pid):
+        send_event(event_model.subagent_start(SESSION, checkout, agent, agent_type), pid)
+
+    return run
+
+
+@pytest.fixture
+def submit_prompt(send_event, checkout):
+    """The user submits `prompt` in session SESSION, under the Claude process `pid`; the finished
+    hook process."""
+
+    def run(pid, prompt):
+        return send_event(event_model.prompt_submitted(SESSION, checkout, prompt), pid)
 
     return run
 
@@ -289,10 +331,10 @@ def me():
 
 
 @pytest.fixture
-def reloaded(hook_event, me):
+def reloaded(send_event, checkout, me):
     """The session reloaded into this process: SessionStart writes its process line."""
 
     def run():
-        hook_event("SessionStart", me[0], source="resume")
+        send_event(event_model.session_start(SESSION, checkout, "resume"), me[0])
 
     return run

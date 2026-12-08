@@ -303,7 +303,7 @@ def hand_ledger_to_implementer(paths_module):
                 timeout=60,
             )
 
-        events = model.main_thread_background_dispatch(
+        events = model.main_thread_dispatch(
             SESSION_ID, main, (IMPLEMENTER_AGENT_ID, "implementer"), f"Ledger: {ledger}\nImplement the ticket."
         )
         for payload in events:
@@ -337,7 +337,7 @@ def run_debug_tag_stop(hook_env):
     """Run check-debug-tags.py as the debugger's Stop hook, its first stop, from `cwd`."""
 
     def run(cwd):
-        hook_input = model.hook_input("SubagentStop", SESSION_ID, cwd, stop_hook_active=False)
+        hook_input = model.subagent_stop(SESSION_ID, cwd, "debugger-under-test", "debugger", stop_hook_active=False)
         return _run_script(DEBUG_TAG_CHECK, hook_input, cwd, cwd)
 
     return run

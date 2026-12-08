@@ -38,6 +38,7 @@ def orchestrator_dispatched_implementer(dispatch, me):
             IMPLEMENTER_PROMPT,
             me[0],
             caller=(ORCHESTRATOR, "ticket-orchestrator"),
+            ended=True,
             tool_name=tool_name,
             response=response,
         )

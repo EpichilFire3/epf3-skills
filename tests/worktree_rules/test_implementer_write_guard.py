@@ -11,13 +11,14 @@ The seam is skills/implement-tests/hooks/guard-implementer-tests.py, a PreToolUs
 the hook JSON on stdin. The worktree is <main>/.worktrees/fix-100-x on branch fix/100-x, so the
 ticket is 100; the ledger is 100.md and the worker sidecar 100.workers (worker.md), both in the
 implement working folder of the main checkout, under the working root (<main>/.epf3/implement/,
-from paths.py; spec Behaviour 1: sidecar files keep their names relative to the folder). The guard's docstring (bundle): from the main checkout, which is where an
-Agent subagent without isolation starts, its worktrees are every worktree under the worktree root
-and its ledgers those of the tickets they hold; from inside a linked worktree, that one alone.
+from paths.py; spec Behaviour 1: sidecar files keep their names relative to the folder). The shell's
+folder, the main checkout where an Agent subagent without isolation starts or a linked worktree,
+never decides the scope (spec dispatch-binding, Behaviour 1).
 
 An implementer with no dispatch binding has every file-tool write denied (spec dispatch-binding,
 Failure 23); the journal-less cases here are denials only, and the allowed writes are dispatched
-ones. The scope the real pipeline takes is the dispatch's: journal.py (hook mode) records, under the agent id, the ledger the prompt handed over;
+ones. The scope the real pipeline takes is the dispatch's: journal.py (hook mode) records, under the
+agent id, the ledger the prompt handed over;
 the guard takes the worktree holding the branch that ledger's header names (`Branch:`), and the
 ledger and its sidecar (the ledger's stem and `.workers`) are the two files outside it. The
 dispatch-scoped cases write that journal line through journal.py itself and run the guard with the
@@ -172,8 +173,8 @@ def test_dispatched_implementer_from_the_main_checkout_writes_inside_its_worktre
     assert verdict(result) == ALLOWED
 
 
-# Outside the handed worktree, ledger and sidecar. Another worktree under .worktrees/ is writable
-# in the journal-less fallback, so only the dispatch scope denies it.
+# Outside the handed worktree, ledger and sidecar. An implementer with no dispatch binding is denied
+# every write, so only a dispatched implementer shows the scope denying another worktree and the rest.
 DISPATCHED_OUTSIDE = {
     "another-worktree": ("Edit", lambda tree: tree.other_worktree / "src" / "app.py"),
     "other-ticket-ledger": ("Write", lambda tree: tree.other_ledger),

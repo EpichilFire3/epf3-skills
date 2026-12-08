@@ -25,7 +25,7 @@ def test_main_thread_background_dispatch_returns_before_the_childs_first_tool_ca
         SESSION, CWD, "Write", {"file_path": "/repo/a.py", "content": "x\n"}, agent_id="aimpl188", agent_type="implementer"
     )
 
-    events = event_model.main_thread_background_dispatch(SESSION, CWD, IMPLEMENTER, "Ledger: x", [child_call])
+    events = event_model.main_thread_dispatch(SESSION, CWD, IMPLEMENTER, "Ledger: x", [child_call])
 
     assert _shape(events) == [
         ("SubagentStart", None, "aimpl188"),
@@ -50,7 +50,7 @@ def test_nested_dispatch_returns_only_after_the_child_ends(event_model):
 
 
 def test_turn_ending_on_a_background_shell_stops_with_the_task_pending(event_model):
-    events = event_model.turn_end_on_background_shell(SESSION, CWD, IMPLEMENTER, "pytest -q", "bg-task-1")
+    events = event_model.background_shell_stop(SESSION, CWD, IMPLEMENTER, "pytest -q", "bg-task-1")
 
     assert [(event["hook_event_name"], event.get("background_tasks")) for event in events] == [
         ("PostToolUse", None),

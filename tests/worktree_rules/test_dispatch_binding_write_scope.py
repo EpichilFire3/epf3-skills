@@ -204,17 +204,15 @@ def orchestrated(binding_world):
     and D (nested dispatches, only their start events journaled), each with its transcript; and an
     implementer was dispatched by hand from the main thread with a prompt naming no ledger."""
     world = binding_world
-    journal(world, model.main_thread_background_dispatch(SESSION_ID, world.main, ORCHESTRATOR, ORCHESTRATOR_PROMPT))
-    journal(world, model.main_thread_background_dispatch(SESSION_ID, world.main, (HAND_DISPATCHED, "implementer"), HAND_PROMPT))
-    journal(
-        world,
-        [
-            model.subagent_start(SESSION_ID, world.main, IMPLEMENTER_A, "implementer"),
-            model.subagent_start(SESSION_ID, world.main, IMPLEMENTER_B, "implementer"),
-            model.subagent_start(SESSION_ID, world.main, IMPLEMENTER_C, "implementer"),
-            model.subagent_start(SESSION_ID, world.main, IMPLEMENTER_D, "implementer"),
-        ],
-    )
+    journal(world, model.main_thread_dispatch(SESSION_ID, world.main, ORCHESTRATOR, ORCHESTRATOR_PROMPT))
+    journal(world, model.main_thread_dispatch(SESSION_ID, world.main, (HAND_DISPATCHED, "implementer"), HAND_PROMPT))
+    for agent_id in (IMPLEMENTER_A, IMPLEMENTER_B, IMPLEMENTER_C, IMPLEMENTER_D):
+        # A nested dispatch that has not ended: its start event is the order's first event, and the
+        # returned event lands only once the child ends.
+        nested = model.nested_dispatch(
+            SESSION_ID, world.main, ORCHESTRATOR, (agent_id, "implementer"), "Implement the ticket."
+        )
+        journal(world, nested[:1])
     write_transcript(world, IMPLEMENTER_A, ledger_prompt(world.ledger143, 143))
     write_transcript(world, IMPLEMENTER_B, ledger_prompt(world.ledger146, 146))
     write_transcript(world, IMPLEMENTER_C, ledger_prompt(world.ledger147, 147))
@@ -283,7 +281,7 @@ def returned_world(binding_world):
     world = binding_world
     journal(
         world,
-        model.main_thread_background_dispatch(
+        model.main_thread_dispatch(
             SESSION_ID, world.main, (IMPLEMENTER_B, "implementer"), ledger_prompt(world.ledger146, 146)
         ),
     )
@@ -328,7 +326,7 @@ def test_implementer_resuming_after_a_turn_end_on_a_background_shell_keeps_its_b
     write_as(world, IMPLEMENTER_B, world.w146 / "src" / "app.py", world.w143)
     journal(
         world,
-        model.turn_end_on_background_shell(
+        model.background_shell_stop(
             SESSION_ID, world.w146, (IMPLEMENTER_B, "implementer"), "pytest -q", "bg-task-146"
         ),
     )
@@ -506,3 +504,118 @@ def test_guard_lets_an_unbound_implementers_shell_call_through(write_as, verdict
     result = write_as(world, HAND_DISPATCHED, f"echo note > {world.w143}/notes.txt", world.w143, "Bash")
 
     assert verdict(result) == ALLOWED
+
+
+# Technical constraint "Only the dispatch prompt's ledger line binds. Rules out a later quotation of
+# another ledger in the transcript changing the binding", with Failure 23 and 24: the hand-dispatched
+# implementer's prompt names no ledger, and later entries of its transcript name ticket 146's.
+def _later_entries(ledger):
+    quoted = {
+        "type": "assistant",
+        "isSidechain": True,
+        "message": {"role": "assistant", "content": [{"type": "text", "text": f"Ledger: {ledger}\nFound it."}]},
+    }
+    read = {
+        "type": "assistant",
+        "isSidechain": True,
+        "message": {
+            "role": "assistant",
+            "content": [{"type": "tool_use", "name": "Read", "input": {"file_path": str(ledger)}}],
+        },
+    }
+    return {"quoted-message": [quoted], "read-tool-use": [read], "both": [quoted, read]}
+
+
+def write_prompt_without_ledger_then(world, case):
+    """The hand-dispatched implementer's transcript: a prompt naming no ledger, then entries naming
+    ledger 146 (`case`: a quoted message, a Read tool_use input, or both)."""
+    first = {
+        "type": "user",
+        "isSidechain": True,
+        "agentId": HAND_DISPATCHED,
+        "message": {"role": "user", "content": HAND_PROMPT},
+    }
+    path = agent_transcript(world, HAND_DISPATCHED)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    entries = [first, *_later_entries(world.ledger146)[case]]
+    path.write_text("".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8")
+    return path
+
+
+LATER_ENTRY_CASES = ["quoted-message", "read-tool-use", "both"]
+
+
+@pytest.mark.parametrize("case", LATER_ENTRY_CASES, ids=LATER_ENTRY_CASES)
+def test_later_ledger_in_the_transcript_does_not_bind_an_implementer_whose_prompt_names_none(
+    write_as, verdict, refusal_reason, orchestrated, case
+):
+    world = orchestrated
+    write_prompt_without_ledger_then(world, case)
+
+    result = write_as(world, HAND_DISPATCHED, world.w143 / "src" / "app.py", world.w143)
+
+    assert (verdict(result), bool(re.search(r"no dispatch", refusal_reason(result), re.IGNORECASE))) == (
+        REFUSED,
+        True,
+    )
+
+
+@pytest.mark.parametrize("case", LATER_ENTRY_CASES, ids=LATER_ENTRY_CASES)
+def test_no_binding_is_recorded_from_a_later_ledger_in_the_transcript(
+    write_as, verdict, orchestrated, paths_module, case
+):
+    world = orchestrated
+    write_prompt_without_ledger_then(world, case)
+    write_as(world, HAND_DISPATCHED, world.w143 / "src" / "app.py", world.w143)
+    agent_transcript(world, HAND_DISPATCHED).unlink()
+
+    result = write_as(world, HAND_DISPATCHED, world.w146 / "src" / "app.py", world.w143)
+
+    journal_file = Path(paths_module.get_work_dir(str(world.main), "dispatch")) / f"{SESSION_ID}.jsonl"
+    assert (verdict(result), "146.md" in journal_file.read_text(encoding="utf-8")) == (REFUSED, False)
+
+
+# Behaviour 1: "The shell's folder never decides it." The hook input's cwd is a folder outside every
+# checkout, or inside a different repo; the session's project is the main checkout.
+SHELL_FOLDERS = ["outside-every-checkout", "another-repo"]
+
+
+@pytest.fixture
+def shell_folders(binding_world, make_main):
+    """The folders the main thread's shell may sit in, apart from the checkouts of the project."""
+    return {"outside-every-checkout": binding_world.elsewhere, "another-repo": make_main("another-repo")}
+
+
+@pytest.mark.parametrize("shell", SHELL_FOLDERS, ids=SHELL_FOLDERS)
+@pytest.mark.parametrize("case", sorted(OWN_SCOPE), ids=sorted(OWN_SCOPE))
+def test_transcript_bound_implementer_writes_its_own_scope_whatever_folder_the_shell_sits_in(
+    write_as, verdict, orchestrated, shell_folders, shell, case
+):
+    world = orchestrated
+
+    result = write_as(world, IMPLEMENTER_B, OWN_SCOPE[case](world), shell_folders[shell])
+
+    assert verdict(result) == ALLOWED
+
+
+@pytest.mark.parametrize("shell", SHELL_FOLDERS, ids=SHELL_FOLDERS)
+def test_journal_bound_implementer_writes_its_worktree_whatever_folder_the_shell_sits_in(
+    write_as, verdict, returned_world, shell_folders, shell
+):
+    world = returned_world
+
+    result = write_as(world, IMPLEMENTER_B, world.w146 / "src" / "app.py", shell_folders[shell])
+
+    assert verdict(result) == ALLOWED
+
+
+@pytest.mark.parametrize("shell", SHELL_FOLDERS, ids=SHELL_FOLDERS)
+def test_implementer_write_in_another_tickets_worktree_is_denied_whatever_folder_the_shell_sits_in(
+    write_as, verdict, refusal_reason, orchestrated, shell_folders, shell
+):
+    world = orchestrated
+    path = str(world.w143 / "src" / "app.py")
+
+    result = write_as(world, IMPLEMENTER_B, path, shell_folders[shell])
+
+    assert (verdict(result), path in refusal_reason(result)) == (REFUSED, True)

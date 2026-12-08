@@ -69,7 +69,7 @@ def named(stdout, agents):
 
 
 @pytest.fixture
-def reported(dispatch, hook_event, stop):
+def reported(dispatch, hand_back, stop):
     """An agent dispatched under process `pid` hands back `message` and stops. `after_dispatch`
     runs between the dispatch and the report: the journal exists from the dispatch on, so the
     session's reload (its SessionStart process line) lands before the old process's report."""
@@ -78,25 +78,18 @@ def reported(dispatch, hook_event, stop):
         dispatch(agent, agent_type, prompt, pid)
         if after_dispatch is not None:
             after_dispatch()
-        hook_event(
-            "PreToolUse",
-            pid,
-            tool_name="SubagentHandback",
-            tool_input={"message": message},
-            agent_id=agent,
-            agent_type=agent_type,
-        )
+        hand_back(agent, agent_type, pid, message)
         stop(agent, agent_type, pid, "")
 
     return run
 
 
 @pytest.fixture
-def prompt_submit(hook_event, me):
+def prompt_submit(submit_prompt, me):
     """The user submits a prompt in the current session, under the current process."""
 
     def run():
-        return hook_event("UserPromptSubmit", me[0], prompt="What is next?")
+        return submit_prompt(me[0], "What is next?")
 
     return run
 
