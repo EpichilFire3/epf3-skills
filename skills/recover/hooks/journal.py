@@ -14,6 +14,8 @@ Hook mode (no arguments, hook JSON on stdin), one line appended per event to
   SubagentStop                stop      the agent ended its turn: finished, or waiting on
                                         background work it started since its last report
   PostToolUse Workflow        workflow  run ID and task ID
+  (written by the implementer write guard, not by a hook here)
+                              binding   an implementer's dispatch ledger, found in its transcript
   PostToolUse Bash            shell     task ID of a main-thread background shell
                               background  task ID of a subagent's background shell: the agent's
                                         stops count as waits until its next report
