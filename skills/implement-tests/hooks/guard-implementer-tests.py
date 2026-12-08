@@ -13,10 +13,10 @@ worktree is the one holding it. It looks the ledger up in order, and the first s
 wins: a binding the journal already holds for the agent id; the journal's detail line for the
 agent id, which a dispatch made by the main thread has written before the agent's first write and a
 dispatch made by a subagent writes only when the child ends; the agent's own transcript
-(<transcript dir>/<session>/subagents/agent-<agent id>.jsonl), searched as raw text for the
-prompt's ledger, whose hit is recorded in the journal as a `binding` line so later writes are
-decided from the journal. An agent with no binding has every write denied. Every deny names the
-path and says it is final.
+(<transcript dir>/<session>/subagents/agent-<agent id>.jsonl), its first line (the dispatch prompt)
+searched as raw text for the ledger, whose hit is recorded in the journal as a `binding` line so
+later writes are decided from the journal. An agent with no binding has every write denied. Every
+deny names the path and says it is final.
 Bash writes (redirects, sed -i) are not caught here; a deny being final is the defence.
 
 Reads the hook JSON on stdin; prints a deny decision or nothing.
@@ -41,9 +41,6 @@ PATHS = os.path.join(HERE, "..", "..", "setup-skills", "hooks", "paths.py")
 JOURNAL = os.path.join(HERE, "..", "..", "recover", "hooks", "journal.py")
 LEDGER_BRANCH = re.compile(r"^Branch:[ \t]*(\S+)", re.M)
 HEADER_BYTES = 4000  # the ledger header sits at the top, as the session brief reads it
-# The dispatch prompt is the transcript's first entry. Searching further would let an agent whose
-# prompt names no ledger bind to one it later reads or quotes.
-TRANSCRIPT_BYTES = 65536
 FINAL = ("This deny is final: report blocked, and never write {target} another way, through the "
          "shell or any other tool.")
 NO_DISPATCH = ("no dispatch is on record for this implementer (its dispatch prompt names no ledger); "
@@ -99,9 +96,10 @@ def load_module(path, name):
 
 
 def read_transcript_ledger(event, session, journal):
-    """The ledger the dispatch prompt names, searched as raw text in the first bytes of the agent's
-    own transcript, with the pattern the journal records a returned dispatch's ledger by; None when
-    the transcript is missing, unreadable or names none."""
+    """The ledger the dispatch prompt names, searched as raw text in the first line of the agent's
+    own transcript (one JSON entry per line, the prompt first), with the pattern the journal records
+    a returned dispatch's ledger by; None when the transcript is missing, unreadable or its first
+    line names none, so a ledger the agent later reads or quotes never binds it."""
     transcript = event.get("transcript_path")
     if not transcript:
         return None
@@ -109,7 +107,7 @@ def read_transcript_ledger(event, session, journal):
     try:
         with open(os.path.join(os.path.dirname(transcript), session, "subagents", name),
                   encoding="utf-8", errors="replace") as f:
-            return journal.ledger_of(f.read(TRANSCRIPT_BYTES))[0]
+            return journal.ledger_of(f.readline())[0]
     except OSError:
         return None
 
@@ -152,7 +150,9 @@ def get_handed_scope(ledger, held):
 def find_stray_write(target, event, cwd):
     """The deny reason for a path outside the implementer's worktree that is not its ledger or
     worker sidecar, else None. An agent whose dispatch is not on record gets every path denied."""
-    work = find_checkout_root(os.path.realpath(cwd)) or os.path.realpath(cwd)
+    # The session's project decides which repo is read; the shell's folder only when it is unset.
+    project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
+    work = find_checkout_root(project) or project
     paths = load_module(PATHS, "paths")
     ledger = find_handed_ledger(event, work, paths)
     if not ledger:
