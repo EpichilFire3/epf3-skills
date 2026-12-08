@@ -100,7 +100,7 @@ def write_transcript(world, agent_id, prompt, later=()):
     return path
 
 
-def write_compressed_transcript(world, agent_id, prompt):
+def write_gzip_transcript(world, agent_id, prompt):
     """The agent's transcript gzip-compressed: its raw bytes no longer hold the ledger line."""
     path = agent_transcript(world, agent_id)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -385,7 +385,7 @@ UNBOUND = {
     "no-transcript": lambda world: None,
     "prompt-names-no-ledger": lambda world: write_transcript(world, HAND_DISPATCHED, HAND_PROMPT),
     "transcript-is-a-directory": lambda world: agent_transcript(world, HAND_DISPATCHED).mkdir(parents=True),
-    "transcript-compressed": lambda world: write_compressed_transcript(
+    "transcript-compressed": lambda world: write_gzip_transcript(
         world, HAND_DISPATCHED, ledger_prompt(world.ledger143, 143)
     ),
 }
@@ -526,7 +526,7 @@ def _later_entries(ledger):
     return {"quoted-message": [quoted], "read-tool-use": [read], "both": [quoted, read]}
 
 
-def write_prompt_without_ledger_then(world, case):
+def write_unbound_transcript(world, case):
     """The hand-dispatched implementer's transcript: a prompt naming no ledger, then entries naming
     ledger 146 (`case`: a quoted message, a Read tool_use input, or both)."""
     first = {
@@ -550,7 +550,7 @@ def test_later_ledger_in_the_transcript_does_not_bind_an_implementer_whose_promp
     write_as, verdict, refusal_reason, orchestrated, case
 ):
     world = orchestrated
-    write_prompt_without_ledger_then(world, case)
+    write_unbound_transcript(world, case)
 
     result = write_as(world, HAND_DISPATCHED, world.w143 / "src" / "app.py", world.w143)
 
@@ -565,7 +565,7 @@ def test_no_binding_is_recorded_from_a_later_ledger_in_the_transcript(
     write_as, verdict, orchestrated, paths_module, case
 ):
     world = orchestrated
-    write_prompt_without_ledger_then(world, case)
+    write_unbound_transcript(world, case)
     write_as(world, HAND_DISPATCHED, world.w143 / "src" / "app.py", world.w143)
     agent_transcript(world, HAND_DISPATCHED).unlink()
 

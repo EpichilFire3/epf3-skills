@@ -50,17 +50,13 @@ def _moved_or_changed(before, after):
     return {rel: entry[0] for rel, entry in before.items() if after.get(rel) != entry}
 
 
-def _journal_unfinished_dispatch(repo, journal_dispatch):
-    journal_dispatch(repo, SESSION, AGENT, "implementer", "Implement the ticket.")
-
-
 @pytest.fixture(params=BLOCKER_IDS, ids=BLOCKER_IDS)
 def blocked(request, old_repo, journal_dispatch, harness):
     """The old repo with an old folder to move and one blocker; (repo, blocker pattern, state)."""
     path, text, pattern = BLOCKERS[request.param]
     old_repo.write(f"{harness.OLD['recon']}/index.md", "# recon index\n")
     if path is None:
-        _journal_unfinished_dispatch(old_repo, journal_dispatch)
+        journal_dispatch(old_repo, SESSION, AGENT, "implementer", "Implement the ticket.")
     else:
         old_repo.write(path, text)
     return old_repo, pattern, harness.tree(old_repo.root)
