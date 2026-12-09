@@ -9,6 +9,9 @@ read as instructions by an agent:
 - skills/to-tickets/SKILL.md, sections "Slicing" and "Before it publishes".
 - skills/skill-feedback/SKILL.md, section "4. Find a duplicate".
 
+The round reopened 2026-12-09 adds to-tickets' "The epic" (its fenced markdown block) and
+manage-tickets' "amend `<spec>`".
+
 The Markdown reader is the one in tests/parallel_full_run/conftest.py, loaded by path as
 tests/blockers_gate_merge/conftest.py does. A section runs from its heading to the next heading of
 the same or a higher level. A unit is one prose paragraph, one heading, one list item, one table
@@ -63,6 +66,11 @@ SLICING_HEADING = "slicing"
 BEFORE_PUBLISH_HEADING = "before it publishes"
 DUPLICATE_HEADING = "4. find a duplicate"
 SWEEP_HEADING = "sweep"
+EPIC_HEADING = "the epic"
+AMEND_HEADING = "amend `<spec>`"
+
+cells = reader.cells
+_EPIC_TICKET_LINE = re.compile(r"^\s*[-*]\s+<KEY-\d+>")
 
 # A mention of a feedback issue: its marker, or the ticket's name for it.
 FEEDBACK = r"epf3:feedback|\bfeedback issues?\b"
@@ -302,6 +310,52 @@ def sweep_filter():
     found = [jq_filter for options, jq_filter in list_call_filters(raw) if "createdAt,body" in options]
     assert found, "manage-tickets' sweep has no gh issue list call reading createdAt,body with --jq"
     return found[0]
+
+
+@pytest.fixture
+def slicing_units():
+    """Units of to-tickets' "Slicing" section (reopened round 2026-12-09)."""
+    return units(read_section(_text(TO_TICKETS_SKILL), SLICING_HEADING))
+
+
+@pytest.fixture
+def slicing_sentences(slicing_units):
+    """Sentences of each unit of to-tickets' "Slicing"."""
+    return [sentence for unit in slicing_units for sentence in sentences(unit)]
+
+
+@pytest.fixture
+def epic_ticket_lines():
+    """The "- <KEY-nn> ..." ticket lines of the markdown block in to-tickets' "The epic", in order."""
+    raw = read_section(_text(TO_TICKETS_SKILL), EPIC_HEADING)
+    blocks = [inner for info, inner in fenced_blocks(raw) if info == "markdown"]
+    assert blocks, "to-tickets' The epic carries no fenced markdown block"
+    return [line.strip() for line in blocks[0].splitlines() if _EPIC_TICKET_LINE.match(line)]
+
+
+@pytest.fixture
+def publish_rows():
+    """Ground cell (bold removed, lower case) to Passes-when cell, of to-tickets' "Before it publishes"
+    table."""
+    raw = read_section(_text(TO_TICKETS_SKILL), BEFORE_PUBLISH_HEADING)
+    rows = {}
+    for unit in units(raw):
+        if unit.startswith("|"):
+            found = cells(unit)
+            if len(found) >= 2:
+                rows[found[0].replace("*", "").strip().lower()] = found[1]
+    return rows
+
+
+@pytest.fixture
+def amend_sentences(manage_tickets_units):
+    """Sentences of the prose units of manage-tickets' "amend `<spec>`", fenced blocks left out."""
+    return [
+        sentence
+        for unit in manage_tickets_units(AMEND_HEADING)
+        if not unit.startswith(("```", "~~~"))
+        for sentence in sentences(unit)
+    ]
 
 
 @pytest.fixture
