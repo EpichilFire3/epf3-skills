@@ -211,7 +211,7 @@ Run against the finished plan. Partial is a fail.
 | Merge | No two tickets that would fit one window together unless one gates the other; no two that would merge as one change; no ticket that is only a small fix or follow-up to another ticket's spec items; every ticket after the first carries its `Split:` reason in the epic |
 | Order | No ticket is blocked by a higher key; no cycles |
 | False today | Every acceptance criterion fails at the current commit |
-| Interfaces | Every produced shape has its consumer blocked on it |
+| Interfaces | Every produced shape and its consumer share one ticket, or, when split, the consumer is blocked on the producer |
 | Silence | No file paths, function names or line numbers in any body |
 | Vocabulary | Glossary terms exactly, no synonyms |
 | Count | 100 tickets or fewer, GitHub's sub-issue limit per parent |
