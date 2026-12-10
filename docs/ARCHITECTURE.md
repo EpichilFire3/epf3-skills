@@ -170,7 +170,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
   tests/build_on_feedback_issue/ runs manage-tickets' scope block against a fake gh on PATH and the
   feedback lookups' jq filters, and checks implement's input gate, manage-tickets' file and
-  Discovered work, minidiff's step 5 and to-tickets' slicing for building on an existing issue.
+  Discovered work, minidiff's step 5 and to-tickets' slicing for building on an existing issue,
+  and to-tickets' merge-by-default slicing, split reasons and Merge row, and manage-tickets' amend.
   tests/worktree_rules/ runs paths.py, the agent-litter hook, guard-dispatch.py, the implementer and
   test-author guards and check-debug-tags.py in temporary git repos with linked worktrees, and checks
   the hooks and scripts for folder lists and the skill text for worktree creation, recorded worktree
