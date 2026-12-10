@@ -412,7 +412,8 @@ echo "sweep ok:${W:- nothing to repair}"
 
 The spec has a new `## Addendum <n>`. Read only the addendum. Cut tickets for its items with the
 slicing rules, sweep and templates in `../to-tickets/SKILL.md`, keys continuing from the epic's
-highest, each a sub-issue of the existing epic. Wire blocking links, including onto existing
+highest, each a sub-issue of the existing epic. The items are cut into as few tickets as those rules
+allow, by default one; an addendum is not a ticket per item. Wire blocking links, including onto existing
 tickets. Then one edit to the epic body: append the new tickets under `Tickets`, headed
 `Addendum <n> (<YYYY-MM-DD>)`.
 
@@ -445,7 +446,7 @@ EOF
 fi
 link $t1 <blocker>                                              # per blocking link
 if ! grep -q 'Addendum <n> (' "$e"; then
-  printf '\nAddendum <n> (<YYYY-MM-DD>)\n- <KEY> · <title> #%s\n' "$t1" >>"$e"   # one line per ticket
+  printf '\nAddendum <n> (<YYYY-MM-DD>)\n- <KEY> · <title> #%s. Split: <window | gate KEY>\n' "$t1" >>"$e"   # one line per ticket
   gh issue edit $epic --body-file "$e" >/dev/null; note "epic body"
 fi
 gh issue view $epic --json subIssuesSummary --jq '"amend ok: epic #'"$epic"' has " + (.subIssuesSummary.total | tostring) + " tickets"'

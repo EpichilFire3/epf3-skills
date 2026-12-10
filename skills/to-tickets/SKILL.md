@@ -91,27 +91,33 @@ From mattpocock `to-tickets`, with four additions marked.
 not by depth.
 
 **Vertical slices.** Each ticket cuts a narrow but complete path through every layer the behaviour
-touches: storage, service, interface, tests. A finished ticket is demoable on its own. A ticket that
-is one layer of a feature is a horizontal slice and is wrong.
+touches: storage, service, interface, tests. A ticket that is one layer of a feature is a horizontal
+slice and is wrong.
 
-**Sized to one fresh context window.** An implementer holding the ticket, the spec and the repo map
-finishes it without compacting. Bigger splits, smaller merges. A chain of more than three trivial
-tickets is sliced too thin. Past 15 tickets, look for horizontal slices before accepting the count.
-Lean to fewer, larger tickets: each one a semantic grouping that carries several commits, since every
-ticket buys its own tests, review and gates.
+**Every ticket pays a fixed cost, so merging is the default.** A ticket buys its own implementer,
+test pack, run-tests loop, two ship reviewers and a merge, whatever its size. A ticket is therefore
+the largest semantic grouping that one implementer, holding the ticket, the spec and the repo map,
+finishes in one fresh context window without compacting. Two pieces of work are separate tickets only
+when together they would not fit one window, or when one must merge before the other can be built or
+verified (a real gate, per the blocking-link rule below). A layer, a demo, a Behaviour item, a
+commit, a producer and its consumer, a prefactor or tidiness is never on its own a reason for another
+ticket. Most specs make one to three tickets.
 
 **A ticket is one reviewable change, not a commit.** It carries as many commits as the change takes,
 and a commit is never a reason to cut another ticket. Never two tickets where one change would
 merge as one. A small fix, a follow-up or a feedback item that lands inside a ticket's covered spec
 items is a commit on that ticket, never a ticket of its own.
 
-**Prefactor first.** When a restructure makes the change easy, the restructure is its own ticket
-and blocks the ones it helps.
+**Prefactor first.** When a restructure makes the change easy, it is the first commits of the ticket
+it helps. It is its own ticket, blocking the ones it helps, only when the restructure and the change
+together would not fit one window.
 
 **Wide refactors are the one exception to vertical slicing.** A mechanical change whose blast radius
-fans across the codebase goes expand, migrate, contract. One ticket adds the new form beside the
-old. Migrate tickets move call sites in batches sized by blast radius, each blocked by the expand.
-One contract ticket removes the old form, blocked by every batch.
+fans across the codebase goes expand, migrate, contract, as commits of one ticket: add the new form
+beside the old, move the call sites in batches, remove the old form. Only when the whole would not
+fit one window does it split: one ticket adds the new form beside the old, migrate tickets move call
+sites in batches sized by blast radius, each blocked by the expand, and one contract ticket removes
+the old form, blocked by every batch.
 
 **A blocking link only where one ticket really gates another.** Shared vocabulary is not a
 dependency, and neither is "it would be tidier first".
@@ -127,8 +133,9 @@ behaviour` is named on at least one ticket's `Covers` line. An item held back by
 the implementer starts from. One that already holds is dropped or rewritten. Check with the map and
 the code, not from memory.
 
-**Addition: interface conflicts.** For every pair of tickets where one produces a shape, contract
-or state the other consumes, the producer blocks the consumer. From superpowers' pre-flight scan.
+**Addition: interface conflicts.** A producer of a shape, contract or state and its consumer share
+one ticket when together they fit one window. Where they would not, they are two tickets and the
+producer blocks the consumer. From superpowers' pre-flight scan.
 
 ## The epic
 
@@ -144,7 +151,8 @@ Brief. It summarises and points; it never restates the spec.
 
 **Tickets**
 - <KEY-01> · <title>
-- <KEY-02> · <title>. After <KEY-01>.
+- <KEY-02> · <title>. Split: gate <KEY-01>.
+- <KEY-03> · <title>. Split: window.
 
 **Waiting on**
 - <Open question, as a question?> Holds back Behaviour <n>.
@@ -153,6 +161,8 @@ Brief. It summarises and points; it never restates the spec.
 - <One line each, from the spec.>
 ````
 
+Every ticket after the first names why it is separate: `Split: window` (it and the others would not
+fit one window) or `Split: gate <KEY>` (it cannot be built or verified before that ticket merges).
 The ticket list is written once and is the plan of record: a resumed run reads it. It never changes
 as work moves; progress is GitHub's sub-issue counter. `manage-tickets` appends to it only when an
 addendum adds tickets. Omit `Waiting on` when nothing waits.
@@ -197,10 +207,11 @@ Run against the finished plan. Partial is a fail.
 | --- | --- |
 | Coverage | Every Behaviour and Failure item is covered, or listed as waiting on an open question |
 | Vertical | No ticket is one layer of a feature, except expand, migrate and contract tickets |
-| Size | Each ticket fits one fresh context window; no chain of trivial tickets; no two that would merge as one change; no ticket that is only a small fix or follow-up to another ticket's spec items |
+| Size | Each ticket fits one fresh context window |
+| Merge | No two tickets that would fit one window together unless one gates the other; no two that would merge as one change; no ticket that is only a small fix or follow-up to another ticket's spec items; every ticket after the first carries its `Split:` reason in the epic |
 | Order | No ticket is blocked by a higher key; no cycles |
 | False today | Every acceptance criterion fails at the current commit |
-| Interfaces | Every produced shape has its consumer blocked on it |
+| Interfaces | Every produced shape and its consumer share one ticket, or, when split, the consumer is blocked on the producer |
 | Silence | No file paths, function names or line numbers in any body |
 | Vocabulary | Glossary terms exactly, no synonyms |
 | Count | 100 tickets or fewer, GitHub's sub-issue limit per parent |
