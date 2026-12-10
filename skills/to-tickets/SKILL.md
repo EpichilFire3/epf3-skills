@@ -121,8 +121,8 @@ fit one window does it split: one ticket adds the new form beside the old, migra
 sites in batches sized by blast radius, each blocked by the expand, and one contract ticket removes
 the old form, blocked by every batch.
 
-**A blocking link only where one ticket really gates another.** Shared vocabulary is not a
-dependency, and neither is "it would be tidier first".
+**A blocking link only where one ticket must merge before another can be built or verified.**
+Shared vocabulary is not a dependency, and neither is "it would be tidier first".
 
 **Addition: no forward dependencies.** Keys are numbered in dependency order. No ticket is blocked
 by a higher key.
