@@ -7,10 +7,13 @@ one.") and acceptance criterion 6 of that round. Seam: skills/manage-tickets/SKI
 """
 
 
-def test_amend_cuts_an_addendum_into_as_few_tickets_as_to_tickets_allows(amend_sentences, unit_matches):
-    assert amend_sentences, "manage-tickets has no `amend <spec>` prose"
+def test_amend_cuts_an_addendum_into_as_few_tickets_as_to_tickets_allows(manage_tickets_units, unit_matches):
+    prose = [
+        unit for unit in manage_tickets_units("amend `<spec>`") if not unit.startswith(("```", "~~~"))
+    ]
+    assert prose, "manage-tickets has no `amend <spec>` prose"
     assert unit_matches(
-        amend_sentences,
+        prose,
         r"\baddend\w*",
         r"\bas few\b|\bfewest\b",
         r"\bto-tickets\b",
