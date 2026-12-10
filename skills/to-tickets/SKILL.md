@@ -98,8 +98,10 @@ slice and is wrong.
 test pack, run-tests loop, two ship reviewers and a merge, whatever its size. A ticket is therefore
 the largest semantic grouping that one implementer, holding the ticket, the spec and the repo map,
 finishes in one fresh context window without compacting. Two pieces of work are separate tickets only
-when together they would not fit one window, or when one must merge before the other can be built or
-verified (a real gate, per the blocking-link rule below). A layer, a demo, a Behaviour item, a
+when together they would not fit one window, or when one gates the other: it must be merged and
+running beyond its branch (deployed, released, or acted on by someone outside the ticket) before the
+other can be built or verified. An order the commits of one ticket can follow is never a gate, so
+pieces that depend on each other and fit one window are one ticket. A layer, a demo, a Behaviour item, a
 commit, a producer and its consumer, a prefactor or tidiness is never on its own a reason for another
 ticket. Most specs make one to three tickets.
 
@@ -162,7 +164,8 @@ Brief. It summarises and points; it never restates the spec.
 ````
 
 Every ticket after the first names why it is separate: `Split: window` (it and the others would not
-fit one window) or `Split: gate <KEY>` (it cannot be built or verified before that ticket merges).
+fit one window) or `Split: gate <KEY>` (it cannot be built or verified until that ticket is merged
+and running beyond its branch).
 The ticket list is written once and is the plan of record: a resumed run reads it. It never changes
 as work moves; progress is GitHub's sub-issue counter. `manage-tickets` appends to it only when an
 addendum adds tickets. Omit `Waiting on` when nothing waits.
@@ -208,7 +211,7 @@ Run against the finished plan. Partial is a fail.
 | Coverage | Every Behaviour and Failure item is covered, or listed as waiting on an open question |
 | Vertical | No ticket is one layer of a feature, except expand, migrate and contract tickets |
 | Size | Each ticket fits one fresh context window |
-| Merge | No two tickets that would fit one window together unless one gates the other; no two that would merge as one change; no ticket that is only a small fix or follow-up to another ticket's spec items; every ticket after the first carries its `Split:` reason in the epic |
+| Merge | No two tickets that would fit one window together unless one gates the other, and a dependency the commits of one ticket can satisfy in order is not a gate; no two that would merge as one change; no ticket that is only a small fix or follow-up to another ticket's spec items; every ticket after the first carries its `Split:` reason in the epic |
 | Order | No ticket is blocked by a higher key; no cycles |
 | False today | Every acceptance criterion fails at the current commit |
 | Interfaces | Every produced shape and its consumer share one ticket, or, when split, the consumer is blocked on the producer |
