@@ -7,8 +7,8 @@ write issue dependencies, and the frontier depends on them.
 
 ## What these repos are
 
-- Every repo lives under the personal account `EpichilFire3` (https://github.com/EpichilFire3) on
-  GitHub Free, with no organisation.
+- Every repo lives under one personal GitHub account, the owner of the repo's `origin`
+  (`gh repo view --json owner --jq .owner.login`), on GitHub Free, with no organisation.
 - **No issue types.** Types are organisation-only. Never pass `--type`.
 - **No branch protection, no rulesets, no required checks** on a private repo. The API answers 403
   for all three under Free. Nothing on GitHub stops a push to the default branch or a merge past a
@@ -48,7 +48,7 @@ visible outside the repo, so never a client's name. Find a repo's counterpart by
 guessing its name:
 
 ```bash
-gh repo list EpichilFire3 --topic <product> --json name,description
+gh repo list "$(gh repo view --json owner --jq .owner.login)" --topic <product> --json name,description
 ```
 
 When a repo's stack or pairing changes, update both when that change merges:
@@ -183,7 +183,7 @@ gh issue list --state all --limit 1000 --json number,state,title,labels,body \
 
 ## Who wrote it
 
-Every write goes out as the `gh` login, `EpichilFire3`. Agents are told apart by the line
+Every write goes out as the `gh` login (`gh api user --jq .login`). Agents are told apart by the line
 directly under the marker, on every body and every comment:
 
 ```
@@ -221,7 +221,7 @@ Co-Authored-By: <as usual>
   With no proven commit it reads `Fixes: unknown (omission | pre-history | not bisectable)`. The
   `fixes-trailer` hook in `../ship/hooks/` enforces it; the body is in `../diagnose/fixing.md`.
 - Every ticket gets at least one commit of its own. One commit may name several tickets.
-- An issue in another repo: `Refs: EpichilFire3/<repo>#N`. It links but never closes.
+- An issue in another repo: `Refs: <owner>/<repo>#N`, with the owner as above. It links but never closes.
 - Merge commits need no trailer. `ship`'s ticket merge carries `Refs: #<n>` anyway, as the last
   line of its body.
 - Check a message: `git interpret-trailers --parse <msgfile> | grep -E '^(Refs|Closes): '`.
