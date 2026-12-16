@@ -240,7 +240,7 @@ What triggers execution, and what crosses each boundary.
   own frontmatter hooks (run_guard.py on PreToolUse and Stop).
 - Git hooks. prek runs hooks from .pre-commit-config.yaml (pre-commit, commit-msg, pre-push).
   The template for product repos is skills/ship/hooks/pre-commit-config.yaml. setup.py also
-  installs a post-commit hook that rebuilds the trail call graph in the background.
+  installs post-commit and post-merge hooks that rebuild the trail call graph in the background.
 - GitHub. Tickets, epics, sub-issue links and trailers (Refs, Closes) are written with `gh`
   commands from skills/manage-tickets/github.md. ship merges ticket branches; only long-lived
   branches reach origin.
