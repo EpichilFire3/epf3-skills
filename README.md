@@ -49,7 +49,7 @@ to `false`: setup keeps a value it finds. `--remove` takes it out when setup add
 Each language the repo's code is in gets its language server plugin, which turns on Claude
 Code's `LSP` tool: definitions, references and call hierarchies from the compiler, never stale.
 And every repo gets [trail-code](https://github.com/trailhq/Trail-Code)'s call graph as an MCP
-server, rebuilt by a `post-commit` hook and never before a query. Setup builds trail-code once
+server, rebuilt by `post-commit` and `post-merge` hooks and never before a query. Setup builds trail-code once
 per machine from a pinned, audited source commit, never from npm, so it has no telemetry key, and
 wires nothing else of it: no prompt hooks, no LLM pass, no cloud. Node.js 20 is needed for that
 build.
@@ -696,7 +696,7 @@ Not steps in a lane. The lanes call on them.
 | `guard-git.py` | hook, `PreToolUse` on `Bash` | blocks `--no-verify`, force pushes, pushes to the default branch (main-only repos excepted, `MAIN_ONLY_REPOS`: epf3-skills has no integration branch), and pushes of any branch but `main`, `development` and `hotfix/` |
 | `guard-quarantine.py` | hook, `PreToolUse` on file, shell and web tools | while a clean-mode clean room exists, denies the clean side its source, copies, research, upstream URLs and name, and logs each denial. Returns at once when there is none |
 | `run_guard.py` | hooks on `PreToolUse` and `Stop`, from `/one-shot`'s frontmatter | only in a session where you typed `/one-shot`, and only while its run ledger reads `running`: approves tool calls once the repo's guards have passed them, denies `AskUserQuestion` and a floor of credential and destructive commands, and keeps the turn going until the run is done |
-| `post-commit` | git hook, written by setup | rebuilds the trail map in the background after each commit; structural only, never `--deep` |
+| `post-commit`, `post-merge` | git hooks, written by setup | rebuild the trail map in the background after each commit or merge; structural only, never `--deep` |
 
 ## Where things are
 

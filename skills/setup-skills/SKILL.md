@@ -1,6 +1,6 @@
 ---
 name: setup-skills
-description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 and claude-mem retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit map rebuild, writes one marked region into .gitignore (left uncommitted, and the only tracked file it changes). Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore region Install wrote, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
+description: "Install the epf3 skills, agents and hooks into epf3 repos on this machine, or onboard a repo once. Install runs setup.py beside this file: it detects everything (repos, symlink support, python, prek, gh, folder trust, dependency directories, whether the repo ships a UI, clashes, contradicting repo rules), links everything into each repo's .claude/, installs the repo's plugins at local scope (a language server plugin per language the code is in, frontend-design plus the Chrome DevTools and Playwright MCP plugins in a UI repo, superpowers and mattpocock-skills removed, context7 and claude-mem retired at local scope), builds trail-code from an audited source commit and wires its MCP server and a post-commit and post-merge map rebuild, writes one marked region into .gitignore (left uncommitted, and the only tracked file it changes). Onboard commits what every clone needs, through a ticket and /ship: the development branch, the CLAUDE.md block, the .gitignore region Install wrote, the commit gate config adapted to the repo, contradicting rules removed, the first recon map. Use when setting up a machine, after a pull adds a skill or agent, or when a repo was never onboarded."
 disable-model-invocation: true
 ---
 
@@ -46,7 +46,7 @@ What the script detects, so nobody configures it:
 | The languages the code is in | tracked paths outside `node_modules/`, `vendor/` and `third_party/`, at least 3 files of the language | one language server plugin each (Language servers, below), and a `YOURS` line for a server binary not on the PATH |
 | Node.js | `node` 20 or later and `npm` on the PATH | builds trail-code (trail-code, below); a `YOURS` line when missing, and the repos get no trail wiring |
 | Plugins already enabled | `enabledPlugins` in the repo's `.claude/settings.local.json`, the repo's `.claude/settings.json`, and the user's `settings.json` (`~/.claude/settings.json`, or directly in `CLAUDE_CONFIG_DIR` when that is set) | installs only what is missing, so a second run costs nothing |
-| trail wiring already there | the repo's local-scope `mcpServers` in `~/.claude.json`, the `post-commit` hook, the map folder | adds what is missing, replaces what is ours and out of date, reports a `trail` server or `post-commit` hook that is not ours as a clash and leaves it |
+| trail wiring already there | the repo's local-scope `mcpServers` in `~/.claude.json`, the `post-commit` and `post-merge` hooks, the map folder | adds what is missing, replaces what is ours and out of date, reports a `trail` server or a hook that is not ours as a clash and leaves it |
 | Clashes | a skill or agent of the same name the repo already has | leaves the repo's own in place and reports it |
 | Stale installs | the install record against the current skills | removes what a pull deleted |
 | Repo rules that contradict the pipeline | tracked `.claude/` files, `CLAUDE.md`, `AGENTS.md` | reported as Onboard items, never edited |
@@ -78,8 +78,8 @@ What it writes, all untracked except the `.gitignore` region:
   tracked `.claude/settings.json`, and `user` scope would reach every repo on the machine.
 - A `trail` MCP server at local scope, through `claude mcp add-json -s local`. Claude Code keeps
   local-scope servers in `~/.claude.json` under the repo's path: neither tracked nor machine-wide.
-- `.git/hooks/post-commit` (or the one under `core.hooksPath`), which rebuilds the trail map in the
-  background after each commit, and the first map, in `.trail/cache/` or `graft/`.
+- `.git/hooks/post-commit` and `post-merge` (or the ones under `core.hooksPath`), which rebuild the
+  trail map in the background after each commit or merge, and the first map, in `.trail/cache/` or `graft/`.
 - A marked region in `.gitignore` hiding all of it plus the working root, the worktree root, the trail
   map and `.trail/` learnings (The `.gitignore` region, below). It is the one tracked file Install
   changes, and the edit is left uncommitted. Nothing goes into `.git/info/exclude`.
@@ -239,8 +239,8 @@ instead of `LSP` or `Grep`. Setup wires two things and nothing else of what `tra
 
 - **The MCP server** (`node <build>/dist/bin/trail.js mcp`), with `GRAFT_NO_REFRESH=1`: a query
   never rebuilds the map, so the map describes the last commit.
-- **The `post-commit` hook**, which runs `trail build` in the background so the commit never
-  waits. Structural only, never `--deep`. Install builds the first map so a session has one
+- **The `post-commit` and `post-merge` hooks**, which run `trail build` in the background so the
+  commit never waits. A merge runs only `post-merge`, and ticket branches land by merge. Structural only, never `--deep`. Install builds the first map so a session has one
   before the first commit.
 
 Not wired, on purpose: `trail init`'s hooks on every prompt and tool call, the statusline, the

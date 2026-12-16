@@ -97,6 +97,8 @@ TRAIL_COMMIT = "4e7d0f59a31eaedfb815f3f3cd45a20173911188"
 TRAIL_ENV = {"DO_NOT_TRACK": "1", "GRAFT_POSTHOG_KEY": "", "GRAFT_NO_GITIGNORE": "1",
              "GRAFT_NO_IGNORE": "1"}
 TRAIL_HOOK_MARK = "# epf3 (setup-skills): trail-code rebuild"
+# A merge runs post-merge, not post-commit, and ticket branches land by merge.
+TRAIL_HOOKS = ("post-commit", "post-merge")
 TRAIL_MAP_DIRS = ["graft", ".trail/cache"]  # graft/ until the repo has learnings, then .trail/cache/
 
 
@@ -501,21 +503,21 @@ def ensure_trail(check_only):
 
 def trail_server():
     """The MCP server entry. Queries never rebuild the map (GRAFT_NO_REFRESH): the post-commit
-    hook does, so an answer describes the last commit. No directory argument, so the server
+    and post-merge hooks do, so an answer describes the last commit. No directory argument, so the server
     serves whichever checkout the session started in."""
     return {"type": "stdio", "command": "node", "args": [trail_cli().as_posix(), "mcp"],
             "env": {**TRAIL_ENV, "GRAFT_NO_REFRESH": "1"}}
 
 
 def trail_hook():
-    """The post-commit hook. Background, so a commit never waits on the build; structural only,
+    """The post-commit and post-merge hook. Background, so a commit never waits on the build; structural only,
     so nothing calls a model. The node on the PATH first: a GUI git client may lack the shell's."""
     env = " ".join(f"{k}={v}" for k, v in TRAIL_ENV.items())
     node = Path(shutil.which("node") or "node").as_posix()
     return "\n".join([
         "#!/bin/sh",
         f"{TRAIL_HOOK_MARK}. setup.py writes this file and --remove deletes it.",
-        "# Rebuilds the trail map after each commit, in the background. Never --deep.",
+        "# Rebuilds the trail map after each commit or merge, in the background. Never --deep.",
         f"cli='{trail_cli().as_posix()}'",
         f"node=$(command -v node || echo '{node}')",
         '[ -f "$cli" ] && [ -x "$node" ] || exit 0',
@@ -550,20 +552,23 @@ def trail_plan(repo, common, manifest):
         mcp = "ok"
     else:
         mcp = "replace" if manifest.get("trail_mcp") else "clash"
-    hook = hooks_dir(repo, common) / "post-commit"
-    text = hook.read_text(encoding="utf-8", errors="replace") if hook.exists() else None
-    if text is None:
-        hook_state = "add"
-    elif text == trail_hook():
-        hook_state = "ok"
-    else:
-        hook_state = "replace" if TRAIL_HOOK_MARK in text else "clash"
-    return {"ready": True, "mcp": mcp, "hook": hook, "hook_state": hook_state,
+    hooks = {}
+    for name in TRAIL_HOOKS:
+        hook = hooks_dir(repo, common) / name
+        text = hook.read_text(encoding="utf-8", errors="replace") if hook.exists() else None
+        if text is None:
+            state = "add"
+        elif text == trail_hook():
+            state = "ok"
+        else:
+            state = "replace" if TRAIL_HOOK_MARK in text else "clash"
+        hooks[name] = (hook, state)
+    return {"ready": True, "mcp": mcp, "hooks": hooks,
             "map": any((repo / d).is_dir() for d in TRAIL_MAP_DIRS)}
 
 
 def trail_apply(repo, report, carry):
-    """Wire trail-code: the MCP server at local scope, the post-commit hook, and the first map,
+    """Wire trail-code: the MCP server at local scope, the rebuild hooks, and the first map,
     so a session has one before the first commit. Nothing else trail-code's own init writes:
     no prompt hooks, no statusline, no skill offers, no workspace."""
     plan = report["trail_plan"]
@@ -579,13 +584,18 @@ def trail_apply(repo, report, carry):
             carry["trail_mcp"] = True
         else:
             report["problems"].append(f"trail MCP server: {out[-200:]}")
-    if plan["hook_state"] in ("add", "replace"):
-        hook = plan["hook"]
-        hook.parent.mkdir(parents=True, exist_ok=True)
-        with open(hook, "w", encoding="utf-8", newline="\n") as f:
-            f.write(trail_hook())
-        os.chmod(hook, 0o755)
-        carry["trail_hook"] = str(hook)
+    written = set(carry.pop("trail_hooks", []))
+    if carry.get("trail_hook"):  # a manifest from before post-merge named one hook
+        written.add(carry.pop("trail_hook"))
+    for hook, state in plan["hooks"].values():
+        if state in ("add", "replace"):
+            hook.parent.mkdir(parents=True, exist_ok=True)
+            with open(hook, "w", encoding="utf-8", newline="\n") as f:
+                f.write(trail_hook())
+            os.chmod(hook, 0o755)
+            written.add(str(hook))
+    if written:
+        carry["trail_hooks"] = sorted(written)
     if not plan["map"]:
         started = time.time()
         code, out = run([shutil.which("node") or "node", str(trail_cli()), "build", str(repo)],
@@ -600,9 +610,10 @@ def trail_strip(repo, report, manifest):
     """Undo trail_apply. The map is a cache and goes; learnings are yours and stay."""
     if manifest.get("trail_mcp") and report["claude"]:
         run([report["claude"], "mcp", "remove", "trail", "-s", "local"], cwd=repo, timeout=60)
-    hook = Path(manifest["trail_hook"]) if manifest.get("trail_hook") else None
-    if hook and hook.exists() and TRAIL_HOOK_MARK in hook.read_text(encoding="utf-8", errors="replace"):
-        hook.unlink()
+    for path in manifest.get("trail_hooks", []) + [manifest.get("trail_hook")]:
+        hook = Path(path) if path else None
+        if hook and hook.exists() and TRAIL_HOOK_MARK in hook.read_text(encoding="utf-8", errors="replace"):
+            hook.unlink()
     for d in TRAIL_MAP_DIRS:
         if (repo / d).is_dir() and not git(repo, "ls-files", d):
             shutil.rmtree(repo / d)
@@ -977,7 +988,7 @@ def install(repo, mode, py, check_only, report):
         return
     carry = {k: manifest[k] for k in
              ("created_settings", "added_worktree", "added_bundled_off", "plugins", "marketplaces",
-              "trail_mcp", "trail_hook", "slot_link") if k in manifest}
+              "trail_mcp", "trail_hook", "trail_hooks", "slot_link") if k in manifest}
     if report.get("slot_linked"):
         carry["slot_link"] = str(SLOT_BIN)
     problem = write_settings(repo, report["common"], py, carry)
@@ -1182,11 +1193,12 @@ def main():
             print("  trail              not wired: trail-code is not built on this machine"
                   + (" yet" if args.check else ""))
         else:
-            for what, key, needs_cli in (("trail MCP server", "mcp", True),
-                                         ("post-commit hook", "hook_state", False)):
-                if tp[key] == "clash":
+            states = [("trail MCP server", tp["mcp"], True)]
+            states += [(f"{name} hook", state, False) for name, (_, state) in tp["hooks"].items()]
+            for what, state, needs_cli in states:
+                if state == "clash":
                     print(f"  CLASH              {what}: one that is not ours is in place; left alone")
-                elif tp[key] != "ok":
+                elif state != "ok":
                     did = not args.check and (report["claude"] or not needs_cli)
                     print(f"  {'installed' if did else 'would install':18} {what}")
             built = report.get("trail_built") or ("present" if tp["map"] else

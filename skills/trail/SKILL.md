@@ -38,8 +38,8 @@ The trail tools may be deferred. Load all six in one `ToolSearch` call rather th
 
 ## Freshness
 
-The map is rebuilt by the repo's `post-commit` hook, in the background, structural only. Queries
-never rebuild it (`GRAFT_NO_REFRESH=1` in the server's environment). So:
+The map is rebuilt by the repo's `post-commit` and `post-merge` hooks, in the background,
+structural only. Queries never rebuild it (`GRAFT_NO_REFRESH=1` in the server's environment). So:
 
 - **Trail answers about the last commit.** For any file `git status` lists, use `LSP` or `Read`.
   `trail_check_freshness` names the files that drifted.
@@ -71,7 +71,7 @@ version.
 ## Never
 
 Setup builds trail-code from an audited commit with no telemetry key and wires exactly the MCP
-server and the post-commit rebuild. These commands undo that or send the machine's data somewhere:
+server and the post-commit and post-merge rebuild. These commands undo that or send the machine's data somewhere:
 
 | Command | Why not |
 | --- | --- |
