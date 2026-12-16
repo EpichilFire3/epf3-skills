@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: "Turn a loose idea into a settled design by interviewing the user in rounds. Reads the project docs, checks every claim against the repo, argues back, keeps a ledger, and hands the result to the spec writer. Ends in a design, never in code."
+description: "Turn a loose idea into a settled design by interviewing the user in rounds. Reads the project docs, checks every claim against the repo, argues back, keeps a ledger, and hands the result to the spec writer. Ends in a design, never in code. Typed with `auto` first (`/brainstorm auto <topic>`), it runs in auto mode: every question takes its recommendation without waiting, and it stops only at the greenlight."
 disable-model-invocation: true
 ---
 
@@ -29,7 +29,8 @@ Friction is the point. Push back when you have a reason.
 - **Not an implementer.** See the hard gate.
 - **Not a size filter.** Small changes go to `minidiff` by routing, never by this skill declining
   to run. Once invoked, run in full.
-- **Not autonomous.** Never answer a posed question on the user's behalf.
+- **Not autonomous.** Never answer a posed question on the user's behalf. Auto mode is the one
+  exception.
 
 ## Hard gate
 
@@ -129,9 +130,9 @@ moving.
 
 ## Questions are for humans
 
-Every posed question is a decision for the user. Never answer one yourself, never assume an answer
-and move on, and never treat silence or "whatever you think" as an answer. A brainstorm agent that
-answers its own questions has broken the interview.
+Every posed question is a decision for the user (auto mode aside). Never answer one yourself,
+never assume an answer and move on, and never treat silence or "whatever you think" as an answer.
+A brainstorm agent that answers its own questions has broken the interview.
 
 When the user says "whatever you think", that is an unanswered question wearing a hat. Either put
 it back with a stronger recommendation and a sharper reason, or drop it to a minor decision and
@@ -232,8 +233,9 @@ uncapped session is safe.
 ```markdown
 # Brainstorm: <topic>
 
-Status: open | greenlit | handed off
 Worktree: <absolute path>   (added on the first glossary or ADR write)
+Status: open | greenlit | handed off
+Mode: auto | interactive   (no line means interactive; see Auto mode)
 Round: <n>
 
 ## Destination
@@ -253,8 +255,9 @@ so when the conversation has drifted away from it.>
 
 ### <decision title>   [round <n>]
 
-Chose: <option>
+Chose: <option>   (in auto mode: `Chose: <option>  [round <n>, auto]`)
 Why: <one or two lines>
+Review first: yes   (auto mode only, where it applies)
 Rejected:
   - <option>. <why it lost>
   - <option>. <why it lost>
@@ -359,3 +362,82 @@ Say what is being handed over:
 Do not offer a visual option board. When the user asks to see something, build one artifact
 holding the options side by side, put its URL in the ledger next to the decision it settles, and
 do not update it again. It is evidence of a decision, not a living document.
+
+## Auto mode
+
+Auto mode runs The loop without the wait: every question takes its recommendation, and rounds go on
+until the frontier is empty and the coverage sweep is clean. It is for a user who wants the rounds,
+the ledger and the rejected options, and trusts the recommendations. The ledger's `Mode:` line says
+which mode is running. A ledger with no `Mode:` line is interactive, and everything above holds for
+it unchanged.
+
+### Entering and leaving
+
+- `/brainstorm auto <topic>` opens a new ledger in auto mode. `auto` as the first word of the
+  arguments always selects auto mode and is not part of the topic; there is no escape syntax. The
+  header gets `Mode: auto` on the line under `Status:`, and the first round runs without waiting.
+- `/brainstorm auto <slug>` on an open ledger switches it to auto mode: the ledger reads
+  `Mode: auto` and the next round runs without waiting. "auto from here", said mid-session, does the
+  same, and the current round's open questions take their recommendations.
+- `/brainstorm auto <slug>` on a ledger that reads `greenlit` or `handed off` refuses: say the
+  design is already greenlit, name `to-spec` with the ledger path as the next step, and change
+  nothing in the ledger.
+- "stop" or "manual" during auto mode switches back: the ledger reads `Mode: interactive`, and the
+  current round's open questions are put to the user unanswered, as an interactive round.
+- `/brainstorm <slug>` without `auto` resumes interactive, whatever `Mode:` says. A ledger that
+  reads `Mode: auto` then reads `Mode: interactive`; a ledger with no `Mode:` line gains none.
+
+### A round in auto mode
+
+- **Rounds do not wait.** Compute the frontier, rule the minors and form a recommendation per
+  question as an interactive round does, dependency rule included. Then every question takes its
+  recommendation, recorded as `Chose: <option>  [round <n>, auto]` with `Why:` and `Rejected:`, each
+  rejected option with the reason it lost. Write the ledger every round, then start the next round
+  without waiting for the user.
+- **Suspended while the ledger reads `Mode: auto`:** "Questions are for humans" and the "Not
+  autonomous" non-goal. They apply again the moment it reads `Mode: interactive`. In their place:
+  never decide what you could look up. "Whatever you think" cannot arise, since no question is put
+  to the user.
+- **Facts before decisions.** A frontier question that needs a repo fact or an outside fact gets its
+  dispatch first, per Finding facts, and with nobody waiting the round waits for its dispatches
+  before deciding.
+- **Pushback turns inward.** Before a recommendation is taken, check it against the repo and the
+  glossary, per Verifying and Glossary. When the repo disagrees with the recommendation, the repo
+  wins and the decision's `Why:` says so.
+- **`Review first: yes`** goes on a decision whose runner-up was close, or that is hard to reverse:
+  a schema, a public API, a new dependency, an external service.
+- **A failed fact lookup** (a dispatch that fails or returns nothing usable) still takes the
+  recommendation. The `Why:` says the lookup failed and what it was for, and the decision is marked
+  `Review first: yes`.
+- **The full round is shown in chat**, all five blocks as in an interactive round. Under each
+  question, state the option taken in place of a request for an answer.
+- **No scope brake and no visual option board.** Rounds continue until the frontier is empty,
+  however many questions a round adds.
+- **The hard gate holds.** No code, no scaffold, no source edit, no implementation skill.
+
+### User messages during a run
+
+- A message that names a decision or a question and states a choice is an override. Absorb it as an
+  answer: report the cascade in chat and in the ledger, record the user's choice on the overridden
+  decision without the `auto` marker, and carry on in auto mode with the next round.
+- Any other message is answered, and auto mode carries on.
+
+### Ending a run
+
+When the frontier is empty, run the coverage sweep. A row marked partial or missing grows the tree,
+and the rounds continue in auto mode. When every row is covered, stop and ask for the greenlight, as
+an interactive brainstorm does.
+
+- The stop lists every decision marked `Review first: yes` first, then summarises the rest of the
+  design. The user may overturn any decision before greenlighting.
+- An override given at the stop reopens whatever it cascades into. Auto mode settles those decisions
+  in further rounds and stops at the greenlight again.
+- Auto mode never sets `greenlit` itself and never hands to `to-spec` before the user greenlights:
+  `Status:` stays `open` until then.
+
+### Resuming
+
+The ledger holds the state. When the turn ends before the frontier is empty (a background result, a
+harness stop), nothing keeps the session going: the user types "continue", or
+`/brainstorm auto <slug>`, and the run resumes at the ledger's current round. After a compaction,
+`Mode: auto` in the ledger tells the resumed session to keep running rounds without waiting.

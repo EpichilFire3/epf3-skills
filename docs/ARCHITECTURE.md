@@ -179,6 +179,9 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tests/brainstorm_worktree/ checks the brainstorm, to-spec, to-tickets and implement text for the
   brainstorm's docs/<slug> worktree: made on the first glossary or ADR write, recorded as Worktree: in
   the ledger, read for the glossary, and committed into the epic's first ticket by Dispatch step 4.
+  tests/brainstorm_auto_mode/ checks brainstorm's Auto mode section (entering and leaving, rounds,
+  user messages, the ending, failures), its interactive text and ledger vocabulary, and that one-shot's
+  design stage follows it by reference and restates none of its rules.
   tests/cleanup_policy/ runs sweep.py and ship's after-merge cleanup block, read from the skill text,
   in temporary git repos with linked worktrees, a bare origin and a stand-in process table, and checks
   the cleanup policy text, ship's ship-file paths and the diagnose, devops, experiment, research,
