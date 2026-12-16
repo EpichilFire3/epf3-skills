@@ -29,7 +29,8 @@ Friction is the point. Push back when you have a reason.
 - **Not an implementer.** See the hard gate.
 - **Not a size filter.** Small changes go to `minidiff` by routing, never by this skill declining
   to run. Once invoked, run in full.
-- **Not autonomous.** Never answer a posed question on the user's behalf. Auto mode is the one exception.
+- **Not autonomous.** Never answer a posed question on the user's behalf. Auto mode is the one
+  exception.
 
 ## Hard gate
 
@@ -129,9 +130,9 @@ moving.
 
 ## Questions are for humans
 
-Every posed question is a decision for the user (auto mode aside). Never answer one yourself, never assume an answer
-and move on, and never treat silence or "whatever you think" as an answer. A brainstorm agent that
-answers its own questions has broken the interview.
+Every posed question is a decision for the user (auto mode aside). Never answer one yourself,
+never assume an answer and move on, and never treat silence or "whatever you think" as an answer.
+A brainstorm agent that answers its own questions has broken the interview.
 
 When the user says "whatever you think", that is an unanswered question wearing a hat. Either put
 it back with a stronger recommendation and a sharper reason, or drop it to a minor decision and
@@ -234,7 +235,7 @@ uncapped session is safe.
 
 Worktree: <absolute path>   (added on the first glossary or ADR write)
 Status: open | greenlit | handed off
-Mode: auto | interactive   (written by auto mode only; no line means interactive)
+Mode: auto | interactive   (no line means interactive; see Auto mode)
 Round: <n>
 
 ## Destination
@@ -252,9 +253,9 @@ so when the conversation has drifted away from it.>
 
 ## Decisions
 
-### <decision title>   [round <n>]   (auto mode: [round <n>, auto])
+### <decision title>   [round <n>]
 
-Chose: <option>
+Chose: <option>   (in auto mode: `Chose: <option>  [round <n>, auto]`)
 Why: <one or two lines>
 Review first: yes   (auto mode only, where it applies)
 Rejected:
@@ -383,8 +384,8 @@ it unchanged.
   nothing in the ledger.
 - "stop" or "manual" during auto mode switches back: the ledger reads `Mode: interactive`, and the
   current round's open questions are put to the user unanswered, as an interactive round.
-- `/brainstorm <slug>` without `auto` resumes interactive, whatever `Mode:` says. A ledger that reads
-  `Mode: auto` then reads `Mode: interactive`; a ledger with no `Mode:` line gains none.
+- `/brainstorm <slug>` without `auto` resumes interactive, whatever `Mode:` says. A ledger that
+  reads `Mode: auto` then reads `Mode: interactive`; a ledger with no `Mode:` line gains none.
 
 ### A round in auto mode
 
@@ -431,8 +432,8 @@ an interactive brainstorm does.
   design. The user may overturn any decision before greenlighting.
 - An override given at the stop reopens whatever it cascades into. Auto mode settles those decisions
   in further rounds and stops at the greenlight again.
-- Auto mode never sets `greenlit` itself and never hands to `to-spec`: `Status:` stays `open` until
-  the user greenlights.
+- Auto mode never sets `greenlit` itself and never hands to `to-spec` before the user greenlights:
+  `Status:` stays `open` until then.
 
 ### Resuming
 
