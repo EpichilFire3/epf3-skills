@@ -136,6 +136,11 @@ blocker gates the merge, never the build. The ticket orchestrator reports `waiti
 review, and ship's `waiting on #<b>` is the same stop. Not a stop that needs a person: the epic
 orchestrator resumes the ticket once every blocker is `done`.
 
+**Auto mode.** A mode of brainstorm, typed `/brainstorm auto`: the rounds run as usual, but every
+question takes its recommendation without waiting, logged as `[round <n>, auto]`. A brainstorm
+mode only, not a whole-pipeline run (that is one-shot, whose design stage uses it). Not Claude
+Code's permission mode of the same name.
+
 ## Test checks
 
 **Hygiene check.** The script `check-test-hygiene.py`: banned tokens, tests without assertions,

@@ -1,6 +1,6 @@
 ---
 name: one-shot
-description: "Hand over a scope and come back to it built. Checks the environment while the user is here (GitHub login, SSH, clean tree, integration branch, onboarding, memory, disk, API keys), then runs the whole pipeline without them: brainstorm on autopilot, to-spec, to-tickets, and the build, where each ticket's chain runs in its own ticket orchestrator and is merged one at a time, in blocking order. Asks nothing after the prereqs: every decision a skill would put to the user takes the recommendation and is logged. Its hooks approve tool calls and keep the session going only while its run ledger reads running. Ends in a report. Use when the user types /one-shot."
+description: "Hand over a scope and come back to it built. Checks the environment while the user is here (GitHub login, SSH, clean tree, integration branch, onboarding, memory, disk, API keys), then runs the whole pipeline without them: brainstorm in auto mode, to-spec, to-tickets, and the build, where each ticket's chain runs in its own ticket orchestrator and is merged one at a time, in blocking order. Asks nothing after the prereqs: every decision a skill would put to the user takes the recommendation and is logged. Its hooks approve tool calls and keep the session going only while its run ledger reads running. Ends in a report. Use when the user types /one-shot."
 disable-model-invocation: true
 hooks:
   PreToolUse:
@@ -134,26 +134,17 @@ design question. The design stage handles them (see Stage 1).
 - **A denial is information.** Never reword a call to get it past a guard or a deny rule. Record
   what it blocked and route around it.
 
-## Stage 1: design, brainstorm on autopilot
+## Stage 1: design, brainstorm in auto mode
 
-Follow `brainstorm`, ledger at `.epf3/brainstorm/<slug>.md`, with these overrides:
+Follow `brainstorm` in its auto mode (`../brainstorm/SKILL.md`, Auto mode), ledger at
+`.epf3/brainstorm/<slug>.md`. The rules live there and are not restated here. These are the run's own:
 
-- **Rounds become waves.** Compute the frontier and write the round's blocks to the ledger as
-  usual. Then, instead of waiting, answer every question with its recommendation and record it:
-  `Chose: <option>  [round <n>, autopilot]`, with `Why:` and `Rejected:` as the skill already
-  requires. Absorb, report any cascade in the ledger, recompute, and run the next wave. Never stop
-  between waves.
-- **"Questions are for humans" and the "Not autonomous" non-goal are suspended** for the run. What
-  replaces them: never decide what you could look up. Facts come first, through `Explore` and
-  `research`, as the skill says. With nobody waiting, a wave may wait for its dispatches.
-- **`Review first: yes`** goes on a decision whose runner-up was close, or that is hard to reverse:
-  a schema, a public API, a new dependency, an external service. These lead the report.
-- **Pushback turns inward.** Before taking a recommendation, check it against the repo and the
-  glossary, per Verifying and Glossary. When the repo disagrees with the recommendation, the repo
-  wins and the decision says so.
+- **Rounds go to the ledger only.** The round's blocks are written to the ledger and never shown in
+  chat; the user sees only the run's final summary.
 - **Missing credentials.** Prefer the option that works with the keys present. Otherwise design a
-  seam with a stub behind it and record `Needs: <KEY>` on the decision.
-- **Scope brake.** Three waves in a row that open more questions than they settle: move the
+  seam with a stub behind it and record `Needs: <KEY>` on the decision. Keys declared with `--keys`
+  count as present.
+- **Scope brake.** Three rounds in a row that open more questions than they settle: move the
   outermost open branch to `## Out of scope` with the reason.
 - **The greenlight is the run's.** Frontier empty and the coverage sweep clean: resolve anything
   under `## Open` per Ending it (`resolved by recommendation at greenlight`), set
@@ -169,7 +160,7 @@ send to the user is ruled with the reading the ledger supports, and the ruling i
 `blocked` (the reviewer could not read the ledger) stops the run: `Status: stopped`, with the reason.
 
 Before tickets: a spec `## Open questions` entry that blocks a Behaviour item would stop those
-tickets at `implement`'s gate. Take each one back through a design wave, then run `to-spec` again.
+tickets at `implement`'s gate. Take each one back through a design round, then run `to-spec` again.
 At most two such loops; whatever still blocks is listed in the report and its tickets are not built.
 
 ## Stage 3: tickets
@@ -257,7 +248,8 @@ Next: <the one command worth typing first, or none>
 The Built and Blocked lines carry the status the ticket orchestrator reported; the Skipped line has
 no status slot, as a skipped ticket never had an orchestrator. The Ambiguous lines are the
 `ambiguous` rows read from each built ticket's `.epf3/implement-tests/<n>.md` ledger, one per row.
-Drop a line that would be empty.
+The Review first lines are the brainstorm ledger's decisions marked `Review first: yes`. Drop a line
+that would be empty.
 
 ## Ledger
 
