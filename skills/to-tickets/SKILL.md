@@ -58,7 +58,9 @@ Two cases that proceed:
 ## Process
 
 1. **Read the spec in full.** Then `docs/CONTEXT.md` for vocabulary and `docs/ARCHITECTURE.md` for the layers
-   a slice has to cross, when they exist. Use `recon` rather than a cold sweep.
+   a slice has to cross, when they exist. When the brainstorm ledger `.epf3/brainstorm/<slug>.md`
+   names a `Worktree:`, read `docs/CONTEXT.md` and `docs/adr/` from that worktree, not the main
+   checkout. Use `recon` rather than a cold sweep.
 2. **Read the repo** per `github.md`: repo name, default branch, integration branch, labels, and
    the key prefixes existing issue titles already use.
 3. **Slice**, per the rules below.
