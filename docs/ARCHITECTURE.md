@@ -80,7 +80,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   checkout, so a merge to main is live at the next hook event; each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
   tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
-  (MIT) covers only that folder. skills/setup-tools/tools.py is the one program that lists the
+  repeats the root LICENSE (MIT) inside that folder. skills/setup-tools/tools.py is the one program that lists the
   tools, tells which are installed (a config.json in the data folder), installs one from the main
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
@@ -198,7 +198,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   only; no test collection runs.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
-- Root: README.md (install, workflow diagrams), CLAUDE.md (agent rules for this repo), SOURCES.md
+- Root: README.md (install, workflow diagrams), LICENSE (MIT, the whole repo), CLAUDE.md (agent rules for this repo), SOURCES.md
   (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
   commit gate).
 
