@@ -163,6 +163,16 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
    with each `/` replaced by `-`, so branch `fix/100-x` gets the folder `.worktrees/fix-100-x` and
    no parent folder is nested. A
    ticket whose branch `git worktree list` already shows in a worktree (a resume) keeps that one.
+   **The epic's first ticket** (the lowest key; key order is dependency order) also takes the
+   brainstorm's glossary and ADR edits: read `spec=<slug>` from the epic marker, then
+   `.epf3/brainstorm/<slug>.md`. When it names a `Worktree:`, bring that worktree's changes under
+   `docs/` into the ticket's worktree (`git -C <brainstorm worktree> diff HEAD -- docs`, untracked
+   files included through `git add -N`, piped to `git -C <ticket worktree> apply --3way --index`),
+   and commit them there as the branch's first commit, `docs: glossary and ADRs from the <slug>
+   brainstorm`, with the trailers the implementer's commits carry (`Refs: #<n>`). Then remove the
+   brainstorm worktree and its `docs/<slug>` branch and dispatch as usual; a worktree with no
+   changes is only removed. A failed apply stops that ticket's dispatch, is reported, and leaves
+   the brainstorm worktree as it is. Later tickets of the epic have no such step.
    Never `isolation: worktree`: Claude Code's worktree lands under `.claude/worktrees/`, outside
    every rule that finds and cleans worktrees, and `guard-dispatch.py` refuses the call. The
    payload is from `implementer-prompt.md`: the ticket number, the repo, the worktree's absolute

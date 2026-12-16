@@ -36,13 +36,14 @@ Friction is the point. Push back when you have a reason.
 Write no code. Scaffold no project. Edit no source file. Invoke no implementation skill. This
 holds until the user greenlights the handoff, and it holds no matter how obvious the design
 becomes or how small the change looks. The only files this skill writes are the ledger,
-`docs/CONTEXT.md`, and ADRs.
+`docs/CONTEXT.md`, and ADRs, and the last two only in the brainstorm's worktree (Glossary and ADRs).
 
 ## The loop
 
 ```
 enter
   read the docs        docs/ARCHITECTURE.md, docs/CONTEXT.md, docs/adr/, any existing ledger
+                       (the ledger's Worktree: copy of CONTEXT.md and adr/ when it names one)
   scope pre-check      several independent subsystems? say so before question 1
   open the ledger      .epf3/brainstorm/<slug>.md
   |
@@ -178,7 +179,8 @@ downstream inherits the error.
 
 Sharpening the language is part of the interview, not a separate activity.
 
-- **Challenge against the glossary.** When a term conflicts with `docs/CONTEXT.md`, call it out the
+- **Challenge against the glossary.** When a term conflicts with `docs/CONTEXT.md` (the
+  worktree's copy while the ledger names a `Worktree:`), call it out the
   moment it appears. "Your glossary defines cancellation as X, but you seem to mean Y. Which is it?"
 - **Sharpen fuzzy words.** Propose a precise canonical term. "You are saying account. Do you mean
   the Customer or the User? Those are different things."
@@ -186,13 +188,22 @@ Sharpening the language is part of the interview, not a separate activity.
   concepts to be stated.
 - **Write it down immediately.** When a term settles, update `docs/CONTEXT.md` right there. Never batch
   these up. Batched capture is lost capture.
+- **Write it in the brainstorm's worktree, never the main checkout.** The main checkout is shared
+  with other sessions, and an uncommitted file there stops their preflight and merges. On the
+  run's first write to `docs/CONTEXT.md` or `docs/adr/`, make the worktree from the main checkout:
+  `git worktree add -b docs/<slug> .worktrees/docs-<slug> origin/<integration>`, `<slug>` the
+  ledger's slug, and record `Worktree: <absolute path>` in the ledger header, next to `Status:`.
+  A run whose ledger already has a `Worktree:` line reuses it. Every glossary and ADR write goes
+  there, uncommitted; the main checkout's tracked files are never edited. `implement` commits
+  these changes into the epic's first ticket (its Dispatch step 4) and removes the worktree.
 
 `docs/CONTEXT.md` is a glossary and nothing else. No implementation detail, no scratch notes, no
 decisions. Decisions live in the ledger.
 
 **Offer an ADR only when all three hold:** the decision is hard to reverse, a future reader would
 wonder why it was made this way, and it came out of a real trade-off with genuine alternatives.
-Miss any one of the three and skip it.
+Miss any one of the three and skip it. An ADR is written under the worktree's `docs/adr/`, the same
+way as a glossary entry.
 
 ## Pushback
 
@@ -222,6 +233,7 @@ uncapped session is safe.
 # Brainstorm: <topic>
 
 Status: open | greenlit | handed off
+Worktree: <absolute path>   (added on the first glossary or ADR write)
 Round: <n>
 
 ## Destination
