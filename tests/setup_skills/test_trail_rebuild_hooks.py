@@ -1,10 +1,13 @@
 """Setup installs the trail map rebuild as a post-merge hook beside post-commit, reports each, and removes both.
 
-Ticket #194, acceptance criteria 1 and 3, with criterion 1 read as the ledger's Divergence resolution
+Ticket #194, acceptance criteria 1, 2 and 3, with criterion 1 read as the ledger's Divergence resolution
 reads it: "one line per hook whenever setup reports that hook (to be added, replaced, or a clash). A
-hook already in place, unchanged, gets no line." Criterion 2 (a merge leaves `trail build --check` in
-sync "within a few seconds") is an ambiguous row in the ledger: the hook builds in the background and
-nothing here may sleep or poll.
+hook already in place, unchanged, gets no line." Criterion 2 (a `--no-ff` merge leaves `trail build
+--check` in sync "within a few seconds"): the hook builds in the background, so the merge is run with
+the write end of a pipe inherited; every process git starts, the background build included, holds it,
+and end of file on the read end is the event that says they have all exited. That wait is one blocking
+wait with a deadline, not a sleep or a poll. `trail build --check` exits 0 with a line starting
+`graph check: OK` when the map is in sync, 1 with `graph check: STALE` when not (Bundle, round 1).
 
 Seams (ledger Bundle and Bundle, round 1): `python3 setup.py <repo>`, `--check` and `--remove` run end
 to end in an environment built from scratch (temporary HOME, CLAUDE_CONFIG_DIR and XDG_CACHE_HOME, a
@@ -18,6 +21,7 @@ import importlib.util
 import json
 import os
 import re
+import select
 import shutil
 import subprocess
 import sys
@@ -29,6 +33,8 @@ REPO = Path(__file__).resolve().parents[2]
 SETUP_PATH = REPO / "skills" / "setup-skills" / "setup.py"
 GIT_BIN = shutil.which("git")
 NODE_BIN = shutil.which("node")
+NOHUP_BIN = shutil.which("nohup")
+HOOK_DEADLINE_SECONDS = 60
 TRAIL_READY_COPY = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "epf3" / "trail-code"
 
 _spec = importlib.util.spec_from_file_location("epf3_setup_skills_setup_trail_hooks", SETUP_PATH)
@@ -305,3 +311,78 @@ def test_remove_leaves_a_foreign_post_merge_hook_unchanged(machine, foreign_post
     assert _hook(repo, "post-merge").read_text(encoding="utf-8") == "#!/bin/sh\necho the repo's own merge hook\n", (
         _output(completed)
     )
+
+
+# AC2: a --no-ff merge of a branch with a code change leaves `trail build --check` reporting the map in sync.
+
+CODE_CHANGE = {"app.py": 'def greet(name):\n    return "hello " + name\n'}
+
+
+def _commit_on_branch_without_hooks(env, repo, branch, files):
+    """Commit `files` on a new branch off main with every git hook off, then go back to main.
+
+    Hooks are off here so no rebuild runs before the merge: the map stays the one setup built on main.
+    """
+    quiet = ("-C", str(repo), "-c", "core.hooksPath=/dev/null")
+    _git(env, *quiet, "switch", "-q", "-c", branch)
+    for name, text in files.items():
+        (repo / name).write_text(text, encoding="utf-8")
+    _git(env, *quiet, "add", *files)
+    _git(env, *quiet, "commit", "-q", "-m", "a code change")
+    _git(env, *quiet, "switch", "-q", "main")
+
+
+def _merge_no_ff_and_wait_for_its_hooks(env, repo, branch):
+    """`git merge --no-ff <branch>` with its hooks on, then wait until every process it started has exited.
+
+    The merge inherits the write end of a pipe; git, the post-merge hook and the build it puts in the
+    background all hold it. End of file on the read end is the event that they are gone. The PATH gains
+    nohup's directory, which the hook runs; setup itself ran without it.
+    """
+    if NOHUP_BIN is None:
+        pytest.fail("nohup is not on the PATH: the post-merge hook runs its build through it")
+    hook_env = {**env, "PATH": f"{env['PATH']}:{os.path.dirname(NOHUP_BIN)}"}
+    read_end, write_end = os.pipe()
+    try:
+        merged = subprocess.run(
+            [*GIT, "-C", str(repo), "merge", "--no-ff", "-m", "merge the code change", branch],
+            env=hook_env,
+            pass_fds=(write_end,),
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=HOOK_DEADLINE_SECONDS,
+        )
+    finally:
+        os.close(write_end)
+    select.select([read_end], [], [], HOOK_DEADLINE_SECONDS)
+    os.close(read_end)
+    return merged
+
+
+def _trail_build_check(env, repo):
+    cli = Path(env["XDG_CACHE_HOME"]) / "epf3" / "trail-code" / "dist" / "bin" / "trail.js"
+    return subprocess.run(
+        [os.path.realpath(NODE_BIN), str(cli), "build", "--check", str(repo)],
+        cwd=str(repo),
+        env={**env, **setup.TRAIL_ENV},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+
+
+def _graph_check_words(stdout):
+    """The word after `graph check:` on each line that starts with it: `OK` or `STALE`."""
+    return [line.split()[2] for line in stdout.splitlines() if line.startswith("graph check: ")]
+
+
+def test_no_ff_merge_of_a_code_change_leaves_the_trail_map_in_sync(machine, set_up):
+    repo = set_up
+    _commit_on_branch_without_hooks(machine, repo, "feature", CODE_CHANGE)
+    _merge_no_ff_and_wait_for_its_hooks(machine, repo, "feature")
+
+    checked = _trail_build_check(machine, repo)
+
+    assert (checked.returncode, _graph_check_words(checked.stdout)) == (0, ["OK"]), _output(checked)
