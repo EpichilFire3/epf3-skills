@@ -174,6 +174,12 @@ def glossary_reader_units():
 
 
 @pytest.fixture
+def to_spec_input_gate_units():
+    """Units of to-spec's "Input gate" section, where its one input, the brainstorm ledger, is named."""
+    return reader.units(reader.read_section(_text(TO_SPEC_SKILL), "Input gate"))
+
+
+@pytest.fixture
 def dispatch_step_four_units():
     """Units of numbered step 4 of implement's level-2 "Dispatch" section, its sub-items included."""
     raw = section_at_level(_text(IMPLEMENT_SKILL), "Dispatch", 2)

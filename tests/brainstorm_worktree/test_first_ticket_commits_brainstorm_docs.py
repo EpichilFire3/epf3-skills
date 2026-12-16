@@ -33,7 +33,9 @@ def test_step_four_runs_only_for_the_epic_first_ticket(dispatch_step_four_units,
 
 
 def test_step_four_brings_the_docs_changes_over_with_a_three_way_apply(dispatch_step_four_units, matching):
-    assert matching(dispatch_step_four_units, r"git apply --3way --index") != []
+    git_options = r"(?:\s+-\S+(?:\s+[^\s-]\S*)?)*"
+    apply_with_flags = rf"\bgit\b{git_options}\s+apply\b(?=[^`]*--3way\b)(?=[^`]*--index\b)"
+    assert matching(dispatch_step_four_units, apply_with_flags) != []
 
 
 def test_step_four_commits_them_with_the_quoted_message(dispatch_step_four_units, matching):
