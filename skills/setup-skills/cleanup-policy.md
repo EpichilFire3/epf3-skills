@@ -25,6 +25,7 @@ file is removed only on the user's word.
 | Worktree whose branch is not merged, clean, idle 30 days or more, not live. The branch stays, locally and on the remote | at every session start | the sweep |
 | Empty folders under the worktree root | after the sweep's removals | the sweep |
 | The ticket's derived ship files: review diff, previous and fix diffs, sensor output, merge message. Its ledgers, in every working folder, stay | at the merge | `ship` |
+| The brainstorm's docs worktree `.worktrees/docs-<slug>` and its `docs/<slug>` branch, once its `docs/` changes are committed into the epic's first ticket, without force | at `implement`'s Dispatch step 4, when the first ticket's worktree is made | `implement` |
 | The experiment subrepo | in the step that writes the experiment record | `experiment` |
 | Research scratch, where all generated data goes. Only the dossier and the index stay | before the run ends, abandoned runs included | `research` |
 | Per-session scratch of Claude Code, whose session is dead by its journal process, or that nobody touched for 2 days | at every session start | the sweep |

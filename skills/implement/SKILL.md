@@ -169,10 +169,17 @@ Every ready ticket, one included, from the frontier query in `github.md` or from
    `docs/` into the ticket's worktree (`git -C <brainstorm worktree> diff HEAD -- docs`, untracked
    files included through `git add -N`, piped to `git -C <ticket worktree> apply --3way --index`),
    and commit them there as the branch's first commit, `docs: glossary and ADRs from the <slug>
-   brainstorm`, with the trailers the implementer's commits carry (`Refs: #<n>`). Then remove the
-   brainstorm worktree and its `docs/<slug>` branch and dispatch as usual; a worktree with no
-   changes is only removed. A failed apply stops that ticket's dispatch, is reported, and leaves
-   the brainstorm worktree as it is. Later tickets of the epic have no such step.
+   brainstorm`, with the trailers the implementer's commits carry (`Refs: #<n>`). Then check that
+   the commit carries every path `git -C <brainstorm worktree> diff HEAD --name-only -- docs`
+   lists; the changes now live in the commit, so discard the brainstorm worktree's duplicate copy
+   of `docs/` only (`git -C <brainstorm worktree> reset -q -- docs`, `checkout HEAD -- docs`,
+   `clean -fd -- docs`), remove the worktree with `git worktree remove` and its `docs/<slug>`
+   branch with `git branch -d`, never with force, and delete the `Worktree:` line from the
+   brainstorm ledger so a resumed first ticket does not run this clause again. Dispatch as usual;
+   a worktree with no changes is only removed. A failed apply stops that ticket's dispatch, is
+   reported, and leaves the brainstorm worktree as it is; a path the commit lacks, or a removal
+   git refuses, leaves the worktree and branch in place and is reported, never forced. Later
+   tickets of the epic have no such step.
    Never `isolation: worktree`: Claude Code's worktree lands under `.claude/worktrees/`, outside
    every rule that finds and cleans worktrees, and `guard-dispatch.py` refuses the call. The
    payload is from `implementer-prompt.md`: the ticket number, the repo, the worktree's absolute
