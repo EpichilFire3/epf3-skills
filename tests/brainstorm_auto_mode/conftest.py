@@ -10,7 +10,8 @@ read as instructions by an agent:
   "Stage 4: build".
 
 The section reader and the per-paragraph unit reader are tests/oneshot_build/conftest.py's (the
-reader the existing one-shot build-stage text checks use), loaded by path. A section runs from its
+reader the existing one-shot build-stage text checks use), and the `matching` fixture is
+tests/worktree_rules/conftest.py's, each loaded by path. A section runs from its
 heading to the next heading of the same or a higher level. A unit is one blank-line paragraph (a
 lead line and the list under it, when no blank line parts them) or one table row, whitespace
 collapsed, backticks kept. Patterns match case-insensitively.
@@ -32,6 +33,10 @@ def _load(folder, name):
 
 
 reader = _load("oneshot_build", "brainstorm_auto_mode_paragraph_reader")
+_rules = _load("worktree_rules", "brainstorm_auto_mode_rules_readers")
+
+# The units matching every pattern, case-insensitive; re-exported as a fixture of this package.
+matching = _rules.matching
 
 REPO = reader.REPO
 BRAINSTORM_SKILL = REPO / "skills" / "brainstorm" / "SKILL.md"
@@ -52,17 +57,6 @@ def _section_units(path, title):
     found = reader.units(reader.read_section(_text(path), title))
     assert found, f"{path.relative_to(REPO)} has no section headed {title!r}, or it is empty"
     return found
-
-
-def find_matching(units, *patterns):
-    """The units matching every pattern, case-insensitive."""
-    return [unit for unit in units if all(re.search(p, unit, re.IGNORECASE) for p in patterns)]
-
-
-@pytest.fixture
-def matching():
-    """The units matching every pattern, case-insensitive."""
-    return find_matching
 
 
 @pytest.fixture

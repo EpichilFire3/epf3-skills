@@ -35,6 +35,28 @@ def test_design_stage_restates_no_auto_mode_rule(design_units, matching, marker)
     assert matching(design_units, marker) == []
 
 
+# Facts first (Behaviour 9) and rounds without waiting, with the auto marker (Behaviours 11 and 14):
+# each is a set of patterns that must all match one unit for the rule to be restated.
+RESTATED_RULE_PATTERNS = [
+    pytest.param(
+        (r"\bfacts?\b|\blook(s|ed|ing)? (it |them |this |that )?up\b|\bExplore\b|\bresearch\b",),
+        id="facts-first",
+    ),
+    pytest.param(
+        (r"\brecommendation\b", r"\b(every|each|any) question\b"), id="recommendation-per-question"
+    ),
+    pytest.param(
+        (r"\brounds?\b", r"\bwithout waiting\b|\b(not|never|n't) wait"), id="rounds-without-waiting"
+    ),
+    pytest.param((r"\[round <n>, auto\]",), id="auto-marker"),
+]
+
+
+@pytest.mark.parametrize("patterns", RESTATED_RULE_PATTERNS)
+def test_design_stage_restates_no_facts_first_or_round_rule(design_units, matching, patterns):
+    assert matching(design_units, *patterns) == []
+
+
 def test_design_rounds_go_to_the_ledger_only(design_units, matching):
     assert matching(design_units, r"\brounds?\b", r"\bledger\b", r"\bonly\b") != []
 
