@@ -26,7 +26,7 @@ git -C "$S" remote get-url origin
 ```
 
 The issue goes to the `owner/name` of that origin. Never to the repo this session is in, and
-never to a repo picked from memory or by name, even `EpichilFire3/epf3-skills`: a fork or a
+never to a repo picked from memory or by name, even `<owner>/epf3-skills`: a fork or a
 renamed repo answers to a guessed name. If the checkout has no GitHub origin, or `gh repo view <owner/name>` fails,
 stop and say which, with the path found.
 
