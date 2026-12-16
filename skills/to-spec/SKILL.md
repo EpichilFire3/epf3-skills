@@ -194,7 +194,8 @@ in `docs/CONTEXT.md` and `CLAUDE.md`. A spec that restates them buys nothing and
 **No rationale essays.** The reason a decision was made belongs in one clause beside it. A section
 justifying the design is a document nobody reads and everybody has to review.
 
-**Vocabulary is fixed.** Use the terms in `docs/CONTEXT.md` exactly. Introducing a synonym for a term
+**Vocabulary is fixed.** Use the terms in `docs/CONTEXT.md` exactly (read from the `Worktree:` the
+brainstorm ledger names, with `docs/adr/`, else from the main checkout). Introducing a synonym for a term
 the glossary already owns is a defect, not a style choice. If the ledger settled on a word, that
 word is the only word.
 

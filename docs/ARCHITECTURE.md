@@ -176,6 +176,9 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   test-author guards and check-debug-tags.py in temporary git repos with linked worktrees, and checks
   the hooks and scripts for folder lists and the skill text for worktree creation, recorded worktree
   paths, prompt handover paths and ship's cleanup by branch.
+  tests/brainstorm_worktree/ checks the brainstorm, to-spec, to-tickets and implement text for the
+  brainstorm's docs/<slug> worktree: made on the first glossary or ADR write, recorded as Worktree: in
+  the ledger, read for the glossary, and committed into the epic's first ticket by Dispatch step 4.
   tests/cleanup_policy/ runs sweep.py and ship's after-merge cleanup block, read from the skill text,
   in temporary git repos with linked worktrees, a bare origin and a stand-in process table, and checks
   the cleanup policy text, ship's ship-file paths and the diagnose, devops, experiment, research,
@@ -310,6 +313,9 @@ What must stay true. Absences have their own lines.
   branch with each `/` replaced by `-`. `isolation: worktree` is refused on every Agent call.
   A worktree is found by the branch it holds, or by the path its creator's ledger records when it
   holds none; never by its folder name.
+- A brainstorm writes docs/CONTEXT.md and ADRs only in its own worktree, `.worktrees/docs-<slug>` on
+  `docs/<slug>`, never in the main checkout. The epic's first ticket commits those changes as its
+  first commit (implement, Dispatch step 4), and the worktree and branch go with it.
 - The implementer writes only inside its worktree, plus its ledger and its worker sidecar, with the
   file-writing tools (a shell command is outside that guard).
 - docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .epf3/recon/ is never
