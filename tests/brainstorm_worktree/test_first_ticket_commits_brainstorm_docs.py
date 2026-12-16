@@ -33,7 +33,12 @@ def test_step_four_runs_only_for_the_epic_first_ticket(dispatch_step_four_units,
 
 
 def test_step_four_brings_the_docs_changes_over_with_a_three_way_apply(dispatch_step_four_units, matching):
-    git_options = r"(?:\s+-\S+(?:\s+[^\s-]\S*)?)*"
+    # A git option before `apply` (e.g. `-C <ticket worktree>`): the option and its optional argument
+    # are bare tokens or angle-bracket placeholders, which may hold spaces; nothing crosses a backtick.
+    placeholder = r"<[^>`]*>"
+    option = rf"-(?:[^\s`<]|{placeholder})+"
+    argument = rf"(?:[^\s`<-]|{placeholder})(?:[^\s`<]|{placeholder})*"
+    git_options = rf"(?:\s+{option}(?:\s+{argument})?)*"
     apply_with_flags = rf"\bgit\b{git_options}\s+apply\b(?=[^`]*--3way\b)(?=[^`]*--index\b)"
     assert matching(dispatch_step_four_units, apply_with_flags) != []
 
