@@ -50,6 +50,7 @@ GIT = (
 HOOKS = ["post-commit", "post-merge"]
 FOREIGN_HOOK = "#!/bin/sh\necho the repo's own merge hook\n"
 HOOK_NAME = re.compile(r"\bpost-(?:commit|merge)\b")
+REPORT_LINE = re.compile(r"^  (\S.{17}) +(\S.*)$")
 
 
 @pytest.fixture
@@ -142,14 +143,27 @@ def _write_hook(repo, name, text):
     path.chmod(0o755)
 
 
+def _report_lines(stdout):
+    """The report lines of the bundle's shape: two spaces, a status word padded to 18 columns, then the text.
+
+    A repo heading (the checkout's name, two spaces, its path) is not one: its path can hold a hook name.
+    """
+    found = []
+    for line in stdout.splitlines():
+        match = REPORT_LINE.match(line)
+        if match and "  " not in match.group(1).rstrip():
+            found.append(line)
+    return found
+
+
 def _hooks_per_line(stdout):
-    """For each stdout line naming a trail hook, the sorted hook names it carries; the lines sorted."""
-    per_line = [sorted(set(HOOK_NAME.findall(line))) for line in stdout.splitlines()]
+    """For each report line naming a trail hook in its text, the sorted hook names it carries; the lines sorted."""
+    per_line = [sorted(set(HOOK_NAME.findall(REPORT_LINE.match(line).group(2)))) for line in _report_lines(stdout)]
     return sorted(names for names in per_line if names)
 
 
 def _lines_naming(stdout, name):
-    return [line for line in stdout.splitlines() if name in HOOK_NAME.findall(line)]
+    return [line for line in _report_lines(stdout) if name in HOOK_NAME.findall(REPORT_LINE.match(line).group(2))]
 
 
 @pytest.fixture
