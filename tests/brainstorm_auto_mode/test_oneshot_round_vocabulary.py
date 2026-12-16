@@ -24,7 +24,10 @@ def test_design_stage_calls_rounds_not_waves(design_units, matching):
 
 
 def test_design_stage_marks_decisions_round_auto(design_units, matching):
-    assert matching(design_units, r"\[round <n>, auto\]") != []
+    # Behaviour 25: the design stage follows brainstorm by reference; the `[round <n>, auto]` marker
+    # is pinned in brainstorm's Auto mode section, so here only a stale marker form is refused.
+    assert matching(design_units, r"\[round [^\]]*(autopilot|wave)") == []
+    assert matching(design_units, r"\[wave\b") == []
 
 
 def test_spec_stage_takes_questions_back_through_a_design_round(oneshot_stage_units, matching):

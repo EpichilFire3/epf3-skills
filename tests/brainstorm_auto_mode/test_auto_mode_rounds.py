@@ -15,6 +15,8 @@ autonomous" non-goal suspended while the ledger reads `Mode: auto`, applying aga
 Seam: skills/brainstorm/SKILL.md, section "Auto mode", read whole.
 """
 
+import re
+
 import pytest
 
 HARD_TO_REVERSE = [
@@ -37,8 +39,12 @@ def test_facts_come_before_decisions(auto_units, matching):
     assert matching(auto_units, r"\bfacts?\b", r"\bbefore\b|\bfirst\b", r"\bdecisions?\b|\bdecid") != []
 
 
-def test_fact_lookups_go_to_explore_or_research(auto_units, matching):
-    assert matching(auto_units, r"\bExplore\b", r"\bresearch\b") != []
+def test_fact_lookups_go_to_explore_or_research(auto_units, brainstorm_section_units, matching):
+    # Behaviour 9: the dispatch (Explore or research) is the interactive round's own, in "Finding facts".
+    assert matching(auto_units, r"\bFinding facts\b", r"\bfacts?\b", r"\bbefore\b|\bfirst\b") != []
+    finding_facts = " ".join(brainstorm_section_units("Finding facts"))
+    assert re.search(r"\bExplore\b", finding_facts, re.IGNORECASE)
+    assert re.search(r"\bresearch\b", finding_facts, re.IGNORECASE)
 
 
 def test_round_waits_for_its_dispatches(auto_units, matching):
