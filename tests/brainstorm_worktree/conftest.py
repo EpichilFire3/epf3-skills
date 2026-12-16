@@ -10,9 +10,11 @@ read as instructions by an agent:
 - skills/to-tickets/SKILL.md, section "Process", numbered step 1.
 - skills/implement/SKILL.md, the level-2 section "Dispatch", numbered step 4 and everything under it.
 
-The Markdown reader is the one in tests/parallel_full_run/conftest.py, loaded by path. A section runs
-from its heading to the next heading of the same or a higher level. A unit is one prose paragraph,
-one heading, one list item, one table row or one fenced block, whitespace collapsed, backticks kept.
+The Markdown reader is the one in tests/parallel_full_run/conftest.py, the numbered-step reader and
+the `matching` fixture are tests/worktree_rules/conftest.py's, and the fenced-block reader is
+tests/rerun_radius/conftest.py's, each loaded by path. A section runs from its heading to the next
+heading of the same or a higher level. A unit is one prose paragraph, one heading, one list item,
+one table row or one fenced block, whitespace collapsed, backticks kept.
 """
 
 import importlib.util
@@ -31,6 +33,11 @@ def _load(folder, name):
 
 
 reader = _load("parallel_full_run", "brainstorm_worktree_markdown_reader")
+_rules = _load("worktree_rules", "brainstorm_worktree_rules_readers")
+_fences = _load("rerun_radius", "brainstorm_worktree_fence_reader")
+
+# The units matching every pattern, case-insensitive; re-exported as a fixture of this package.
+matching = _rules.matching
 
 REPO = reader.REPO
 BRAINSTORM_SKILL = REPO / "skills" / "brainstorm" / "SKILL.md"
@@ -46,77 +53,6 @@ VOCABULARY_LEAD = r"vocabulary is fixed"
 
 def _text(path):
     return path.read_text(encoding="utf-8")
-
-
-def section_at_level(text, title, level):
-    """The raw text under the heading `title` of exactly `level` hashes, up to the next heading of
-    the same or a higher level; "" when absent."""
-    lines = text.splitlines()
-    fenced = reader._fence_flags(lines)
-    headings = [
-        (index, match)
-        for index, match in ((i, reader._HEADING.match(line)) for i, line in enumerate(lines))
-        if match and not fenced[index]
-    ]
-    starts = [
-        index + 1
-        for index, match in headings
-        if len(match.group(1)) == level and match.group(2).strip().lower() == title.lower()
-    ]
-    if not starts:
-        return ""
-    start = starts[0]
-    ends = [index for index, match in headings if index >= start and len(match.group(1)) <= level]
-    end = ends[0] if ends else len(lines)
-    return "\n".join(lines[start:end])
-
-
-def step_by_number(raw, number):
-    """The raw lines of numbered item `number`. at the shallowest indent it first appears at, up to
-    the next numbered item at the same or a shallower indent; "" when absent."""
-    lines = raw.splitlines()
-    opening = re.compile(rf"^(\s*){number}\.\s")
-    starts = [(index, len(match.group(1))) for index, match in ((i, opening.match(line)) for i, line in enumerate(lines)) if match]
-    if not starts:
-        return ""
-    start, indent = min(starts, key=lambda found: (found[1], found[0]))
-    collected = [lines[start]]
-    for line in lines[start + 1 :]:
-        match = re.match(r"^(\s*)\d+\.\s", line)
-        if match and len(match.group(1)) <= indent:
-            break
-        collected.append(line)
-    return "\n".join(collected)
-
-
-def fenced_block_lines(raw):
-    """The inner lines of every fenced block of `raw`, one list per block, fence markers left out."""
-    lines = raw.splitlines()
-    flags = reader._fence_flags(lines)
-    blocks = []
-    current = None
-    for line, fenced in zip(lines, flags):
-        is_marker = bool(reader._FENCE.match(line))
-        if fenced and is_marker and current is None:
-            current = []
-            continue
-        if fenced and is_marker:
-            blocks.append(current)
-            current = None
-            continue
-        if fenced:
-            current.append(line)
-    return blocks
-
-
-@pytest.fixture
-def matching():
-    """The units matching every pattern, case-insensitive."""
-
-    def found(units, *patterns):
-        return [unit for unit in units if all(re.search(p, unit, re.IGNORECASE) for p in patterns)]
-
-    return found
 
 
 @pytest.fixture
@@ -140,37 +76,25 @@ def ledger_template_lines():
     raw = reader.read_section(_text(BRAINSTORM_SKILL), LEDGER_HEADING)
     templates = [
         [line.strip() for line in block if line.strip()]
-        for block in fenced_block_lines(raw)
+        for block in _fences.fenced_blocks(raw)
         if any(line.strip().startswith("Status:") for line in block)
     ]
     assert templates, "brainstorm's The ledger carries no fenced template holding a Status: line"
     return templates[0]
 
 
-def _to_spec_vocabulary_units():
-    found = reader.units(reader.read_section(_text(TO_SPEC_SKILL), "Writing rules"))
-    return [unit for unit in found if re.search(VOCABULARY_LEAD, unit, re.IGNORECASE)]
-
-
-def _to_tickets_step_one_units():
-    return reader.units(step_by_number(reader.read_section(_text(TO_TICKETS_SKILL), "Process"), 1))
-
-
-GLOSSARY_READERS = {
-    "to-spec-vocabulary-is-fixed": _to_spec_vocabulary_units,
-    "to-tickets-process-step-1": _to_tickets_step_one_units,
-}
-
-
 @pytest.fixture
 def glossary_reader_units():
-    """Units of the named downstream glossary reader: to-spec's "Vocabulary is fixed" paragraph or
-    to-tickets' Process step 1."""
-
-    def units_of(name):
-        return GLOSSARY_READERS[name]()
-
-    return units_of
+    """Units of each downstream glossary reader, by name: to-spec's "Vocabulary is fixed" paragraph
+    of its "Writing rules" section, and to-tickets' "Process" step 1."""
+    writing_rules = reader.units(reader.read_section(_text(TO_SPEC_SKILL), "Writing rules"))
+    process = reader.read_section(_text(TO_TICKETS_SKILL), "Process")
+    return {
+        "to-spec-vocabulary-is-fixed": [
+            unit for unit in writing_rules if re.search(VOCABULARY_LEAD, unit, re.IGNORECASE)
+        ],
+        "to-tickets-process-step-1": reader.units(_rules.step_by_number(process, 1)),
+    }
 
 
 @pytest.fixture
@@ -181,8 +105,8 @@ def to_spec_input_gate_units():
 
 @pytest.fixture
 def dispatch_step_four_units():
-    """Units of numbered step 4 of implement's level-2 "Dispatch" section, its sub-items included."""
-    raw = section_at_level(_text(IMPLEMENT_SKILL), "Dispatch", 2)
-    found = reader.units(step_by_number(raw, 4))
-    assert found, "implement's level-2 Dispatch section has no numbered step 4"
+    """Units of numbered step 4 of implement's "Dispatch" section, its sub-items included."""
+    raw = reader.read_section(_text(IMPLEMENT_SKILL), "Dispatch")
+    found = reader.units(_rules.step_by_number(raw, 4))
+    assert found, "implement's Dispatch section has no numbered step 4"
     return found
