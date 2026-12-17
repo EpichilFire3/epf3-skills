@@ -10,9 +10,11 @@ write issue dependencies, and the frontier depends on them.
 - Every repo lives under one personal GitHub account, the owner of the repo's `origin`
   (`gh repo view --json owner --jq .owner.login`), on GitHub Free, with no organisation.
 - **No issue types.** Types are organisation-only. Never pass `--type`.
-- **No branch protection, no rulesets, no required checks** on a private repo. The API answers 403
-  for all three under Free. Nothing on GitHub stops a push to the default branch or a merge past a
-  red check. Every rule in this file is kept by the agent and by local hooks, never by GitHub.
+- **No branch protection, no rulesets, no required checks.** A private repo under Free cannot have
+  them (the API answers 403), and a public one does without them: `ship` pushes each merge straight
+  to the default branch, which a pull-request requirement would refuse. Nothing on GitHub stops a
+  push to the default branch or a merge past a red check. Every rule in this file is kept by the
+  agent and by local hooks, never by GitHub.
 - All three merge methods stay enabled. Repos merge with merge commits; the rule against squash and
   rebase is the agent's.
 
