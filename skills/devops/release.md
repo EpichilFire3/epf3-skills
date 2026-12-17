@@ -18,8 +18,9 @@ long-lived branches, tags, GitHub releases, hotfixes and branch cleanup.
 - **Any other long-lived branch** has no known purpose. Leave it alone and ask.
 - **Stale branches** pile up when merged branches are not deleted. Branch cleanup (below) lists
   them.
-- **No branch protection is possible** on private repos under GitHub Free, where the API answers
-  403. Every rule in this file is kept by the agent.
+- **No branch protection is used.** A private repo under GitHub Free cannot have it (the API
+  answers 403), and a public one does without it, because `ship` pushes merges straight to the
+  branch. Every rule in this file is kept by the agent.
 
 ## Promotion to production
 
