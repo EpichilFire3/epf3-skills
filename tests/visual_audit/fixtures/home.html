@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Measured cases</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  /* Width-dependent off-scale padding: 13 px at 375, 17 px at 768, 19 px at 1440. */
+  #home-pad { padding: 13px; }
+  @media (min-width: 600px) { #home-pad { padding: 17px; } }
+  @media (min-width: 1000px) { #home-pad { padding: 19px; } }
+
+  /* One off-scale value per checked property. */
+  #off-margin { margin: 13px 0; }
+  #off-gap { display: flex; gap: 13px; }
+  #off-font { font-size: 13px; }
+  #off-text { color: #123456; }
+  #off-bg { background-color: #fafafa; }
+  #off-border { border: 4px solid #abcdef; }
+  #off-radius { border-radius: 13px; background-color: var(--color-raised); }
+
+  /* Axis and resolution: 20 px is a type token, 12 px is the calc() space token. */
+  #axis-pad { padding: var(--text-lg); }
+  #on-scale { padding: var(--space-lg); }
+  #calc-pad { padding: var(--space-md); }
+
+  /* Tolerance: 16.5 px is 0.5 from 16, 16.6 px is past it. */
+  #tol-in { padding: 16.5px; }
+  #tol-out { padding: 16.6px; }
+
+  /* An auto margin computes to a used px value that is on no scale. */
+  #centred { width: 200px; margin: 0 auto; }
+
+  /* Horizontal overflow at 375 px. */
+  #wide-strip { width: 600px; height: 8px; background-color: var(--color-raised); }
+
+  /* Two text elements in normal flow whose boxes intersect. */
+  #overlap-b { margin-top: -16px; }
+
+  /* Not checked for overlap: an absolutely positioned badge, and a layer with its own stacking context. */
+  #abs-case { position: relative; }
+  #abs-badge { position: absolute; top: 0; left: 0; background-color: var(--color-raised); }
+  #ctx-layer { position: relative; z-index: 1; margin-top: -16px; }
+
+  /* Text clipped by its container. */
+  #clip-box { height: 8px; overflow: hidden; }
+
+  /* #8a8a8a on white is about 3.45:1: under 4.5:1 for 16 px text, over 3:1 for 24 px text. */
+  #low-contrast { color: var(--color-muted); }
+  #large-contrast { color: var(--color-muted); font-size: var(--text-xl); }
+
+  /* Targets: adjacent 16 px and 23 px pairs, an adjacent 24 px pair, a lone 16 px target. */
+  .row { display: flex; gap: 0; }
+  #tiny-a, #tiny-b, #lone-tiny { width: 16px; height: 16px; }
+  #near-a, #near-b { width: 23px; height: 23px; }
+  #big-a, #big-b { width: 24px; height: 24px; }
+  #lone-case { padding: var(--space-xl); }
+
+  /* Disabled before measuring: an animation and a transition through 13 px padding. */
+  @keyframes pulse { from { padding: 13px; } to { padding: 13px; } }
+  #animated-box { padding: var(--space-lg); animation: pulse 10s linear infinite; }
+  #transition-box { padding: 13px; transition: padding 10s linear; }
+  #transition-box.done { padding: var(--space-lg); }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="case" style="font-size: var(--text-xl)">Measured cases</h1>
+
+  <p id="home-pad" class="case">Width-dependent padding</p>
+
+  <p id="off-margin">Off-scale margin</p>
+  <div id="off-gap" class="case"><span>Gap one</span><span>Gap two</span></div>
+  <p id="off-font" class="case">Off-scale font size</p>
+  <p id="off-text" class="case">Off-scale text colour</p>
+  <p id="off-bg" class="case">Off-scale background colour</p>
+  <p id="off-border" class="case">Off-scale border colour</p>
+  <p id="off-radius" class="case">Off-scale border radius</p>
+
+  <p id="axis-pad" class="case">Type token used as padding</p>
+  <p id="on-scale" class="case">Space token padding</p>
+  <p id="calc-pad" class="case">Calc space token padding</p>
+  <p id="tol-in" class="case">Padding at the tolerance</p>
+  <p id="tol-out" class="case">Padding past the tolerance</p>
+  <p id="centred">Centred block</p>
+  <div class="case"></div>
+
+  <div id="wide-strip" class="case"></div>
+
+  <div class="case">
+    <p id="overlap-a">First overlapping paragraph</p>
+    <p id="overlap-b">Second overlapping paragraph</p>
+  </div>
+
+  <div id="abs-case" class="case">
+    <p id="under-abs">Paragraph under a positioned badge</p>
+    <span id="abs-badge">New</span>
+  </div>
+
+  <div class="case">
+    <p id="under-ctx">Paragraph under a stacking layer</p>
+    <p id="ctx-layer">Layer with its own stacking context</p>
+  </div>
+
+  <div id="clip-box" class="case"><p id="clip-text">Text clipped by its container</p></div>
+
+  <p id="low-contrast" class="case">Low contrast body text</p>
+  <p id="large-contrast" class="case">Large text at the same colour</p>
+
+  <div class="row case">
+    <button id="tiny-a" aria-label="Tiny first"></button><button id="tiny-b" aria-label="Tiny second"></button>
+  </div>
+  <div class="row case">
+    <button id="near-a" aria-label="Near first"></button><button id="near-b" aria-label="Near second"></button>
+  </div>
+  <div class="row case">
+    <button id="big-a" aria-label="Big first"></button><button id="big-b" aria-label="Big second"></button>
+  </div>
+  <div id="lone-case" class="case">
+    <button id="lone-tiny" aria-label="Lone tiny"></button>
+  </div>
+
+  <div class="case">
+    <img id="no-alt" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  </div>
+
+  <p id="animated-box" class="case">Animated padding</p>
+  <p id="transition-box" class="case">Transitioned padding</p>
+</main>
+<script>
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.getElementById("transition-box").classList.add("done");
+  }));
+</script>
+</body>
+</html>

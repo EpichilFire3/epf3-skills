@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Tall clean page</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  :root { --spacing: 0.25rem; }
+  h1 { font-size: var(--text-xl); }
+  #card {
+    width: 160px;
+    padding: var(--space-lg);
+    background-color: var(--color-raised);
+    border-radius: var(--radius-md);
+  }
+  #spacer { height: 5000px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="case">Tall clean page</h1>
+  <p class="case">Every value on this page is a token, zero or inherited, and the page is 5000 px tall.</p>
+  <div id="card" class="case"><p>Short card</p></div>
+  <div class="case">
+    <button id="rtl-anchor" class="square" aria-label="First action"></button>
+    <button id="rtl-trap" class="square" aria-label="Second action"></button>
+  </div>
+  <div id="spacer"></div>
+  <p>End of the page</p>
+</main>
+</body>
+</html>

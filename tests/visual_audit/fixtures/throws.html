@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Throwing page</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  h1 { font-size: var(--text-xl); }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="case">Throwing page</h1>
+  <p class="case">This page is clean but its script throws an uncaught error.</p>
+</main>
+<script>
+  throw new Error("fixture page error");
+</script>
+</body>
+</html>
