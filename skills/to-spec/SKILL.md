@@ -69,7 +69,7 @@ reconstruct a ledger from memory.
    is both, write the behaviour and let the constraint say what it rules out.
 
    A design that adds or changes UI also gives the `## Visual design` section its content, from the
-   ledger's visual decisions; each new screen's states become Behaviour or Failure items.
+   ledger's visual decisions; every screen's states become Behaviour or Failure items.
 
 3. **Trace the data.** Follow one piece of data from where it enters to where it leaves, in order,
    naming what changes it at each step. Do this for each distinct path. This section is usually the

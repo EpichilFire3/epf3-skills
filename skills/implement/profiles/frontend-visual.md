@@ -122,5 +122,6 @@ Each ban means: choose from the token set or the reference instead.
 33. An audit exception names the narrowest selector, the check and a reason. Prevents: a broad
     exception that silences a check for the whole page. Audit: not measured (the Standards axis
     judges the row).
-34. Run the visual audit before the report, as `worker.md` Verify says. Prevents: a measured finding
-    that reaches ship as a fix wave. Audit: this is the audit.
+34. Run the visual audit last in Verify, on the committed head after the test runs, as `worker.md`
+    says. Prevents: a measured finding that reaches ship as a fix wave. Audit: not measured (this
+    rule is the run itself).

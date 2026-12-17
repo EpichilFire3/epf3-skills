@@ -326,7 +326,7 @@ means the frontier is not actually empty, so go and grow the tree.
 | Scope | Goals, non-goals, and out-of-scope are all written and non-trivial |
 | Domain and data | The entities, their lifecycle, and their names are settled in `docs/CONTEXT.md` |
 | UI behaviour | What the user sees in every state, failure states included |
-| Visual design | Only for a design that adds or changes UI. Surface purpose (operate, persuade or read), density and the personas that apply are named; a direction anchor exists (the repo's token set, a reference the user named, or a canvas, per Visual options); and every new screen's states are listed |
+| Visual design | Only for a design that adds or changes UI. Surface purpose (operate, persuade or read), density and the personas that apply are named; a direction anchor exists (the repo's token set, a reference the user named, a canvas, or the restrained default marked provisional when nobody is present, per Visual options); and every new screen's states are listed |
 | Backend behaviour | What the system does, and what it guarantees |
 | Backend workflow | What runs, in what order, what calls what, what data moves |
 | Boundaries | Where this meets other systems, and what crosses each boundary |

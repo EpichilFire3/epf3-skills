@@ -130,23 +130,6 @@ every shell command runs from the worktree and every file-tool path is absolute.
    <runner>` when `uv` is on the path, the repo's `.venv/bin/`, `npx` for a node runner; the
    report names each command tried.
 
-   **Visual audit**, last of the commands and only on a visual change (the ticket loaded the visual
-   profile) in a repo whose `## Agent workflow` block declares a `Preview command`; with none, the
-   implementer does not run it. It runs on the working tree after the stack profile's format, lint
-   and type commands and before step 8's commits, so the test runs below see the audited tree. It
-   goes through `epf3-slot` as a heavy command and writes its output to the implementer's visual
-   folder, `.epf3/implement/<n>.visual/` in the main checkout beside the ledger:
-   `python3 <skill dir>/../ship/visual-audit.py --preview "<the Preview command value>" --out
-   <the visual folder> [--repo <the worktree>]`, `--preview` taking the value of the `Preview
-   command:` line of the `## Agent workflow` block. Exit 0: no findings. Exit 1: measured findings;
-   fix them in your own code and rerun it, at most twice. Exit 2: it could not run, which is the
-   `unverified` case below.
-   Cite the last audit report in the ledger and the report as evidence, and list every measured
-   finding still open: ship's static fix waves take up what remains, and the ticket reports `done`.
-   A declared preview that exits, does not answer its URL or has no browser to render in marks the
-   audit `unverified` with that reason, and the ticket still reports `done`; ship holds it if the
-   preview still fails there. Stress findings are advisory and need no fix.
-
    **Test runs, after step 8's last commit.** The selector reads the head tree and the suite
    history keys a result by tree, so neither run happens on a working tree. Each has a timeout,
    and the wide run is the widest the implementer makes: never a full run. Only the radius run is
@@ -184,6 +167,24 @@ every shell command runs from the worktree and every file-tool path is absolute.
      every worktree of the repo shares: with the ledger, the sidecar and the visual folder, the
      only writes outside the worktree that the implementer's invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
      like a red radius run, then the wide run is taken again.
+
+   **Visual audit**, last in Verify and only on a visual change (the ticket loaded the visual
+   profile) in a repo whose `## Agent workflow` block declares a `Preview command`; with none, the
+   implementer does not run it. It runs after the stack profile's commands, the two test runs above
+   included, on the committed head. It goes through `epf3-slot` as a heavy command and writes its
+   output to the implementer's visual folder, `.epf3/implement/<n>.visual/` in the main checkout
+   beside the ledger:
+   `python3 <skill dir>/../ship/visual-audit.py --preview "<the Preview command value>" --out
+   <the visual folder> [--repo <the worktree>]`, `--preview` taking the value of the `Preview
+   command:` line of the `## Agent workflow` block. Exit 0: no findings. Exit 1: measured findings;
+   fix them in your own code as a commit, take one radius run over that fix (`--base` the head
+   before the fix), and rerun the audit, at most twice. Exit 2: it could not run, which is the
+   `unverified` case below.
+   Cite the last audit report in the ledger and the report as evidence, and list every measured
+   finding still open: ship's static fix waves take up what remains, and the ticket reports `done`.
+   A declared preview that exits, does not answer its URL or has no browser to render in marks the
+   audit `unverified` with that reason, and the ticket still reports `done`; ship holds it if the
+   preview still fails there. Stress findings are advisory and need no fix.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
    `git diff <base>...HEAD` and the working tree. Fix what the diff introduced. Report what it did not.
