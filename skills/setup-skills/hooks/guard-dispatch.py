@@ -59,7 +59,7 @@ OWNER = {
     "implement": "implementer",
     "implement-tests": "test-author",
     "run-tests": "test-triager, implementer or test-author",
-    "ship": "ship-reviewer, implementer or test-author",
+    "ship": "ship-reviewer, visual-reviewer, implementer or test-author",
     "diagnose": "debugger or ship-reviewer",
     "experiment": "experimenter",
 }
@@ -71,13 +71,16 @@ GUARD_SCRIPTS = {
     "clean-room-documenter": ["clean-room/hooks/guard-quarantine.py"],
     "clean-room-reviewer": ["clean-room/hooks/guard-quarantine.py"],
 }
-BUILD_LANE = {"implementer", "test-author", "test-triager", "ship-reviewer", "debugger"}
+BUILD_LANE = {"implementer", "test-author", "test-triager", "ship-reviewer", "visual-reviewer",
+              "debugger"}
 CLEANROOM = os.environ.get("EPF3_CLEANROOM_HOME") or os.path.join(os.path.expanduser("~"), ".cleanroom")
 # The pipeline roles: the one copy, which recover's journal loads too.
-PIPELINE = {"implementer", "test-author", "test-triager", "ship-reviewer", "spec-reviewer",
-            "debugger", "experimenter", "clean-room-documenter", "clean-room-reviewer"}
+PIPELINE = {"implementer", "test-author", "test-triager", "ship-reviewer", "visual-reviewer",
+            "spec-reviewer", "debugger", "experimenter", "clean-room-documenter",
+            "clean-room-reviewer"}
 ORCHESTRATOR = "ticket-orchestrator"
-ORCHESTRATOR_ALLOWS = {"implementer", "test-author", "test-triager", "ship-reviewer", "Explore"}
+ORCHESTRATOR_ALLOWS = {"implementer", "test-author", "test-triager", "ship-reviewer",
+                       "visual-reviewer", "Explore"}
 # The model table: the only dispatch kinds that name a model. Row -> (roles, named model).
 MODEL_TABLE = {
     "implementer escalation": ({"implementer"}, "opus"),

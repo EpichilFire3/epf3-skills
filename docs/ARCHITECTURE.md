@@ -35,8 +35,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
   (core, backend, frontend, python, typescript variants).
 - agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
-  test-triager, ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
-  clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
+  test-triager, ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
+  clean-room-documenter, clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
   ticket-orchestrator is not a pipeline role: it runs one ticket's chain up to ship's ready stop, or
   to `waiting` while a blocker is open, by dispatching the pipeline roles, for /implement epic and
   one-shot's build stage. It keeps a time box per stage and a run discipline (one confirming run at
@@ -279,7 +279,8 @@ What must stay true. Absences have their own lines.
   It has no SendMessage tool and never continues an agent by messaging it: each resume round is
   a fresh background dispatch of the same agent type, with the first payload plus the resume.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
-  inside it only implementer, test-author, test-triager, ship-reviewer and Explore are allowed.
+  inside it only implementer, test-author, test-triager, ship-reviewer, visual-reviewer and
+  Explore are allowed.
 - A blocker gates a ticket's merge, never its build. A ticket is claimed, built and tested while a
   blocker is open and not `done`; the ticket orchestrator stops it `waiting` before any review, and
   ship merges it only once every blocker is `done`, after syncing with the target so the reviewers

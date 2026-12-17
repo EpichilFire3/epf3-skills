@@ -621,6 +621,7 @@ flowchart LR
     testauthor{{"test-author<br/>opus, blind: reads only test paths<br/>hooks: path guard, test hygiene"}}
     triager{{"test-triager<br/>opus, read-only"}}
     shiprev{{"ship-reviewer<br/>opus, read-only<br/>axes: Standards, Spec, Fix"}}
+    visrev{{"visual-reviewer<br/>opus, read-only<br/>reads the audit's screenshots"}}
     debugger{{"debugger<br/>opus, own worktree<br/>hook: no debug tags left behind"}}
     documenter{{"clean-room-documenter<br/>opus, reads the original<br/>writes only in the quarantine"}}
     screen{{"clean-room-reviewer<br/>opus, read-only"}}
@@ -638,6 +639,7 @@ flowchart LR
   ship -.->|"CODE fix"| implementer
   ship -.->|"TEST fix"| testauthor
   ship -.->|"Standards + Spec"| shiprev
+  ship -.->|"Visual axis"| visrev
   diagnose -.->|"Fix axis"| shiprev
   diagnose -.->|"one per bug"| debugger
   cleanroom -.->|"spec, gaps, held-out run"| documenter
@@ -648,7 +650,7 @@ flowchart LR
   classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
   class brainstorm,implement,implementtests,runtests,ship,diagnose,cleanroom typed
   class experiment,minidiff,tospec auto
-  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,debugger,documenter,screen agent
+  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,visrev,debugger,documenter,screen agent
   style MAIN fill:none,stroke:#1f6feb,stroke-width:3px
   style SUB fill:none,stroke:#8250df,stroke-width:3px,stroke-dasharray:6 4
 ```
@@ -662,6 +664,7 @@ flowchart LR
 | `test-author` | `implement-tests`; `run-tests` and `ship` for `TEST` fixes | one per ticket; blocking below 3 tickets, background at 3+ |
 | `test-triager` | `run-tests`, every failure domain | one per domain, in parallel, blocking |
 | `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then a scoped re-review after each review fix wave |
+| `visual-reviewer` | `ship`, on a visual change in a repo with a Preview command | once per ship run, with the two axes, advisory: no fix wave, no re-review |
 | `debugger` | `diagnose` | one per bug, blocking; resumed after your gate to apply the fix |
 | `clean-room-documenter` | `clean-room` | one per slug, blocking; resumed for review findings, gaps and the held-out run |
 | `clean-room-reviewer` | `clean-room` | fresh every screening round, blocking; once more for the memorisation check |

@@ -19,6 +19,7 @@ case.
 | `implementer.md` | no, new agent | before the first `implement` run, or that skill's dispatch fails |
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
 | `test-triager.md` | no, new agent | before the first `run-tests` run that has a failure domain |
+| `visual-reviewer.md` | no, new agent | before the first `ship` run on a visual change in a repo with a Preview command; without it the Visual review is `not run` and holds nothing |
 | `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
 | `ticket-orchestrator.md` | no, new agent | before the first `/implement epic <e>` or one-shot build stage; not a pipeline role |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
@@ -34,7 +35,7 @@ pins `effort: high`, so the session's effort setting does not reach it.
 |---|---|---|
 | `implementer`, `experimenter` | Sonnet | none |
 | `ticket-orchestrator` | Sonnet | none; 1-hour cache TTL (`experimental.cacheTtl`) |
-| `test-author`, `ship-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
+| `test-author`, `ship-reviewer`, `visual-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
 
 A dispatch that names a model other than the pin does it by a row of `MODEL_TABLE` in
 `skills/setup-skills/hooks/guard-dispatch.py`. The rows are not listed here.
@@ -443,6 +444,36 @@ block, and differs only in its check table and a `Verdict` line.
 - **A missing install stops `ship` before the hand-over.** No fallback to `general-purpose`, which can
   edit, and no main-thread review, which is the author reviewing itself.
 - **Git status is not stripped** (that saving is keyed on the name `Explore`). Harmless.
+
+## `visual-reviewer.md` - new agent, dispatched by `ship`
+
+Not an override. `ship` dispatches it once per run, at the same time as the Standards and Spec
+axes, on a visual change whose visual audit ran. It reads the audit's report and up to 24 of its
+screenshots, in a fixed order, against the design doc and the visual profile, and returns one
+`VISUAL REVIEW` block. Every finding is advisory: it starts no fix wave and gets no re-review.
+
+### Frontmatter
+
+```yaml
+model: opus
+effort: high
+tools: [Read, Grep, Glob]
+```
+
+**`Read`, `Grep`, `Glob` only.** `Read` shows an image, which is the one capability the role
+needs; a browser tool or a shell would let the judge produce its own evidence. It never renders,
+runs code or fixes, and holds no `Agent` tool.
+
+**`model: opus`, and no model-table row.** Judging hierarchy and rhythm from a picture is
+judgement, and it runs once per ship run with no re-review, so there is no scoped re-review to step
+down. A dispatch naming any other model is refused by `guard-dispatch.py`, which also admits it
+from the main thread and from inside the ticket orchestrator and counts it in `PIPELINE`.
+
+### Known wiring caveats
+
+- **It loads `CLAUDE.md`.** Context only.
+- **A missing install holds nothing.** The Visual review is `not run` and the report names the gap,
+  because its findings never gate the merge.
 
 ## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)
 
