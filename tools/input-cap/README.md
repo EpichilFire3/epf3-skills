@@ -36,7 +36,7 @@ once that the layout changed.
 ## Install
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-skills.git
+git clone https://github.com/EpichilFire3/epf3-skills.git
 cd epf3-skills/tools/input-cap
 python3 install.py --dry-run          # show what would change
 python3 install.py                    # option: --max-height '<css length>', e.g. 8em, 30vh, min(150px, 30vh)

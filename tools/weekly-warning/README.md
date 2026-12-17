@@ -44,7 +44,7 @@ alone rather than teaching it to accept the patched file, which is what tweakcc 
 ## Install
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-skills.git
+git clone https://github.com/EpichilFire3/epf3-skills.git
 cd epf3-skills/tools/weekly-warning
 python3 install.py --dry-run          # show what would change
 python3 install.py                    # option: --threshold <percent>, default 95
