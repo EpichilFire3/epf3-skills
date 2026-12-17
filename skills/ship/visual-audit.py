@@ -284,12 +284,8 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "home"
 
 
-def glob_regex(pattern):
-    return re.compile(".*".join(re.escape(part) for part in re.split(r"\*+", pattern)))
-
-
 def route_handler(way):
-    pattern = glob_regex(way.target)
+    pattern = re.compile(".*".join(re.escape(part) for part in re.split(r"\*+", way.target)))
 
     def handle(route):
         request = route.request
@@ -333,10 +329,6 @@ def tile_page(browser, page, run, stem, width, height):
         names.append(name)
     run.tiles += len(names)
     return names
-
-
-def tile_of(names, top, height):
-    return names[min(int(top // height), len(names) - 1)] if names else "-"
 
 
 def render(browser, run, screen, state, width, height, token_spec, seen):
@@ -384,7 +376,7 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
 
         def measure(checks):
             result = page.evaluate("(a) => window.__audit.run(a)", {"checks": checks, "sets": tokens["sets"], "exceptions": exceptions})
-            return [Finding(r["check"], r["selector"], r["measured"], r["expected"], tile_of(names, r["top"], height), r["exception"]) for r in result]
+            return [Finding(r["check"], r["selector"], r["measured"], r["expected"], names[min(int(r["top"] // height), len(names) - 1)], r["exception"]) for r in result]
 
         found.extend(measure(CHECKS))
         known = {(f.check, f.selector) for f in found}
