@@ -42,7 +42,7 @@ BEHAVIOUR_7 = {
         (r"\bline[- ]height\b", r"\b1\.5\b"),
         (r"\b30\s*px\b", r"\b1\.1\b", r"\b1\.25\b"),
         (r"\b60\s*(to|-)\s*75\b", r"\bcharacters\b|\bch\b"),
-        (r"\bfixed height",),
+        (r"\bfix\w*", r"\bheights?\b", r"\btext[- ]?box"),
     ],
     "state-matrix": [
         (r"\bloading\b", r"\bempty\b", r"\berror\b", r"\bpopulated\b"),

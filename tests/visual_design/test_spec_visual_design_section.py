@@ -53,9 +53,10 @@ def test_screen_states_are_behaviour_or_failure_items(to_spec_units, sentences_i
     )
 
 
-def test_visual_design_section_is_absent_without_ui(to_spec_units, sentences_in, unit_matches, negation):
-    sentences = sentences_in(to_spec_units)
-
-    assert unit_matches(sentences, r"\bVisual design\b", r"\bUI\b", negation), (
+def test_visual_design_section_is_absent_without_ui(spec_visual_design_units, unit_matches, negation):
+    # The absence rule sits in the template block under the heading or in a Process unit that names the
+    # section; one unit says UI and a negation word together (not split into sentences, since the
+    # template's one block separates the two clauses with a semicolon).
+    assert unit_matches(spec_visual_design_units, r"\bUI\b", negation), (
         "to-spec does not leave the Visual design section out of a design with no UI"
     )

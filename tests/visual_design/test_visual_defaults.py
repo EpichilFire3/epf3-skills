@@ -21,8 +21,8 @@ import re
 
 import pytest
 
-# A number not part of a longer number or a decimal.
-NUMBER = r"(?<![\d.]){}(?![\d.])"
+# A number not part of a longer number or a decimal; a full stop ending a sentence is allowed after it.
+NUMBER = r"(?<![\d.]){}(?!\d|\.\d)"
 
 SCALES = {
     "spacing": ["4", "8", "12", "16", "24", "32", "48", "64", "96"],
