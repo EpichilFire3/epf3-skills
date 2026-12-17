@@ -15,7 +15,7 @@ can use one tool without the others.
 ## Usage
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-skills.git
+git clone https://github.com/EpichilFire3/epf3-skills.git
 cd epf3-skills/tools/<tool>
 ```
 

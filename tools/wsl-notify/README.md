@@ -34,7 +34,7 @@ open in the Claude sidebar, even when you run many sessions in parallel.
 ## Install
 
 ```bash
-git clone git@github.com:EpichilFire3/epf3-skills.git
+git clone https://github.com/EpichilFire3/epf3-skills.git
 cd epf3-skills/tools/wsl-notify
 python3 detect.py              # read-only report of what works on this machine
 python3 install.py --dry-run   # show what would change
