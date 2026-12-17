@@ -72,7 +72,7 @@ opinion: leave it out. Taste you would have chosen differently is not a finding.
 ```
 VISUAL REVIEW #<n>  review
 
-  Status   approved | findings
+  Status   approved | findings | blocked   (blocked: one line, the missing input, and nothing else follows)
   Images   <k> read, <m> tiles in the report, <u> unread past the cap
 
   Findings

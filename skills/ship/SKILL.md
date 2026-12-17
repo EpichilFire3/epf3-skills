@@ -232,9 +232,12 @@ missing agent is reported, and do not improvise the branch.
    - the size (`checks.md`, Size);
    - each commit stands alone, for a series (`commits.md`, step 5);
    - on a visual change (`git diff --name-only origin/<target>...HEAD` names a component, markup or
-     stylesheet file), the visual audit, after the suite, when the repo declares a Preview command:
-     read `visual.md` now. It writes its report and tiles to `.epf3/ship/<n>.visual/`, whatever
-     the implementer reported.
+     stylesheet file), the visual audit, after the suite: read `visual.md` now, whatever the repo
+     declares. It writes its report and tiles to `.epf3/ship/<n>.visual/`, whatever the
+     implementer reported. A diff that is not a visual change has no Visual axis and never opens
+     `visual.md`: its Visual line reads `not run: not a visual change`. A visual change in a repo
+     whose `## Agent workflow` block has no `Preview command` line reads `not run: no Preview
+     command`.
 
    **No verification run the skill does not name.** Ship, and any orchestrator running it, makes
    the checks above and no other. Forbidden by name: a suite run on an intermediate commit (the
@@ -410,7 +413,7 @@ missing agent is reported, and do not improvise the branch.
      run alone: the full run waits for the head that merges (step 9). The hooks over
      `<reviewed sha>..HEAD`, the commit messages of the new commits,
      the format check, lint and type check over the files changed in that range, the visual audit
-     again when the Visual axis ran and the range touches a visual file, and the size
+     again whenever the Visual axis ran, whichever files the range touches, and the size
      over the whole branch. The unslop command over that range runs when the re-review's fix diff
      is written (`reviewer-prompt.md`, Re-review), which carries its hits, unmarked as in step 5; a
      static fix wave has no re-review to read them, and ship judges none itself. Each check of this
@@ -581,6 +584,7 @@ SHIPPED #<n>  <KEY> · <title>
   Standards  approved | <k> blocking, <k> advisory | not run
   Spec       approved | <k> blocking, <k> advisory | not run
   Visual     audit <k> findings, <e> exceptions | review <k> advisory | not run: <reason>
+             (<reason>: `not a visual change`, `no Preview command`, or what the audit said when a declared preview failed)
   Visual notes  <stress finding> ... | none   (`visual.md`; advisory, nothing is held for them)
   Fix waves  <k> review, <k> static (cap 2 and 5). CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> ruled, <k> parked
   Review first  <Standards finding> - <ruling> ... | none

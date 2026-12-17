@@ -1,8 +1,8 @@
 # Ship, the Visual axis
 
 Read from `SKILL.md` (steps 5 to 9 and 13, the merge gate and the report) when the ticket's diff is a
-visual change, and not before. A diff that is not one has no Visual axis: the Visual line reads
-`not run: not a visual change`, and this file is not read again.
+visual change, whatever the repo declares, and not before. A diff that is not one has no Visual
+axis: `SKILL.md` writes its Visual line (`not run: not a visual change`) and this file is not read.
 
 The axis has two halves with different weight. The **audit** measures, and what it measures is
 evidence like a suite run: a measured finding blocks like a lint failure. The **visual reviewer**
@@ -29,12 +29,23 @@ audit output is in a folder ship never reads.
 
 ## Run the audit
 
-Step 5, after the suite, as one of the named checks. The visual audit script (FVS-01) takes the
-preview command and URL from the Agent workflow line, the Screens, Tokens and Audit exceptions
-tables from the design doc (`docs/DESIGN.md`), and the visual folder as its output. It runs through
-`epf3-slot` as a heavy command and stops the preview it started, so ship starts and stops nothing
-itself. Give it a timeout of ten minutes, and record the command and its summary line in the
-ledger.
+Step 5, after the suite, as one of the named checks. The command, from the ticket's worktree:
+
+```
+python3 <skill dir>/../ship/visual-audit.py --preview "<the value of the Preview command line>" --out <the ticket's visual folder> --repo <the ticket's worktree>
+```
+
+`<skill dir>` is this skill's folder. `--preview` takes the value of the `Preview command:` line,
+the command, then the URL it serves; `--out` is the visual folder above, in the main checkout;
+`--repo` is the ticket's worktree, never the main checkout, so the audit renders the branch and
+reads its `docs/DESIGN.md` (the Screens, Tokens and Audit exceptions tables). The script runs
+through `epf3-slot` as a heavy command and stops the preview it started, so ship starts and stops
+nothing itself. Give it a timeout of ten minutes, and record the command and its summary line in
+the ledger.
+
+Exit codes: **0** the audit ran and found nothing, **1** it ran and the report holds measured
+findings (below), **2** it could not run: the Visual axis is `not run` (below), with the reason
+from the audit's output.
 
 The audit reports in three kinds of line:
 
@@ -50,8 +61,8 @@ The audit is not on the `Checks passed:` line and is never reused on resume: it 
 run that reaches step 5 and after every fix wave (Re-check, below), because the suite history's
 reuse by tree is not extended to it (a second reuse rule is machinery for a one-minute check).
 
-**The Visual axis is `not run`** when a declared preview command exits, does not answer its URL
-within 90 seconds, or has no browser to render in. The audit says which in its output; the Visual
+**The Visual axis is `not run`** when the audit exits 2: a declared preview command exits, does
+not answer its URL within 90 seconds, or has no browser to render in. The audit says which in its output; the Visual
 line reads `not run: <that reason>`, and the ticket is **held**: the merge gate needs the axis when
 the repo opted in. The `blocked` comment names the reason. A later `/ship <n>` runs the audit again.
 
@@ -61,7 +72,8 @@ A measured finding is a `CODE` finding that no axis raised, so it rides a **stat
 (`SKILL.md`, step 8, Static failures): when a review fix wave goes out, it rides in that wave, and
 otherwise it goes out alone, with no re-review. The `Findings` block names the audit's report line
 verbatim, and the dispatch is the one every static fix wave is. The re-check after any fix wave
-that touched a visual file runs the audit again, and the findings still open go in the next wave.
+runs the audit again whenever the Visual axis ran, whichever files the wave touched (a token theme
+file or a helper can fix a measured finding too), and the findings still open go in the next wave.
 The five fix waves of `SKILL.md` are the cap: a measured finding still open when they are spent
 **holds** the ticket, and the report names the check.
 
@@ -84,7 +96,9 @@ re-review, no `SPEC` or `TEST` route. A finding that names a missing Screens row
 user to add; ship adds nothing and routes nothing.
 
 A dispatch that errors, times out or returns no `VISUAL REVIEW` block is sent once more, fresh.
-When that also fails, the review is `not run`, which holds nothing.
+When that also fails, the review is `not run`, which holds nothing. A block whose Status is
+`blocked` (a missing report, tile folder or design doc) is an answer, not a failed dispatch: it is
+not sent again, the review reads `not run: <the reason>`, and nothing is held.
 
 ## The merge gate and the Visual line
 

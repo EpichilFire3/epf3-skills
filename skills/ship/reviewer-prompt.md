@@ -147,7 +147,7 @@ Agent(
 ```
 
 The payload is the one above with `Axis:` `Visual`, `Round:` `review`, `Profile:` the installed
-link to the visual profile (`<project dir>/.claude/skills/implement/profiles/visual.md`) in place of
+link to the visual profile (`<project dir>/.claude/skills/implement/profiles/frontend-visual.md`) in place of
 the core and stack profiles, and two lines added:
 
 ```
@@ -158,7 +158,8 @@ Design doc:  <absolute path to the repo's design doc, docs/DESIGN.md, in the tic
 What comes back is a `VISUAL REVIEW #<n>` block. It goes to the ledger verbatim, and its findings
 go to the report as advisory: they start no review fix wave and get no re-review (`visual.md`). An
 error, a timeout or no block is sent once more as a fresh dispatch; failing again, the review is
-`not run`, which holds nothing.
+`not run`, which holds nothing. A block whose Status is `blocked` is an answer, not a failed
+dispatch: it is not sent again, the Visual review reads `not run: <the reason>`, and nothing is held.
 
 ## What comes back
 
