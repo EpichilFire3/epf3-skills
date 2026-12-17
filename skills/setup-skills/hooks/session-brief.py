@@ -57,8 +57,8 @@ LEDGER_SKILLS = ["brainstorm", "implement", "implement-tests", "run-tests", "shi
                  "diagnose", "experiment", "wizard", "devops", "oneshot"]
 CHAIN_SKILLS = {"implement", "implement-tests", "run-tests", "ship"}
 AGENTS = ["Explore", "spec-reviewer", "experimenter", "implementer", "test-author",
-          "test-triager", "ship-reviewer", "debugger", "clean-room-documenter",
-          "clean-room-reviewer"]
+          "test-triager", "ship-reviewer", "visual-reviewer", "debugger",
+          "clean-room-documenter", "clean-room-reviewer"]
 SKILLS = ["brainstorm", "clean-room", "diagnose", "implement", "implement-tests",
           "manage-tickets", "one-shot", "pause", "recover", "run-tests", "ship", "to-spec", "to-tickets"]
 # Claude Code's bundled /ship (ship-local) and /steward, which epf3's /ship replaces. setup.py
@@ -97,8 +97,8 @@ user starting it: it runs (SLASH COMMANDS IN A MESSAGE, below).
   a concern about a skill, agent or hook       -> /skill-feedback <concern>    (you type)
 
 Pipeline roles run only in their own agents (implementer, test-author, test-triager,
-ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
-clean-room-reviewer). A missing agent is an install gap to report, never a reason to use
+ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
+clean-room-documenter, clean-room-reviewer). A missing agent is an install gap to report, never a reason to use
 general-purpose or the main thread. Work that predates the pipeline (existing branches and
 issues) is not adopted into it. Inside a /one-shot run (.epf3/oneshot/<slug>.md reads running) the
 run follows the pipeline skills itself: the user's /one-shot is their say-so for the chain.

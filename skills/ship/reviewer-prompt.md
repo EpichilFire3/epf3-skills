@@ -7,7 +7,8 @@ the message each dispatch carries, and when to send it.
 ## The dispatch
 
 Two at once, one per axis, blocking. The merge waits on both, so there is nothing to do while
-they run.
+they run. On a visual change whose audit ran, a third goes with them: the visual reviewer
+(Visual reviewer, below).
 
 ```
 Agent(
@@ -130,6 +131,39 @@ Nothing else goes in either payload. No summary of the conversation, no opinion 
 no "the implementer chose this because", no instruction to go easy or to skip a check. A payload
 that pre-judges a finding is a review that has already been written.
 
+## Visual reviewer
+
+Dispatched with the first review's two axes, once per ship run and never again within it: a
+re-review, a second review fix wave and the target-moved variant send only `ship-reviewer` axes.
+It is another agent, `visual-reviewer`, and it names no model: it pins `opus`, and
+no model-table row applies to it.
+
+```
+Agent(
+  subagent_type: visual-reviewer,
+  description:   "Ship visual review #<n>",
+  prompt:        <the payload above, with the changes below>
+)
+```
+
+The payload is the one above with `Axis:` `Visual`, `Round:` `review`, `Profile:` the installed
+link to the visual profile (`<project dir>/.claude/skills/implement/profiles/frontend-visual.md`) in place of
+the core and stack profiles, and two lines added:
+
+```
+Audit:       <absolute path to the audit's report in .epf3/ship/<n>.visual/, in the main checkout>
+Design doc:  <absolute path to the repo's design doc, docs/DESIGN.md, in the ticket's worktree | none>
+```
+
+The `Design doc:` line is always sent and reads `none` when the worktree has no `docs/DESIGN.md`;
+the reviewer then judges against the visual profile alone and says so in its block.
+
+What comes back is a `VISUAL REVIEW #<n>` block. It goes to the ledger verbatim, and its findings
+go to the report as advisory: they start no review fix wave and get no re-review (`visual.md`). An
+error, a timeout or no block is sent once more as a fresh dispatch; failing again, the review is
+`not run`, which holds nothing. A block whose Status is `blocked` is an answer, not a failed
+dispatch: it is not sent again, the Visual review reads `not run: <the reason>`, and nothing is held.
+
 ## What comes back
 
 The `SHIP REVIEW` block from the agent, one per axis. They are reported side by side and never
@@ -143,7 +177,8 @@ holds the merge as an open blocking finding does. Never read a missing block as 
 ## If the subagent is not installed
 
 The dispatch fails when `ship-reviewer` is not in `.claude/agents/` or `~/.claude/agents/`. Say so
-and stop before the merge.
+and stop before the merge. A missing `visual-reviewer` stops nothing: the review is `not run`, and
+the report names the gap.
 
 Do not fall back to a `general-purpose` reviewer, and do not review in the main thread. A
 general-purpose agent can edit, so it fixes instead of reporting and the record of what was wrong

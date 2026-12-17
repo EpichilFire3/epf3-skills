@@ -13,8 +13,8 @@ Not the same as a window reload.
 **Dispatch.** One call to the Agent tool, identified by the agent ID the harness gives it.
 
 **Pipeline dispatch.** A dispatch whose agent is a pipeline role (implementer, test-author,
-test-triager, ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
-clean-room-reviewer). It belongs to the skill that sent it and is recovered by retyping that
+test-triager, ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
+clean-room-documenter, clean-room-reviewer). It belongs to the skill that sent it and is recovered by retyping that
 skill's command.
 
 **Ad hoc dispatch.** Any dispatch that is not a pipeline dispatch: Explore, research, a

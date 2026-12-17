@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec) with up to two review fix waves, static fix waves for lint and type failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -21,7 +21,9 @@ with the same hook config run over the whole range so the two never disagree.
 
 It asks nothing, and it merges on its own when the **merge gate** holds: both axes approved or
 every blocking finding addressed on the re-review (a Standards finding given a ruling at the
-breaker, step 9, counts as addressed), the suite and every other check passed on
+breaker, step 9, counts as addressed), on a visual change in a repo with a Preview command the
+audit ran and no measured visual finding is open (`visual.md`; the visual reviewer's findings and
+the stress findings are advisory and never hold), the suite and every other check passed on
 this tree (in this run, in the ship run that recorded this head at a stop with the target
 unchanged since (`resume.md`), or in the `run-tests` or `diagnose` run that recorded this tree
 green, step 5; in a main-only repo the suite is a green full run on this tree), no `SPEC` finding open, no CI readiness row that needs the user, and
@@ -127,6 +129,8 @@ Skip the ticket and say why when any of these holds:
   `.claude/settings.json`, which Claude Code reads too. Missing from both: continue, and the report
   names it as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
   else.
+- **`visual-reviewer`**, only on a visual change that runs the audit. Missing: the review is `not
+  run` and the report names the install gap; it holds nothing, since its findings are advisory.
 - **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
 
@@ -144,7 +148,7 @@ re-review, the rulings (the breaker's included), the line `Escalation: implement
 <date>` when the row was used (the record of the once-per-stage limit), the check lines and the
 `Checks passed:` line (`resume.md`, Reuse on resume, which holds their formats: a check line is
 `Check <name>  ran|reused  <range>`, its result on the verification command's own line, and the
-`ran` line carries the date), the `Red run` line of a suite sent back to `run-tests` (step 5), the
+`ran` line carries the date), the `Red run` line of a suite sent back to `run-tests` (step 5), the audit's counts and the `VISUAL REVIEW` block verbatim (`visual.md`), the
 commits, the hand-over
 (the head, and the stop reasons when the run stopped), the merge SHA, the post-merge build and the
 report.
@@ -158,7 +162,7 @@ If `.epf3/ship/` is not ignored, say so in the report and never stage it. `.giti
 skill's to edit.
 
 **Where ship files go.** The ledger and the files beside it (`<n>.diff`, `<n>.prev.diff`,
-`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`) are written in the main checkout's `.epf3/ship/`,
+`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`, and the folder `<n>.visual/`) are written in the main checkout's `.epf3/ship/`,
 whatever directory the step runs in. A step often runs in the ticket's worktree, and a `.epf3/ship/`
 written there is a folder no later stage reads. Prose in this skill and its branch files names a
 file by its short path; a command that writes or reads one by a redirect or a `-F` path sets
@@ -188,7 +192,7 @@ reasons and gives the branch's current head means a run stopped at `ready, await
 ## Process
 
 A branch reference named in this skill (`working-tree.md`, `resume.md`, `moved-target.md`,
-`deploy-stop.md`) that cannot be found is an install gap: stop and report it as one, the way a
+`deploy-stop.md`, `visual.md`) that cannot be found is an install gap: stop and report it as one, the way a
 missing agent is reported, and do not improvise the branch.
 
 1. **Resolve and check out.** `checks.md` Setup. Branch mode: the ticket's worktree when `git
@@ -226,7 +230,14 @@ missing agent is reported, and do not improvise the branch.
      hits is `none`. A run that fails prints one `SENSOR RUN FAILED` line, which is recorded there
      as it is; ship judges no sensor output in that case either;
    - the size (`checks.md`, Size);
-   - each commit stands alone, for a series (`commits.md`, step 5).
+   - each commit stands alone, for a series (`commits.md`, step 5);
+   - on a visual change (`git diff --name-only origin/<target>...HEAD` names a component, markup or
+     stylesheet file), the visual audit, after the suite: read `visual.md` now, whatever the repo
+     declares. It writes its report and tiles to `.epf3/ship/<n>.visual/`, whatever the
+     implementer reported. A diff that is not a visual change has no Visual axis and never opens
+     `visual.md`: its Visual line reads `not run: not a visual change`. A visual change in a repo
+     whose `## Agent workflow` block has no `Preview command` line reads `not run: no Preview
+     command`.
 
    **No verification run the skill does not name.** Ship, and any orchestrator running it, makes
    the checks above and no other. Forbidden by name: a suite run on an intermediate commit (the
@@ -339,7 +350,8 @@ missing agent is reported, and do not improvise the branch.
    format, lint or type failure in the diff is a `CODE` finding for the first fix wave; a first
    wave carrying only such failures is a static fix wave (step 8).
 
-6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`:
+6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`, and the
+   visual reviewer with them when the audit ran (`visual.md`):
 
    ```bash
    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
@@ -350,7 +362,7 @@ missing agent is reported, and do not improvise the branch.
    `.epf3/ship/<n>.sensors` is the ticket's one sensor file, overwritten by every run: step 5's sensor
    output, or `none`, or the `SENSOR RUN FAILED` line.
 
-   Both blocks go to the ledger verbatim and to the report side by side, never merged or re-ranked.
+   Every block goes to the ledger verbatim and the two axes' to the report side by side, never merged or re-ranked.
    The ledger also takes the head they reviewed and the patch-id of the ticket's own diff, one of
    each for the branch:
 
@@ -378,7 +390,9 @@ missing agent is reported, and do not improvise the branch.
    - `SPEC`: `manage-tickets` divergence quoting both readings. It parks, and the ticket does not
      merge while it is open.
    - `SHAPE`: the commits are reshaped per `commits.md`; none is on origin before the merge.
-   - Advisory: into the report. Pre-existing inside the ticket's covered spec items: a `CODE`
+   - Advisory: into the report. The visual reviewer's findings are all advisory: no wave, no
+     re-review. A measured audit finding is `CODE`, and rides a static fix wave (`visual.md`).
+     Pre-existing inside the ticket's covered spec items: a `CODE`
      finding, fixed in the wave as a typed commit on this ticket. Pre-existing outside them: a
      `Noticed` line (`manage-tickets`, Discovered work), and left alone; never a ticket.
 
@@ -398,7 +412,8 @@ missing agent is reported, and do not improvise the branch.
      run and the wide run (`checks.md`, Sync with the target). In a main-only repo it is the radius
      run alone: the full run waits for the head that merges (step 9). The hooks over
      `<reviewed sha>..HEAD`, the commit messages of the new commits,
-     the format check, lint and type check over the files changed in that range, and the size
+     the format check, lint and type check over the files changed in that range, the visual audit
+     again whenever the Visual axis ran, whichever files the range touches, and the size
      over the whole branch. The unslop command over that range runs when the re-review's fix diff
      is written (`reviewer-prompt.md`, Re-review), which carries its hits, unmarked as in step 5; a
      static fix wave has no re-review to read them, and ship judges none itself. Each check of this
@@ -406,8 +421,8 @@ missing agent is reported, and do not improvise the branch.
      (`resume.md`, Reuse on resume), so a later resume does not run it again. Code that was
      checked and has not changed is not checked again. A red suite goes to `run-tests`, or for a
      standalone ticket stops `blocked` as in step 5.
-   - **Static failures.** A hooks, format, lint or type failure in the re-check is a `CODE`
-     finding. After a review fix wave it waits for that wave's re-review. If a second review fix
+   - **Static failures.** A hooks, format, lint or type failure in the re-check, or a measured
+     visual finding, is a `CODE` finding. After a review fix wave it waits for that wave's re-review. If a second review fix
      wave goes out, the failure rides in it; only otherwise does it go out alone as a **static fix
      wave**: one `implementer` dispatch on the pin, with the test
      files hashed before and checked after as in step 7, then this re-check again, and no
@@ -436,7 +451,8 @@ missing agent is reported, and do not improvise the branch.
      nothing, and lists it under `Review first` in the report and
      in the merge message. It counts as addressed for the merge gate: a wrong Standards call is
      one revert away.
-   - **A static failure** still open after five fix waves: held, and the report names the check.
+   - **A static failure**, a measured visual finding included, still open after five fix waves:
+     held, and the report names the check.
 
    When anything holds, there is no merge: the branch stays local and is not pushed, the ticket
    gets a `blocked` comment naming what is parked, and the status is `held`. A later `/ship <n>`,
@@ -505,7 +521,7 @@ missing agent is reported, and do not improvise the branch.
     git's (a live session, a dirty or locked worktree, a branch `git branch -d` will not delete),
     is no error: it goes on the `left` list, the rest of the cleanup runs, and the call prints the
     list. The prelude's `ERR` trap would end the call at a bare refusal, so each command that can
-    refuse is tested. The ticket's derived ship files go here and its ledgers stay:
+    refuse is tested. The ticket's derived ship files, its visual folder included, go here and its ledgers stay:
 
     ```bash
     SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
@@ -535,6 +551,7 @@ missing agent is reported, and do not improvise the branch.
       git push origin --delete <branch>
     fi
     rm -f "$SHIP/<n>.diff" "$SHIP/<n>.prev.diff" "$SHIP/<n>.fix.diff" "$SHIP/<n>.sensors" "$SHIP/<n>.merge.md"
+    rm -rf "$SHIP/<n>.visual"
     echo "cleanup: left in place:${left:- nothing}"
     ```
 
@@ -566,6 +583,9 @@ SHIPPED #<n>  <KEY> · <title>
   Reviewed   whole branch | change since <sha>, <k> lines | target moved, ticket diff unchanged (patch-id) | target moved, ticket diff changed: scoped | <reason it fell back to whole branch>
   Standards  approved | <k> blocking, <k> advisory | not run
   Spec       approved | <k> blocking, <k> advisory | not run
+  Visual     audit <k> findings, <e> exceptions | review <k> advisory | not run: <reason>
+             (<reason>: `not a visual change`, `no Preview command`, or what the audit said when a declared preview failed)
+  Visual notes  <stress finding> ... | none   (`visual.md`; advisory, nothing is held for them)
   Fix waves  <k> review, <k> static (cap 2 and 5). CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> ruled, <k> parked
   Review first  <Standards finding> - <ruling> ... | none
   CI         triggers <pipelines>. ran here: <steps>. not run here: <steps>
