@@ -236,7 +236,8 @@ What triggers execution, and what crosses each boundary.
   ship-local and steward off, so epf3's /ship takes the name over Claude Code's bundled /ship and
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
 - Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
-  writes and writes outside its worktree, its ledger and worker sidecar excepted, via
+  writes and writes outside its worktree, its ledger, worker sidecar and visual folder (the
+  ledger's stem and `.visual`) excepted, via
   implement-tests/hooks/guard-implementer-tests.py, which takes the ledger the dispatch handed
   the agent from the dispatch journal, else from the agent's own transcript, and denies every write of an
   agent with no such ledger), test-author (PreToolUse
