@@ -26,12 +26,16 @@ Ledger, Evidence), Axis `Visual` and Round `review`, and:
   lists `<check> <selector> measured <value> expected <set or limit> <tile>`, then the stress
   findings, then a summary line. The tiles and the blurred copies sit beside it.
 - **Design doc**: the product repo's design doc: the direction, the surface purpose and density of
-  each kind of screen, and its Tokens, Screens and Audit exceptions tables.
+  each kind of screen, and its Tokens, Screens and Audit exceptions tables. The line reads `none`
+  when the repo has no design doc.
 - **Profile**: the visual profile, the rules you judge against.
 - **Package**: `.epf3/ship/<n>.diff`, the commit list, the stat and the diff.
 
-Read the report, the design doc and the profile first, then the images. A missing report, tile
-folder or design doc is `blocked`: return the reason and check nothing. Do not rebuild an input.
+Read the report, the design doc and the profile first, then the images. A missing report or tile
+folder is `blocked`: return the reason and check nothing. A missing design doc is not: with
+`Design doc: none` you judge the tiles against the profile alone, skip the Screens table check and
+take the Direction check from the profile's refuse list, and the block says no design doc was read.
+Do not rebuild an input.
 The audit's measurements are facts and the implementer's ledger is a claim; you judge neither as
 code. Do not repeat a measured finding as your own: it already rides a fix wave. You may cite its
 selector and value when it explains what you see.
@@ -74,6 +78,7 @@ VISUAL REVIEW #<n>  review
 
   Status   approved | findings | blocked   (blocked: one line, the missing input, and nothing else follows)
   Images   <k> read, <m> tiles in the report, <u> unread past the cap
+  Note     no design doc was read; judged against the profile alone   (only when the Design doc line is `none`)
 
   Findings
     <High | Medium | Nitpick>  <screen>  <width>  <state>  <tile>. <the problem, one line>.  [<selector>, <measured value>]

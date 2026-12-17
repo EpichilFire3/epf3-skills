@@ -97,25 +97,20 @@ user to add; ship adds nothing and routes nothing.
 
 A dispatch that errors, times out or returns no `VISUAL REVIEW` block is sent once more, fresh.
 When that also fails, the review is `not run`, which holds nothing. A block whose Status is
-`blocked` (a missing report, tile folder or design doc) is an answer, not a failed dispatch: it is
+`blocked` (a missing report or tile folder) is an answer, not a failed dispatch: it is
 not sent again, the review reads `not run: <the reason>`, and nothing is held.
 
 ## The merge gate and the Visual line
 
-The Visual axis adds two conditions to the merge gate, and only in a repo with a Preview command
-on a visual change: the audit ran, and no measured finding is open. The visual reviewer's findings
-and the stress findings are never conditions. Every run, merged or held, writes the line:
+`SKILL.md` defines the merge gate (its intro) and the Visual line (its Report); this file does not
+restate them. How each outcome of the axis feeds the gate:
 
-```
-Visual  audit <k> findings, <e> exceptions | review <k> advisory | not run: <reason>
-```
-
-`<k>` after `audit` is the measured findings still open at the end of the run, `<e>` the findings
-the exception rows accepted, and `<k>` after `review` the visual reviewer's findings. A run whose
-audit ran writes the first two parts, with `review not run` in place of the second when the
-reviewer returned no block; a run whose audit did not run writes `not run: <reason>`, the reason
-being `no Preview command`, `not a visual change`, or what the audit said when a declared preview
-failed. The stress findings follow the line as `Visual notes`, one per line.
+- The audit ran and a measured finding is open at the end of the run, or the audit did not run on a
+  declared preview: the gate fails and the ticket is held.
+- The audit ran and no measured finding is open: the axis passes.
+- No Preview command, or not a visual change: the axis is not in the gate.
+- The visual reviewer's findings, a review that is `not run`, and the stress findings never enter
+  the gate.
 
 ## After the merge
 

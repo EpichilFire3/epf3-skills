@@ -152,8 +152,11 @@ the core and stack profiles, and two lines added:
 
 ```
 Audit:       <absolute path to the audit's report in .epf3/ship/<n>.visual/, in the main checkout>
-Design doc:  <absolute path to the repo's design doc, docs/DESIGN.md, in the ticket's worktree>
+Design doc:  <absolute path to the repo's design doc, docs/DESIGN.md, in the ticket's worktree | none>
 ```
+
+The `Design doc:` line is always sent and reads `none` when the worktree has no `docs/DESIGN.md`;
+the reviewer then judges against the visual profile alone and says so in its block.
 
 What comes back is a `VISUAL REVIEW #<n>` block. It goes to the ledger verbatim, and its findings
 go to the report as advisory: they start no review fix wave and get no re-review (`visual.md`). An
