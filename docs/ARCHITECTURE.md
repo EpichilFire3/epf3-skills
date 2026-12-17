@@ -66,6 +66,12 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   the one place a tracked file names an old folder; session-brief.py's GAPS line reads that table to
   say a repo is not migrated. It refuses while a live session, a running one-shot or epic run or an
   unfinished dispatch is in the repo, and /recover drop clears what a crash left.
+- skills/ship/visual-audit.py is the visual audit: given a Preview command line it starts the preview in
+  its own process group, renders the design doc's Screens rows (or the preview URL as one screen) in each
+  state at 375, 768 and 1440 px, measures them in the browser with visual-audit.js, and writes report.md,
+  tiles and blurred copies to its output folder, stopping the process group it started. It relaunches itself
+  through epf3-slot and `uv run` with the Playwright it pins; setup.py reads that pin to install Chromium
+  once per machine in repos that ship a UI. Nothing is added to a product repo.
 - skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
@@ -270,7 +276,8 @@ What must stay true. Absences have their own lines.
 - epf3 writes ignore lines only inside Install's .gitignore region. Nothing adds to
   .git/info/exclude, Onboard writes no .gitignore line, and no skill appends its own.
 - Install writes only under .claude/ (links and settings.local.json), .git/ (install record,
-  hooks), its .gitignore region, and the user-level slot link and trail home.
+  hooks), its .gitignore region, and the user-level slot link, trail home and, in a repo that ships
+  a UI, Playwright's shared browser cache.
 - Nothing from this repo is copied into a product repo. Links only.
 - Pipeline roles run only in their own agents, never in general-purpose or the main thread.
   guard-dispatch.py enforces it for pipeline ledgers and for model pins.

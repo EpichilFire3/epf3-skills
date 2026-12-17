@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Item list</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  h1 { font-size: var(--text-xl); }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="case">Items</h1>
+  <p id="loading-note" class="note case">Loading items</p>
+  <div id="list" class="case"></div>
+</main>
+<script>
+  // Every note and item carries an off-scale 13 px padding, so the state the page reached is a
+  // padding finding naming that element's id.
+  function note(id, text) {
+    const p = document.createElement("p");
+    p.id = id;
+    p.className = "note case";
+    p.textContent = text;
+    document.querySelector("main").append(p);
+  }
+  if (new URLSearchParams(location.search).get("filter") === "on") {
+    note("filtered-note", "Showing filtered items");
+  }
+  fetch("/api/items.json").then(async (response) => {
+    document.getElementById("loading-note").remove();
+    if (!response.ok) {
+      note("error-note", "Items could not be loaded");
+      return;
+    }
+    const items = await response.json();
+    if (items.length === 0) {
+      note("empty-note", "No items yet");
+      return;
+    }
+    items.forEach((item, index) => {
+      const p = document.createElement("p");
+      p.id = "item-" + index;
+      p.className = "item";
+      p.textContent = item.name;
+      document.getElementById("list").append(p);
+    });
+  });
+</script>
+</body>
+</html>
