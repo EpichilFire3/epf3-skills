@@ -20,6 +20,9 @@ dispatch hands over, never in the worktree. Header and line formats per `ledger.
 this file (`Spec:` is `none` for an `origin=minidiff` ticket). Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report.
 
+The visual audit's output folder, `.epf3/implement/<n>.visual/`, sits beside the ledger and the
+sidecar (step 6).
+
 If `.epf3/implement/` is not ignored, say so in the report. Do not edit `.gitignore`; it belongs to
 `setup-skills`. Commit by path (below), so an unignored ledger never lands in a commit.
 
@@ -66,6 +69,11 @@ every shell command runs from the worktree and every file-tool path is absolute.
    | in a browser: pages, components, hooks, client state, styles | `profiles/frontend.md` |
    | both, because the repo holds both halves or the ticket crosses | both, backend first |
    | neither: a script, a CLI, a library with no caller outside itself | neither, and say so in the report |
+
+   When the ticket's change also alters what renders (pages, components, markup, styles), the
+   visual profile `profiles/frontend-visual.md` follows the frontend profile, so the order is core,
+   frontend, visual, stack. A ticket that changes only hooks or client state does not load it. The
+   defaults `profiles/frontend-visual-defaults.md` are read only when the repo has no token set.
 
    Then exactly one stack profile, by detection:
 
@@ -121,6 +129,19 @@ every shell command runs from the worktree and every file-tool path is absolute.
    running it has been tried, in order: `uv run` in a uv project, `uv run --no-project --with
    <runner>` when `uv` is on the path, the repo's `.venv/bin/`, `npx` for a node runner; the
    report names each command tried.
+
+   **Visual audit**, last of the commands and only on a visual change (the ticket loaded the visual
+   profile) in a repo whose `## Agent workflow` block declares a `Preview command`; with none, the
+   implementer does not run it. It runs on the working tree after the stack profile's format, lint
+   and type commands and before step 8's commits, so the test runs below see the audited tree. It
+   goes through `epf3-slot` as a heavy command and writes its output to the implementer's visual
+   folder, `.epf3/implement/<n>.visual/` in the main checkout beside the ledger (the command line is
+   the audit script's own). Fix what it measures in your own code and rerun it, at most twice.
+   Cite the last audit report in the ledger and the report as evidence, and list every measured
+   finding still open: ship's static fix waves take up what remains, and the ticket reports `done`.
+   A declared preview that exits, does not answer its URL or has no browser to render in marks the
+   audit `unverified` with that reason, and the ticket still reports `done`; ship holds it if the
+   preview still fails there. Stress findings are advisory and need no fix.
 
    **Test runs, after step 8's last commit.** The selector reads the head tree and the suite
    history keys a result by tree, so neither run happens on a working tree. Each has a timeout,
@@ -214,6 +235,7 @@ IMPLEMENTED #<n>  <KEY> · <title>
     - [x] Given <...>, then <...>.  Evidence: <command>, <what it printed>
     - [ ] Given <...>, then <...>.  Not verified: <why>
   Files      touched <n>. added <n>: <path> (sibling <path>; <existing file> checked because <why>)
+  Audit      <last audit report path, k measured findings open: <list> | unverified: <reason> | not run: no Preview command>   (a visual change only)
   Rulings    <n>. <one line each>
   Unslop     fixed <n> in the diff. pre-existing: folded in <n>, noticed <n>
   Folded in  <what, <path>> ... | none

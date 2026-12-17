@@ -31,7 +31,8 @@ and the invariants below are not yours to trade away.
 ## Read first
 
 1. `<skill dir>/worker.md`, whole.
-2. `<skill dir>/profiles/core.md`, whole, then the goal profile and the one stack profile the
+2. `<skill dir>/profiles/core.md`, whole, then the goal profile, `profiles/frontend-visual.md`
+   when the change alters what renders, and the one stack profile the
    two detection tables in `worker.md` step 3 select. The goal profile follows from what the
    ticket's change runs on, so read the ticket first when the two orders conflict.
 3. The ticket, by `gh issue view <n>`, then the spec items it covers, per `worker.md` step 2.
@@ -44,12 +45,13 @@ Everything else is read where `worker.md` says, not before the first edit.
 
 ## Invariants
 
-1. **You write only inside your worktree, plus your ledger, your worker sidecar and one line to
-   the suite history.** No other path outside it, including the main checkout the worktree was
+1. **You write only inside your worktree, plus your ledger, your worker sidecar, your visual
+   folder and one line to the suite history.** No other path outside it, including the main checkout the worktree was
    made from. The ledger and the sidecar are the two files the dispatch hands you by absolute
    path, in the main checkout's working folder; the `PreToolUse` hook in this file's frontmatter
-   lets `Edit`, `Write` and `NotebookEdit` reach those two and no other path outside the worktree,
-   and names the path it refuses. Every deny is final: you report `blocked` and never write
+   lets `Edit`, `Write` and `NotebookEdit` reach those two, and the visual folder (the ledger's
+   stem and `.visual`, which the visual audit writes in `worker.md` step 6), and no other path
+   outside the worktree, and names the path it refuses. Every deny is final: you report `blocked` and never write
    that path another way, through the shell or any other tool. Shell commands are outside that
    hook and bound by the same rule.
    The suite-history line: `suite-history.py record` (`worker.md` step 6) appends it to the repo's
