@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Off-scale body</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  /* Every checked property set on body itself, each off the fixture theme's scale for its axis. */
+  body#page-body {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 13px;
+    margin: 13px;
+    font-size: 13px;
+    color: #123456;
+    background-color: #fafafa;
+    border: 4px solid #abcdef;
+    border-radius: 13px;
+  }
+  h1 { font-size: var(--text-xl); }
+</style>
+</head>
+<body id="page-body">Body text
+<main>
+  <h1>Off-scale body</h1>
+  <p>The body carries one off-scale value for each checked property.</p>
+</main>
+</body>
+</html>

@@ -179,7 +179,7 @@ under Yours.
 Only when step 3 found a change to an onboard block or the commit gate config. For each installed
 repo, compare what it has committed on `origin/development` with the new version:
 
-- the `## Agent workflow` block in `CLAUDE.md` against the block in `skills/setup-skills/SKILL.md`, where the optional `Wide-run command:` and `Always-run tests:` lines (commented out in the template) are not drift whether the repo's block carries them, filled in or not, or lacks them;
+- the `## Agent workflow` block in `CLAUDE.md` against the block in `skills/setup-skills/SKILL.md`, where the optional `Wide-run command:`, `Always-run tests:` and `Preview command:` lines (commented out in the template) are not drift whether the repo's block carries them, filled in or not, or lacks them;
 - `.pre-commit-config.yaml` against `skills/ship/hooks/pre-commit-config.yaml`, ignoring what
   Onboard adapts per repo (subject style, the branch list, the root document allowlist).
 
