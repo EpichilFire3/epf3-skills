@@ -34,8 +34,8 @@ promotes to the default branch. There is no staging branch: `development`, `main
 branches are the only branches. A repo without `development` on its remote is not onboarded:
 say so and stop, and the fix is `setup-skills` Onboard, never a ticket branch aimed at the
 default branch. The one exception is a main-only repo (`MAIN_ONLY_REPOS` in `../ship/hooks/guard-git.py`:
-epf3-skills): it has no integration branch, and its work lands on `main`, which
-is then its target.
+epf3-skills, and the profile repo EpichilFire3): it has no integration branch, and its work
+lands on `main`, which is then its target.
 
 ```bash
 git ls-remote --exit-code --heads origin development >/dev/null || echo "no development branch: not onboarded"

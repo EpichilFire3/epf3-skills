@@ -327,7 +327,7 @@ is missing. Skip every step it does not list, except step 3, which runs when Ins
    | Setting | Detect with | Rule |
    | --- | --- | --- |
    | Subject style | `git log origin/development --no-merges -50 --format=%s` | Conventional when most subjects match `^(feat\|fix\|docs\|style\|refactor\|perf\|test\|build\|ci\|chore\|revert)(\(.+\))?!?: `; otherwise swap in the sentence entry |
-   | Protected branch | the repo itself | `no-commit-to-branch` lists `main` only. In a main-only repo (`MAIN_ONLY_REPOS` in `../ship/hooks/guard-git.py`: epf3-skills), which takes work on `main`, drop the `no-commit-to-branch` and `push-to-default` entries |
+   | Protected branch | the repo itself | `no-commit-to-branch` lists `main` only. In a main-only repo (`MAIN_ONLY_REPOS` in `../ship/hooks/guard-git.py`: epf3-skills, EpichilFire3), which takes work on `main`, drop the `no-commit-to-branch` and `push-to-default` entries |
    | Root documents | `git ls-files '*.md' ':!:*/*'` | add each to the `agent-litter` allowlist, so editing them is not blocked. Never `ARCHITECTURE.md`, `CONTEXT.md` or `MISTAKES.md`: step 4 moved those under `docs/`, and the gate blocking them at the root is what keeps them there |
 
    No lint or format hooks: they come after the repo's cleanup commits (below).

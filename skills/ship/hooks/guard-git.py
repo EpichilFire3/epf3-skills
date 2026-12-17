@@ -48,7 +48,7 @@ GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "-
 COMMIT_SHORT_WITH_VALUE = set("mFCctS")
 # Repos that take commits straight on the default branch. The one list: session-brief.py
 # and setup.py read it through main_only().
-MAIN_ONLY_REPOS = {"epf3-skills"}
+MAIN_ONLY_REPOS = {"epf3-skills", "EpichilFire3"}
 # The only branches that live on origin, and the one prefix pushed for a PR into main.
 LONG_LIVED = {"main", "master", "development"}
 PUSHABLE_PREFIX = "hotfix/"
