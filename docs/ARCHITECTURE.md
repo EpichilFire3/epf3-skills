@@ -331,7 +331,7 @@ What must stay true. Absences have their own lines.
 - A brainstorm writes docs/CONTEXT.md and ADRs only in its own worktree, `.worktrees/docs-<slug>` on
   `docs/<slug>`, never in the main checkout. The epic's first ticket commits those changes as its
   first commit (implement, Dispatch step 4), and the worktree and branch go with it.
-- The implementer writes only inside its worktree, plus its ledger and its worker sidecar, with the
+- The implementer writes only inside its worktree, plus its ledger, its worker sidecar and its visual folder, with the
   file-writing tools (a shell command is outside that guard).
 - docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .epf3/recon/ is never
   committed.

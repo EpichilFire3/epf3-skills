@@ -422,8 +422,8 @@ it unchanged.
 - **No scope brake and no visual option board offered.** Rounds continue until the frontier is
   empty, however many questions a round adds. A board is built only when the user asks to see
   something (Visual options).
-- **Visual direction with nobody present.** In auto mode or a one-shot run, for a design that adds
-  new screens in a product repo with no token set and no reference named, the direction takes the
+- **Visual direction with nobody present.** In auto mode or a one-shot run, in a product repo with
+  no token set and no reference named, the direction takes the
   restrained default in `../implement/profiles/frontend-visual-defaults.md` (a system font
   stack, a neutral ramp, one accent). The decision carries `Review first: yes` and says the
   direction is provisional, so the design doc written from it records it as provisional and the

@@ -44,8 +44,9 @@ Claimed:      yes, by the orchestrator. Do not claim.
 
 The worker starts in the main checkout, not in the worktree, because the Agent tool starts a
 subagent in its parent's directory: it runs each shell command from the worktree (`cd <worktree>
-&& ...`) and gives the file tools absolute paths inside it. The ledger and the sidecar are the two
-files it may write outside the worktree, at these paths and no others; the file-writing tools
+&& ...`) and gives the file tools absolute paths inside it. The ledger, the sidecar and the visual
+folder (the ledger's stem and `.visual`) are what it may write outside the worktree, at these
+paths and no others; the file-writing tools
 refuse every path outside that worktree, the main checkout's own files and the other worktrees
 included. The hook learns the worktree from the first ledger path the payload names, which the
 dispatch journal records, so the `Ledger:` line stays above any other ledger path in it.

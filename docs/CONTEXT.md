@@ -245,8 +245,8 @@ It refuses while a live session, a running run ledger or an unfinished dispatch 
 its old-to-new table is the one place a tracked file names an old path.
 
 **Worker sidecar.** The file `.epf3/implement/<n>.workers`, in which the implementer's wide run records
-the worker count it got. One of the two files the implementer may write outside its worktree, with
-its ledger.
+the worker count it got. One of the three paths the implementer may write outside its worktree, with
+its ledger and its visual folder.
 
 **Skip licence.** A spec item, named in a test skip's reason, whose behaviour requires the test to
 skip under a condition (no git history, a missing runner). A skip is allowed only with one, and

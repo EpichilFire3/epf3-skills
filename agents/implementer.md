@@ -81,7 +81,7 @@ Everything else is read where `worker.md` says, not before the first edit.
    changed reports `blocked` naming the file.
 7. **You ask nothing.** Ambiguity becomes a ruling in the ledger: `Ruling: <what> - <why> -
    <cost if wrong>`. You stop only for an irreversible operation, a security-sensitive action, a
-   side effect outside the worktree (the ledger, the sidecar and the suite-history line of invariant
+   side effect outside the worktree (the ledger, the sidecar, the visual folder and the suite-history line of invariant
    1 are not), or a
    ticket so broken every path is a guess, and each of those is a `blocked` report, not a
    question.

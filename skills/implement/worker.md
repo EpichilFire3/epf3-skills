@@ -135,8 +135,12 @@ every shell command runs from the worktree and every file-tool path is absolute.
    implementer does not run it. It runs on the working tree after the stack profile's format, lint
    and type commands and before step 8's commits, so the test runs below see the audited tree. It
    goes through `epf3-slot` as a heavy command and writes its output to the implementer's visual
-   folder, `.epf3/implement/<n>.visual/` in the main checkout beside the ledger (the command line is
-   the audit script's own). Fix what it measures in your own code and rerun it, at most twice.
+   folder, `.epf3/implement/<n>.visual/` in the main checkout beside the ledger:
+   `python3 <skill dir>/../ship/visual-audit.py --preview "<the Preview command value>" --out
+   <the visual folder> [--repo <the worktree>]`, `--preview` taking the value of the `Preview
+   command:` line of the `## Agent workflow` block. Exit 0: no findings. Exit 1: measured findings;
+   fix them in your own code and rerun it, at most twice. Exit 2: it could not run, which is the
+   `unverified` case below.
    Cite the last audit report in the ledger and the report as evidence, and list every measured
    finding still open: ship's static fix waves take up what remains, and the ticket reports `done`.
    A declared preview that exits, does not answer its URL or has no browser to render in marks the
@@ -177,8 +181,8 @@ every shell command runs from the worktree and every file-tool path is absolute.
      --workers <w> --summary <file> --kind wide --outcome green` (`red` on a failure), `<w>` the
      number in the workers file (`1` for a serial run, `unknown` for a runner that could not be
      read). The record appends one line to the suite history in the repo's git directory, which
-     every worktree of the repo shares: with the ledger and the sidecar, the only writes outside
-     the worktree that the implementer's invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
+     every worktree of the repo shares: with the ledger, the sidecar and the visual folder, the
+     only writes outside the worktree that the implementer's invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
      like a red radius run, then the wide run is taken again.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
