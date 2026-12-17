@@ -129,18 +129,6 @@ def test_implementer_in_a_checkout_with_spaces_write_to_the_main_checkout_is_den
     assert verdict(result) == REFUSED
 
 
-@pytest.fixture
-def dispatched_tree(implementer_tree, hand_ledger_to_implementer):
-    """The implementer_tree world after the dispatch that handed the implementer ledger 100, whose
-    header names branch fix/100-x, journaled under the agent's id."""
-    tree = implementer_tree
-    tree.ledger.write_text(
-        "# implement #100\n\nStatus: in progress\nTicket: #100\nBranch: fix/100-x\n", encoding="utf-8"
-    )
-    hand_ledger_to_implementer(tree.main, tree.ledger)
-    return tree
-
-
 @pytest.mark.parametrize("tool_name", ["Write", "Edit"])
 def test_dispatched_implementer_from_the_main_checkout_writes_its_ledger(
     implementer_call, verdict, dispatched_tree, tool_name

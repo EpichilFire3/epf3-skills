@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """PreToolUse guard for the implementer subagent: no writes to test files, and none outside its
-worktree but its own ledger and worker sidecar.
+worktree but its own ledger, worker sidecar and visual folder.
 
 Wired from agents/implementer.md. Makes two of the implementer's invariants mechanical for Edit,
 Write and NotebookEdit: "never edit, skip or delete a test", and "write only inside your
-worktree". The two files it may write outside the worktree are its ledger and that ticket's
-worker sidecar (the ledger's stem and `.workers`), both in the working folder of the main checkout.
+worktree". What it may write outside the worktree is its ledger, that ticket's worker sidecar
+(the ledger's stem and `.workers`) and that ticket's visual folder (the ledger's stem and
+`.visual`, where the visual audit writes), all in the working folder of the main checkout.
 The Agent tool starts a subagent without isolation in its parent's directory, the main checkout,
 and every agent of a session shares the shell's folder, so the hook never takes a worktree from the
 cwd. It takes the dispatch's: the ledger the prompt handed over, whose header names a branch, and the
@@ -136,20 +137,22 @@ def find_handed_ledger(event, work, paths):
 
 
 def get_handed_scope(ledger, held):
-    """(worktrees, files) of a handed ledger: the worktree on the branch its header names, the
-    ledger and its sidecar. `held` maps each linked worktree's path to its branch."""
+    """(worktrees, files, visual folder) of a handed ledger: the worktree on the branch its header
+    names, the ledger and its sidecar, and its visual folder. `held` maps each linked worktree's
+    path to its branch."""
     try:
         with open(ledger, encoding="utf-8", errors="replace") as f:
             branch = LEDGER_BRANCH.search(f.read(HEADER_BYTES))
     except OSError:
         branch = None
     trees = [path for path, held_branch in held.items() if branch and held_branch == branch.group(1)]
-    return trees, [ledger, os.path.splitext(ledger)[0] + ".workers"]
+    stem = os.path.splitext(ledger)[0]
+    return trees, [ledger, stem + ".workers"], stem + ".visual"
 
 
 def find_stray_write(target, event, cwd):
-    """The deny reason for a path outside the implementer's worktree that is not its ledger or
-    worker sidecar, else None. An agent whose dispatch is not on record gets every path denied."""
+    """The deny reason for a path outside the implementer's worktree that is not its ledger,
+    worker sidecar or visual folder, else None. An agent whose dispatch is not on record gets every path denied."""
     # The session's project decides which repo is read; the shell's folder only when it is unset.
     project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
     work = find_checkout_root(project) or project
@@ -161,12 +164,12 @@ def find_stray_write(target, event, cwd):
     if listed is None:
         return "git cannot list the worktrees"
     held = {os.path.realpath(path): branch.removeprefix("refs/heads/") for path, branch in listed}
-    trees, files = get_handed_scope(ledger, held)
+    trees, files, visual = get_handed_scope(ledger, held)
     full = os.path.realpath(os.path.join(cwd, target))
-    if full in files or any((full + os.sep).startswith(tree + os.sep) for tree in trees):
+    if full in files or any((full + os.sep).startswith(folder + os.sep) for folder in [*trees, visual]):
         return None
     return (f"the implementer writes only inside its worktree ({', '.join(trees) or 'no worktree was found'}), "
-            f"its ledger and its worker sidecar ({', '.join(files)}); {target} is outside them. "
+            f"its ledger and its worker sidecar ({', '.join(files)}) and its visual folder ({visual}); {target} is outside them. "
             "Scratch goes to the session scratchpad, through the shell")
 
 

@@ -275,7 +275,7 @@ working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the 
 
 - **Write scope is a hook on the file tools, and prose for `Bash`.** `guard-implementer-tests.py`
   denies `Edit`, `Write` and `NotebookEdit` on any path outside the worktree except the ticket's
-  ledger and worker sidecar (both in the main checkout's working folder), and names the path.
+  ledger, worker sidecar and visual folder (all in the main checkout's working folder), and names the path.
   The Agent tool starts a subagent without isolation in its parent's directory, the main
   checkout, and every agent of a session shares the shell's folder, so the hook never takes the
   worktree from the cwd. It takes what the dispatch handed over: the ledger the prompt gave the

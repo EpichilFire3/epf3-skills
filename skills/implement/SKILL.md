@@ -112,7 +112,7 @@ the main checkout, like the spec.
 
 `.epf3/implement/<n>.md` in the main checkout, never in a worktree, gitignored, one per ticket, kept by
 the worker per `worker.md` and `ledger.md` and handed to it by absolute path, with the ticket's
-worker sidecar `.epf3/implement/<n>.workers` beside it. An epic run adds `.epf3/implement/epic-<e>.md`, one per epic (Epic orchestration). When
+worker sidecar `.epf3/implement/<n>.workers` and the visual audit's folder `.epf3/implement/<n>.visual/` beside it. An epic run adds `.epf3/implement/epic-<e>.md`, one per epic (Epic orchestration). When
 the implementer escalation row is used, the orchestrator adds one line
 `Escalation: implementer escalation, implement, <date>`, the record of the once-per-stage limit.
 

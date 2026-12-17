@@ -326,6 +326,7 @@ means the frontier is not actually empty, so go and grow the tree.
 | Scope | Goals, non-goals, and out-of-scope are all written and non-trivial |
 | Domain and data | The entities, their lifecycle, and their names are settled in `docs/CONTEXT.md` |
 | UI behaviour | What the user sees in every state, failure states included |
+| Visual design | Only for a design that adds or changes UI. Surface purpose (operate, persuade or read), density and the personas that apply are named; a direction anchor exists (the repo's token set, a reference the user named, a canvas, or the restrained default marked provisional when nobody is present, per Visual options); and every new screen's states are listed |
 | Backend behaviour | What the system does, and what it guarantees |
 | Backend workflow | What runs, in what order, what calls what, what data moves |
 | Boundaries | Where this meets other systems, and what crosses each boundary |
@@ -359,9 +360,16 @@ Say what is being handed over:
 
 ## Visual options
 
-Do not offer a visual option board. When the user asks to see something, build one artifact
-holding the options side by side, put its URL in the ledger next to the decision it settles, and
-do not update it again. It is evidence of a decision, not a living document.
+Do not offer a visual option board, with one narrow exception. When the design adds new screens
+in a product repo with no token set, the user has named no reference, and the direction is on the
+frontier, an interactive brainstorm offers one canvas of directions, once. Record the offer in the
+ledger next to the direction decision, whether the user takes it or not, and make no second offer
+in a later round. In every other case, auto mode included, build a board only when the user asks to
+see something.
+
+A board, offered or asked for, is one artifact holding the options side by side. Put its URL in the
+ledger next to the decision it settles, and do not update it again. It is evidence of a decision,
+not a living document.
 
 ## Auto mode
 
@@ -411,8 +419,15 @@ it unchanged.
   `Review first: yes`.
 - **The full round is shown in chat**, all five blocks as in an interactive round. Under each
   question, state the option taken in place of a request for an answer.
-- **No scope brake and no visual option board.** Rounds continue until the frontier is empty,
-  however many questions a round adds.
+- **No scope brake and no visual option board offered.** Rounds continue until the frontier is
+  empty, however many questions a round adds. A board is built only when the user asks to see
+  something (Visual options).
+- **Visual direction with nobody present.** In auto mode or a one-shot run, in a product repo with
+  no token set and no reference named, the direction takes the
+  restrained default in `../implement/profiles/frontend-visual-defaults.md` (a system font
+  stack, a neutral ramp, one accent). The decision carries `Review first: yes` and says the
+  direction is provisional, so the design doc written from it records it as provisional and the
+  next interactive brainstorm settles it with the user.
 - **The hard gate holds.** No code, no scaffold, no source edit, no implementation skill.
 
 ### User messages during a run

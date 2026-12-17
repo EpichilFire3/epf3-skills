@@ -314,6 +314,18 @@ def hand_ledger_to_implementer(paths_module):
 
 
 @pytest.fixture
+def dispatched_tree(implementer_tree, hand_ledger_to_implementer):
+    """The implementer_tree world after the dispatch that handed the implementer ledger 100, whose
+    header names branch fix/100-x, journaled under the agent's id."""
+    tree = implementer_tree
+    tree.ledger.write_text(
+        "# implement #100\n\nStatus: in progress\nTicket: #100\nBranch: fix/100-x\n", encoding="utf-8"
+    )
+    hand_ledger_to_implementer(tree.main, tree.ledger)
+    return tree
+
+
+@pytest.fixture
 def run_dispatch(project):
     """Run guard-dispatch.py on one Agent call that asks for `isolation`; returns the process.
 
