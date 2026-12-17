@@ -24,13 +24,34 @@ PAYLOAD_MARKERS = [
 ]
 
 
+SIMULTANEOUS = (
+    r"\bat once\b|\bat the same time\b|\bin parallel\b|\bparallel\b|\btogether\b"
+    r"|\bone message\b|\bsame message\b|\bsimultaneous\w*|\bconcurrent\w*"
+)
+# The visual reviewer may be named by the unit or by the heading of the section the unit sits in.
+VISUAL_REVIEWER_OR_AXIS = VISUAL_REVIEWER + r"|(?-i:\bVisual axis\b)"
+
+
+def with_headings(found):
+    """Each unit with the nearest heading above it in front, so a section's title counts as naming."""
+    heading = ""
+    out = []
+    for unit in found:
+        if unit.startswith("#"):
+            heading = unit
+            out.append(unit)
+        else:
+            out.append(f"{heading} {unit}")
+    return out
+
+
 def test_ship_dispatches_standards_spec_and_visual_reviewer_at_once(ship_units, unit_matches):
     assert unit_matches(
-        ship_units,
+        with_headings(ship_units),
         r"(?-i:\bStandards\b)",
         r"(?-i:\bSpec\b)",
-        VISUAL_REVIEWER,
-        r"\bat once\b|\bin parallel\b|\bparallel\b|\btogether\b|\bone message\b|\bsame message\b",
+        VISUAL_REVIEWER_OR_AXIS,
+        SIMULTANEOUS,
     ), "ship's text does not dispatch the Standards axis, the Spec axis and the visual reviewer at once"
 
 

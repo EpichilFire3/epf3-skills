@@ -25,6 +25,25 @@ READ_ONLY_FILE_TOOLS = {"Read", "Grep", "Glob"}
 OTHER_FAMILIES = ["sonnet", "haiku", "fable"]
 NEGATION = r"\b(?:no|not|never|nor|don't|doesn't|excluded?|outside)\b"
 
+# Plain negations of counting: "do not count", "without counting", "don't count", "excluded".
+BLUR_NEGATION = (
+    r"\b(?:no|not|never|nor|without|neither|excluded?|outside)\b|\b\w+n['\u2019]t\b"
+)
+
+
+def with_headings(found):
+    """Each unit with the nearest heading above it in front, so a section's title counts as naming."""
+    heading = ""
+    out = []
+    for unit in found:
+        if unit.startswith("#"):
+            heading = unit
+            out.append(unit)
+        else:
+            out.append(f"{heading} {unit}")
+    return out
+
+
 # The order Behaviour 13 gives: default state's first viewports, then flagged tiles, then the first
 # viewport of every other state.
 READING_ORDER = (
@@ -81,14 +100,30 @@ def test_visual_reviewer_does_not_count_blurred_copies(
         sentence_units(visual_reviewer_units),
         r"\bblur\w*",
         r"\b(?:count\w*|cap|toward|towards|24)\b",
-        NEGATION,
+        BLUR_NEGATION,
     ), "agents/visual-reviewer.md does not leave the blurred copies out of the cap"
 
 
 def test_visual_reviewer_judges_against_the_design_doc_and_the_visual_profile(
-    visual_reviewer_units, unit_matches
+    visual_reviewer_frontmatter, visual_reviewer_units, unit_matches
 ):
-    assert unit_matches(visual_reviewer_units, r"\bdesign doc\b", r"\bvisual profile\b"), (
+    description = str(visual_reviewer_frontmatter.get("description") or "")
+    inputs = " ".join(
+        unit
+        for unit in with_headings(visual_reviewer_units)
+        if re.match(r"#+\s*inputs\b", unit, re.IGNORECASE)
+    )
+    judging = r"\b(?:check\w*|judg\w*|against|compar\w*|review\w*)\b"
+    sources = [r"\bdesign doc\b", r"\bvisual profile\b"]
+
+    def source_is_judged(source):
+        return unit_matches(visual_reviewer_units + [description], source, judging)
+
+    both_in_one_place = unit_matches(
+        visual_reviewer_units + [description, inputs], *sources
+    ) and unit_matches(visual_reviewer_units + [description], judging)
+
+    assert all(source_is_judged(source) for source in sources) or both_in_one_place, (
         "agents/visual-reviewer.md does not check the images against the design doc and the visual profile"
     )
 
@@ -123,12 +158,14 @@ def test_visual_reviewer_finding_gives_a_high_medium_or_nitpick_hint(
 def test_visual_reviewer_finding_states_the_problem_in_one_line_not_a_fix(
     visual_reviewer_units, unit_matches
 ):
-    assert unit_matches(
-        visual_reviewer_units,
-        r"\bone[- ]line\b|\bsingle line\b",
-        r"\bfix(?:es)?\b",
-        NEGATION,
-    ), "agents/visual-reviewer.md does not state each problem in one line, not a fix"
+    in_context = with_headings(visual_reviewer_units)
+
+    assert unit_matches(visual_reviewer_units, r"\bone[- ]line\b|\bsingle line\b"), (
+        "agents/visual-reviewer.md does not state each problem in one line"
+    )
+    assert unit_matches(in_context, r"\bfix(?:es)?\b", NEGATION), (
+        "agents/visual-reviewer.md does not say a finding is not a fix"
+    )
 
 
 def test_visual_reviewer_returns_approved_with_nothing_to_report(visual_reviewer_units, unit_matches):

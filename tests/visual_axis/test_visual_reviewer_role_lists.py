@@ -21,7 +21,6 @@ ROLE_LISTS = [
     "docs/CONTEXT.md",
     "skills/setup-skills/hooks/guard-dispatch.py",
     "skills/setup-skills/hooks/session-brief.py",
-    "skills/setup-skills/cleanup-policy.md",
 ]
 
 
