@@ -72,6 +72,9 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tiles and blurred copies to its output folder, stopping the process group it started. It relaunches itself
   through epf3-slot and `uv run` with the Playwright it pins; setup.py reads that pin to install Chromium
   once per machine in repos that ship a UI. Nothing is added to a product repo.
+- skills/ship/visual.md is ship's Visual axis, read when a diff is a visual change: the audit after the
+  suite, its output folder under the ship working folder, the static fix waves for measured findings, the
+  single run of the visual reviewer (agents/visual-reviewer.md, advisory) and the Visual report line.
 - skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
@@ -172,6 +175,9 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tests/blockers_gate_merge/ checks the claim, implement's input gate and wave loop, one-shot's
   build stage, the ticket orchestrator's waiting stop, ship's open-blocker gate and the docs for a
   blocker that gates the merge and never the build.
+  tests/visual_axis/ checks ship's Visual axis text (audit after the suite, three reviewers at once, fix
+  waves, not-run cases, the Visual line), the visual reviewer's definition and the role lists that name
+  it; its dispatch is in tests/dispatch_guard/ and its folder's cleanup in tests/cleanup_policy/.
   tests/visual_design/ checks the implement worker's profile load order and audit step, the visual
   profile and its defaults, brainstorm's Visual design row and canvas offer, the spec's Visual design
   section and the foundation-first slicing; the implementer guard's visual folder is in
