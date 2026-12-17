@@ -205,8 +205,23 @@
     return false;
   }
 
+  // What a page that styles nothing gets, read from a blank frame: html and body carry the page-wide
+  // values, so they are measured, but the browser's own 16px, black text and 8px body margin are not the
+  // page's to answer for.
+  function unstyledPage() {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:absolute;visibility:hidden;width:0;height:0";
+    document.body.appendChild(frame);
+    const html = frame.contentWindow.getComputedStyle(frame.contentDocument.documentElement);
+    const body = frame.contentWindow.getComputedStyle(frame.contentDocument.body);
+    const blank = { fontSize: html.fontSize, color: html.color, bodyMargin: body.marginTop };
+    frame.remove();
+    return blank;
+  }
+
   function offScale(sets, els) {
     const out = [];
+    const blank = unstyledPage();
     const lengthOk = (set, v) => v === 0 || set.some((s) => Math.abs(s - Math.abs(v)) <= TOL);
     const colourOk = (set, c) => c[3] === 0 || set.some((s) => sameColour(s, c));
     const found = (el, check, list, expected) => {
@@ -214,21 +229,22 @@
     };
     for (const el of els) {
       const cs = style(el);
-      const parent = el.parentElement ? style(el.parentElement) : null;
+      const parent = el.parentElement ? style(el.parentElement) : blank;
+      const carriesPage = el === document.body || el === document.documentElement;
       if (sets.spacing.length) {
         const pads = SIDES.filter((s) => !lengthOk(sets.spacing, parseFloat(cs["padding-" + s]))).map((s) => "padding-" + s + " " + cs["padding-" + s]);
         found(el, "padding", pads, fmtLengths(sets.spacing));
-        const margins = SIDES.filter((s) => !hasAutoMargin(el, s) && !lengthOk(sets.spacing, parseFloat(cs["margin-" + s]))).map((s) => "margin-" + s + " " + cs["margin-" + s]);
+        const margins = SIDES.filter((s) => !hasAutoMargin(el, s) && !(el === document.body && cs["margin-" + s] === blank.bodyMargin) && !lengthOk(sets.spacing, parseFloat(cs["margin-" + s]))).map((s) => "margin-" + s + " " + cs["margin-" + s]);
         found(el, "margin", margins, fmtLengths(sets.spacing));
         const gaps = ["row-gap", "column-gap"].filter((g) => cs[g] !== "normal" && !lengthOk(sets.spacing, parseFloat(cs[g]))).map((g) => g + " " + cs[g]);
         found(el, "gap", gaps, fmtLengths(sets.spacing));
       }
-      if (sets.type.length && !(parent && parent.fontSize === cs.fontSize) && !lengthOk(sets.type, parseFloat(cs.fontSize))) {
+      if (sets.type.length && parent.fontSize !== cs.fontSize && !lengthOk(sets.type, parseFloat(cs.fontSize))) {
         found(el, "font-size", ["font-size " + cs.fontSize], fmtLengths(sets.type));
       }
       if (sets.colour.length) {
         const text = rgba(cs.color);
-        if (hasOwnText(el) && !(parent && parent.color === cs.color) && text && !colourOk(sets.colour, text)) found(el, "text-color", [hex(text)], fmtColours(sets.colour));
+        if ((hasOwnText(el) || carriesPage) && parent.color !== cs.color && text && !colourOk(sets.colour, text)) found(el, "text-color", [hex(text)], fmtColours(sets.colour));
         const bg = rgba(cs.backgroundColor);
         if (bg && !colourOk(sets.colour, bg)) found(el, "background-color", [hex(bg)], fmtColours(sets.colour));
         const borders = SIDES.filter((s) => parseFloat(cs["border-" + s + "-width"]) > 0 && !["none", "hidden"].includes(cs["border-" + s + "-style"]))
@@ -525,7 +541,7 @@
   }
 
   const MEASURES = {
-    offscale: (ctx) => offScale(ctx.sets, ctx.els),
+    offscale: (ctx) => offScale(ctx.sets, [document.documentElement, document.body, ...ctx.els]),
     overflow: (ctx) => overflow(ctx.els),
     overlap: (ctx) => overlap(ctx.els),
     contrast: (ctx) => contrast(ctx.els),

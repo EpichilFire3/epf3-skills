@@ -7,7 +7,7 @@ suite run: the same pages give the same findings.
   --preview  the value of the Agent workflow block's `- Preview command:` line: the command that serves the
              UI, a comma, `then`, and the URL it serves. It runs in --repo (default: the current folder)
   --out      the only folder the audit writes: report.md, preview.log, the tiles and their blurred copies.
-             Earlier report.md, preview.log and .png files in it are replaced
+             Earlier report.md, preview.log and .png files in it are replaced, before anything else can fail
   --repo     the product repo; its docs/DESIGN.md, when there is one, names the screens, tokens and exceptions
 
 Run it as a plain `python3`: with no Playwright to import it starts itself again through `epf3-slot --` (a
@@ -26,7 +26,9 @@ with /, ? or http is a url too) or `intercept <pattern> empty|error [status]|loa
 way is reported as not reached. A pattern is a substring, or a glob when it holds `*`. Only fetch and xhr
 requests are answered, so a page the server renders is never changed by a rule.
 An exception's check is the name a finding carries: padding, margin, gap, font-size, text-color,
-background-color, border-color, border-radius, overflow, overlap, contrast, target-size, a11y.
+background-color, border-color, border-radius, overflow, overlap, contrast, target-size, a11y, and for the
+findings the audit builds outside the page: load, page-error, not-reached, token. A row accepts one of those
+when its selector is the finding's selector text (the URL, the route or the token name) as written.
 
 Widths are 375, 768 and 1440 px, every render waits for network idle and the page's fonts with animations and
 transitions off, and each screen renders once per state and width, with no retry. After measuring, the stress
@@ -300,6 +302,13 @@ def state_url(base, screen, state):
     return urljoin(base, screen.route)
 
 
+def make_finding(run, check, selector, measured, expected, tile="-"):
+    """A finding the audit builds outside the page. An audit exception row accepts it the way the page script
+    accepts the others, by check and selector, the selector being the text the finding carries."""
+    row = next((e for e in run.doc.exceptions if e.check == check and e.selector == selector), None)
+    return Finding(check, selector, measured, expected, tile, row.reason if row else None)
+
+
 def blurred(browser, png, width, height):
     page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
     try:
@@ -343,10 +352,10 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
         try:
             response = page.goto(url, wait_until="load" if holds else "networkidle", timeout=RENDER_TIMEOUT_MS)
         except Exception as e:  # a navigation error is the finding
-            found.append(Finding("load", url, str(e).strip().splitlines()[0][:160], "a page that loads"))
+            found.append(make_finding(run, "load", url, str(e).strip().splitlines()[0][:160], "a page that loads"))
             return
         if response is not None and response.status >= 400:
-            found.append(Finding("load", url, f"status {response.status}", "status below 400"))
+            found.append(make_finding(run, "load", url, f"status {response.status}", "status below 400"))
             return
         page.add_style_tag(content=QUIET_STYLE)
         page.evaluate("document.fonts.ready.then(() => true)")
@@ -359,14 +368,14 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
         for name in tokens["unresolved"]:
             if ("token", name) not in seen:
                 seen.add(("token", name))
-                found.append(Finding("token", name, "no value on the page", "a resolved value", names[0]))
+                found.append(make_finding(run, "token", name, "no value on the page", "a resolved value", names[0]))
         if tokens["notLocked"] and "spacing scale not locked" not in run.advisory:
             run.advisory.append("spacing scale not locked")
         if not run.counts:
             run.counts = {axis: len(values) for axis, values in tokens["sets"].items()}
         exceptions = [{"selector": e.selector, "check": e.check, "reason": e.reason} for e in run.doc.exceptions]
         for message in errors:
-            found.append(Finding("page-error", url, message, "no uncaught error", names[0]))
+            found.append(make_finding(run, "page-error", url, message, "no uncaught error", names[0]))
 
         def measure(checks):
             result = page.evaluate("(a) => window.__audit.run(a)", {"checks": checks, "sets": tokens["sets"], "exceptions": exceptions})
@@ -388,14 +397,14 @@ def audit_screens(browser, run):
     base_screens = run.doc.screens
     if not base_screens:
         run.advisory.append("no Screens table")
-        base_screens = [Screen("/", [DEFAULT_STATE], {})]
+        base_screens = [Screen(run.url, [DEFAULT_STATE], {})]
     run.screens = len(base_screens)
     token_spec = [{"name": t.name, "axis": t.axis} for t in run.doc.tokens] if run.doc.tokens else None
     seen = set()
     for screen in base_screens:
         for state in screen.states:
             if state.lower() != DEFAULT_STATE and state.lower() not in screen.ways:
-                run.renders[(screen.route, "-", state)] = [Finding("not-reached", screen.route, f"state {state} has no way named", "a url or an interception rule")]
+                run.renders[(screen.route, "-", state)] = [make_finding(run, "not-reached", screen.route, f"state {state} has no way named", "a url or an interception rule")]
                 continue
             for width, height in VIEWPORTS:
                 render(browser, run, screen, state, width, height, token_spec, seen)
@@ -464,18 +473,21 @@ def main():
     ap.add_argument("--repo", default=".")
     args = ap.parse_args()
     out = Path(args.out).resolve()
-    try:
-        command, url = split_preview(args.preview)
-        relaunch(sys.argv[1:])
-    except NotRun as e:
-        print(f"visual-audit: {e}", file=sys.stderr)
-        sys.exit(2)
     out.mkdir(parents=True, exist_ok=True)
     for old in [*out.glob("*.png"), out / "report.md", out / "preview.log"]:
         old.unlink(missing_ok=True)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a stop request still reaches the finally that stops the preview
     repo = Path(args.repo).resolve()
-    run = Run(command, url, repo, out, read_design_doc(repo / "docs" / "DESIGN.md"))
+    run = Run(args.preview, "none", repo, out, read_design_doc(repo / "docs" / "DESIGN.md"))
+    try:
+        run.command, run.url = split_preview(args.preview)
+        relaunch(sys.argv[1:])
+    except NotRun as e:
+        run.not_run = str(e)
+        print(f"visual-audit: {e}", file=sys.stderr)
+        print(write_report(run))
+        print(f"report: {out / 'report.md'}")
+        sys.exit(2)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a stop request still reaches the finally that stops the preview
     code = audit(run)
     print(f"report: {out / 'report.md'}")
     sys.exit(code)
