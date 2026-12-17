@@ -92,7 +92,7 @@ class Doc(NamedTuple):
     tokens: Optional[List[Token]]
     screens: Optional[List[Screen]]
     exceptions: List[AuditException]
-    rtl: bool
+    has_rtl_users: bool
 
 
 class Finding(NamedTuple):
@@ -122,7 +122,6 @@ class Run:
         self.counts: Dict[str, int] = {}
         self.not_run: Optional[str] = None
         self.error: Optional[str] = None
-        self.group: Optional[int] = None
         self.stopped = "not started"
         self.tiles = 0
         self.screens = 0
@@ -130,8 +129,6 @@ class Run:
     def measured(self):
         return [f for found in self.renders.values() for f in found if f.exception is None]
 
-    def accepted(self):
-        return [(key, f) for key, found in self.renders.items() for f in found if f.exception is not None]
 
 
 def split_preview(text):
@@ -235,10 +232,6 @@ def read_design_doc(path):
     )
 
 
-def start_preview(command, repo, log):
-    return subprocess.Popen(command, shell=True, cwd=repo, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
-
-
 def wait_for_url(url, proc):
     deadline = time.monotonic() + PREVIEW_WAIT_S
     while time.monotonic() < deadline:
@@ -254,8 +247,7 @@ def wait_for_url(url, proc):
     raise NotRun(f"preview did not answer {url} within {PREVIEW_WAIT_S} seconds")
 
 
-def group_alive(group, proc):
-    proc.poll()  # reaps the leader, so a zombie does not keep the group "alive"
+def is_group_alive(group):
     try:
         os.killpg(group, 0)
         return True
@@ -265,7 +257,8 @@ def group_alive(group, proc):
 
 def stop_preview(proc):
     group = proc.pid
-    if not group_alive(group, proc):
+    proc.poll()  # reaps the leader: a zombie keeps the group signalable
+    if not is_group_alive(group):
         return f"process group {group} had already exited"
     for sig, patience in ((signal.SIGTERM, 10), (signal.SIGKILL, 5)):
         try:
@@ -273,15 +266,15 @@ def stop_preview(proc):
         except ProcessLookupError:
             break
         end = time.monotonic() + patience
-        while time.monotonic() < end and group_alive(group, proc):
+        while True:
+            proc.poll()
+            if not is_group_alive(group):
+                return f"process group {group} stopped with {sig.name}"
+            if time.monotonic() >= end:
+                break
             time.sleep(0.1)
-        if not group_alive(group, proc):
-            return f"process group {group} stopped with {sig.name}"
-    return f"process group {group} stopped" if not group_alive(group, proc) else f"process group {group} STILL RUNNING after SIGKILL"
-
-
-def slug(text):
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "home"
+    proc.poll()
+    return f"process group {group} STILL RUNNING after SIGKILL" if is_group_alive(group) else f"process group {group} stopped"
 
 
 def route_handler(way):
@@ -360,7 +353,8 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
         if holds:
             page.wait_for_timeout(300)
         page.evaluate(SCREEN_JS.read_text(encoding="utf-8"))
-        names = tile_page(browser, page, run, f"{slug(screen.route)}-{slug(state)}-{width}", width, height)
+        stem = "-".join(re.sub(r"[^a-z0-9]+", "-", part.lower()).strip("-") or "home" for part in (screen.route, state))
+        names = tile_page(browser, page, run, f"{stem}-{width}", width, height)
         tokens = page.evaluate("(t) => window.__audit.tokens(t)", token_spec)
         for name in tokens["unresolved"]:
             if ("token", name) not in seen:
@@ -380,7 +374,7 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
 
         found.extend(measure(CHECKS))
         known = {(f.check, f.selector) for f in found}
-        for label, rtl in (("stress", False),) + ((("stress rtl", True),) if run.doc.rtl else ()):
+        for label, rtl in (("stress", False),) + ((("stress rtl", True),) if run.doc.has_rtl_users else ()):
             page.evaluate("(rtl) => window.__audit.stress(rtl)", rtl)
             for f in measure(STRESS_CHECKS):
                 if (f.check, f.selector) not in known:
@@ -409,7 +403,7 @@ def audit_screens(browser, run):
 
 def write_report(run):
     measured = run.measured()
-    accepted = run.accepted()
+    accepted = [(key, f) for key, found in run.renders.items() for f in found if f.exception is not None]
     lines = ["# Visual audit", "", f"Preview: `{run.command}` at {run.url}", f"Preview process: {run.stopped}"]
     lines.append(f"Design doc: {run.doc.path if run.doc.path else 'none'}")
     if run.counts:
@@ -440,8 +434,7 @@ def audit(run):
     proc = None
     try:
         with open(run.out / "preview.log", "wb") as log:
-            proc = start_preview(run.command, run.repo, log)
-            run.group = proc.pid
+            proc = subprocess.Popen(run.command, shell=True, cwd=run.repo, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
             wait_for_url(run.url, proc)
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:

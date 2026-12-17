@@ -71,7 +71,6 @@
     return parts.join(" > ");
   }
 
-  const pageTop = (el) => el.getBoundingClientRect().top + window.scrollY;
   const px = (n) => Math.round(n * 100) / 100 + "px";
 
   function visibleElements() {
@@ -175,7 +174,7 @@
   };
 
   // `margin: 0 auto` computes to used pixels, so the declared value is read from the rules that match.
-  function declaresAuto(el, side) {
+  function hasAutoMargin(el, side) {
     const props = ["margin-" + side, side === "left" || side === "right" ? "margin-inline" : "margin-block"].concat(
       side === "left" ? ["margin-inline-start"] : side === "right" ? ["margin-inline-end"] : side === "top" ? ["margin-block-start"] : ["margin-block-end"]
     );
@@ -219,7 +218,7 @@
       if (sets.spacing.length) {
         const pads = SIDES.filter((s) => !lengthOk(sets.spacing, parseFloat(cs["padding-" + s]))).map((s) => "padding-" + s + " " + cs["padding-" + s]);
         found(el, "padding", pads, fmtLengths(sets.spacing));
-        const margins = SIDES.filter((s) => !declaresAuto(el, s) && !lengthOk(sets.spacing, parseFloat(cs["margin-" + s]))).map((s) => "margin-" + s + " " + cs["margin-" + s]);
+        const margins = SIDES.filter((s) => !hasAutoMargin(el, s) && !lengthOk(sets.spacing, parseFloat(cs["margin-" + s]))).map((s) => "margin-" + s + " " + cs["margin-" + s]);
         found(el, "margin", margins, fmtLengths(sets.spacing));
         const gaps = ["row-gap", "column-gap"].filter((g) => cs[g] !== "normal" && !lengthOk(sets.spacing, parseFloat(cs[g]))).map((g) => g + " " + cs[g]);
         found(el, "gap", gaps, fmtLengths(sets.spacing));
@@ -268,7 +267,7 @@
     return out;
   }
 
-  function startsContext(el, cs) {
+  function isStackingContext(el, cs) {
     const parent = el.parentElement ? style(el.parentElement) : null;
     const flexItem = parent && /flex|grid/.test(parent.display);
     return (
@@ -288,9 +287,9 @@
   }
 
   // Normal flow only: the element and each ancestor below the body must be out of the exclusions.
-  function inNormalFlow(el) {
+  function isInNormalFlow(el) {
     for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
-      if (startsContext(a, style(a))) return false;
+      if (isStackingContext(a, style(a))) return false;
     }
     return true;
   }
@@ -330,16 +329,15 @@
     for (const el of els) {
       const interactive = el.matches(INTERACTIVE);
       if (!interactive && !hasOwnText(el)) continue;
-      if (!inNormalFlow(el)) continue;
+      if (!isInNormalFlow(el)) continue;
       items.push({ el, rects: interactive ? [el.getBoundingClientRect()] : textRects(el) });
     }
-    const cut = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > TOL && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > TOL;
     for (let i = 0; i < items.length; i++) {
       for (let j = i + 1; j < items.length; j++) {
         const a = items[i];
         const b = items[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        const hit = a.rects.flatMap((ra) => b.rects.filter((rb) => cut(ra, rb)).map((rb) => [ra, rb]))[0];
+        const hit = a.rects.flatMap((ra) => b.rects.filter((rb) => Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left) > TOL && Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top) > TOL).map((rb) => [ra, rb]))[0];
         if (!hit) continue;
         const w = Math.min(hit[0].right, hit[1].right) - Math.max(hit[0].left, hit[1].left);
         const h = Math.min(hit[0].bottom, hit[1].bottom) - Math.max(hit[0].top, hit[1].top);
@@ -349,7 +347,7 @@
     }
     // Text cut off by an ancestor's overflow clip: the clipped part is not hit-testable, so it is measured, not sampled.
     for (const el of els) {
-      if (!hasOwnText(el) || seen.has(el) || !inNormalFlow(el)) continue;
+      if (!hasOwnText(el) || seen.has(el) || !isInNormalFlow(el)) continue;
       const clipper = clippingAncestor(el);
       if (clipper) {
         seen.add(el);
@@ -370,7 +368,7 @@
           const cy = r.top + r.height / 2;
           if (cx < 0 || cy < 0 || cx >= window.innerWidth || cy >= window.innerHeight) continue;
           const top = document.elementsFromPoint(cx, cy).find(hasPaint);
-          if (top && top !== el && !el.contains(top) && !top.contains(el) && inNormalFlow(top)) {
+          if (top && top !== el && !el.contains(top) && !top.contains(el) && isInNormalFlow(top)) {
             seen.add(el);
             out.push({ el, check: "overlap", measured: "text covered by " + selectorOf(top), expected: "no element over text", els: [el, top] });
             break;
@@ -524,7 +522,6 @@
     for (const n of nodes) n.nodeValue = UNBREAKABLE + LONG + NON_LATIN;
     if (rtl) document.documentElement.dir = "rtl";
     styles.clear();
-    return nodes.length;
   }
 
   const MEASURES = {
@@ -566,7 +563,7 @@
         selector: selectorOf(f.el),
         measured: f.measured,
         expected: f.expected,
-        top: Math.max(0, pageTop(f.el)),
+        top: Math.max(0, f.el.getBoundingClientRect().top + window.scrollY),
         exception: (accepted(f, exceptions) || {}).reason || null,
       }));
     },
