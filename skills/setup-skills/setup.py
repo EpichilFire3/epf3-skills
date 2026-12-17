@@ -415,6 +415,30 @@ def ensure_prek(check_only):
                        "on this machine")
 
 
+def ensure_chromium(check_only):
+    """Chromium for the visual audit's pinned Playwright, in the machine's shared browser cache
+    (Playwright's own, ~/.cache/ms-playwright), so it downloads once for every repo and only when the
+    cache lacks that revision. The pin is the audit script's own PLAYWRIGHT constant: one place."""
+    uv = shutil.which("uv")
+    if not uv:
+        return "missing", ("install uv (https://docs.astral.sh/uv): the visual audit runs its pinned "
+                           "Playwright through it, and this run skipped its Chromium")
+    pin = load_module(SKILLS_ROOT / "skills/ship/visual-audit.py", "visual_audit").PLAYWRIGHT
+    playwright = [uv, "run", "--no-project", "--with", pin, "python", "-m", "playwright", "install"]
+    code, out = run(playwright + ["--dry-run", "chromium"], timeout=300)
+    places = re.findall(r"Install location:\s+(.+)", out) if code == 0 else []
+    if not places:
+        return "missing", f"could not ask {pin} where it keeps Chromium: {out[-200:]}"
+    if all((Path(p.strip()) / "INSTALLATION_COMPLETE").exists() for p in places):
+        return "present", None
+    if check_only:
+        return f"missing, would install for {pin}", None
+    code, out = run(playwright + ["chromium"], timeout=900)
+    if code != 0:
+        return "missing", f"Chromium for {pin} failed to install: {out[-200:]}"
+    return f"installed for {pin}", None
+
+
 def load_module(path, name):
     """A script in this checkout, loaded by path as a module; no __pycache__ is written beside it."""
     sys.dont_write_bytecode = True
@@ -438,32 +462,6 @@ def trusted(repo):
         return None
     projects = config.get("projects", {})
     return any(projects.get(p, {}).get("hasTrustDialogAccepted") for p in {str(repo), os.path.realpath(repo)})
-
-
-# ---------------------------------------------------------------- visual audit browser
-
-def ensure_chromium(check_only):
-    """Chromium for the visual audit's pinned Playwright, in the machine's shared browser cache
-    (Playwright's own, ~/.cache/ms-playwright), so it downloads once for every repo and only when the
-    cache lacks that revision. The pin is the audit script's own PLAYWRIGHT constant: one place."""
-    uv = shutil.which("uv")
-    if not uv:
-        return "missing", ("install uv (https://docs.astral.sh/uv): the visual audit runs its pinned "
-                           "Playwright through it, and this run skipped its Chromium")
-    pin = load_module(SKILLS_ROOT / "skills/ship/visual-audit.py", "visual_audit").PLAYWRIGHT
-    playwright = [uv, "run", "--no-project", "--with", pin, "python", "-m", "playwright", "install"]
-    code, out = run(playwright + ["--dry-run", "chromium"], timeout=300)
-    places = re.findall(r"Install location:\s+(.+)", out) if code == 0 else []
-    if not places:
-        return "missing", f"could not ask {pin} where it keeps Chromium: {out[-200:]}"
-    if all((Path(p.strip()) / "INSTALLATION_COMPLETE").exists() for p in places):
-        return "present", None
-    if check_only:
-        return f"missing, would install for {pin}", None
-    code, out = run(playwright + ["chromium"], timeout=900)
-    if code != 0:
-        return "missing", f"Chromium for {pin} failed to install: {out[-200:]}"
-    return f"installed for {pin}", None
 
 
 # ---------------------------------------------------------------- trail-code
