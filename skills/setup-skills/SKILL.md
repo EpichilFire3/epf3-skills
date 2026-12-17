@@ -42,7 +42,7 @@ What the script detects, so nobody configures it:
 | gh | on the PATH, 2.94 or later, `gh auth status` | a `YOURS` line when missing or logged out |
 | Folder trust | `~/.claude.json`, the repo's exact path | a `YOURS` line when untrusted: Claude Code skips the agents' guard hooks until the trust prompt is accepted |
 | Dependency directories | `node_modules`, `.venv`, and under `frontend/` or `backend/` | `worktree.symlinkDirectories`, unless the repo already sets it |
-| Whether the repo ships a UI | tracked paths only: a `package.json` naming a frontend framework, then `.tsx .jsx .vue .svelte .astro`, then `.html` beside a stylesheet | adds the three design plugins; `EPF3_FRONTEND=1` or `0` overrides the detection |
+| Whether the repo ships a UI | tracked paths only: a `package.json` naming a frontend framework, then `.tsx .jsx .vue .svelte .astro`, then `.html` beside a stylesheet | adds the three design plugins and Chromium for the visual audit; `EPF3_FRONTEND=1` or `0` overrides the detection |
 | The languages the code is in | tracked paths outside `node_modules/`, `vendor/` and `third_party/`, at least 3 files of the language | one language server plugin each (Language servers, below), and a `YOURS` line for a server binary not on the PATH |
 | Node.js | `node` 20 or later and `npm` on the PATH | builds trail-code (trail-code, below); a `YOURS` line when missing, and the repos get no trail wiring |
 | Plugins already enabled | `enabledPlugins` in the repo's `.claude/settings.local.json`, the repo's `.claude/settings.json`, and the user's `settings.json` (`~/.claude/settings.json`, or directly in `CLAUDE_CONFIG_DIR` when that is set) | installs only what is missing, so a second run costs nothing |
@@ -87,7 +87,8 @@ What it writes, all untracked except the `.gitignore` region:
   reads `trail_cli` from.
 
 Once per machine, outside every repo: the trail-code build, in `~/.cache/epf3/trail-code`
-(`$XDG_CACHE_HOME` when set; `%LOCALAPPDATA%\epf3\trail-code` on Windows).
+(`$XDG_CACHE_HOME` when set; `%LOCALAPPDATA%\epf3\trail-code` on Windows), and, when a repo ships a
+UI, Chromium for the visual audit in Playwright's shared browser cache (`~/.cache/ms-playwright`; Chromium for the audit, below).
 
 It verifies before it reports: no tracked file changed and `git status` shows no new line, bar
 `.gitignore`, whose region edit is Install's own and is named in the output. A failure there is a
@@ -203,6 +204,18 @@ A second run installs nothing: the script reads `enabledPlugins` first and acts 
 missing. `--remove` uninstalls exactly what it installed and takes the marketplace declaration
 back out. It does not put `superpowers` back; nobody asked for that undo.
 
+### Chromium for the visual audit
+
+When any repo of the run ships a UI (the detection above), Install makes sure Chromium for the
+audit's pinned Playwright is present, once for the machine: Playwright keeps its browsers in one
+shared cache (`~/.cache/ms-playwright`, `PLAYWRIGHT_BROWSERS_PATH` when set). The pin is the
+`PLAYWRIGHT` constant of `../ship/visual-audit.py`, the one place that names it. Install asks
+`uv run --no-project --with <pin> python -m playwright install --dry-run chromium` where each
+download belongs, and downloads (`... install chromium`) only when one of them lacks its
+`INSTALLATION_COMPLETE` marker, so a second run, or a second repo, costs nothing. `--check` never
+downloads. Without `uv` on the PATH there is a `YOURS` line and the audit has no browser. Nothing is
+added to any repo.
+
 ### Language servers
 
 Claude Code's `LSP` tool stays inactive until a code intelligence plugin for the language is
@@ -306,6 +319,7 @@ is missing. Skip every step it does not list, except step 3, which runs when Ins
    <!-- Optional. Uncomment and fill in only when the repo needs them:
    - Wide-run command: <the command a stage runs as the wide run; without this line the full command is the wide run>
    - Always-run tests: <tests that read source or data as text, kept by hand, one path or id per entry>
+   - Preview command: <command that serves the UI>, then <the URL it serves>
    -->
    ```
 
