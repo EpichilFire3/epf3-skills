@@ -33,7 +33,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
-  (core, backend, frontend, python, typescript variants).
+  (core, backend, frontend, frontend-visual and its defaults, python, typescript variants).
 - agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
   test-triager, ship-reviewer, spec-reviewer, experimenter, debugger, clean-room-documenter,
   clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
@@ -172,6 +172,10 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tests/blockers_gate_merge/ checks the claim, implement's input gate and wave loop, one-shot's
   build stage, the ticket orchestrator's waiting stop, ship's open-blocker gate and the docs for a
   blocker that gates the merge and never the build.
+  tests/visual_design/ checks the implement worker's profile load order and audit step, the visual
+  profile and its defaults, brainstorm's Visual design row and canvas offer, the spec's Visual design
+  section and the foundation-first slicing; the implementer guard's visual folder is in
+  tests/worktree_rules/.
   tests/typed_commands/ runs typed-commands.py on UserPromptSubmit inputs in a temporary project
   with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
   tests/build_on_feedback_issue/ runs manage-tickets' scope block against a fake gh on PATH and the
