@@ -190,6 +190,7 @@ def _build_repo(root, pages, doc):
     shutil.copy2(FIXTURES / "api" / "items.json", root / "api" / "items.json")
     for served, (source, marker) in pages.items():
         text = (FIXTURES / source).read_text(encoding="utf-8")
+        (root / served).parent.mkdir(parents=True, exist_ok=True)
         (root / served).write_text(text.replace("MARKER", marker or "MARKER"), encoding="utf-8")
     if doc is not None:
         (root / "docs").mkdir()
@@ -227,20 +228,27 @@ def _stop_left_over(records):
         return
 
 
-def run_audit(base, pages, doc, *serve_args):
-    """Build the repo under `base`, run the audit once with serve.py as the preview, and return the run."""
+def run_audit(base, pages, doc, *serve_args, url_path="/", port=None, preview=None, earlier=None):
+    """Build the repo under `base`, run the audit once with serve.py as the preview, and return the run.
+
+    url_path: the path of the preview URL on serve.py's port. port: that port, else a free one.
+    preview: a --preview value used as given in place of serve.py's. earlier: {file name: bytes} put in
+    --out before the run, as an earlier run would have left them."""
     repo = base / "repo"
     out = base / "out"
     records = base / "records"
     elsewhere = base / "elsewhere"
     _build_repo(repo, pages, doc)
     out.mkdir()
+    for name, data in (earlier or {}).items():
+        (out / name).write_bytes(data)
     elsewhere.mkdir()
-    port = _free_port()
+    port = port or _free_port()
     command = shlex.join(
         [sys.executable, str(SERVE), "--port", str(port), "--record", str(records), *serve_args]
     )
-    preview = f"{command}, then http://127.0.0.1:{port}/"
+    if preview is None:
+        preview = f"{command}, then http://127.0.0.1:{port}{url_path}"
     before = _snapshot(repo)
     done = subprocess.run(
         [sys.executable, str(AUDIT), "--preview", preview, "--out", str(out), "--repo", str(repo)],
@@ -261,8 +269,8 @@ def audit_once(tmp_path_factory, needs_chromium):
     """Run the audit once per call and stop anything its preview left behind at the end of the session."""
     runs = []
 
-    def run(name, pages, doc, *serve_args):
-        result = run_audit(tmp_path_factory.mktemp(name), pages, doc, *serve_args)
+    def run(name, pages, doc, *serve_args, **options):
+        result = run_audit(tmp_path_factory.mktemp(name), pages, doc, *serve_args, **options)
         runs.append(result)
         return result
 
@@ -384,6 +392,109 @@ def load_failure_run(request, audit_once):
         screens=[(route, "failing screen", "default", ""), ("/after.html", "the next screen", "default", "")]
     )
     return audit_once(f"load-{request.param}", pages, doc)
+
+
+# Round 2 runs: a preview URL with a path, values set on body, an exception row for a finding the audit
+# builds outside the page, and a bad --preview over an output folder holding an earlier run's files.
+
+
+@pytest.fixture(scope="session")
+def path_url_run(audit_once):
+    """A design doc with no Screens table; the preview URL is /app/landing.html, the only place the page
+    carrying #app-marker (a 13 px padding) is served. The server root holds no index page."""
+    pages = {"app/landing.html": ("marked.html", "app-marker")}
+    return audit_once("path-url", pages, design_doc(), url_path="/app/landing.html")
+
+
+@pytest.fixture(scope="session")
+def body_off_run(audit_once):
+    """One screen whose body carries an off-scale value for every checked property (fixtures/body-off.html)."""
+    doc = design_doc(screens=[("/", "off-scale body", "default", "")])
+    return audit_once("body-off", {"index.html": ("body-off.html", None)}, doc)
+
+
+@pytest.fixture(scope="session")
+def body_on_run(audit_once):
+    """One screen whose body carries a token value for every checked property (fixtures/body-on.html)."""
+    doc = design_doc(screens=[("/", "on-scale body", "default", "")])
+    return audit_once("body-on", {"index.html": ("body-on.html", None)}, doc)
+
+
+OUTSIDE_PAGE_CHECKS = ("load", "page-error", "not-reached", "token")
+LOAD_EXCEPTION_SCREENS = [("/bad.html", "failing screen", "default", "")]
+
+
+def _load_exception_doc(rows=()):
+    """No Tokens table, so no token finding joins the load failure; one Screens row, /bad.html (400)."""
+    return design_doc(tokens=None, screens=LOAD_EXCEPTION_SCREENS, exceptions=rows)
+
+
+@pytest.fixture(scope="session")
+def load_exception_base_with_port(audit_once):
+    """(the base run, the port its preview served on)."""
+    port = _free_port()
+    return audit_once("loadexc-base", {}, _load_exception_doc(), port=port), port
+
+
+@pytest.fixture(scope="session")
+def load_exception_base_run(load_exception_base_with_port):
+    """The only screen answers 400, and the design doc has no Audit exceptions table."""
+    return load_exception_base_with_port[0]
+
+
+def _outside_page_findings(run):
+    """(selector, check) of the base run's findings the audit builds outside the page."""
+    return sorted({(f.selector, f.check) for f in main_findings(run.report) if f.check in OUTSIDE_PAGE_CHECKS})
+
+
+def _load_exception_rows(base, port, other_check):
+    """Audit exceptions rows for the base run's outside-page findings, the selector text carried over with
+    the base run's port replaced by this run's, so a URL selector names this run's page."""
+    run, base_port = base
+    found = _outside_page_findings(run) or [("/bad.html", "load")]
+    rows = []
+    for selector, check in found:
+        if other_check:
+            check = "page-error" if check != "page-error" else "load"
+        row = (selector.replace(f":{base_port}", f":{port}"), check, "accepted for the fixture")
+        if row not in rows:
+            rows.append(row)
+    return rows
+
+
+@pytest.fixture(scope="session")
+def load_exception_accept_run(audit_once, load_exception_base_with_port):
+    """The base run again, with a row naming each of its outside-page findings' check and selector text."""
+    port = _free_port()
+    doc = _load_exception_doc(_load_exception_rows(load_exception_base_with_port, port, other_check=False))
+    return audit_once("loadexc-accept", {}, doc, port=port)
+
+
+@pytest.fixture(scope="session")
+def load_exception_other_check_run(audit_once, load_exception_base_with_port):
+    """The base run again, with rows naming the same selector text and another outside-page check."""
+    port = _free_port()
+    doc = _load_exception_doc(_load_exception_rows(load_exception_base_with_port, port, other_check=True))
+    return audit_once("loadexc-other", {}, doc, port=port)
+
+
+EARLIER_REPORT = "# Earlier visual audit\n\nearlier-report-sentinel\n\nearlier summary: 7 measured, 0 exceptions\n"
+EARLIER_LOG = "earlier-log-sentinel\n"
+EARLIER_TILE = "earlier-tile.png"
+EARLIER_FILES = {
+    "report.md": EARLIER_REPORT.encode("utf-8"),
+    "preview.log": EARLIER_LOG.encode("utf-8"),
+    EARLIER_TILE: b"\x89PNG\r\n\x1a\n" + bytes(16),
+}
+
+
+@pytest.fixture(scope="session")
+def bad_preview_run(audit_once):
+    """A --preview value with no `, then <url>` part, over an --out holding an earlier report.md,
+    preview.log and tile."""
+    doc = design_doc(screens=[("/", "clean page", "default", "")])
+    preview = shlex.join([sys.executable, "-c", "pass"])
+    return audit_once("bad-preview", {"index.html": ("clean.html", None)}, doc, preview=preview, earlier=EARLIER_FILES)
 
 
 # Reading the report and the tiles.
