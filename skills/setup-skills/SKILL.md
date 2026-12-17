@@ -318,8 +318,8 @@ is missing. Skip every step it does not list, except step 3, which runs when Ins
    - When compacting, keep the run's slug, its ledger paths and the pending question; the ledgers hold the rest.
    <!-- Optional. Uncomment and fill in only when the repo needs them:
    - Wide-run command: <the command a stage runs as the wide run; without this line the full command is the wide run>
-   - Always-run tests: <tests that read source or data as text, kept by hand, one path or id per entry>
    - Preview command: <command that serves the UI>, then <the URL it serves>
+   - Always-run tests: <tests that read source or data as text, kept by hand, one path or id per entry>
    -->
    ```
 

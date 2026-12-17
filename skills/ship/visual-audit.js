@@ -306,6 +306,23 @@
     );
   };
 
+  // The nearest ancestor whose overflow clip hides part of the element's own text, on the axis it clips.
+  function clippingAncestor(el) {
+    const rects = textRects(el);
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const cs = style(a);
+      const clipX = /hidden|clip/.test(cs.overflowX);
+      const clipY = /hidden|clip/.test(cs.overflowY);
+      if (!clipX && !clipY) continue;
+      const box = a.getBoundingClientRect();
+      const cut = rects.some(
+        (r) => (clipX && (r.left < box.left - TOL || r.right > box.right + TOL)) || (clipY && (r.top < box.top - TOL || r.bottom > box.bottom + TOL)),
+      );
+      if (cut) return a;
+    }
+    return null;
+  }
+
   function overlap(els) {
     const out = [];
     const seen = new Set();
@@ -330,6 +347,15 @@
         out.push({ el: a.el, check: "overlap", measured: "intersects " + selectorOf(b.el) + " by " + px(w) + " x " + px(h), expected: "no intersecting boxes", els: [a.el, b.el] });
       }
     }
+    // Text cut off by an ancestor's overflow clip: the clipped part is not hit-testable, so it is measured, not sampled.
+    for (const el of els) {
+      if (!hasOwnText(el) || seen.has(el) || !inNormalFlow(el)) continue;
+      const clipper = clippingAncestor(el);
+      if (clipper) {
+        seen.add(el);
+        out.push({ el, check: "overlap", measured: "text clipped by " + selectorOf(clipper), expected: "no element clipping text", els: [el, clipper] });
+      }
+    }
     // Text covered by an element that is not in the flow check above: sampled where the text sits.
     const textItems = els.filter((el) => hasOwnText(el) && style(el).pointerEvents !== "none" && !seen.has(el));
     const home = window.scrollY;
@@ -344,7 +370,7 @@
           const cy = r.top + r.height / 2;
           if (cx < 0 || cy < 0 || cx >= window.innerWidth || cy >= window.innerHeight) continue;
           const top = document.elementsFromPoint(cx, cy).find(hasPaint);
-          if (top && top !== el && !el.contains(top) && !top.contains(el)) {
+          if (top && top !== el && !el.contains(top) && !top.contains(el) && inNormalFlow(top)) {
             seen.add(el);
             out.push({ el, check: "overlap", measured: "text covered by " + selectorOf(top), expected: "no element over text", els: [el, top] });
             break;
