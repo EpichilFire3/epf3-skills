@@ -394,8 +394,7 @@ def load_failure_run(request, audit_once):
     return audit_once(f"load-{request.param}", pages, doc)
 
 
-# Round 2 runs: a preview URL with a path, values set on body, an exception row for a finding the audit
-# builds outside the page, and a bad --preview over an output folder holding an earlier run's files.
+# Runs of the audit with a non-default setup: a preview URL, body values and exception rows, and a bad --preview.
 
 
 @pytest.fixture(scope="session")
