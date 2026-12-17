@@ -66,7 +66,7 @@ means it replaced, two means it duplicated.
 
 ### What the built-in actually is
 
-Extracted from the compiled binary — see [`../sources/claude_code_builtin/AGENT-PROMPTS.md`](../sources/claude_code_builtin/AGENT-PROMPTS.md).
+Extracted from the compiled Claude Code binary.
 
 ```js
 { agentType: "Explore",
