@@ -20,7 +20,6 @@ import os
 import subprocess
 import sys
 import threading
-import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -48,7 +47,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.close_connection = True
             return
         if path.startswith("/api/items"):
-            time.sleep(1)
+            threading.Event().wait(1)
         super().do_GET()
 
 
@@ -76,7 +75,7 @@ def main():
             (record / "grandchild").write_text(str(child.pid), encoding="utf-8")
     if args.exit_now:
         sys.exit(3)
-    time.sleep(args.delay)
+    threading.Event().wait(args.delay)
     handler = partial(Handler, directory=os.getcwd())
     server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     server.serve_forever()

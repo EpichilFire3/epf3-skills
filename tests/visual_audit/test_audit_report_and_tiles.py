@@ -32,9 +32,10 @@ def test_finding_line_names_a_tile_in_the_output_folder(states_run):
         [Path(token).name for token in finding.expected.split() if token.endswith(".png")] for finding in lines
     ]
 
-    assert lines != [] and all(set(tiles) & written for tiles in named), (
-        f"tiles named {named}, written {sorted(written)}\n{states_run.describe()}"
-    )
+    message = f"tiles named {named}, written {sorted(written)}\n{states_run.describe()}"
+
+    assert lines != [], message
+    assert all(set(tiles) & written for tiles in named), message
 
 
 def test_tiles_are_at_the_three_audit_widths(clean_run):

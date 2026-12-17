@@ -81,7 +81,8 @@ def test_audit_accepts_large_text_above_three_to_one(states_run):
 def test_contrast_finding_expects_four_and_a_half_to_one(states_run):
     limits = [states_run.numbers(f.expected) for f in states_run.naming("contrast", "low-contrast")]
 
-    assert limits != [] and all(4.5 in found for found in limits), states_run.describe()
+    assert limits != [], states_run.describe()
+    assert all(4.5 in found for found in limits), states_run.describe()
 
 
 @pytest.mark.parametrize(
@@ -103,7 +104,8 @@ def test_audit_accepts_targets_at_24_px_or_spaced_apart(states_run, targets):
 def test_target_size_finding_expects_24_px(states_run):
     limits = [states_run.numbers(f.expected) for f in states_run.naming("target-size", "tiny-a", "tiny-b")]
 
-    assert limits != [] and all(24.0 in found for found in limits), states_run.describe()
+    assert limits != [], states_run.describe()
+    assert all(24.0 in found for found in limits), states_run.describe()
 
 
 def test_audit_reports_an_accessibility_violation(states_run):

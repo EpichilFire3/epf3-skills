@@ -57,7 +57,7 @@ def test_audit_reports_a_state_with_no_way_as_not_reached(unreached_run):
     reported = [
         line
         for line in unreached_run.report.splitlines()
-        if re.search(r"not reached", line, re.IGNORECASE) and re.search(r"\boffline\b", line)
+        if re.search(r"not[ -]reached", line, re.IGNORECASE) and re.search(r"\boffline\b", line)
     ]
 
     assert reported != [], unreached_run.describe()

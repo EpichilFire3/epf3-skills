@@ -25,9 +25,8 @@ SPACE_AND_TYPE_VALUES = {4.0, 8.0, 12.0, 16.0, 20.0, 24.0, 32.0}
 def test_off_scale_padding_expects_the_space_axis_of_the_tokens_table(states_run):
     expected = [states_run.numbers(f.expected) & SPACE_AND_TYPE_VALUES for f in states_run.naming("padding", "home-pad")]
 
-    assert expected != [] and all(sorted(found) == [4.0, 8.0, 12.0, 16.0, 32.0] for found in expected), (
-        states_run.describe()
-    )
+    assert expected != [], states_run.describe()
+    assert all(sorted(found) == [4.0, 8.0, 12.0, 16.0, 32.0] for found in expected), states_run.describe()
 
 
 def test_tokens_table_axis_keeps_a_type_value_off_the_space_scale(states_run):
