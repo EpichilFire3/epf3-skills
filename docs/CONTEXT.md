@@ -245,8 +245,8 @@ It refuses while a live session, a running run ledger or an unfinished dispatch 
 its old-to-new table is the one place a tracked file names an old path.
 
 **Worker sidecar.** The file `.epf3/implement/<n>.workers`, in which the implementer's wide run records
-the worker count it got. One of the two files the implementer may write outside its worktree, with
-its ledger.
+the worker count it got. One of the three paths the implementer may write outside its worktree, with
+its ledger and its visual folder.
 
 **Skip licence.** A spec item, named in a test skip's reason, whose behaviour requires the test to
 skip under a condition (no git history, a missing runner). A skip is allowed only with one, and
@@ -262,3 +262,53 @@ never set up here is not one.
 
 **Tool stamp.** The git tree hash of an epf3 tool's folder, recorded when the tool is installed.
 An installed tool whose stamp differs from the folder's current tree hash is out of date.
+
+## Visual design
+
+**Token set.** The closed list of values a product repo's UI may use for spacing, type size,
+colour, radius, shadow and motion, defined in the repo's own theme file (a Tailwind `@theme` block
+or CSS custom properties). Not a second token file.
+
+**Off-scale value.** A written or rendered spacing, type, colour or radius value that is not in
+the token set.
+
+**Design doc.** `docs/DESIGN.md` in a product repo: the prose half of its design system. It says
+which surface purpose and density each kind of screen takes, records the visual direction, and
+says what each token is for. The values live in the token set. Not a brainstorm design and not a
+spec.
+
+**Surface purpose.** What a screen is for, which sets how much visual risk it takes: operate
+(product UI: restraint, density decided in pixels), persuade (marketing: one bold move) or read
+(content: measure and rhythm). Not brainstorm's or ship's `Mode:`.
+
+**Visual change.** A change whose diff touches a component file (`.tsx`, `.jsx`, `.vue`,
+`.svelte`, `.astro`), markup (`.html`) or a stylesheet (`.css`, `.scss`, `.sass`, `.less`).
+It is what makes ship run the visual audit and the Visual axis.
+
+**Preview command.** The optional line in a product repo's Agent workflow block naming the
+command that serves its UI locally. Without it, nothing renders the UI.
+
+**Visual audit.** The script that starts the preview command, renders each listed screen and
+state at fixed widths, measures the result (off-scale values, overflow, overlap, contrast, target
+size, accessibility violations) and writes a report with screenshots. Evidence, like a suite run.
+
+**Visual axis.** ship's third review axis, beside Standards and Spec, run on a visual change.
+Judged by the visual reviewer from the visual audit's output. Not the `DESIGN` route tag, which
+is the Fix axis saying a fix cannot be right in the current design.
+
+**Visual reviewer.** The `visual-reviewer` agent. It reads the visual audit's report and
+screenshots and judges them against the design doc and the visual profile. It reads only: it
+never renders, runs code or fixes.
+
+**Visual profile.** The implement goal profile for visual rules (spacing, hierarchy, type, state
+matrix, surface purpose, refuse list), loaded after the frontend profile on a visual change.
+
+**Screens table.** The table in the design doc that lists every screen the visual audit renders:
+its route, surface purpose and states, and how each state is reached.
+
+**Audit exception.** A row in the design doc telling the visual audit to accept one measured
+finding: the narrowest selector, the check, and the reason. Reviewed like code when a diff adds it.
+
+**Stress pass.** The visual audit's second render of each screen with long, unbreakable and
+non-Latin text, and right to left where the design doc names right-to-left users. Its findings
+are advisory.

@@ -33,7 +33,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
-  (core, backend, frontend, python, typescript variants).
+  (core, backend, frontend, frontend-visual and its defaults, python, typescript variants).
 - agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
   test-triager, ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
   clean-room-documenter, clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
@@ -66,6 +66,12 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   the one place a tracked file names an old folder; session-brief.py's GAPS line reads that table to
   say a repo is not migrated. It refuses while a live session, a running one-shot or epic run or an
   unfinished dispatch is in the repo, and /recover drop clears what a crash left.
+- skills/ship/visual-audit.py is the visual audit: given a Preview command line it starts the preview in
+  its own process group, renders the design doc's Screens rows (or the preview URL as one screen) in each
+  state at 375, 768 and 1440 px, measures them in the browser with visual-audit.js, and writes report.md,
+  tiles and blurred copies to its output folder, stopping the process group it started. It relaunches itself
+  through epf3-slot and `uv run` with the Playwright it pins; setup.py reads that pin to install Chromium
+  once per machine in repos that ship a UI. Nothing is added to a product repo.
 - skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
@@ -166,6 +172,10 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   tests/blockers_gate_merge/ checks the claim, implement's input gate and wave loop, one-shot's
   build stage, the ticket orchestrator's waiting stop, ship's open-blocker gate and the docs for a
   blocker that gates the merge and never the build.
+  tests/visual_design/ checks the implement worker's profile load order and audit step, the visual
+  profile and its defaults, brainstorm's Visual design row and canvas offer, the spec's Visual design
+  section and the foundation-first slicing; the implementer guard's visual folder is in
+  tests/worktree_rules/.
   tests/typed_commands/ runs typed-commands.py on UserPromptSubmit inputs in a temporary project
   with skills installed, and checks session-brief.py's lanes header for the typed-in-message exception.
   tests/build_on_feedback_issue/ runs manage-tickets' scope block against a fake gh on PATH and the
@@ -236,7 +246,8 @@ What triggers execution, and what crosses each boundary.
   ship-local and steward off, so epf3's /ship takes the name over Claude Code's bundled /ship and
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
 - Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
-  writes and writes outside its worktree, its ledger and worker sidecar excepted, via
+  writes and writes outside its worktree, its ledger, worker sidecar and visual folder (the
+  ledger's stem and `.visual`) excepted, via
   implement-tests/hooks/guard-implementer-tests.py, which takes the ledger the dispatch handed
   the agent from the dispatch journal, else from the agent's own transcript, and denies every write of an
   agent with no such ledger), test-author (PreToolUse
@@ -269,7 +280,8 @@ What must stay true. Absences have their own lines.
 - epf3 writes ignore lines only inside Install's .gitignore region. Nothing adds to
   .git/info/exclude, Onboard writes no .gitignore line, and no skill appends its own.
 - Install writes only under .claude/ (links and settings.local.json), .git/ (install record,
-  hooks), its .gitignore region, and the user-level slot link and trail home.
+  hooks), its .gitignore region, and the user-level slot link, trail home and, in a repo that ships
+  a UI, Playwright's shared browser cache.
 - Nothing from this repo is copied into a product repo. Links only.
 - Pipeline roles run only in their own agents, never in general-purpose or the main thread.
   guard-dispatch.py enforces it for pipeline ledgers and for model pins.
@@ -320,7 +332,7 @@ What must stay true. Absences have their own lines.
 - A brainstorm writes docs/CONTEXT.md and ADRs only in its own worktree, `.worktrees/docs-<slug>` on
   `docs/<slug>`, never in the main checkout. The epic's first ticket commits those changes as its
   first commit (implement, Dispatch step 4), and the worktree and branch go with it.
-- The implementer writes only inside its worktree, plus its ledger and its worker sidecar, with the
+- The implementer writes only inside its worktree, plus its ledger, its worker sidecar and its visual folder, with the
   file-writing tools (a shell command is outside that guard).
 - docs/ARCHITECTURE.md changes in the same merge as the code that invalidates it. .epf3/recon/ is never
   committed.

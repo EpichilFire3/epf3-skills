@@ -116,6 +116,12 @@ items is a commit on that ticket, never a ticket of its own.
 it helps. It is its own ticket, blocking the ones it helps, only when the restructure and the change
 together would not fit one window.
 
+**Foundation first, in a repo with no token set.** When the spec adds UI to a product repo that has
+no token set, the foundation (the token set in the repo's own theme, the design doc, a base layout)
+is the first commits of the first UI ticket, like a prefactor. It is a ticket of its own only when
+it will not fit one window, and that ticket blocks every screen ticket. Read the repo to find
+whether it has a token set.
+
 **Wide refactors are the one exception to vertical slicing.** A mechanical change whose blast radius
 fans across the codebase goes expand, migrate, contract, as commits of one ticket: add the new form
 beside the old, move the call sites in batches, remove the old form. Only when the whole would not

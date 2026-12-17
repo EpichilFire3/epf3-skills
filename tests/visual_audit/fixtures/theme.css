@@ -1,0 +1,67 @@
+/* The fixture theme: the token values live here only, as the spec's technical constraint says.
+   space 4 8 12 16 32 (12 through calc), type 16 20 24, four colours, radius 8. */
+:root {
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: calc(var(--space-xs) * 3);
+  --space-lg: 16px;
+  --space-xl: 32px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --color-text: #1a1a1a;
+  --color-surface: #ffffff;
+  --color-raised: #f0f0f0;
+  --color-muted: #8a8a8a;
+  --radius-md: 8px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  font-family: sans-serif;
+  font-size: var(--text-base);
+}
+
+main {
+  display: block;
+  padding: var(--space-lg);
+}
+
+.case {
+  margin-bottom: var(--space-xl);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  background-color: var(--color-raised);
+}
+
+.square {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+[dir="rtl"] #rtl-trap {
+  margin-top: -40px;
+}
+
+:dir(rtl) #rtl-trap {
+  margin-top: -40px;
+}
+
+.note,
+.item {
+  padding: 13px;
+}

@@ -20,6 +20,9 @@ dispatch hands over, never in the worktree. Header and line formats per `ledger.
 this file (`Spec:` is `none` for an `origin=minidiff` ticket). Then the plan, the rulings, one progress line per step, the commands run
 with their output summarised, and the report.
 
+The visual audit's output folder, `.epf3/implement/<n>.visual/`, sits beside the ledger and the
+sidecar (step 6).
+
 If `.epf3/implement/` is not ignored, say so in the report. Do not edit `.gitignore`; it belongs to
 `setup-skills`. Commit by path (below), so an unignored ledger never lands in a commit.
 
@@ -66,6 +69,11 @@ every shell command runs from the worktree and every file-tool path is absolute.
    | in a browser: pages, components, hooks, client state, styles | `profiles/frontend.md` |
    | both, because the repo holds both halves or the ticket crosses | both, backend first |
    | neither: a script, a CLI, a library with no caller outside itself | neither, and say so in the report |
+
+   When the ticket's change also alters what renders (pages, components, markup, styles), the
+   visual profile `profiles/frontend-visual.md` follows the frontend profile, so the order is core,
+   frontend, visual, stack. A ticket that changes only hooks or client state does not load it. The
+   defaults `profiles/frontend-visual-defaults.md` are read only when the repo has no token set.
 
    Then exactly one stack profile, by detection:
 
@@ -156,9 +164,27 @@ every shell command runs from the worktree and every file-tool path is absolute.
      --workers <w> --summary <file> --kind wide --outcome green` (`red` on a failure), `<w>` the
      number in the workers file (`1` for a serial run, `unknown` for a runner that could not be
      read). The record appends one line to the suite history in the repo's git directory, which
-     every worktree of the repo shares: with the ledger and the sidecar, the only writes outside
-     the worktree that the implementer's invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
+     every worktree of the repo shares: with the ledger, the sidecar and the visual folder, the
+     only writes outside the worktree that the implementer's invariant 1 allows. Copy the `Suite` line it prints into the ledger. A red wide run is fixed
      like a red radius run, then the wide run is taken again.
+
+   **Visual audit**, last in Verify and only on a visual change (the ticket loaded the visual
+   profile) in a repo whose `## Agent workflow` block declares a `Preview command`; with none, the
+   implementer does not run it. It runs after the stack profile's commands, the two test runs above
+   included, on the committed head. It goes through `epf3-slot` as a heavy command and writes its
+   output to the implementer's visual folder, `.epf3/implement/<n>.visual/` in the main checkout
+   beside the ledger:
+   `python3 <skill dir>/../ship/visual-audit.py --preview "<the Preview command value>" --out
+   <the visual folder> [--repo <the worktree>]`, `--preview` taking the value of the `Preview
+   command:` line of the `## Agent workflow` block. Exit 0: no findings. Exit 1: measured findings;
+   fix them in your own code as a commit, take one radius run over that fix (`--base` the head
+   before the fix), and rerun the audit, at most twice. Exit 2: it could not run, which is the
+   `unverified` case below.
+   Cite the last audit report in the ledger and the report as evidence, and list every measured
+   finding still open: ship's static fix waves take up what remains, and the ticket reports `done`.
+   A declared preview that exits, does not answer its URL or has no browser to render in marks the
+   audit `unverified` with that reason, and the ticket still reports `done`; ship holds it if the
+   preview still fails there. Stress findings are advisory and need no fix.
 
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
    `git diff <base>...HEAD` and the working tree. Fix what the diff introduced. Report what it did not.
@@ -214,6 +240,7 @@ IMPLEMENTED #<n>  <KEY> · <title>
     - [x] Given <...>, then <...>.  Evidence: <command>, <what it printed>
     - [ ] Given <...>, then <...>.  Not verified: <why>
   Files      touched <n>. added <n>: <path> (sibling <path>; <existing file> checked because <why>)
+  Audit      <last audit report path, k measured findings open: <list> | unverified: <reason> | not run: no Preview command>   (a visual change only)
   Rulings    <n>. <one line each>
   Unslop     fixed <n> in the diff. pre-existing: folded in <n>, noticed <n>
   Folded in  <what, <path>> ... | none

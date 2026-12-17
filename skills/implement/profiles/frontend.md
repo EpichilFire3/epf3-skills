@@ -132,4 +132,5 @@ do not reach.
     are ignored.
 33. Build from the design system's tokens for spacing, colour, radius and type. No arbitrary
     values, no inline style objects, no raw hex. Prevents: the one-off variant that looks right
-    in one theme and breaks in the other.
+    in one theme and breaks in the other. Where the token set comes from, and every other visual
+    rule, is in `frontend-visual.md`.
