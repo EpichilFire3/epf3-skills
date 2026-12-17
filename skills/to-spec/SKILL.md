@@ -68,6 +68,9 @@ reconstruct a ledger from memory.
    someone could watch happen. A constraint is a shape the solution has to have. When a decision
    is both, write the behaviour and let the constraint say what it rules out.
 
+   A design that adds or changes UI also gives the `## Visual design` section its content, from the
+   ledger's visual decisions; each new screen's states become Behaviour or Failure items.
+
 3. **Trace the data.** Follow one piece of data from where it enters to where it leaves, in order,
    naming what changes it at each step. Do this for each distinct path. This section is usually the
    most useful thing in the document and it is the one no upstream template has.
@@ -101,6 +104,14 @@ solution language.>
 ## Solution
 
 <What will be true once this is built. Two or three sentences, still from the outside.>
+
+## Visual design
+
+<Only when the ledger's design adds or changes UI; absent otherwise. Surface purpose (operate,
+persuade or read), density, the personas that apply, the direction anchor (the repo's token set, a
+named reference, a canvas, or the restrained default marked provisional), and the token set
+described by role (text, surface, accent), never by file. Screen states are not listed here: each
+is a Behaviour or Failure item below.>
 
 ## Behaviour
 
