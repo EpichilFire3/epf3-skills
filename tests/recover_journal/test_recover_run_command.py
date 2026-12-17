@@ -48,8 +48,8 @@ OTHER_RUN = {
 EPIC_120 = ".epf3/implement/epic-120.md"
 EPIC_121 = ".epf3/implement/epic-121.md"
 EPIC_110 = ".epf3/implement/epic-110.md"
-RUNNING = "# Epic #120\n\nStatus: running\nBase: c5ca3f9\n"
-FINISHED = "# Epic #110\n\nStatus: done\nBase: a05680e\n"
+RUNNING = "# Epic #120\n\nStatus: running\nBase: 313b375\n"
+FINISHED = "# Epic #110\n\nStatus: done\nBase: 65d4da4\n"
 
 
 @pytest.fixture
