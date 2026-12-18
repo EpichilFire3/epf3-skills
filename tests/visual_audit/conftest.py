@@ -321,6 +321,14 @@ def roots_run(audit_once):
 
 
 @pytest.fixture(scope="session")
+def look_alike_routes_run(audit_once):
+    """Four Screens rows on one-viewport pages whose routes differ only in separators or in being the root."""
+    routes = {"/": "index.html", "/home": "home/index.html", "/a/b.html": "a/b.html", "/a-b.html": "a-b.html"}
+    doc = design_doc(screens=[(route, "look-alike route", "default", "") for route in routes])
+    return audit_once("look-alike", {served: ("roots.html", None) for served in routes.values()}, doc)
+
+
+@pytest.fixture(scope="session")
 def ghost_run(audit_once):
     """A design doc naming right-to-left users, a Tokens table with a name the page never defines, and no
     Screens table."""

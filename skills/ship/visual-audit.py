@@ -6,7 +6,8 @@ suite run: the same pages give the same findings.
 
   --preview  the value of the Agent workflow block's `- Preview command:` line: the command that serves the
              UI, a comma, `then`, and the URL it serves. It runs in --repo (default: the current folder)
-  --out      the only folder the audit writes: report.md, preview.log, the tiles and their blurred copies.
+  --out      the only folder the audit writes: report.md, preview.log, the tiles and their blurred copies. A
+             tile is `<route>@<state>-<width>-<nn>.png`, route and state percent-encoded (`%2F` is a slash).
              Earlier report.md, preview.log and .png files in it are replaced, before anything else can fail
   --repo     the product repo; its docs/DESIGN.md, when there is one, names the screens, tokens and exceptions
 
@@ -49,7 +50,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Tuple
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 sys.dont_write_bytecode = True
 
@@ -362,7 +363,7 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
         if holds:
             page.wait_for_timeout(300)
         page.evaluate(SCREEN_JS.read_text(encoding="utf-8"))
-        stem = "-".join(re.sub(r"[^a-z0-9]+", "-", part.lower()).strip("-") or "home" for part in (screen.route, state))
+        stem = f"{quote(screen.route, safe='')}@{quote(state, safe='')}"  # reversible, so no two screens share a tile
         names = tile_page(browser, page, run, f"{stem}-{width}", width, height)
         tokens = page.evaluate("(t) => window.__audit.tokens(t)", token_spec)
         for name in tokens["unresolved"]:
