@@ -11,7 +11,8 @@ at 375, 17 px at 768 and 19 px at 1440 (media queries at 600 and 1000 px). fixtu
 5000 px tall, so at most 1568 px per tile takes at least four tiles per width. fixtures/roots.html fits
 in one viewport, so its one screen in one state gives a tile and a blurred copy per width.
 
-Runs (conftest.py): states_run, clean_run (tall.html), roots_run (roots.html).
+Runs (conftest.py): states_run, clean_run (tall.html), roots_run (roots.html), look_alike_routes_run
+(roots.html at four routes).
 """
 
 from pathlib import Path
@@ -59,3 +60,9 @@ def test_tall_page_is_cut_into_viewport_height_tiles(clean_run):
 
 def test_each_render_has_a_blurred_copy_beside_its_tile(roots_run):
     assert len(roots_run.tiles()) >= 6, f"pngs {roots_run.tiles()}\n{roots_run.describe()}"
+
+
+def test_screens_with_look_alike_routes_keep_their_own_tiles(look_alike_routes_run):
+    tiles_and_blurs = 4 * len(WIDTHS) * 2
+
+    assert len(look_alike_routes_run.tiles()) == tiles_and_blurs, look_alike_routes_run.describe()
