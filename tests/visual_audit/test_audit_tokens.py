@@ -3,14 +3,14 @@
 Expected values come from spec frontend-visual-suite Behaviour 20: given a Tokens table, the set is its
 names, each resolved by the browser on the rendered page and classed by the table's axis; given none, the
 custom properties on the page root are classed by name (space, gap or pad as spacing; font-size or text
-as type; color, bg, fg, ink or surface as colour; radius as radius); a Tokens table name the page
+as type; radius as radius), and one that resolves to a colour is a colour whatever its name (#208); a Tokens table name the page
 resolves to no value is a measured finding; an unlocked Tailwind spacing multiplier is reported as
 "spacing scale not locked" once, and that report is advisory.
 
 Fixture values: the Tokens table's space names resolve to 4, 8, 12 (calc(var(--space-xs) * 3)), 16 and
 32 px, its type names to 16, 20 and 24 px (fixtures/theme.css). fixtures/roots.html declares --space-a 8,
 --gap-b 12, --pad-c 20, --font-size-base 16, --text-y 22, colours, --radius-soft 6 and --ring-width 13,
-a name carrying none of the words. Runs (conftest.py): states_run, roots_run (no design doc), ghost_run
+a name carrying none of the words, and --paper, a light-dark() colour whose name carries none either. Runs (conftest.py): states_run, roots_run (no design doc), ghost_run
 (a Tokens table naming --space-ghost, which the page never defines), clean_run (`--spacing: 0.25rem` on
 the root, Tailwind v4's multiplier).
 """
@@ -59,6 +59,14 @@ def test_root_custom_properties_are_classed_by_name(roots_run, check, element):
 )
 def test_root_custom_property_outside_the_axis_is_off_scale(roots_run, element):
     assert roots_run.naming("padding", element) != [], roots_run.describe()
+
+
+def test_root_colour_is_a_token_whatever_its_name(roots_run):
+    assert roots_run.naming("background-color", "root-colour-by-value") == [], roots_run.describe()
+
+
+def test_colour_on_no_root_property_is_off_scale(roots_run):
+    assert roots_run.naming("background-color", "root-colour-off") != [], roots_run.describe()
 
 
 def test_tokens_table_name_with_no_value_is_a_measured_finding(ghost_run):

@@ -8,7 +8,8 @@
 <style>
   /* No design doc: these names are classed by the words in them.
      space 8, gap 12, pad 20 are spacing; font-size 16 and text 22 are type; ink, bg and surface are
-     colour; radius 6 is radius. --ring-width carries none of the words. */
+     colour; radius 6 is radius. --ring-width carries none of the words. --paper carries none either,
+     and is a colour by its value. */
   :root {
     --space-a: 8px;
     --gap-b: 12px;
@@ -20,6 +21,7 @@
     --surface-card: #f0f0f0;
     --radius-soft: 6px;
     --ring-width: 13px;
+    --paper: light-dark(#fff4e0, #101216);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html {
@@ -37,6 +39,8 @@
   #root-radius-on { border-radius: var(--radius-soft); background-color: var(--surface-card); }
   #root-type-as-space { padding: var(--text-y); }
   #root-unclassed { padding: var(--ring-width); }
+  #root-colour-by-value { background-color: var(--paper); }
+  #root-colour-off { background-color: #cfe8ff; }
 </style>
 </head>
 <body>
@@ -48,6 +52,8 @@
   <p id="root-radius-on" class="case">Radius token radius</p>
   <p id="root-type-as-space" class="case">Text token used as padding</p>
   <p id="root-unclassed" class="case">Unclassed property used as padding</p>
+  <p id="root-colour-by-value" class="case">Colour property with no colour word</p>
+  <p id="root-colour-off" class="case">Colour on no property</p>
 </main>
 </body>
 </html>

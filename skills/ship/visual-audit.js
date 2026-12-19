@@ -120,16 +120,16 @@
     return [...names];
   }
 
-  // The spec's name rule, in its order, kept only where the resolved text fits the axis it names:
-  // a `--text-muted` colour is not a type size.
+  // Lengths are classed by name, kept only where the resolved text fits the axis it names. A colour is
+  // classed by its value, since no length reads as one: `--paper` and `--text-muted` are both colours.
   function classByName(name, raw) {
     const n = name.slice(2).toLowerCase();
     if (n === "spacing") return null;
     const axes = [];
     if (/spac(e|ing)|gap|pad/.test(n)) axes.push("spacing");
     if (/font-size|text/.test(n)) axes.push("type");
-    if (/color|bg|fg|ink|surface/.test(n)) axes.push("colour");
     if (/radius/.test(n)) axes.push("radius");
+    axes.push("colour");
     return axes.find((axis) => CSS.supports(AXIS_PROP[axis], raw)) || null;
   }
 
