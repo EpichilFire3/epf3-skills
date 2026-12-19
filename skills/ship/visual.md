@@ -52,10 +52,12 @@ The audit reports in three kinds of line:
 - **Measured**: every `<check> <selector> measured <value> expected <set or limit> <tile>` line
   outside the stress section, a screen that failed to load and a state reported as not reached
   included. A finding that matched an audit exception row is not measured: it is counted as an
-  exception.
+  exception, and a stress finding that matches a row is left off the list and not counted.
 - **Advisory**: "spacing scale not locked" is a setting of the repo, not a fault of the diff, and
-  it is reported, not routed.
-- **Stress**: the stress section's findings. They appear in the report and hold nothing.
+  it is reported, not routed. So is an exception row the audit ignored because its selector matches
+  every element of a screen: one line per row and route, naming the element to put in its place.
+- **Stress**: the stress section's findings, less those an exception row matches, which are left off
+  the list and not counted. They appear in the report and hold nothing.
 
 The audit is not on the `Checks passed:` line and is never reused on resume: it runs again in every
 run that reaches step 5 and after every fix wave (Re-check, below), because the suite history's
@@ -79,7 +81,9 @@ The five fix waves of `SKILL.md` are the cap: a measured finding still open when
 
 An **audit exception** is the only way to accept a measured finding. A diff that adds an exception
 row to the design doc is judged as code by the Standards axis: the narrowest selector, the check and
-a reason that holds. Ship neither adds an exception nor dismisses a measured finding.
+a reason that holds. The audit itself ignores a row whose selector matches every element of a screen,
+and the Standards axis judges any other broad row. Ship neither adds an
+exception nor dismisses a measured finding.
 
 Stress findings and the advisory line change nothing about the gate. They go in the report, under
 the Visual line, and in no fix wave.

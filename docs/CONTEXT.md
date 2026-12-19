@@ -306,8 +306,10 @@ matrix, surface purpose, refuse list), loaded after the frontend profile on a vi
 **Screens table.** The table in the design doc that lists every screen the visual audit renders:
 its route, surface purpose and states, and how each state is reached.
 
-**Audit exception.** A row in the design doc telling the visual audit to accept one measured
-finding: the narrowest selector, the check, and the reason. Reviewed like code when a diff adds it.
+**Audit exception.** A row in the design doc telling the visual audit to accept the findings
+of one check on the element or part of the page it names: the narrowest selector, the check, and the
+reason. Never the whole page. Reviewed like
+code when a diff adds it.
 
 **Stress pass.** The visual audit's second render of each screen with long, unbreakable and
 non-Latin text, and right to left where the design doc names right-to-left users. Its findings

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Partly excepted page</title>
+<link rel="stylesheet" href="/theme.css">
+<style>
+  /* Overlap: #named-part always covers part of #meets-both. #unnamed-part sits at the same height,
+     160 px from the left, so #meets-both reaches it only when its text grows. The two square buttons
+     hold no text and never meet each other. */
+  h1 { font-size: var(--text-xl); }
+  #meets-both { display: block; width: max-content; height: 48px; white-space: nowrap; }
+  #named-part { margin-top: -40px; }
+  #unnamed-part { margin-top: -48px; margin-left: 160px; }
+
+  /* Overflow: seven wide paragraphs in #wide-part, one more than the six the check lists, then one
+     after and outside it. */
+  .wide { width: 3000px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="case">Partly excepted page</h1>
+  <div class="case">
+    <button id="meets-both">Go</button>
+    <button id="named-part" class="square" aria-label="Named action"></button>
+    <button id="unnamed-part" class="square" aria-label="Unnamed action"></button>
+  </div>
+  <div id="wide-part">
+    <p class="case wide">Wide one</p>
+    <p class="case wide">Wide two</p>
+    <p class="case wide">Wide three</p>
+    <p class="case wide">Wide four</p>
+    <p class="case wide">Wide five</p>
+    <p class="case wide">Wide six</p>
+    <p class="case wide">Wide seven</p>
+  </div>
+  <p id="wide-outside" class="case wide">Wide outside</p>
+</main>
+</body>
+</html>

@@ -122,7 +122,7 @@
 
   // Lengths are classed by name, kept only where the resolved text fits the axis it names. A colour is
   // classed by its value, since no length reads as one: `--paper` and `--text-muted` are both colours.
-  function classByName(name, raw) {
+  function axisOfToken(name, raw) {
     const n = name.slice(2).toLowerCase();
     if (n === "spacing") return null;
     const axes = [];
@@ -154,7 +154,7 @@
         if (tokens) unresolved.push(name);
         continue;
       }
-      const axis = given || classByName(name, raw);
+      const axis = given || axisOfToken(name, raw);
       if (!sets[axis]) continue;
       const value = resolveToken(name, axis);
       if (value !== null && !Number.isNaN(value)) sets[axis].push(value);
@@ -268,17 +268,24 @@
     return false;
   };
 
-  function overflow(els) {
+  // The scan lists at most 6 findings no exception row accepts: an accepted one is kept for the report and
+  // does not use up the limit.
+  function overflow(els, exceptions) {
     const out = [];
+    let open = 0;
+    const add = (finding) => {
+      out.push(finding);
+      if (!accepted(finding, exceptions)) open++;
+    };
     const root = document.documentElement;
     if (root.scrollWidth > root.clientWidth + TOL) {
-      out.push({ el: root, check: "overflow", measured: "scrollWidth " + root.scrollWidth + "px", expected: "<= " + root.clientWidth + "px", els: [root] });
+      add({ el: root, check: "overflow", measured: "scrollWidth " + root.scrollWidth + "px", expected: "<= " + root.clientWidth + "px", els: [root] });
     }
     const beyond = (el) => el.getBoundingClientRect().right > root.clientWidth + TOL;
     for (const el of els) {
       if (!beyond(el) || (el.parentElement && el.parentElement !== document.body && beyond(el.parentElement)) || isClippedByAncestor(el)) continue;
-      out.push({ el, check: "overflow", measured: "right edge " + px(el.getBoundingClientRect().right), expected: "<= " + root.clientWidth + "px", els: [el] });
-      if (out.length >= 6) break;
+      add({ el, check: "overflow", measured: "right edge " + px(el.getBoundingClientRect().right), expected: "<= " + root.clientWidth + "px", els: [el] });
+      if (open >= 6) break;
     }
     return out;
   }
@@ -542,7 +549,7 @@
 
   const MEASURES = {
     offscale: (ctx) => offScale(ctx.sets, [document.documentElement, document.body, ...ctx.els]),
-    overflow: (ctx) => overflow(ctx.els),
+    overflow: (ctx) => overflow(ctx.els, ctx.exceptions),
     overlap: (ctx) => overlap(ctx.els),
     contrast: (ctx) => contrast(ctx.els),
     "target-size": (ctx) => targetSize(ctx.els),
@@ -567,11 +574,26 @@
     stress,
     tokens: tokenSet,
     height: () => document.documentElement.scrollHeight,
+    // wholePage(selectors) -> the selectors that match every visible element of the page, on a page with
+    // more than one. Called once per render on the unstressed page, before the first measure. An invalid
+    // selector matches nothing.
+    wholePage(selectors) {
+      styles.clear();
+      const els = visibleElements();
+      if (els.length < 2) return [];
+      return selectors.filter((selector) => {
+        try {
+          return els.every((el) => el.matches(selector));
+        } catch (e) {
+          return false;
+        }
+      });
+    },
     // run({checks, sets, exceptions}) -> findings: plain objects, each marked with the exception row
     // that accepted it, if any. Selectors are built here, while the element is still in the page.
     run({ checks, sets, exceptions }) {
       styles.clear();
-      const ctx = { sets, els: visibleElements() };
+      const ctx = { sets, exceptions, els: visibleElements() };
       const found = [];
       for (const name of checks) found.push(...MEASURES[name](ctx));
       return found.map((f) => ({

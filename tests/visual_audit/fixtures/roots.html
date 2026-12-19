@@ -6,10 +6,11 @@
 <link rel="icon" href="data:,">
 <title>Root custom properties</title>
 <style>
-  /* No design doc: these names are classed by the words in them.
-     space 8, gap 12, pad 20 are spacing; font-size 16 and text 22 are type; ink, bg and surface are
-     colour; radius 6 is radius. --ring-width carries none of the words. --paper carries none either,
-     and is a colour by its value. */
+  /* No design doc: spacing, type and radius are classed by the words in the name, colour by the value.
+     space 8, gap 12, pad 20 are spacing; font-size 16 and text 22 are type; radius 6 is radius.
+     --ring-width carries none of those words and is no colour, so it is on no axis. --ink-strong,
+     --bg-page, --surface-card and --paper resolve to a colour, so each is a colour token whatever its
+     name. */
   :root {
     --space-a: 8px;
     --gap-b: 12px;

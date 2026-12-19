@@ -120,8 +120,8 @@ Each ban means: choose from the token set or the reference instead.
     the audit never renders, so nothing measures it. Audit: not measured (the visual reviewer
     reports a route with no row).
 33. An audit exception names the narrowest selector, the check and a reason. Prevents: a broad
-    exception that silences a check for the whole page. Audit: not measured (the Standards axis
-    judges the row).
+    exception that silences a check for the whole page. Audit: not measured (it ignores a row whose
+    selector matches every element of a screen; the Standards axis judges any other broad row).
 34. Run the visual audit last in Verify, before the report, on the committed head after the test
     runs, as `worker.md` says. Prevents: a measured finding that reaches ship as a fix wave. Audit:
     not measured (this rule is the run itself).
