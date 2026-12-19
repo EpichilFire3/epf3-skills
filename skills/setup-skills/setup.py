@@ -151,15 +151,24 @@ def python_command():
 
 # ---------------------------------------------------------------- plugins
 
+def test_dir_names():
+    """The folder names that hold tests, by guard-implementer-tests.py's TEST_DIRS, the one copy."""
+    path = SKILLS_ROOT / "skills/implement-tests/hooks/guard-implementer-tests.py"
+    return load_module(path, "guard_implementer_tests").TEST_DIRS
+
+
 def frontend_signal(repo):
     """Why this repo ships a browser UI, or None. Tracked paths only, so a vendored bundle
-    or a node_modules tree never decides it. EPF3_FRONTEND=1 or 0 overrides."""
+    or a node_modules tree never decides it, and none under a test folder: a fixture page is not
+    a UI. EPF3_FRONTEND=1 or 0 overrides."""
     forced = os.environ.get("EPF3_FRONTEND")
     if forced == "1":
         return "EPF3_FRONTEND=1 in the environment"
     if forced == "0":
         return None
-    tracked = [p for p in git(repo, "ls-files").splitlines() if "node_modules/" not in p]
+    test_dirs = test_dir_names()
+    tracked = [p for p in git(repo, "ls-files").splitlines()
+               if "node_modules/" not in p and test_dirs.isdisjoint(p.split("/")[:-1])]
     for rel in tracked:
         if rel.rsplit("/", 1)[-1] == "package.json":
             try:
