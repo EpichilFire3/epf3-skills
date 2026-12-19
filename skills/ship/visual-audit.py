@@ -27,9 +27,14 @@ with /, ? or http is a url too) or `intercept <pattern> empty|error [status]|loa
 way is reported as not reached. A pattern is a substring, or a glob when it holds `*`. Only fetch and xhr
 requests are answered, so a page the server renders is never changed by a rule.
 An exception's check is the name a finding carries: padding, margin, gap, font-size, text-color,
-background-color, border-color, border-radius, overflow, overlap, contrast, target-size, a11y, and for the
-findings the audit builds outside the page: load, page-error, not-reached, token. A row accepts one of those
-when its selector is the finding's selector text (the URL, the route or the token name) as written.
+background-color, border-color, border-radius, overflow, overlap, contrast, target-size, a11y, clipping (stress
+only), and for the findings the audit builds outside the page: load, page-error, not-reached, token. A row
+accepts one of the findings built outside the page when its selector is the finding's selector text (the
+URL, the route or the token name) as written. In the page a row accepts the findings of its check on the
+element or part of the page it names (`.wall`, `.wall *`), and a matching row also takes a stress finding
+off the list and out of the count. The audit ignores a row whose selector matches every element of a screen
+(a screen with more than one), and the report's Advisory section says so once for the row and route; the
+Standards axis judges any other broad row.
 
 Widths are 375, 768 and 1440 px, every render waits for network idle and the page's fonts with animations and
 transitions off, and each screen renders once per state and width, with no retry. After measuring, the stress
@@ -225,12 +230,12 @@ def read_design_doc(path):
     text = path.read_text(encoding="utf-8", errors="replace")
     tokens = table_after(text, "Tokens")
     screens = table_after(text, "Screens")
-    exceptions = table_after(text, "Audit exceptions") or []
+    exceptions = [AuditException(column(r, "selector"), column(r, "check").lower(), column(r, "reason")) for r in table_after(text, "Audit exceptions") or [] if column(r, "selector")]
     return Doc(
         path,
         [Token("--" + re.sub(r"^(var\(|--)|\)$", "", column(r, "name")).lstrip("-"), canonical_axis(column(r, "axis"))) for r in tokens if column(r, "name")] if tokens else None,
         [parse_screen(r) for r in screens] if screens else None,
-        [AuditException(column(r, "selector"), column(r, "check").lower(), column(r, "reason")) for r in exceptions if column(r, "selector")],
+        exceptions,
         bool(re.search(r"right[- ]to[- ]left|\brtl\b", text, re.I)),
     )
 
@@ -374,7 +379,13 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
             run.advisory.append("spacing scale not locked")
         if not run.counts:
             run.counts = {axis: len(values) for axis, values in tokens["sets"].items()}
-        exceptions = [{"selector": e.selector, "check": e.check, "reason": e.reason} for e in run.doc.exceptions]
+        # a row whose selector matches every element of the screen accepts nothing in this render, the stress pass included
+        whole = set(page.evaluate("(rows) => window.__audit.wholePage(rows)", [e.selector for e in run.doc.exceptions]))
+        for e in run.doc.exceptions:
+            line = f"audit exception `{e.selector}` {e.check} ignored on {screen.route}: it covers the whole page, name the element"
+            if e.selector in whole and line not in run.advisory:
+                run.advisory.append(line)
+        exceptions = [{"selector": e.selector, "check": e.check, "reason": e.reason} for e in run.doc.exceptions if e.selector not in whole]
         for message in errors:
             found.append(make_finding(run, "page-error", url, message, "no uncaught error", names[0]))
 
@@ -383,11 +394,11 @@ def render(browser, run, screen, state, width, height, token_spec, seen):
             return [Finding(r["check"], r["selector"], r["measured"], r["expected"], names[min(int(r["top"] // height), len(names) - 1)], r["exception"]) for r in result]
 
         found.extend(measure(CHECKS))
-        known = {(f.check, f.selector) for f in found}
+        known = {(f.check, f.selector) for f in found if f.exception is None}
         for label, rtl in (("stress", False),) + ((("stress rtl", True),) if run.doc.has_rtl_users else ()):
             page.evaluate("(rtl) => window.__audit.stress(rtl)", rtl)
             for f in measure(STRESS_CHECKS):
-                if (f.check, f.selector) not in known:
+                if f.exception is None and (f.check, f.selector) not in known:
                     known.add((f.check, f.selector))
                     run.stress.append((screen.route, str(width), f"{state} {label}" if rtl else state, f))
     finally:

@@ -367,6 +367,38 @@ def exception_other_check_run(audit_once, exception_base_run):
     return audit_once("exc-other", {"index.html": ("marked.html", "excepted")}, doc)
 
 
+@pytest.fixture(scope="session", params=["*", "body *", ":is(main, *)", "body :not(script)"])
+def exception_whole_page_run(request, audit_once):
+    """A padding row whose selector matches every visible element in the body, in four spellings."""
+    doc = design_doc(screens=EXCEPTED_SCREENS, exceptions=[(request.param, "padding", "a row for the whole page")])
+    return audit_once("exc-whole-page", {"index.html": ("marked.html", "excepted")}, doc)
+
+
+@pytest.fixture(scope="session")
+def exception_scoped_run(audit_once):
+    doc = design_doc(screens=EXCEPTED_SCREENS, exceptions=[("main *", "padding", "a row for part of the page")])
+    return audit_once("exc-scoped", {"index.html": ("marked.html", "excepted")}, doc)
+
+
+@pytest.fixture(scope="session")
+def exception_stress_run(audit_once):
+    """ghost_run's page and right-to-left doc, with a row for the two buttons that only meet under dir=rtl."""
+    doc = design_doc(exceptions=[("#rtl-anchor, #rtl-trap", "overlap", "accepted for the fixture")], prose=RTL_PROSE)
+    return audit_once("exc-stress", {"index.html": ("clean.html", None)}, doc)
+
+
+@pytest.fixture(scope="session")
+def exception_partial_run(audit_once):
+    """fixtures/partly-excepted.html with a row for its seven wide paragraphs in #wide-part and a row for
+    #named-part, one of the two buttons #meets-both overlaps."""
+    rows = [
+        ("#wide-part *", "overflow", "accepted for the fixture"),
+        ("#named-part", "overlap", "accepted for the fixture"),
+    ]
+    doc = design_doc(screens=EXCEPTED_SCREENS, exceptions=rows)
+    return audit_once("exc-partial", {"index.html": ("partly-excepted.html", None)}, doc)
+
+
 @pytest.fixture(scope="session")
 def exits_run(audit_once):
     """A preview that starts a grandchild in its group and exits with status 3 without serving."""
