@@ -84,8 +84,11 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 - tools/ holds the epf3 tools, imported with their history from the former epf3-tools repo. Each
   tool has its own folder with an install.py and an uninstall.py: wsl-notify (Windows toasts for
   Claude Code in WSL, with a helper VS Code extension), input-cap (caps the height of the Claude
-  Code chat input by patching the extension's CSS) and weekly-warning (shows the weekly usage-limit
-  warning only from 95% by patching one gate in the native Claude Code binary). Installers wire hooks into the user's
+  Code chat input by patching the extension's CSS), weekly-warning (shows the weekly usage-limit
+  warning only from 95% by patching one gate in the native Claude Code binary), group-right (a helper
+  VS Code extension that keeps the Claude Code editor group the rightmost one) and slash-enter (a helper
+  extension that patches the chat box so Enter completes a half-typed slash command; its uninstall restores
+  the stock webview/index.js). Installers wire hooks into the user's
   ~/.claude/settings.json that run the tool's scripts in place, from the tools folder of the main
   checkout, so a merge to main is live at the next hook event; each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.

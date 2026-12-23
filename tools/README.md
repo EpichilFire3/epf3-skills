@@ -11,6 +11,8 @@ can use one tool without the others.
 | [wsl-notify](wsl-notify/) | Native Windows toasts for Claude Code running in WSL. Clicking a toast opens that exact session in the VS Code Claude sidebar. |
 | [input-cap](input-cap/) | Caps the height of the Claude Code VS Code chat input so long drafts scroll instead of covering the chat. Survives extension updates. |
 | [weekly-warning](weekly-warning/) | Shows Claude Code's weekly usage-limit warning only from 95% instead of 70%. Survives Claude Code updates. |
+| [group-right](group-right/) | Keeps the Claude Code editor group as the rightmost editor group in VS Code. A small helper extension; no hooks. |
+| [slash-enter](slash-enter/) | In the Claude Code chat box, the first Enter on a half-typed slash command completes its name instead of sending it. Re-patches after Claude Code updates. |
 
 ## Usage
 
