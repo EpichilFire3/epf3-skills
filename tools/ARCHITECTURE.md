@@ -16,17 +16,15 @@ completes its name.
 ## Codemap
 
 - `README.md` - the tool table and the rules for adding a tool.
-- `wsl-notify/` - four parts:
+- `wsl-notify/` - three parts:
   - setup scripts (`detect.py`, `install.py`, `uninstall.py`, sharing `_common.py`) that run once,
-    from the repo checkout, in WSL;
+    from the repo checkout, in WSL; they pack and install the extension through
+    `skills/setup-skills/shared/vscode_ext.py`, which also holds the editor server folders and the
+    server CLI lookup;
   - the hook (`hook/notify.py`), run in place from the main checkout by Claude Code on every
     hooked event;
   - the helper VS Code extension (`extension/extension.js`, `extension/package.json`), installed
-    into each editor's WSL server and running in every editor window;
-  - the extension packer (`extension/build_vsix.py`), a thin wrapper over `build_vsix` in
-    `skills/setup-skills/shared/vscode_ext.py`, the command
-    `python3 extension/build_vsix.py <out_dir>` packs the `.vsix` without Node.
-    `vscode_ext.py` also holds the editor server folders and the server CLI lookup.
+    into each editor's WSL server and running in every editor window.
 - `input-cap/` - `patch.py` appends one marked rule to each Claude Code build's `webview/index.css`.
   Install wires it, run in place from the main checkout, as a `SessionStart` hook, so a build installed by
   an extension update is capped at the next session start. `install.py` and `uninstall.py` run once
