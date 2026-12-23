@@ -3,10 +3,8 @@ import base64
 import json
 import os
 import subprocess
-import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "setup-skills", "shared"))
-from vscode_ext import EDITOR_SERVERS  # noqa: E402  the shared folder joins the path on the line above
+from vscode_ext import EDITOR_SERVERS
 
 HOME = os.path.expanduser("~")
 INSTALL_DIR = os.path.join(HOME, ".local", "share", "claude-wsl-notify")
