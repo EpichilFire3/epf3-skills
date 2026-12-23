@@ -92,7 +92,7 @@ first) and the installed extension's CSS.
 - **`patch.py` is standalone on purpose**: it runs as the hook in place from the main checkout and keeps its config in `~/.local/share/claude-input-cap/`. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
   `strip_ours`, `write_settings` and friends from `install`.
 - **`MARKER = "claude-input-cap"`** or the `/tools/input-cap/` path must appear in the hook command; `strip_ours` finds our hook by either.
-- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all three tools, because hooks now point into the checkout; `--dry-run` still works.
+- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all five tools: the hook tools because their hooks point into the checkout, the two extension tools so the installed extension is the merged one; `--dry-run` still works.
 - **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
   under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
   build's CSS, and a build missing either is left alone and reported once as unsupported.

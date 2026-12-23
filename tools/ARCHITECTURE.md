@@ -35,8 +35,8 @@ completes its name.
   configured threshold. Wired the same way as input-cap, as a `SessionStart` hook run in place, so a
   version an update installs or Claude Code restores to stock is patched at the next session start.
 - `group-right/` and `slash-enter/` - each a helper VS Code extension (`extension/`) with an
-  `install.py` that packs it with the shared `build_vsix` and installs it through each editor
-  server's CLI, and an `uninstall.py`. They wire no hook. slash-enter's `extension/patch.js` rewrites
+  `install.py` that packs and installs it with the shared `install_into_editors` (`build_vsix` and each editor
+  server's CLI), and an `uninstall.py`. They wire no hook. slash-enter's `extension/patch.js` rewrites
   `webview/index.js` and keeps `index.js.slash-enter-orig`; its `uninstall.py` restores from that backup.
 
 In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and

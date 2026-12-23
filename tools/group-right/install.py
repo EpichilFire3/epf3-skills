@@ -13,11 +13,10 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from vscode_ext import EDITOR_SERVERS, build_vsix, claude_extension_dir, editor_server_cli
+from vscode_ext import eligible_editors, install_into_editors
 
 HOME = os.path.expanduser("~")
 EXT_ID = "epichilfire3.claude-group-right"
@@ -33,7 +32,7 @@ def refuse_linked_worktree() -> None:
     dirs = subprocess.run(["git", "-C", HERE, "rev-parse", "--git-dir", "--git-common-dir"],
                           capture_output=True, text=True).stdout.splitlines()
     if len(dirs) == 2 and len({os.path.realpath(os.path.join(HERE, d)) for d in dirs}) == 2:
-        sys.exit("Refusing to install from a linked worktree: it later disappears. "
+        sys.exit("Refusing to install from a linked worktree: the installed extension should be the merged one. "
                  "Run the installer from the main checkout (or use --dry-run).")
 
 
@@ -44,27 +43,12 @@ def main() -> None:
     if not dry:
         refuse_linked_worktree()
 
-    targets = []
-    for ed in EDITOR_SERVERS:
-        server = os.path.join(HOME, ed["server"])
-        cli = editor_server_cli(server)
-        if cli and claude_extension_dir(server):
-            targets.append((ed["name"], cli))
+    targets = eligible_editors(HOME)
     if not targets:
         sys.exit("No editor with Claude Code found in WSL; nothing installed.")
 
-    installed = 0
-    with tempfile.TemporaryDirectory() as tmp:
-        vsix = "" if dry else build_vsix(os.path.join(HERE, "extension"), tmp)
-        for name, cli in targets:
-            step(f"install {EXT_ID} into {name} ({cli})", dry)
-            if dry:
-                continue
-            res = subprocess.run([cli, "--install-extension", vsix, "--force"], capture_output=True, text=True)
-            if res.returncode == 0:
-                installed += 1
-            else:
-                print(f"  warning: install failed: {(res.stderr or res.stdout).strip()}")
+    installed = install_into_editors(os.path.join(HERE, "extension"), EXT_ID, targets, dry,
+                                     lambda msg: step(msg, dry))
     if not dry and not installed:
         sys.exit("The extension was not installed into any editor.")
 

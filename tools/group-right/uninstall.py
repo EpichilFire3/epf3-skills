@@ -8,14 +8,13 @@ Uninstalls the extension from every editor server in WSL and deletes ~/.local/sh
 import argparse
 import os
 import shutil
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
 from install import DATA_DIR, EXT_ID, HOME
-from vscode_ext import EDITOR_SERVERS, editor_server_cli
+from vscode_ext import uninstall_from_editors
 
 
 def main() -> None:
@@ -24,12 +23,7 @@ def main() -> None:
     dry = ap.parse_args().dry_run
     tag = "[dry-run] " if dry else ""
 
-    for ed in EDITOR_SERVERS:
-        cli = editor_server_cli(os.path.join(HOME, ed["server"]))
-        if cli:
-            print(f"{tag}uninstall {EXT_ID} from {ed['name']}")
-            if not dry:
-                subprocess.run([cli, "--uninstall-extension", EXT_ID], capture_output=True, text=True)
+    uninstall_from_editors(EXT_ID, HOME, dry, lambda msg: print(tag + msg))
 
     print(f"{tag}delete {DATA_DIR}")
     if not dry:

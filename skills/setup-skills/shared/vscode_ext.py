@@ -1,7 +1,10 @@
 """Install-time helpers for tools that ship a helper VS Code extension: packing a .vsix without
-Node or vsce, and finding each editor's WSL server. Session hooks never import this."""
+Node or vsce, finding each editor's WSL server, and installing into or removing from every one.
+Session hooks never import this."""
 import glob
 import os
+import subprocess
+import tempfile
 import zipfile
 from xml.sax.saxutils import escape
 
@@ -66,3 +69,42 @@ def editor_server_cli(server_dir: str) -> str:
 def claude_extension_dir(server_dir: str) -> str:
     dirs = sorted(glob.glob(os.path.join(server_dir, "extensions", "anthropic.claude-code-*")), key=os.path.getmtime)
     return dirs[-1] if dirs else ""
+
+
+def eligible_editors(home: str) -> list:
+    """(name, cli) of each editor server under `home` that has both a CLI and the Claude Code extension."""
+    found = []
+    for ed in EDITOR_SERVERS:
+        server = os.path.join(home, ed["server"])
+        cli = editor_server_cli(server)
+        if cli and claude_extension_dir(server):
+            found.append((ed["name"], cli))
+    return found
+
+
+def install_into_editors(src_dir: str, ext_id: str, targets: list, dry: bool, say) -> int:
+    """Pack `src_dir` and install `ext_id` into each (name, cli) of `targets`; returns how many succeeded.
+    `say(msg)` reports each target. A dry run says so and packs and installs nothing."""
+    installed = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        vsix = "" if dry else build_vsix(src_dir, tmp)
+        for name, cli in targets:
+            say(f"install {ext_id} into {name} ({cli})")
+            if dry:
+                continue
+            res = subprocess.run([cli, "--install-extension", vsix, "--force"], capture_output=True, text=True)
+            if res.returncode == 0:
+                installed += 1
+            else:
+                print(f"  warning: install failed: {(res.stderr or res.stdout).strip()}")
+    return installed
+
+
+def uninstall_from_editors(ext_id: str, home: str, dry: bool, say) -> None:
+    """Uninstall `ext_id` through every editor server CLI under `home`; `say(msg)` reports each."""
+    for ed in EDITOR_SERVERS:
+        cli = editor_server_cli(os.path.join(home, ed["server"]))
+        if cli:
+            say(f"uninstall {ext_id} from {ed['name']}")
+            if not dry:
+                subprocess.run([cli, "--uninstall-extension", ext_id], capture_output=True, text=True)

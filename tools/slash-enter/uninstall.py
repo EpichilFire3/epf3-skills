@@ -10,14 +10,13 @@ import argparse
 import glob
 import os
 import shutil
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
 from install import DATA_DIR, EXT_ID, HOME
-from vscode_ext import EDITOR_SERVERS, editor_server_cli
+from vscode_ext import EDITOR_SERVERS, uninstall_from_editors
 
 # The same name extension/patch.js writes its backup under; change one, change both.
 BACKUP = "index.js.slash-enter-orig"
@@ -38,11 +37,8 @@ def main() -> None:
             if not dry:
                 shutil.copyfile(backup, target)
                 os.remove(backup)
-        cli = editor_server_cli(server)
-        if cli:
-            print(f"{tag}uninstall {EXT_ID} from {ed['name']}")
-            if not dry:
-                subprocess.run([cli, "--uninstall-extension", EXT_ID], capture_output=True, text=True)
+
+    uninstall_from_editors(EXT_ID, HOME, dry, lambda msg: print(tag + msg))
 
     print(f"{tag}delete {DATA_DIR}")
     if not dry:
