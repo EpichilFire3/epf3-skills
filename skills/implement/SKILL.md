@@ -79,7 +79,7 @@ An open blocker is not a skip: a blocker gates the merge, never the build (Chain
 and open-questions checks stay, because a ticket builds only against a settled contract.
 
 **An `origin=minidiff` ticket with no `Covers` line is accepted.** It is a change `minidiff` handed
-over on the user's word, and its body (what changes, which files, the pattern, how to verify) is
+over (on the user's word, or as a size pass), and its body (what changes, which files, the pattern, how to verify) is
 the authority. The spec checks above do not apply; the claim and closed checks do.
 
 **A scoped feedback issue is accepted the same way.** An issue carrying `epf3:feedback`, with an

@@ -74,7 +74,7 @@ do the skill's work inline. A command the user typed in their own message, on an
 user starting it: it runs (SLASH COMMANDS IN A MESSAGE, below).
 
   bug, log, stack trace, failure in done work  -> /diagnose <#n|path|text>   (you type)
-  small change to a flow that exists           -> minidiff  (bounces to /brainstorm)
+  small change to a flow that exists           -> minidiff  (bounces to /brainstorm, or hands off to implement)
   anything else to build                       -> /brainstorm (you type) -> to-spec
                                                   -> /to-tickets -> /implement <n>
                                                   -> /implement-tests <n> -> /run-tests <n>

@@ -218,6 +218,7 @@ flowchart TB
   subgraph JOINS["WHERE THEY JOIN THE BUILD LANE"]
     direction LR
     brainstorm(["/brainstorm"])
+    implement(["/implement"])
     runtests(["/run-tests"])
     ship(["/ship"])
   end
@@ -229,6 +230,7 @@ flowchart TB
   end
 
   minidiff ==>|"not small after all"| brainstorm
+  minidiff ==>|"big only in files, decisions plain"| implement
   minidiff -->|"optional: review and land"| ship
   diagnose ==>|"the design is wrong"| brainstorm
   diagnose ==>|"fails only on an unmerged branch"| runtests
@@ -241,7 +243,7 @@ flowchart TB
   classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
   classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
   classDef other fill:#f6f8fa,stroke:#8c959f,color:#24292f
-  class brainstorm,runtests,ship,diagnose,wizard typed
+  class brainstorm,implement,runtests,ship,diagnose,wizard typed
   class minidiff,author,operate auto
   class envs other
 ```
@@ -272,7 +274,7 @@ At a glance:
 | `experiment` | approve the card (gate 1); pick from the verdict (gate 2) | card edits until you approve | you decide |
 | `to-spec`, `/to-tickets`, `/implement`, `/implement-tests`, `/run-tests`, `/ship` | the next command; a ruling on anything they park; for `/ship`, your word to merge only after a deploy stop or a `ready` stop | `run-tests` rounds and `ship`'s fix waves run without you | each writes a report and stops, except a green `/run-tests`, which carries on into `/ship`; `/ship` merges and cleans up when its merge gate holds, or stops at a branch ready to merge. epf3's `/ship` replaces Claude Code's bundled `/ship` (`ship-local`) in an installed repo |
 | `/diagnose` | an artefact it cannot reach; one answer at the gate | reproduce, and back to the gate if the fix turns out to be a design problem | committed on a local branch, or the diagnosis is on the ticket |
-| `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, or bounce to `/brainstorm` |
+| `minidiff` | at most one answer; the commit | none. Growing past small ends it | report, bounce to `/brainstorm`, or hand to an implementer |
 | `devops` | a `yes` for every production command, promotion merges included | health gate and automatic rollback, without you | report |
 | `/wizard` | the steps it cannot do, one chunk at a time | one step per pass | the done-when is seen, or you stop |
 | `research`, `recon`, `manage-tickets` | nothing past the request | none | answer or report |
@@ -459,15 +461,20 @@ sequenceDiagram
   break scope test fails, or it is unsure
     M->>U: not small. Next: /brainstorm
   end
+  break too many files, but every decision is plain
+    M->>M: write the design into a ticket, carry on into /implement
+  end
   opt one question that blocks and cannot be looked up
     M->>U: one question, with options and a recommendation
     Note over U: at most one round, usually none
     U->>M: answer
   end
   M->>M: file a ticket, make the change, verify
-  alt grew: crosses a module, a second question, two real designs
+  alt grew: a second question, two real designs, a new word
     M->>M: revert, close the ticket as not planned
     M->>U: bigger than it looked. Next: /brainstorm
+  else grew in files or across a module, decisions still plain
+    M->>M: revert, hand the design to an implementer
   else stayed small
     M->>U: report and the Closes trailer. It does not commit
     Note over U: commit it yourself, or /ship to review and land it
