@@ -15,15 +15,13 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, "extension"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, COPIED_HOOK_PATH, DEFAULT_CONFIG, HOOK_PATH, INSTALL_DIR, STATE_DIR, is_ours, powershell)
+from _common import (AUMID, CLAUDE_SETTINGS, CONFIG_PATH, COPIED_HOOK_PATH, DEFAULT_CONFIG, EXT_ID, HOOK_PATH, INSTALL_DIR, STATE_DIR, is_ours, powershell)
 from settings_file import load_json, strip_hooks
-import build_vsix
+from vscode_ext import install_into_editors
 import detect
 
 PS_REGISTER = r"""
@@ -136,18 +134,11 @@ def main() -> None:
             print("  warning: could not register the toast identity; toasts will not appear")
 
     # 3. helper extension, per editor that has Claude Code in its WSL server
-    targets = [e for e in report["editors"] if e["claude_ext"] and e["server_cli"]]
-    if not targets:
+    targets = [(e["name"], e["server_cli"]) for e in report["editors"] if e["claude_ext"] and e["server_cli"]]
+    if targets:
+        install_into_editors(os.path.join(HERE, "extension"), EXT_ID, targets, dry, lambda msg: step(msg, dry))
+    else:
         print("No editor with Claude Code found in WSL; skipping the helper extension (toasts still work).")
-    with tempfile.TemporaryDirectory() as tmp:
-        vsix = build_vsix.build(tmp)
-        for ed in targets:
-            step(f"install helper extension into {ed['name']} ({ed['server_cli']})", dry)
-            if not dry:
-                res = subprocess.run([ed["server_cli"], "--install-extension", vsix, "--force"],
-                                     capture_output=True, text=True)
-                if res.returncode != 0:
-                    print(f"  warning: install failed: {(res.stderr or res.stdout).strip()}")
 
     # 4. Claude Code hooks
     settings = load_json(CLAUDE_SETTINGS, {})
