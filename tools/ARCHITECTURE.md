@@ -24,7 +24,8 @@ completes its name.
   - the helper VS Code extension (`extension/extension.js`, `extension/package.json`), installed
     into each editor's WSL server and running in every editor window;
   - the extension packer (`extension/build_vsix.py`), a thin wrapper over `build_vsix` in
-    `skills/setup-skills/shared/vscode_ext.py`, which install calls to build the `.vsix` without Node.
+    `skills/setup-skills/shared/vscode_ext.py`, the command
+    `python3 extension/build_vsix.py <out_dir>` packs the `.vsix` without Node.
     `vscode_ext.py` also holds the editor server folders and the server CLI lookup.
 - `input-cap/` - `patch.py` appends one marked rule to each Claude Code build's `webview/index.css`.
   Install wires it, run in place from the main checkout, as a `SessionStart` hook, so a build installed by
@@ -39,7 +40,7 @@ completes its name.
   server's CLI), and an `uninstall.py`. They wire no hook. slash-enter's `extension/patch.js` rewrites
   `webview/index.js` and keeps `index.js.slash-enter-orig`; its `uninstall.py` restores from that backup.
 
-In wsl-notify, `install.py` imports `detect` and `build_vsix`; `uninstall.py` imports `strip_ours` and
+In wsl-notify, `install.py` imports `detect` and installs the extension with the shared `install_into_editors`; `uninstall.py` imports `strip_ours` and
 `write_settings` from `install`. All three tools' installers (input-cap, wsl-notify, weekly-warning) also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
 same two helpers the skills installer uses. The hook and the extension import nothing from the repo.
 

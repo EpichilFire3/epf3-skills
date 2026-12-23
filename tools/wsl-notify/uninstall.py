@@ -9,15 +9,14 @@ detected editor, the Windows toast identity and copied icon, and the install/sta
 import argparse
 import os
 import shutil
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from _common import AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, INSTALL_DIR, STATE_DIR, powershell
+from _common import AUMID, CLAUDE_SETTINGS, EXT_ID, HOME, INSTALL_DIR, STATE_DIR, powershell
 from settings_file import load_json
-from vscode_ext import editor_server_cli
+from vscode_ext import uninstall_from_editors
 from install import strip_ours, write_settings
 
 PS_UNREGISTER = r"""
@@ -38,12 +37,7 @@ def main() -> None:
         print(f"{tag}remove claude-wsl-notify hooks from {CLAUDE_SETTINGS}")
         write_settings(strip_ours(settings), dry)
 
-    for ed in EDITORS:
-        cli = editor_server_cli(os.path.join(HOME, ed["server"]))
-        if cli:
-            print(f"{tag}uninstall helper extension from {ed['name']}")
-            if not dry:
-                subprocess.run([cli, "--uninstall-extension", EXT_ID], capture_output=True, text=True)
+    uninstall_from_editors(EXT_ID, HOME, dry, lambda msg: print(tag + msg))
 
     print(f"{tag}remove Windows toast identity {AUMID} and copied icon")
     if not dry:
