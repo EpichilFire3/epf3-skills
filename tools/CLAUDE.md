@@ -38,7 +38,7 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
 
 1. `install.py` registers the toast
    AUMID `ClaudeCode.Notify` in the registry, builds the `.vsix` with `extension/build_vsix.py` and
-   installs it into every editor's WSL server via that server's own CLI (found by `_common.editor_server_cli`),
+   installs it into every editor's WSL server via that server's own CLI (found by `editor_server_cli`; it and `build_vsix` live in `skills/setup-skills/shared/vscode_ext.py`; `extension/build_vsix.py` is a thin wrapper over the shared `build_vsix`),
    then wires the hook into `~/.claude/settings.json` on the events in `install.WIRING`.
 2. Claude Code runs `hook/notify.py` in place from the main checkout on each event; `install.py` deletes the copy older installs left in `~/.local/share/claude-wsl-notify/`. `kind_of()` maps the event to `input`,
    `stop`, `clear` or nothing. It shows a toast tagged with the session id (a newer toast replaces the
@@ -67,6 +67,7 @@ and the editor's WSL server, so prefer `--dry-run` when checking a change. Click
   defined.
 - PowerShell scripts are passed as `-EncodedCommand` (UTF-16LE base64), and values substituted into them
   are base64-encoded or quote-escaped first, so they cannot inject code. Keep it that way.
+- `_common.EDITORS` adds each editor's `scheme` and `settings` to `vscode_ext.EDITOR_SERVERS` (name and server folder).
 - `install.py` imports `detect` and `extension/build_vsix`, and `uninstall.py` imports from `install`, so
   those module-level names are a shared API within the tool.
 

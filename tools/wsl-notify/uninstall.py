@@ -15,8 +15,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from _common import AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, INSTALL_DIR, STATE_DIR, editor_server_cli, powershell
+from _common import AUMID, CLAUDE_SETTINGS, EDITORS, EXT_ID, HOME, INSTALL_DIR, STATE_DIR, powershell
 from settings_file import load_json
+from vscode_ext import editor_server_cli
 from install import strip_ours, write_settings
 
 PS_UNREGISTER = r"""
