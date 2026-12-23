@@ -1,10 +1,12 @@
 """Shared helpers for detect.py, install.py and uninstall.py (not used by the hook)."""
 import base64
-import glob
 import json
 import os
 import subprocess
+import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "skills", "setup-skills", "shared"))
+from vscode_ext import EDITOR_SERVERS  # noqa: E402  the shared folder joins the path on the line above
 
 HOME = os.path.expanduser("~")
 INSTALL_DIR = os.path.join(HOME, ".local", "share", "claude-wsl-notify")
@@ -27,14 +29,14 @@ def is_ours(command: str) -> bool:
     return MARKER in command or TOOL_DIR_MARKER in command
 
 
-# VS Code-family editors that run a server inside WSL. scheme = URI scheme the Windows app registers.
-EDITORS = [
-    {"name": "VS Code", "server": ".vscode-server", "scheme": "vscode", "settings": r"Code\User\settings.json"},
-    {"name": "VS Code Insiders", "server": ".vscode-server-insiders", "scheme": "vscode-insiders",
-     "settings": r"Code - Insiders\User\settings.json"},
-    {"name": "Cursor", "server": ".cursor-server", "scheme": "cursor", "settings": r"Cursor\User\settings.json"},
-    {"name": "Windsurf", "server": ".windsurf-server", "scheme": "windsurf", "settings": r"Windsurf\User\settings.json"},
-]
+# scheme = URI scheme the Windows app registers; settings = its settings.json under %APPDATA%.
+_EDITOR_WINDOWS = {
+    "VS Code": {"scheme": "vscode", "settings": r"Code\User\settings.json"},
+    "VS Code Insiders": {"scheme": "vscode-insiders", "settings": r"Code - Insiders\User\settings.json"},
+    "Cursor": {"scheme": "cursor", "settings": r"Cursor\User\settings.json"},
+    "Windsurf": {"scheme": "windsurf", "settings": r"Windsurf\User\settings.json"},
+}
+EDITORS = [{**ed, **_EDITOR_WINDOWS[ed["name"]]} for ed in EDITOR_SERVERS]
 
 DEFAULT_CONFIG = {
     "events": {"input": True, "stop": False},
@@ -68,14 +70,3 @@ def wslpath(win_path: str) -> str:
         return subprocess.run(["wslpath", "-u", win_path], capture_output=True, text=True).stdout.strip()
     except OSError:
         return ""
-
-
-def editor_server_cli(server_dir: str) -> str:
-    """Newest <server>/bin/<commit>/bin/<x>-server binary; installs extensions without an editor window."""
-    bins = sorted(glob.glob(os.path.join(server_dir, "bin", "*", "bin", "*-server")), key=os.path.getmtime)
-    return bins[-1] if bins else ""
-
-
-def claude_extension_dir(server_dir: str) -> str:
-    dirs = sorted(glob.glob(os.path.join(server_dir, "extensions", "anthropic.claude-code-*")), key=os.path.getmtime)
-    return dirs[-1] if dirs else ""
