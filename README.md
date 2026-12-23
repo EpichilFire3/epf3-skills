@@ -459,15 +459,20 @@ sequenceDiagram
   break scope test fails, or it is unsure
     M->>U: not small. Next: /brainstorm
   end
+  break too many files, but every decision is plain
+    M->>M: write the design into a ticket, carry on into /implement
+  end
   opt one question that blocks and cannot be looked up
     M->>U: one question, with options and a recommendation
     Note over U: at most one round, usually none
     U->>M: answer
   end
   M->>M: file a ticket, make the change, verify
-  alt grew: crosses a module, a second question, two real designs
+  alt grew: a second question, two real designs, a new word
     M->>M: revert, close the ticket as not planned
     M->>U: bigger than it looked. Next: /brainstorm
+  else grew in files or across a module, decisions still plain
+    M->>M: revert, hand the design to an implementer
   else stayed small
     M->>U: report and the Closes trailer. It does not commit
     Note over U: commit it yourself, or /ship to review and land it

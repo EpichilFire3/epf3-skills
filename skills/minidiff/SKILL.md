@@ -1,12 +1,13 @@
 ---
 name: minidiff
-description: "The small-change path. Use for a change to a flow that already exists in this repo, contained enough that being wrong costs one revert: a flag, a copy fix, a guard, a field, a one-pattern edit. At most one round of questions. Bounces to brainstorm the moment the change stops being small."
+description: "The small-change path. Use for a change to a flow that already exists in this repo, contained enough that being wrong costs one revert: a flag, a copy fix, a guard, a field, a one-pattern edit. At most one round of questions. A change big only in files, with every decision plain, goes to an implementer instead. Bounces to brainstorm the moment a decision stops being small."
 ---
 
 # Minidiff
 
-The fast lane. Everything that is not a small change goes through `brainstorm` instead, and this
-skill's job is partly to work out which it is looking at.
+The fast lane. A small change comes here, and so does one that is big only in files while every
+decision in it is plain. Everything else goes through `brainstorm` instead, and this skill's job
+is partly to work out which it is looking at.
 
 The discipline is the same as `brainstorm`, compressed. Read the docs, check the repo, ask what
 actually needs asking, recommend an answer to everything you ask, then make the change. What
@@ -22,6 +23,13 @@ All five must hold. Run this before anything else.
 3. **No new concept.** Nothing that needs a `docs/CONTEXT.md` entry that is not already there.
 4. **No interface anyone outside this repo depends on.**
 5. **Being wrong costs one revert.** No migration, no coordinated change, no data to backfill.
+
+**Size alone does not fail a plain change.** When 1, 3, 4 and 5 hold and every decision the change
+needs is trivial, criterion 2 is waived. A decision is trivial when the repo already answers it (a
+pattern to copy, a doc, an earlier ruling) or when it is a minor in step 4's sense: bounded, local
+and cheap to reverse. Within criterion 2 the change runs inline as usual. Past it, it is a size
+pass: built through Handing off, and the pass is the go-ahead, so the user's word is not needed.
+One decision that is not trivial and criterion 2 counts again.
 
 Any one of them fails, or you are unsure: **stop and say so.** Recommend `/brainstorm`. Do not
 make the change and do not negotiate the scope test down. The one exception is the user's word to
@@ -51,6 +59,10 @@ else.
 - The file count grew past what the scope test allowed.
 - The change reveals that something else is wrong, and fixing that is the real work.
 
+When the only trigger is size (the file count grew, or the edit crosses a module boundary) and
+every decision is still trivial, the change does not bounce: it becomes a size pass (Scope test)
+and goes to Handing off.
+
 Say it plainly:
 
 > This is bigger than it looked. <what changed>. Stopping here and reverting. This wants
@@ -65,7 +77,8 @@ ratchet both end this way.
 ## Handing off
 
 When the scope test fails, or the ratchet trips, and the user says to build it anyway (their
-word, not yours to assume), the change is built by an implementer, never on this thread:
+word, not yours to assume), or the change is a size pass (Scope test), it is built by an
+implementer, never on this thread:
 
 1. **Revert** every partial edit this thread made, so the tree is clean. The implementer builds
    from the integration branch in its own worktree.
@@ -98,7 +111,8 @@ This thread makes no edit of its own in this path.
    Whatever pattern the repo already uses for this kind of thing. Dispatch `Explore` when
    locating takes more than a couple of reads.
 
-2. **Run the scope test.** State the verdict in one line before doing anything else.
+2. **Run the scope test.** State the verdict in one line before doing anything else. A size pass
+   goes to Handing off from here.
 
 3. **Ask, at most once.** Only what genuinely blocks the change and cannot be looked up.
    Usually this is zero questions. When there is a question, use the `brainstorm` format:
