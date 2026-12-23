@@ -15,7 +15,7 @@ shrinks is the number of round trips, not the rigour.
 
 ## Scope test
 
-All five must hold. Run this before anything else.
+All five must hold, except that a plain change waives the second (below). Run this before anything else.
 
 1. **The flow already exists here and you can read it.** Knowing the kind of app is not enough.
    If there is no existing flow to change, this is not a minidiff.
@@ -35,9 +35,9 @@ Any one of them fails, or you are unsure: **stop and say so.** Recommend `/brain
 make the change and do not negotiate the scope test down. The one exception is the user's word to
 build it anyway: see Handing off.
 
-A passing scope test stands in for the main thread's five-call estimate: the change fits under that
-boundary by this test, so a passing minidiff runs inline and is not stopped at its sixth call. The
-ratchet below still applies.
+A passing scope test stands in for the main thread's five-call estimate: an inline minidiff fits
+under that boundary by this test, so it runs inline and is not stopped at its sixth call. A size
+pass is never built on this thread, so it has no such exemption. The ratchet below still applies.
 
 ## The ratchet
 
@@ -72,7 +72,7 @@ Say it plainly:
 
 Bouncing up is a success, not a failure. A minidiff that quietly became architectural is the
 expensive outcome. Without the user's word to build it anyway, a failed scope test and a tripped
-ratchet both end this way.
+ratchet both end this way, except a size pass, which goes to Handing off.
 
 ## Handing off
 
