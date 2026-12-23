@@ -27,7 +27,7 @@ INSTALLERS = {
 
 # Modules the tool installers import from their own folder. Every tool carries an install.py, so
 # a copy cached by one test must not answer another tool's import.
-TOOL_LOCAL_MODULES = ("_common", "install", "uninstall", "patch", "detect", "build_vsix")
+TOOL_LOCAL_MODULES = ("_common", "install", "uninstall", "patch", "detect")
 
 
 def _forget_tool_local_modules():

@@ -26,7 +26,6 @@ python3 detect.py --json          # the same data install.py consumes
 python3 install.py --dry-run      # show what would change (options: --stop/--no-stop, --silent/--sound)
 python3 install.py                # idempotent; rerun to change options
 python3 uninstall.py --dry-run
-python3 extension/build_vsix.py <out_dir>   # pack the helper extension into a .vsix (no Node/vsce)
 ```
 
 These only work on Windows + WSL 2 with `powershell.exe` reachable. `install.py` and `uninstall.py`

@@ -50,7 +50,6 @@ TOOL_LOCAL_MODULES = (
     "uninstall",
     "patch",
     "detect",
-    "build_vsix",
     "settings_file",
 )
 
