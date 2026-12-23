@@ -58,7 +58,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
     which entries are its, and vscode_ext.py (the .vsix packer for a tool's helper extension, the four
-    editors' WSL server folders, and the lookup of a server's CLI and its Claude Code extension). It lives inside a skill so copy-mode installs carry it.
+    editors' WSL server folders, the lookup of a server's CLI and its Claude Code extension, and the
+    loops that install into and uninstall from every such editor). It lives inside a skill so copy-mode installs carry it.
 - skills/sync-skills/migrate.py is the migration /sync-skills runs in the repo it runs in: it moves
   the old top-level working folders under the working root, rewrites old paths in the moved files, in
   the repo's CLAUDE.md block and in its pre-commit agent-litter entry, replaces the old exclude and
@@ -84,10 +85,13 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 - tools/ holds the epf3 tools, imported with their history from the former epf3-tools repo. Each
   tool has its own folder with an install.py and an uninstall.py: wsl-notify (Windows toasts for
   Claude Code in WSL, with a helper VS Code extension), input-cap (caps the height of the Claude
-  Code chat input by patching the extension's CSS) and weekly-warning (shows the weekly usage-limit
-  warning only from 95% by patching one gate in the native Claude Code binary). Installers wire hooks into the user's
+  Code chat input by patching the extension's CSS), weekly-warning (shows the weekly usage-limit
+  warning only from 95% by patching one gate in the native Claude Code binary), group-right (a helper
+  VS Code extension that keeps the Claude Code editor group the rightmost one) and slash-enter (a helper
+  extension that patches the chat box so Enter completes a half-typed slash command; its uninstall restores
+  the stock webview/index.js). The installers of wsl-notify, input-cap and weekly-warning wire hooks into the user's
   ~/.claude/settings.json that run the tool's scripts in place, from the tools folder of the main
-  checkout, so a merge to main is live at the next hook event; each tool keeps only its config
+  checkout, so a merge to main is live at the next hook event; group-right and slash-enter wire no hook. Each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
   tools/README.md, tools/CLAUDE.md and tools/ARCHITECTURE.md are the tools' own docs; tools/LICENSE
   repeats the root LICENSE (MIT) inside that folder. skills/setup-tools/tools.py is the one program that lists the

@@ -1,0 +1,40 @@
+{
+  "name": "claude-slash-enter",
+  "displayName": "Claude Slash Enter",
+  "description": "In the Claude Code chat box, the first Enter on a half-typed slash command completes its name instead of sending it.",
+  "publisher": "epichilfire3",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeSlashEnter.apply",
+        "title": "Claude Slash Enter: Apply Patch Now"
+      },
+      {
+        "command": "claudeSlashEnter.restore",
+        "title": "Claude Slash Enter: Restore Stock Claude Code"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Slash Enter",
+      "properties": {
+        "claudeSlashEnter.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Patch Claude Code at startup and after it updates so Enter completes a half-typed slash command."
+        }
+      }
+    }
+  }
+}

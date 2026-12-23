@@ -11,7 +11,7 @@ outside the repo ships an `install.py` and an `uninstall.py` that reverses it, b
 New tools also get a row in the table in `tools/README.md`.
 
 There is no build system, test suite or linter. Everything is stdlib-only Python 3.8+ (no `match`, no
-`X | Y` type unions) plus, for `wsl-notify`, one plain-JS VS Code extension with no npm dependencies.
+`X | Y` type unions) plus plain-JS VS Code extensions with no npm dependencies (`wsl-notify`, `group-right`, `slash-enter`).
 
 ## wsl-notify
 
@@ -92,7 +92,7 @@ first) and the installed extension's CSS.
 - **`patch.py` is standalone on purpose**: it runs as the hook in place from the main checkout and keeps its config in `~/.local/share/claude-input-cap/`. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
   `strip_ours`, `write_settings` and friends from `install`.
 - **`MARKER = "claude-input-cap"`** or the `/tools/input-cap/` path must appear in the hook command; `strip_ours` finds our hook by either.
-- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all three tools, because hooks now point into the checkout; `--dry-run` still works.
+- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all five tools: the hook tools because their hooks point into the checkout, the two extension tools so the installed extension is the merged one; `--dry-run` still works.
 - **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
   under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
   build's CSS, and a build missing either is left alone and reported once as unsupported.
@@ -132,3 +132,45 @@ first) and the installed Claude Code binaries.
 - **`MARKER = "claude-weekly-warning"`** or the `/tools/weekly-warning/` path must appear in the hook
   command; `strip_ours` finds our hook by either.
 - In hook mode `patch.py` prints only a JSON `systemMessage`, only on a change, and never exits non-zero.
+
+## group-right
+
+Keeps the Claude Code editor group as the rightmost editor group, through a helper VS Code extension
+(`epichilfire3.claude-group-right`). No hooks, nothing in `~/.claude/settings.json`.
+
+### Commands (run from `group-right/`)
+
+```bash
+python3 install.py --dry-run
+python3 install.py                  # refuses a linked worktree; reload the editor windows afterwards
+python3 uninstall.py --dry-run
+```
+
+`install.py` packs `extension/` with `build_vsix` from `skills/setup-skills/shared/vscode_ext.py`,
+installs it with `--install-extension <vsix> --force` through each editor server's own CLI (every
+editor in `EDITOR_SERVERS` with a CLI and the Claude Code extension), and writes
+`~/.local/share/claude-group-right/config.json`, the installed marker.
+
+## slash-enter
+
+Makes the first Enter on a half-typed slash command in the Claude Code chat box complete its name, by
+patching Claude Code's `webview/index.js` from a helper VS Code extension
+(`epichilfire3.claude-slash-enter`) that re-applies the patch after Claude Code updates. No hooks.
+
+### Commands (run from `slash-enter/`)
+
+```bash
+python3 install.py --dry-run
+python3 install.py                  # refuses a linked worktree; reload the editor windows afterwards
+python3 uninstall.py --dry-run
+```
+
+Installed the same way as `group-right`, marker `~/.local/share/claude-slash-enter/config.json`.
+
+### Invariants
+
+- **`patch.js` and `uninstall.py` share the backup name `index.js.slash-enter-orig`** (`BACKUP` in
+  both). `patch.js` writes it beside `webview/index.js` before the first patch; `uninstall.py` copies
+  it back over `index.js` and deletes it in every `anthropic.claude-code-*` folder of each editor
+  server. The extension's `deactivate` restores nothing, so without that step an uninstall leaves the
+  patch in place.

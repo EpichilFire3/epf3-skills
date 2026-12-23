@@ -1,0 +1,36 @@
+{
+  "name": "claude-group-right",
+  "displayName": "Claude Group Right",
+  "description": "Keeps the Claude Code editor group as the rightmost editor group.",
+  "publisher": "epichilfire3",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeGroupRight.moveNow",
+        "title": "Claude Group: Move to Right Edge"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Group Right",
+      "properties": {
+        "claudeGroupRight.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Move the Claude Code editor group to the right edge whenever editor groups open or close."
+        }
+      }
+    }
+  }
+}
