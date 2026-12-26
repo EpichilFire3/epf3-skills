@@ -11,7 +11,8 @@ Every Claude Code session on the machine can then act in that browser.
 ## How it works
 
 It registers [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp), at a
-pinned version and without usage statistics, as the user-scope MCP server `chrome-devtools`, pointed
+pinned version, without usage statistics and without sending traced URLs to Google's CrUX API (so
+performance traces carry no field data), as the user-scope MCP server `chrome-devtools`, pointed
 at your browser's profile folder with `--autoConnect`. From WSL the server is started through
 `cmd.exe`, so it runs on Windows Node and `npx` fetches it from the npm registry on first use.
 

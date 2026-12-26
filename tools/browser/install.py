@@ -99,7 +99,7 @@ def server_entry(profile: str, drive_root=None) -> dict:
     """The user-scope MCP server entry for the Windows user data folder `profile`. `drive_root` is
     the WSL path of the Windows system drive; None builds the native Windows entry."""
     npx = ["npx", "-y", f"{PACKAGE}@{PACKAGE_VERSION}", "--autoConnect", "--userDataDir", profile,
-           "--no-usage-statistics"]
+           "--no-usage-statistics", "--no-performance-crux"]
     if drive_root is None:
         return {"type": "stdio", "command": "cmd", "args": ["/c", *npx]}
     # cmd.exe cannot use a WSL folder as its working directory
