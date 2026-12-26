@@ -253,17 +253,17 @@ def settings_prune(path, pids=(), marketplaces=()):
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def browser_dir():
-    """The browser tool's data folder."""
-    return Path.home() / ".local" / "share" / "claude-browser"
+def setup_tools():
+    """setup-tools/tools.py, the one owner of a tool's data folder and installed marker."""
+    return load_module(SKILLS_ROOT / "skills/setup-tools/tools.py", "setup_tools")
 
 
 def browser_state():
     """From the tool's data folder and the platform alone: setup makes no Windows call."""
-    config = browser_dir() / "config.json"
-    if config.is_file():
-        return f"connected ({(load_json(config) or {}).get('browser', 'unknown')})"
-    if (browser_dir() / "declined").is_file():
+    tools = setup_tools()
+    if tools.is_installed("browser"):
+        return f"connected ({(load_json(tools.config_path('browser')) or {}).get('browser', 'unknown')})"
+    if os.path.isfile(os.path.join(tools.data_dir("browser"), "declined")):
         return "declined"
     if os.name != "nt" and not shutil.which("powershell.exe"):
         return "not available here"
@@ -275,7 +275,7 @@ def plugin_plan(repo):
     --check and the run that follows it agree."""
     signal = frontend_signal(repo)
     lsp = lsp_languages(repo)
-    connected = (browser_dir() / "config.json").is_file()
+    connected = setup_tools().is_installed("browser")
     wanted = (FRONTEND_PLUGINS if signal else []) + [l["plugin"] for l in lsp]
     if connected:
         wanted = [p for p in wanted if p != DEVTOOLS_PLUGIN]
