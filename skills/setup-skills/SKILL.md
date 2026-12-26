@@ -178,7 +178,7 @@ set and nothing is decided for the machine.
 | Plugin | Where | Why |
 | --- | --- | --- |
 | `frontend-design@claude-plugins-official` | repos that ship a UI | makes generated UI commit to a design rather than defaulting to the same gradient |
-| `chrome-devtools-mcp@claude-plugins-official` | repos that ship a UI | a real browser to inspect: the console, the network, a rendered page |
+| `chrome-devtools-mcp@claude-plugins-official` | repos that ship a UI, unless the `browser` tool is installed | a real browser to inspect: the console, the network, a rendered page |
 | `playwright@claude-plugins-official` | repos that ship a UI | drives that browser, so `run-tests` and `diagnose` can see what a change did |
 
 `claude-mem`, which earlier runs installed, is retired at local scope, and its `thedotmack`
@@ -203,6 +203,24 @@ scope, where those runs put it, and left alone at user scope and in a tracked se
 A second run installs nothing: the script reads `enabledPlugins` first and acts only on what is
 missing. `--remove` uninstalls exactly what it installed and takes the marketplace declaration
 back out. It does not put `superpowers` back; nobody asked for that undo.
+
+While the `browser` tool is installed (The Windows browser, below), `chrome-devtools-mcp` is a
+second copy of the server it registers: Install does not add it, and removes it at local scope.
+The user's own user-scope or tracked setting is left alone.
+
+### The Windows browser
+
+The run prints one `browser` line, read from the tool's data folder and the platform alone:
+`connected (<browser>)`, `declined`, `not available here` or `not connected`. Only the last one,
+outside `remove`, adds an `ASK` line.
+
+On `ASK`, after Install and never for `check`: ask the user once whether to connect their Windows
+browser, saying plainly that every session on this machine will be able to act in the browser they
+are signed in to. `<checkout>` is the path on the run's first line.
+
+- Yes: `python3 <this skill's directory>/../setup-tools/tools.py browser`, and show its output.
+- No: `python3 <checkout>/tools/browser/install.py --decline`.
+- No answer: connect nothing and record nothing.
 
 ### Chromium for the visual audit
 

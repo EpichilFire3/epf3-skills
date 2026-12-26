@@ -123,7 +123,9 @@ sibling repos with the same GitHub owner. On Windows without `python3`, use `pyt
 
 Read its output: `PROBLEM` lines are failures to report, `YOURS` lines are the user's to do, each
 with its reason, `CLASH` lines are the repo's own skill or agent shadowing ours. A new skill that
-clashes is not installed in that repo; say so.
+clashes is not installed in that repo; say so. An `ASK` line is not asked here, since a sync does
+not ask: report under Yours that the browser is not connected and that `/setup-tools browser`
+connects it.
 
 ## 4a. Migrate this repo
 

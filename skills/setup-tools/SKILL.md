@@ -13,12 +13,12 @@ from there too, never from a linked worktree.
 | Command | Does |
 | --- | --- |
 | `/setup-tools` | List each tool with one line on what it does, and the usage; change nothing |
-| `/setup-tools <tool>` | Install the tool, or reinstall it when it is installed, then write its tool stamp |
+| `/setup-tools <tool> [args...]` | Install the tool, or reinstall it when it is installed, then write its tool stamp if it is installed; `args` go to its installer (`browser --browser edge`) |
 
 ## Run
 
 ```bash
-python3 <this skill's directory>/tools.py [<tool>]
+python3 <this skill's directory>/tools.py [<tool> [args...]]
 ```
 
 On Windows without `python3`, use `python`. Show the output as it is. The installer's own output
@@ -33,7 +33,9 @@ is part of it.
   install or reinstall, writes no tool stamp, and says so: a stamp from a work branch would not
   describe the default branch. The default branch is `origin/HEAD`, else `main`, else `master`.
 - **Unknown name:** lists the tools that exist and changes nothing.
-- **Runs `tools/<tool>/install.py`** from the main checkout. Success writes the tool stamp,
+- **Runs `tools/<tool>/install.py`** from the main checkout, with any further arguments; `sync`
+  passes none. A run that succeeds and leaves the tool installed writes the tool stamp (a `--dry-run`,
+  or an option that installs nothing such as `browser --decline`, writes none),
   the git tree hash of `tools/<tool>` at HEAD, as `tool-stamp` in `~/.local/share/claude-<tool>/`,
   beside the config file. An installed tool is one that has that config file.
 - **Failure:** the installer's output is shown, no tool stamp is written, and a failed first

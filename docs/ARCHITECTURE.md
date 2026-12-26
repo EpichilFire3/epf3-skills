@@ -31,6 +31,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
     (unattended run), skill-feedback.
   - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
+  - The user's own browser: browser, the rules for working in it through the chrome-devtools server.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
   (core, backend, frontend, frontend-visual and its defaults, python, typescript variants).
@@ -89,7 +90,10 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   warning only from 95% by patching one gate in the native Claude Code binary), group-right (a helper
   VS Code extension that keeps the Claude Code editor group the rightmost one) and slash-enter (a helper
   extension that patches the chat box so Enter completes a half-typed slash command; its uninstall restores
-  the stock webview/index.js). The installers of wsl-notify, input-cap and weekly-warning wire hooks into the user's
+  the stock webview/index.js) and browser (registers a pinned chrome-devtools-mcp as a user-scope MCP
+  server attached to the browser open on Windows; while it is installed setup.py keeps the
+  chrome-devtools-mcp plugin out of repos). Chrome and Edge use the same path as Brave, only Brave has
+  been run, and Firefox is not supported. The installers of wsl-notify, input-cap and weekly-warning wire hooks into the user's
   ~/.claude/settings.json that run the tool's scripts in place, from the tools folder of the main
   checkout, so a merge to main is live at the next hook event; group-right and slash-enter wire no hook. Each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
@@ -235,7 +239,7 @@ What triggers execution, and what crosses each boundary.
   user typed it on a line of their own message, where typed-commands.py has it run. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
-  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: devops,
+  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: browser, devops,
   experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:

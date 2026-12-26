@@ -91,7 +91,7 @@ first) and the installed extension's CSS.
 - **`patch.py` is standalone on purpose**: it runs as the hook in place from the main checkout and keeps its config in `~/.local/share/claude-input-cap/`. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
   `strip_ours`, `write_settings` and friends from `install`.
 - **`MARKER = "claude-input-cap"`** or the `/tools/input-cap/` path must appear in the hook command; `strip_ours` finds our hook by either.
-- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all five tools: the hook tools because their hooks point into the checkout, the two extension tools so the installed extension is the merged one; `--dry-run` still works.
+- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all six tools: the hook tools because their hooks point into the checkout, the two extension tools so the installed extension is the merged one, browser so the installed server entry is the merged one; `--dry-run` still works.
 - **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
   under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
   build's CSS, and a build missing either is left alone and reported once as unsupported.
@@ -173,3 +173,32 @@ Installed the same way as `group-right`, marker `~/.local/share/claude-slash-ent
   it back over `index.js` and deletes it in every `anthropic.claude-code-*` folder of each editor
   server. The extension's `deactivate` restores nothing, so without that step an uninstall leaves the
   patch in place.
+
+## browser
+
+Registers `chrome-devtools-mcp`, at the pinned `PACKAGE_VERSION`, as the user-scope MCP server
+`chrome-devtools`, pointed at the Windows browser's profile folder. No hooks, nothing in
+`~/.claude/settings.json`.
+
+### Commands (run from `browser/`)
+
+```bash
+python3 install.py --dry-run        # options: --browser chrome|edge|brave, --decline
+python3 install.py                  # refuses a linked worktree
+python3 uninstall.py --dry-run
+```
+
+`install.py` and `uninstall.py` without `--dry-run` change the user-scope MCP servers through the
+`claude` CLI.
+
+### Invariants
+
+- **The server entry is static.** The profile path, the drive root and the launch form are resolved
+  at install time.
+- **The version is pinned**, never `@latest`: the server attaches to a signed-in browser.
+- **The browser is never started, closed or restarted**, and the debugging check is a TCP connect,
+  since a DevTools handshake would raise the browser's Allow prompt.
+- **Only an entry that runs `chrome-devtools-mcp` is replaced**, and a hand-made one is kept as
+  `replaced` in the config for uninstall.
+- `skills/setup-skills/setup.py` reads `~/.local/share/claude-browser/` (`config.json`, `declined`),
+  and `uninstall.py` imports from `install`.
