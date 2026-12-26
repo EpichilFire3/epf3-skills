@@ -429,7 +429,7 @@ note() { W="$W $*;"; }; mk() { f=$(mktemp); cat >"$f"; }
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 lookup() { gh issue list --state all --limit 1000 --json number,body \
   --jq "first(.[] | select(.body | contains(\"${1}\")) | .number) // empty"; }
-link() { gh issue view "${1}" --json blockedBy --jq "[.blockedBy.nodes[].number] | index(${2})" | grep -qv null \
+link() { gh issue view "${1}" --json blockedBy --jq "any(.blockedBy.nodes[]; .number == ${2})" | grep -qx true \
   || { gh issue edit "${1}" --add-blocked-by "${2}" >/dev/null; note "link #${1} blocked by #${2}"; }; }
 epic=<epic>; e=$(mktemp); gh issue view $epic --json body --jq .body >"$e"
 t1=$(lookup "epf3:ticket spec=<slug> key=<KEY> ")
