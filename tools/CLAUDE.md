@@ -173,3 +173,32 @@ Installed the same way as `group-right`, marker `~/.local/share/claude-slash-ent
   it back over `index.js` and deletes it in every `anthropic.claude-code-*` folder of each editor
   server. The extension's `deactivate` restores nothing, so without that step an uninstall leaves the
   patch in place.
+
+## browser
+
+Registers `chrome-devtools-mcp`, at the pinned `PACKAGE_VERSION`, as the user-scope MCP server
+`chrome-devtools`, pointed at the Windows browser's profile folder. No hooks, nothing in
+`~/.claude/settings.json`.
+
+### Commands (run from `browser/`)
+
+```bash
+python3 install.py --dry-run        # options: --browser chrome|edge|brave, --decline
+python3 install.py                  # refuses a linked worktree
+python3 uninstall.py --dry-run
+```
+
+`install.py` and `uninstall.py` without `--dry-run` change the user-scope MCP servers through the
+`claude` CLI.
+
+### Invariants
+
+- **The server entry is static.** The profile path, the drive root and the launch form are resolved
+  at install time.
+- **The version is pinned**, never `@latest`: the server attaches to a signed-in browser.
+- **The browser is never started, closed or restarted**, and the debugging check is a TCP connect,
+  since a DevTools handshake would raise the browser's Allow prompt.
+- **Only an entry that runs `chrome-devtools-mcp` is replaced**, and a hand-made one is kept as
+  `replaced` in the config for uninstall.
+- `skills/setup-skills/setup.py` reads `~/.local/share/claude-browser/` (`config.json`, `declined`),
+  and `uninstall.py` imports from `install`.

@@ -4,7 +4,7 @@
 
 A collection of small, independent tools that improve Claude Code. Each tool is its own folder under
 the tools folder with its own README, installer and uninstaller, so a user can take one tool without the
-others. Today there are five tools. wsl-notify: native Windows toasts for Claude Code sessions
+others. Today there are six tools. wsl-notify: native Windows toasts for Claude Code sessions
 running inside WSL, where clicking a toast brings the owning VS Code window forward with that
 session open in the Claude sidebar. input-cap: a lower height cap on the Claude Code VS Code chat
 input, kept across extension updates. weekly-warning: Claude Code's weekly usage-limit warning
@@ -12,6 +12,7 @@ shown only from 95% instead of 70%, kept across Claude Code updates. group-right
 extension that keeps the Claude Code editor group the rightmost one. slash-enter: a helper VS Code
 extension that patches Claude Code's chat box so the first Enter on a half-typed slash command
 completes its name.
+browser: connects Claude Code to the browser already open on Windows, through an MCP server.
 
 ## Codemap
 
@@ -37,6 +38,9 @@ completes its name.
   `install.py` that packs and installs it with the shared `install_into_editors` (`build_vsix` and each editor
   server's CLI), and an `uninstall.py`. They wire no hook. slash-enter's `extension/patch.js` rewrites
   `webview/index.js` and keeps `index.js.slash-enter-orig`; its `uninstall.py` restores from that backup.
+- `browser/` - `install.py` asks Windows (one PowerShell probe) for the browser, its profile folder and
+  Node, then registers `chrome-devtools-mcp` as a user-scope MCP server through the `claude` CLI;
+  `uninstall.py` removes it and restores what it replaced. No hooks.
 
 In wsl-notify, `install.py` imports `detect` and installs the extension with the shared `install_into_editors`; `uninstall.py` imports `strip_ours` and
 `write_settings` from `install`. All three tools' installers (input-cap, wsl-notify, weekly-warning) also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
@@ -75,14 +79,18 @@ same two helpers the skills installer uses. The hook and the extension import no
   `sidebar` around the call and restored after.
 - **Extension -> Windows.** Raises its own window with Win32 calls through PowerShell, matching
   the window title on the workspace name and the editor's app name.
+- **browser -> outside the repo.** The user-scope `chrome-devtools` entry in Claude Code's config
+  (through `claude mcp`) and `~/.local/share/claude-browser/`. Claude Code then starts `npx` on
+  Windows (`cmd.exe` from WSL), and the server attaches to the open browser.
 
 ## Invariants
 
 - No tool imports from another tool's folder.
 - A tool that changes anything outside the repo ships an uninstaller that reverses it, and both
   support `--dry-run`.
-- Everything is stdlib-only Python 3.8+ or dependency-free JavaScript. Nothing is installed with
-  pip or npm, and the `.vsix` is built without Node.
+- Everything is stdlib-only Python 3.8+ or dependency-free JavaScript. No installer installs with
+  pip or npm, and the `.vsix` is built without Node. The one exception to npm is browser's server:
+  `npx` fetches the pinned `chrome-devtools-mcp` on Windows when Claude Code starts it.
 - `hook/notify.py` imports nothing from the repo: it reads only its config from the install folder. So it repeats
   the AUMID, the extension id, the state and config paths and the default config from
   `_common.py`, and `extension.js` repeats the state path. These copies must agree.

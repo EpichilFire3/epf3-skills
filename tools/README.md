@@ -13,6 +13,7 @@ can use one tool without the others.
 | [weekly-warning](weekly-warning/) | Shows Claude Code's weekly usage-limit warning only from 95% instead of 70%. Survives Claude Code updates. |
 | [group-right](group-right/) | Keeps the Claude Code editor group as the rightmost editor group in VS Code. A small helper extension; no hooks. |
 | [slash-enter](slash-enter/) | In the Claude Code chat box, the first Enter on a half-typed slash command completes its name instead of sending it. Re-patches after Claude Code updates. |
+| [browser](browser/) | Connects Claude Code to the browser you already have open on Windows, from WSL or native Windows. Chrome, Edge (same path as Brave, only Brave has been run) and Brave; not Firefox. |
 
 ## Usage
 
