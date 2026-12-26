@@ -24,7 +24,7 @@ INSTALL_TIMEOUT = 600
 SHARE_DIR = os.path.join(os.path.expanduser("~"), ".local", "share")
 TOOL_PREFIX = "claude-"
 WSL_NOTIFY_RELOAD = "wsl-notify was reinstalled: reload your VS Code windows, its helper extension loads only when a window starts."
-USAGE = "usage: /setup-tools <tool> [args...]   (python3 tools.py <tool> [args...])"
+USAGE = "usage: /setup-tools <tool>   (python3 tools.py <tool>)"
 
 
 def git(repo, *args):
