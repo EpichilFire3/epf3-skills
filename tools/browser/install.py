@@ -19,8 +19,10 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
+SETUP_SKILLS = os.path.join(HERE, "..", "..", "skills", "setup-skills")
+sys.path.insert(0, os.path.join(SETUP_SKILLS, "shared"))
 from settings_file import load_json
+from skill_loader import load_hook
 
 HOME = os.path.expanduser("~")
 DATA_DIR = os.path.join(HOME, ".local", "share", "claude-browser")
@@ -109,8 +111,17 @@ def server_entry(profile: str, drive_root=None) -> dict:
 
 def read_entry():
     """The user-scope server of our name in Claude Code's config file, or None."""
-    path = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or HOME, ".claude.json")
+    path = load_hook(SETUP_SKILLS, "setup-skills", "hooks", "guard-dispatch.py").get_config_path()
     return (load_json(path, strict=True) or {}).get("mcpServers", {}).get(SERVER_NAME)
+
+
+def read_config():
+    """The tool's config, or None when it is missing. One that cannot be read stops the run: it
+    holds the only copy of a replaced hand-made entry."""
+    try:
+        return load_json(CONFIG_PATH, strict=True)
+    except (OSError, ValueError) as e:
+        sys.exit(f"{CONFIG_PATH} cannot be read ({e}); nothing changed. Fix it, then run this again.")
 
 
 def claude_mcp(*args: str) -> bool:
@@ -191,6 +202,9 @@ def main() -> None:
     dry = args.dry_run
 
     if args.decline:
+        if os.path.isfile(CONFIG_PATH):
+            sys.exit("The browser is connected, so it cannot be declined; disconnect it with "
+                     f"{os.path.join(HERE, 'uninstall.py')}. Nothing changed.")
         step(f"write {DECLINED_PATH}", dry)
         if not dry:
             os.makedirs(DATA_DIR, exist_ok=True)
@@ -206,7 +220,7 @@ def main() -> None:
     probe = powershell_json(PROBE)
     if not probe:
         sys.exit("PowerShell did not answer; nothing changed.")
-    saved = load_json(CONFIG_PATH)
+    saved = read_config()
     name = choose_browser(args.browser or (saved or {}).get("browser"), probe)
     if not probe["node"]:
         sys.exit("Node.js is not on the Windows PATH. Install it on Windows and run this again. Nothing changed.")

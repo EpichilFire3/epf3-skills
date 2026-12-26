@@ -14,9 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from install import CONFIG_PATH, DATA_DIR, SERVER_NAME, add_entry, claude_mcp, read_entry, step
-from settings_file import load_json
+from install import DATA_DIR, SERVER_NAME, add_entry, claude_mcp, read_config, read_entry, step
 
 
 def main() -> None:
@@ -24,7 +22,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     dry = ap.parse_args().dry_run
 
-    saved = load_json(CONFIG_PATH) or {}
+    saved = read_config() or {}
     replaced = saved.get("replaced")
     current = read_entry()
     if current is None or current == saved.get("server"):

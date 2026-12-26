@@ -38,7 +38,8 @@ browser. Then turn on remote debugging, which only you can do: open
 `chrome://inspect/#remote-debugging` (`edge://`, `brave://`), turn it on, and click Allow when the
 browser asks. The installer never starts, closes or restarts a browser.
 
-`python3 install.py --decline` records that you do not want it, so `/setup-skills` stops asking.
+`python3 install.py --decline` records that you do not want it, so `/setup-skills` stops asking. It is
+refused while the browser is connected: run `uninstall.py` first.
 
 ## Uninstall
 
