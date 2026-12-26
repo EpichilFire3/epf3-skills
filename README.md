@@ -18,7 +18,9 @@ Clone it next to the epf3 repos you work in. Run from here, setup installs into 
 sibling repo with the same GitHub owner; run from inside one repo, into that repo; or pass paths.
 This checkout has no GitHub origin at the moment, so run from here it has no owner to match and
 stops: run it from inside a repo, or pass the paths.
-It detects the rest and asks nothing. Nothing tracked in a repo changes except one marked region
+It detects the rest and asks nothing; when nobody has yet said whether to connect your Windows
+browser (the `browser` tool), it prints an `ASK` line and `/setup-skills` asks you once.
+Nothing tracked in a repo changes except one marked region
 of its `.gitignore`: skills and agents are linked into the repo's `.claude/` and hidden through
 that region, which setup rewrites on every run and leaves uncommitted (it names `.gitignore` as the
 file to commit), and the hooks go in `.claude/settings.local.json`. Setup writes nothing to
@@ -26,7 +28,9 @@ file to commit), and the hooks go in `.claude/settings.local.json`. Setup writes
 
 It also sets the repo's plugins, all at local scope so each repo carries its own: in a repo that
 ships a UI, `frontend-design` plus the Chrome DevTools and Playwright MCP plugins. It detects a
-UI repo from tracked files, which `EPF3_FRONTEND=0` or `1` overrides. `superpowers` and
+UI repo from tracked files, which `EPF3_FRONTEND=0` or `1` overrides. While the `browser` tool is
+installed, the Chrome DevTools plugin is left out and removed at local scope, since the tool
+registers the same server. `superpowers` and
 `mattpocock-skills` are uninstalled wherever they are found: each is a second pipeline competing
 with this one. `context7`, which earlier runs installed, is uninstalled at local scope: its MCP
 server kept asking to be logged in. `claude-mem`, also from earlier runs, is uninstalled at local
@@ -685,11 +689,12 @@ Not steps in a lane. The lanes call on them.
 | `manage-tickets` | skill | every ticket write: claim, scoping a feedback issue, done, bugs, retro tickets, spec divergences. Used by `to-tickets`, `implement`, `implement-tests`, `run-tests`, `ship`, `diagnose`, `minidiff` and `devops` |
 | `recon` | skill | the codebase map. `Explore` preloads it, `to-tickets` and `implement` read it, `ship` refreshes it before review |
 | `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore` preloads it; `implementer`, `debugger` and `ship-reviewer` hold both tools |
+| `browser` | skill | rules for working in your own Windows browser through the `chrome-devtools` server that `/setup-tools browser` connects (Chrome, Edge, which use the same path as Brave though only Brave has been run; no Firefox): own tabs only, asks before anything that buys, posts, sends or deletes |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
-| `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one from the main checkout and writes its tool stamp. Never removes a tool |
+| `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one (arguments after the name go to its installer) from the main checkout and writes its tool stamp. Never removes a tool |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
 | `/pause` | skill, you type | before a VS Code restart or update: blocks new subagents, stops every running one, workflow run and background shell this session started (shells are journaled as they start), records what it stopped, says it is safe to restart; `/recover` restarts agents and runs, never shells |
 | `/recover` | skill, you type | after a restart, crash or `/pause`: continues cut-off ad hoc agents by ID, hands pipeline work back as the command to retype, relaunches workflow runs. `drop` abandons, `kill` ends a lingering old process. In a fresh session it names the session that owns the work |
@@ -712,5 +717,5 @@ Not steps in a lane. The lanes call on them.
 
 | Path | Holds |
 | --- | --- |
-| `skills/` | 25 skills, each with its references, profiles, prompts and skill-owned hook scripts |
+| `skills/` | 27 skills, each with its references, profiles, prompts and skill-owned hook scripts |
 | `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |

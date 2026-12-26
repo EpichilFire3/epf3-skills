@@ -14,7 +14,9 @@ Claude Code trusts the repo folder, the repo's dependency directories, the
 languages its code is in (one language server plugin each), Node.js (trail-code
 is built from an audited source commit, never from npm's registry), clashes
 with the repo's own skills or agents, and repo rules that contradict the
-pipeline. Nothing tracked in a repo changes except Install's own marked region
+pipeline, and whether the Windows browser is connected (the `browser` tool; an
+`ASK` line when nobody has answered yet). Nothing tracked in a repo changes
+except Install's own marked region
 of .gitignore, which hides the installed files and is left uncommitted; the
 hooks go in .claude/settings.local.json. It asks nothing; what only you can do
 is listed at the end with the reason.
@@ -57,8 +59,10 @@ CONTRADICTIONS = [
     (re.compile(r"run /review\b", re.I), "/ship reviews before merging"),
     (re.compile(r"code-review-graph", re.I), "recon is the codebase map and trail the call graph"),
 ]
+# The browser tool registers the same server at user scope, so the plugin would be a second copy.
+DEVTOOLS_PLUGIN = "chrome-devtools-mcp@claude-plugins-official"
 FRONTEND_PLUGINS = ["frontend-design@claude-plugins-official",
-                    "chrome-devtools-mcp@claude-plugins-official",
+                    DEVTOOLS_PLUGIN,
                     "playwright@claude-plugins-official"]
 UNWANTED_PLUGINS = ["superpowers", "mattpocock-skills"]
 # Installed by earlier runs and no longer wanted; dropped only at local scope, where setup put them.
@@ -249,12 +253,33 @@ def settings_prune(path, pids=(), marketplaces=()):
         path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def browser_dir():
+    """The browser tool's data folder."""
+    return Path.home() / ".local" / "share" / "claude-browser"
+
+
+def browser_state():
+    """From the tool's data folder and the platform alone: setup makes no Windows call."""
+    config = browser_dir() / "config.json"
+    if config.is_file():
+        return f"connected ({(load_json(config) or {}).get('browser', 'unknown')})"
+    if (browser_dir() / "declined").is_file():
+        return "declined"
+    if os.name != "nt" and not shutil.which("powershell.exe"):
+        return "not available here"
+    return "not connected"
+
+
 def plugin_plan(repo):
     """What the plugin state should become. Pure: reads settings files and runs nothing, so
     --check and the run that follows it agree."""
     signal = frontend_signal(repo)
     lsp = lsp_languages(repo)
+    connected = (browser_dir() / "config.json").is_file()
     wanted = (FRONTEND_PLUGINS if signal else []) + [l["plugin"] for l in lsp]
+    if connected:
+        wanted = [p for p in wanted if p != DEVTOOLS_PLUGIN]
+    retired = RETIRED_PLUGINS + ([DEVTOOLS_PLUGIN.split("@")[0]] if connected else [])
     local_path = repo / ".claude" / "settings.local.json"
     local = enabled_plugins(local_path)
     plan = {"signal": signal, "lsp": lsp, "bad_json": local is None, "add": [],
@@ -268,7 +293,7 @@ def plugin_plan(repo):
               ("project-tracked" if git(repo, "ls-files", ".claude/settings.json") else "project",
                project)]
     for scope, path in scopes:
-        names = UNWANTED_PLUGINS + (RETIRED_PLUGINS if scope == "local" else [])
+        names = UNWANTED_PLUGINS + (retired if scope == "local" else [])
         found = sorted(pid for pid in (enabled_plugins(path) or {})
                        if pid.split("@")[0] in names)
         if found:
@@ -1145,6 +1170,11 @@ def main():
         print(f"trail-code         {trail_state}  ({trail_home()})")
         print(f"epf3-slot          {slot_state}  ({SLOT_BIN})")
         print(f"audit chromium     {chromium_state}" + ("" if ships_ui else "  (no repo ships a UI)"))
+        browser = browser_state()
+        print(f"browser            {browser}")
+        if browser == "not connected":
+            print("ASK                connect your Windows browser? Every session on this machine could then "
+                  "act in the browser you are signed in to")
     for repo in repos:
         repo = repo.resolve()
         print(f"\n{repo}")
