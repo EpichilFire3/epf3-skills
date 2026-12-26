@@ -4,6 +4,7 @@
   python3 tools.py            list the tools and show the usage; changes nothing
   python3 tools.py <tool> [args...]
                               run the tool's installer with args, then write its tool stamp
+                              if the tool is then installed
   python3 tools.py sync       reinstall each installed tool whose stamp is out of date (/sync-skills)
   python3 tools.py sync check report what sync would do; change nothing
 
@@ -108,10 +109,10 @@ def read_stamp(tool):
 
 
 def install(main, tool, args=()):
-    """Run the installer from the main checkout; the stamp is written only when it succeeds,
-    and never for a --dry-run, which installs nothing.
+    """Run the installer from the main checkout. Returns None when it failed, else the tool stamp
+    written: "" when the run installed nothing (a --dry-run, or an option such as --decline).
     A failed first install removes the config the installer may have written before failing,
-    so the tool is not left looking installed. Returns whether it succeeded."""
+    so the tool is not left looking installed."""
     was_installed = is_installed(tool)
     tool_dir = os.path.join(main, "tools", tool)
     sys.stdout.flush()
@@ -122,6 +123,7 @@ def install(main, tool, args=()):
         print(f"the {tool} installer did not finish in {INSTALL_TIMEOUT} s")
         ok = False
     config = config_path(tool)
+    stamp = ""
     if ok and "--dry-run" not in args:
         tree = tree_hash(main, tool)
         if not tree:
@@ -130,12 +132,13 @@ def install(main, tool, args=()):
         elif not os.path.isdir(data_dir(tool)):
             print(f"the {tool} installer made no data folder at {data_dir(tool)}.")
             ok = False
-        else:
+        elif is_installed(tool):
+            stamp = tree
             with open(os.path.join(data_dir(tool), STAMP_NAME), "w", encoding="utf-8") as f:
-                f.write(tree + "\n")
+                f.write(stamp + "\n")
     if not ok and not was_installed and os.path.exists(config):
         os.remove(config)
-    return ok
+    return stamp if ok else None
 
 
 def record_path():
@@ -185,12 +188,12 @@ def sync(main, tools, check):
             continue
         elif check:
             print(f"{tool}: would be reinstalled")
-        elif install(main, tool):
-            reinstalled.append(tool)
-            print(f"{tool}: reinstalled")
-        else:
+        elif (stamp := install(main, tool)) is None:
             failed.append(tool)
             print(f"{tool}: the installer failed (output above). Tool stamp unchanged; the next sync tries again.")
+        elif stamp:
+            reinstalled.append(tool)
+            print(f"{tool}: reinstalled")
     if "wsl-notify" in reinstalled:
         print(WSL_NOTIFY_RELOAD)
     if not check:
@@ -230,12 +233,13 @@ def run(argv):
         print(f"{gate[0].upper()}{gate[1:]}. Nothing installed and no tool stamp written; "
               "a stamp from a work branch would not describe the default branch.")
         return 1
-    if install(main, tool, argv[1:]):
-        if "--dry-run" not in argv:
-            print(f"{tool} installed. Tool stamp {read_stamp(tool)}.")
-        return 0
-    print(f"The {tool} installer failed (output above). No tool stamp written.")
-    return 1
+    stamp = install(main, tool, argv[1:])
+    if stamp is None:
+        print(f"The {tool} installer failed (output above). No tool stamp written.")
+        return 1
+    if stamp:
+        print(f"{tool} installed. Tool stamp {stamp}.")
+    return 0
 
 
 if __name__ == "__main__":
