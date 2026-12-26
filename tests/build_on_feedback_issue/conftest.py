@@ -359,6 +359,20 @@ def amend_sentences(manage_tickets_units):
 
 
 @pytest.fixture
+def amend_link_helper():
+    """The `link` shell function of the bash block in manage-tickets' "amend `<spec>`"."""
+    raw = read_section(_text(MANAGE_TICKETS_SKILL), AMEND_HEADING)
+    found = [
+        match.group(0)
+        for info, inner in fenced_blocks(raw)
+        if info == "bash"
+        for match in re.finditer(r"^link\(\) \{.*?\}$", inner, re.DOTALL | re.MULTILINE)
+    ]
+    assert found, "amend's bash block defines no link() helper"
+    return found[0]
+
+
+@pytest.fixture
 def run_jq():
     """Run `jq_filter` with `jq -r` over the JSON of `issues`, as gh's --jq runs over a list."""
 
