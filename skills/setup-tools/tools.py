@@ -2,7 +2,8 @@
 """List and install the epf3 tools, from the tools folder of the main checkout.
 
   python3 tools.py            list the tools and show the usage; changes nothing
-  python3 tools.py <tool>     run the tool's installer, then write its tool stamp
+  python3 tools.py <tool> [args...]
+                              run the tool's installer with args, then write its tool stamp
   python3 tools.py sync       reinstall each installed tool whose stamp is out of date (/sync-skills)
   python3 tools.py sync check report what sync would do; change nothing
 
@@ -23,7 +24,7 @@ INSTALL_TIMEOUT = 600
 SHARE_DIR = os.path.join(os.path.expanduser("~"), ".local", "share")
 TOOL_PREFIX = "claude-"
 WSL_NOTIFY_RELOAD = "wsl-notify was reinstalled: reload your VS Code windows, its helper extension loads only when a window starts."
-USAGE = "usage: /setup-tools <tool>   (python3 tools.py <tool>)"
+USAGE = "usage: /setup-tools <tool> [args...]   (python3 tools.py <tool> [args...])"
 
 
 def git(repo, *args):
@@ -106,21 +107,22 @@ def read_stamp(tool):
         return None
 
 
-def install(main, tool):
-    """Run the installer from the main checkout; the stamp is written only when it succeeds.
+def install(main, tool, args=()):
+    """Run the installer from the main checkout; the stamp is written only when it succeeds,
+    and never for a --dry-run, which installs nothing.
     A failed first install removes the config the installer may have written before failing,
     so the tool is not left looking installed. Returns whether it succeeded."""
     was_installed = is_installed(tool)
     tool_dir = os.path.join(main, "tools", tool)
     sys.stdout.flush()
     try:
-        ok = subprocess.run([sys.executable, os.path.join(tool_dir, "install.py")], cwd=tool_dir,
+        ok = subprocess.run([sys.executable, os.path.join(tool_dir, "install.py"), *args], cwd=tool_dir,
                             timeout=INSTALL_TIMEOUT).returncode == 0
     except subprocess.TimeoutExpired:
         print(f"the {tool} installer did not finish in {INSTALL_TIMEOUT} s")
         ok = False
     config = config_path(tool)
-    if ok:
+    if ok and "--dry-run" not in args:
         tree = tree_hash(main, tool)
         if not tree:
             print(f"tools/{tool} has no tree hash at HEAD (is the folder committed?).")
@@ -228,8 +230,9 @@ def run(argv):
         print(f"{gate[0].upper()}{gate[1:]}. Nothing installed and no tool stamp written; "
               "a stamp from a work branch would not describe the default branch.")
         return 1
-    if install(main, tool):
-        print(f"{tool} installed. Tool stamp {read_stamp(tool)}.")
+    if install(main, tool, argv[1:]):
+        if "--dry-run" not in argv:
+            print(f"{tool} installed. Tool stamp {read_stamp(tool)}.")
         return 0
     print(f"The {tool} installer failed (output above). No tool stamp written.")
     return 1
