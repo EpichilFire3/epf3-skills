@@ -51,12 +51,17 @@ import functools
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 
 PROTECTED = {"main"}
-FINISHED = ("done", "fixed")
+# How a finished run's status begins, in the words of the skills that write one.
+FINISHED = ("done", "fixed", "handed off", "closed", "not a bug", "diagnosis only", "rolled back",
+            "refused")
+INTEGRATION_REFS = ["refs/heads/main", "refs/heads/development", "refs/remotes/origin/main",
+                    "refs/remotes/origin/development"]
 LEDGER_SKILLS = ["brainstorm", "implement", "implement-tests", "run-tests", "ship",
                  "diagnose", "experiment", "wizard", "devops", "oneshot"]
 CHAIN_SKILLS = {"implement", "implement-tests", "run-tests", "ship"}
@@ -315,10 +320,23 @@ def merged_tickets(path):
             and status_of(os.path.join(path, name)).lower().startswith("done after merge")}
 
 
+def closed_tickets(root):
+    """Ticket numbers an integration branch carries a `Closes:` trailer for and no unmerged branch
+    is named after: merged, whatever their ship ledger still reads."""
+    refs = git(root, "for-each-ref", "--format=%(refname)", *INTEGRATION_REFS).split()
+    if not refs:
+        return set()
+    closed = git(root, "log", *refs, "--grep=^Closes: #",
+                 "--format=%(trailers:key=Closes,valueonly)", "--")
+    unmerged = git(root, "branch", "--format=%(refname:short)",
+                   *[arg for ref in refs for arg in ("--no-merged", ref)])
+    return set(re.findall(r"#(\d+)", closed)) - set(re.findall(r"/(\d+)-", unmerged))
+
+
 def ledgers(root):
     """Ledgers changed in the last RECENT_DAYS days, newest first, with their age. A merged
     ticket's chain ledgers are left out. Outside the chain, a ledger whose status
-    is finished (done, done with concerns, fixed) is left out, an epic ledger (`epic-<e>.md`)
+    is finished (FINISHED) is left out, an epic ledger (`epic-<e>.md`)
     included; in the chain a done stage is where the next stage resumes, so it stays. Ship's
     merge-message file is never listed."""
     now = time.time()
@@ -326,7 +344,7 @@ def ledgers(root):
     here = os.path.dirname(os.path.abspath(__file__))
     paths = load_module(os.path.join(here, "paths.py"), "paths")
     main = paths.find_main_checkout(root)
-    merged = merged_tickets(os.path.join(main, paths.FOLDERS["ship"]))
+    merged = merged_tickets(os.path.join(main, paths.FOLDERS["ship"])) | closed_tickets(root)
     for skill in LEDGER_SKILLS:
         d = paths.FOLDERS[skill]
         path = os.path.join(main, d)
@@ -391,14 +409,14 @@ def get_busy_line():
         return None
 
 
-def fit_lines(lines, note):
+def fit_lines(lines, note, counted=lambda line: True):
     """The lines joined, within LIMIT: what does not fit is dropped from the end and `note`, told
-    how many, closes the text."""
+    how many of the dropped lines `counted` picks, closes the text."""
     text = "\n".join(lines)
-    left = 0
+    kept = len(lines)
     while len(text) > LIMIT:
-        left += 1
-        text = "\n".join(lines[:-left] + [note.format(left)])
+        kept -= 1
+        text = "\n".join(lines[:kept] + [note.format(sum(map(counted, lines[kept:])))])
     return text
 
 
@@ -417,14 +435,8 @@ def runs_text(root, source):
                      "were in before your next action; do not redo what it records as done."
                      if source == "compact" else f"LEDGERS IN FLIGHT (last {RECENT_DAYS} days):")
         lines += rows
-    text = "\n".join(lines)
-    kept = len(lines)
-    while len(text) > LIMIT:
-        kept -= 1
-        # Every run line is indented; the two headings are not.
-        left = sum(1 for line in lines[kept:] if line.startswith("  "))
-        text = "\n".join(lines[:kept] + [f"  ({left} more not listed)"])
-    return text
+    # Every run line is indented; the two headings are not, so they are not counted.
+    return fit_lines(lines, "  ({} more not listed)", lambda line: line.startswith("  "))
 
 
 def rules_text(root, session):
