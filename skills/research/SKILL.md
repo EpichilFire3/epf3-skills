@@ -1,6 +1,6 @@
 ---
 name: research
-description: "Prior art. Works out what the available techniques for a problem are, then finds the libraries, repositories and implementations that already do it, in this language and in others, and ranks them on maintenance and fit. Two modes: shallow answers in the conversation, deep leaves a cited document. Use when starting on unfamiliar ground, before building something that probably exists, or when choosing between candidates."
+description: "Prior art. Works out what the available techniques for a problem are, then finds the libraries, repositories and implementations that already do it, in this language and in others, and ranks them on maintenance and fit. Two modes: shallow answers in the conversation, deep leaves a cited document. Use when starting on unfamiliar ground, before building something that probably exists, or when choosing between candidates. Use when the user says 'find me a tool', 'is there a library for this' or 'what do people use for'."
 ---
 
 # Research
@@ -273,6 +273,9 @@ lead cannot be confirmed against a primary source, say so rather than dropping t
 laundering it.
 
 Cite every claim in a deep document, and mark each source primary or secondary.
+
+Cite only pages opened during this run, in both modes. A search hit, a snippet, a link on another
+page and an address remembered from before are leads: open the page, or do not cite it.
 
 ## Termination
 
