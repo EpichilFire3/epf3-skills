@@ -10,7 +10,8 @@ and tools never import from each other's folders (install-time code may come fro
 outside the repo ships an `install.py` and an `uninstall.py` that reverses it, both with `--dry-run`.
 New tools also get a row in the table in `tools/README.md`.
 
-There is no build system, test suite or linter. Everything is stdlib-only Python 3.8+ (no `match`, no
+There is no build system or linter. The tests live at the repo root, under `tests/tool_install/`,
+`tests/tools_import/` and `tests/setup_tools/`, and run with pytest. Everything is stdlib-only Python 3.8+ (no `match`, no
 `X | Y` type unions) plus plain-JS VS Code extensions with no npm dependencies (`wsl-notify`, `group-right`, `slash-enter`).
 
 ## wsl-notify

@@ -125,7 +125,8 @@ same two helpers the skills installer uses. The hook and the extension import no
 
 ## Setup and CI
 
-No build, test suite, linter or CI. Each tool runs from its folder; for wsl-notify,
+No build, linter or CI. The tests live at the repo root (`tests/tool_install/`, `tests/tools_import/`,
+`tests/setup_tools/`) and run with pytest. Each tool runs from its folder; for wsl-notify,
 `python3 detect.py` is both the pre-install check and the doctor, and `--dry-run` on install and
 uninstall shows every change without making it. They only work on Windows with WSL 2 and
 `powershell.exe` reachable from WSL.
