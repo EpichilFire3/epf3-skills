@@ -8,13 +8,15 @@ API key row says present or missing, never the value.
 Checks: the checkout (GitHub origin over SSH, clean tree, the integration branch, development or
 main in a main-only repo, and how far it is from origin), the install and onboarding gaps the session brief reports, the
 identity (git user, the SSH login and the gh login agree with the origin's owner), the tools the
-pipeline runs (gh, prek), memory and disk, the API keys the repo declares in an env example file,
+pipeline runs (gh, prek), memory and disk (under WSL, the Windows drive behind the virtual disk
+too), the API keys the repo declares in an env example file,
 and the session (no /pause, no other one-shot run bound to another session). Credentials inside a
 URL (https://user:token@host) are masked in every row.
 
 Usage: preflight.py [--keys KEY,KEY]   extra keys the run will need, beyond the example file
 """
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -29,6 +31,9 @@ URL_CREDENTIALS = re.compile(r"(://)[^/@\s]+@")
 ENV_EXAMPLES = (".env.example", ".env.sample", ".env.template", ".env.dist", "example.env")
 MEM_WARN_GB, MEM_FAIL_GB = 4.0, 1.5
 DISK_WARN_GB, DISK_FAIL_GB = 10.0, 3.0
+# WSL keeps its files in a virtual disk, by default on C:, which can be full while the virtual disk
+# still reports hundreds of GB free.
+HOST_DRIVE = "/mnt/c"
 
 rows = []
 
@@ -173,9 +178,18 @@ def check_resources(root):
     except (OSError, ValueError):
         row("WARN", "memory", "could not read /proc/meminfo")
     free = shutil.disk_usage(root).free / 1e9
-    level = "FAIL" if free < DISK_FAIL_GB else "WARN" if free < DISK_WARN_GB else "ok"
-    row(level, "disk", f"{free:.1f} GB free where the repo lives",
-        "" if level == "ok" else "free space; each worktree is a full checkout")
+    detail = f"{free:.1f} GB free where the repo lives"
+    unread = False
+    if "microsoft" in platform.release().lower():
+        if os.path.ismount(HOST_DRIVE):
+            host = shutil.disk_usage(HOST_DRIVE).free / 1e9
+            detail += f", {host:.1f} GB free on C: behind its virtual disk"
+            free = min(free, host)
+        else:
+            detail += ", C: behind its virtual disk is not mounted, so not checked"
+            unread = True
+    level = "FAIL" if free < DISK_FAIL_GB else "WARN" if free < DISK_WARN_GB or unread else "ok"
+    row(level, "disk", detail, "" if level == "ok" else "free space; each worktree is a full checkout")
 
 
 def check_env_keys(root, extra):

@@ -72,7 +72,9 @@ baseline's wide run apart (step 3). `<integration>` below is the repo's integrat
 `development`, or `main` in a main-only repo (`../manage-tickets/github.md`, Integration branch).
 
 1. **Check.** `python3 .claude/skills/one-shot/preflight.py [--keys ...]`. One row per check,
-   `ok`, `WARN` or `FAIL`, each with its fix.
+   `ok`, `WARN` or `FAIL`, each with its fix. The memory and disk rows are the look at the laptop's
+   real memory and disk that comes before any heavy work: under WSL the disk row also counts the
+   Windows drive behind the virtual disk, whose free space inside WSL says nothing about that drive.
 2. **Fix what you can, then check again.** Fast-forward `<integration>`, run
    setup for a missing tool. Never fix by weakening: a dirty tree is the user's work, so ask what
    to do with it rather than committing, stashing or discarding it.
