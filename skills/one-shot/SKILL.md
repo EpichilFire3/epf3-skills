@@ -264,19 +264,21 @@ measure both values on its head.
   of the user's is lost.
 
 Write the row before the next try: `| <k> | <change> | <number> | <second> | <tests> | kept <sha> or
-undone |`, under `## Tries` in the run ledger. A resume first undoes whatever sits past the last kept
-sha, committed or not, as above, logs it, and continues after the last row.
+undone |`, under `## Tries` in the run ledger. While tries run, the ledger reads `Stage: try <k>`. A
+resume that finds it so first undoes whatever sits past the last kept sha, committed or not, as above,
+logs it, and continues after the last row. At any other stage a resume undoes nothing: once the run
+has moved on to ship, what sits past that sha is ship's own work.
 
 **Stop** at the first of: the target reached, the time the user gave, or five tries in a row with no
 gain. The run stops at that time, not after it: start no try past it, and beside each dispatch start
 a background shell that sleeps until it. When the shell ends first, stop the implementer (`TaskStop`)
 and undo the try; a try not yet judged at that time is never kept.
 
-**End.** With at least one try kept, the result lands through `/ship <n>` like any ticket, with the
-stops of Stage 4's table. With none kept, nothing has changed: ship nothing, close the ticket as not
-planned with a `kind=closed` comment (`manage-tickets`, file), and remove the worktree and its
-branch with `git worktree remove` and `git branch -d`. Either way the report lists every try with
-its result.
+**End.** With at least one try kept, set `Stage: ship` before anything else; the result then lands
+through `/ship <n>` like any ticket, with the stops of Stage 4's table. With none kept, nothing has
+changed: ship nothing, close the ticket as not planned with a `kind=closed` comment
+(`manage-tickets`, file), and remove the worktree and its branch with `git worktree remove` and `git
+branch -d`. Either way the report lists every try with its result.
 
 The run asks for nothing more and may do nothing more than any other run.
 
@@ -318,7 +320,7 @@ nothing else in it is machine-read.
 # One-shot: <scope>
 
 Status: running | done | stopped
-Stage: prereqs | design | spec | tickets | build wave <k> | try <k> | report
+Stage: prereqs | design | spec | tickets | build wave <k> | try <k> | ship | report
 Started: <timestamp>
 Brainstorm: .epf3/brainstorm/<slug>.md
 Spec: .epf3/spec/<slug>.md
