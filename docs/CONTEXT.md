@@ -13,7 +13,7 @@ Not the same as a window reload.
 **Dispatch.** One call to the Agent tool, identified by the agent ID the harness gives it.
 
 **Pipeline dispatch.** A dispatch whose agent is a pipeline role (implementer, test-author,
-test-triager, ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
+test-triager, ship-reviewer, visual-reviewer, ui-tester, spec-reviewer, experimenter, debugger,
 clean-room-documenter, clean-room-reviewer). It belongs to the skill that sent it and is recovered by retyping that
 skill's command.
 
@@ -73,7 +73,7 @@ Sonnet. Classified by the deliverable, never by how hard the work looks.
 
 **Merge gate.** The conditions under which `ship` merges a ticket branch without being asked: both
 review axes approved or every blocking finding addressed (a Standards-axis finding given a ruling
-at the breaker counts as addressed), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, in the ship run that reported this
+at the breaker counts as addressed, which a Standards `Bugs` finding never is), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, in the ship run that reported this
 head ready with the target unchanged since, or in the `run-tests` round that recorded this tree
 green), and no CI readiness row that needs the user.
 
@@ -101,13 +101,14 @@ path of the review package for context.
 
 **Ruling.** `ship`'s written decision on a finding: `Ruling: what - why - cost if wrong`. Used to
 dismiss a finding whose evidence does not hold, and to overrule a Standards finding left open at
-the breaker.
+the breaker, a `Bugs` finding excepted.
 
 **Breaker.** The point after the last fix wave and its re-review where open findings stop
-looping. Spec-axis findings hold there; Standards findings get a ruling.
+looping. Spec-axis findings and Standards `Bugs` findings (a bug with a named triggering input) hold
+there; other Standards findings get a ruling.
 
 **Held.** A ship status: the merge stopped on something a person must resolve before it can go
-ahead: a Spec-axis finding or `SPEC` divergence at the breaker, a review axis `not run`, a static failure still open after five fix waves, or a CI
+ahead: a Spec-axis finding, a Standards `Bugs` finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure still open after five fix waves, or a CI
 readiness row that needs the user. Not the same as a deploy stop, which is `ready, awaiting review`
 and is passed by the user's `merge` alone.
 
@@ -299,6 +300,9 @@ is the Fix axis saying a fix cannot be right in the current design.
 **Visual reviewer.** The `visual-reviewer` agent. It reads the visual audit's report and
 screenshots and judges them against the design doc and the visual profile. It reads only: it
 never renders, runs code or fixes.
+
+**Tester.** A `ui-tester` agent that uses the running app as one kind of person would, during
+`ship` on a visual change. Its findings are checked by a second one and gate nothing.
 
 **Visual profile.** The implement goal profile for visual rules (spacing, hierarchy, type, state
 matrix, surface purpose, refuse list), loaded after the frontend profile on a visual change.

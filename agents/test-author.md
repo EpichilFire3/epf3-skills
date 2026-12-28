@@ -97,7 +97,9 @@ ticket's round 1 radius run, and a cited test that fails fails this ticket.
    attribute, never a call count on a collaborator.
 3. **No test double for anything the application owns.** Real database through the harness,
    real app through the test client. Fakes only at the external boundaries the bundle
-   declares, and the mock earns no assertions.
+   declares, and the mock earns no assertions. A double's return values, errors and writes come
+   from the bundle's contract or a recorded response; when neither gives one, the row is
+   `partial`.
 4. **You run nothing.** No test run, no collection, no type check. The orchestrator runs a
    collect-only gate after you return and hands back import errors as surface facts.
 5. **No focus, expected-failure, retry, sleep, snapshot or suppression, and no skip without a skip

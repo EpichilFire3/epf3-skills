@@ -32,12 +32,14 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     (unattended run), skill-feedback.
   - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop,
     whats-left.
+  - UI and wording of requests: ui-change, which names the change behind a vague request and builds
+    switchable versions of a screen.
   - The user's own browser: browser, the rules for working in it through the chrome-devtools server.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
   (core, backend, frontend, frontend-visual and its defaults, python, typescript variants).
 - agents/ holds one definition per subagent role. Pipeline roles: implementer, test-author,
-  test-triager, ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
+  test-triager, ship-reviewer, visual-reviewer, ui-tester, spec-reviewer, experimenter, debugger,
   clean-room-documenter, clean-room-reviewer. Explore overrides the built-in and preloads recon and trail.
   ticket-orchestrator is not a pipeline role: it runs one ticket's chain up to ship's ready stop, or
   to `waiting` while a blocker is open, by dispatching the pipeline roles, for /implement epic and
@@ -79,7 +81,11 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 - skills/ship/visual.md is ship's Visual axis, read when a diff is a visual change: the audit after the
   suite, its output folder under the ship working folder, the static fix waves for measured findings, the
   single run of the visual reviewer (agents/visual-reviewer.md, advisory) and the Visual report line.
-- skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
+- skills/ship/testers.md and tester.py are ship's testers: tester.py serves the preview (with
+  visual-audit.py's start, stop, slot and Playwright pin) and one browser that reaches only local
+  addresses, and its client actions are all a ui-tester's shell may run (hooks/guard-tester.py).
+  Their findings, checked by a second ui-tester, are reported under the Visual line and gate nothing.
+- skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash), guard-tester.py and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
   check-debug-tags.py, implement-tests/hooks/ (three scripts), one-shot/hooks/run_guard.py,
@@ -106,6 +112,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
+- tests/status_board/ runs the status board's recording hook and reader on hook inputs, drives the
+  panel's extension and page, and checks the whats-left skill's text.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore region (install, re-run and
   --remove on temp repos, the tracked-change check, the Onboard items) and of its
   typed-commands.py wiring, a text check of the Onboard section's missing pytest-xdist note, and
@@ -136,6 +144,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   the decision ledger, held tickets and the deploy stop.
   tests/author_reuse/ checks the test-author, implement-tests, run-tests and core profile text for
   `existing` matrix rows and the smallest-input rule.
+  tests/upstream_ideas/ checks the skill, agent and doc text for the outside ideas taken into the
+  review, Demo, escalation, experiment, brainstorm, deploy and research steps.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
@@ -242,8 +252,9 @@ What triggers execution, and what crosses each boundary.
   user typed it on a line of their own message, where typed-commands.py has it run. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
-  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: browser, devops,
-  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
+  ship, skill-feedback, setup-tools, sync-skills, to-tickets. Model-invoked: browser, devops,
+  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, ui-change, unslop, wait-what,
+  whats-left, wizard.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
   - SessionStart: session-brief.py and recover/hooks/journal.py.
@@ -263,13 +274,13 @@ What triggers execution, and what crosses each boundary.
 - Skill overrides. setup.py also writes skillOverrides into the same settings.local.json,
   ship-local and steward off, so epf3's /ship takes the name over Claude Code's bundled /ship and
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
-- Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
+- Agent frontmatter hooks. Only four agents carry them: implementer (PreToolUse, blocks test
   writes and writes outside its worktree, its ledger, worker sidecar and visual folder (the
   ledger's stem and `.visual`) excepted, via
   implement-tests/hooks/guard-implementer-tests.py, which takes the ledger the dispatch handed
   the agent from the dispatch journal, else from the agent's own transcript, and denies every write of an
   agent with no such ledger), test-author (PreToolUse
-  guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
+  guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py), ui-tester (PreToolUse guard-tester.py).
   They fire only inside that agent, and only if the skill is linked and the repo folder trusted;
   guard-dispatch.py refuses to dispatch these agents otherwise. The one-shot skill carries its
   own frontmatter hooks (run_guard.py on PreToolUse and Stop).
@@ -309,7 +320,7 @@ What must stay true. Absences have their own lines.
   It has no SendMessage tool and never continues an agent by messaging it: each resume round is
   a fresh background dispatch of the same agent type, with the first payload plus the resume.
   guard-dispatch.py tells the levels apart by the hook input's agent_type, never by prompt text:
-  inside it only implementer, test-author, test-triager, ship-reviewer, visual-reviewer and
+  inside it only implementer, test-author, test-triager, ship-reviewer, visual-reviewer, ui-tester and
   Explore are allowed.
 - A blocker gates a ticket's merge, never its build. A ticket is claimed, built and tested while a
   blocker is open and not `done`; the ticket orchestrator stops it `waiting` before any review, and
@@ -361,7 +372,7 @@ docs/CONTEXT.md is the glossary: dispatch, pipeline dispatch, pin, merge gate, s
 and the rest. Terms specific to this codebase and not defined there:
 
 - Lane. A route through the skills by what the user starts with. Printed by session-brief.py.
-- Pipeline role. One of the nine agents above. Also called a guarded agent when it carries hooks.
+- Pipeline role. One of the ten agents above. Also called a guarded agent when it carries hooks.
 - Ledger. Per-ticket or per-run state kept in a gitignored folder of the main checkout such as
   .epf3/implement/, .epf3/ship/, .epf3/brainstorm/. Grammar in skills/implement/ledger.md.
 - Profile. A Markdown file of stack or goal rules read by implement and implement-tests.

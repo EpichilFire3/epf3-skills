@@ -251,6 +251,12 @@ def visual_profile_units():
 
 
 @pytest.fixture
+def motion_guide_units():
+    """The plain units of the motion guide beside the visual profile."""
+    return plain_units(_text(PROFILES / "motion.md"))
+
+
+@pytest.fixture
 def visual_profile_rules():
     """The visual profile's rules: the left-margin list items under its "##" sections."""
     return top_level_items(_after_first_level_two(_text(VISUAL_PROFILE)))

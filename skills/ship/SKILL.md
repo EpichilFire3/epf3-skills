@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, beside testers that use the running app once and block nothing, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and on bugs with a named triggering input and rules on other Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -131,6 +131,8 @@ Skip the ticket and say why when any of these holds:
   else.
 - **`visual-reviewer`**, only on a visual change that runs the audit. Missing: the review is `not
   run` and the report names the install gap; it holds nothing, since its findings are advisory.
+- **`ui-tester`**, only on a visual change that runs testers. Missing: the testers line is `not
+  run`, naming the gap; it holds nothing.
 - **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
 
@@ -162,9 +164,9 @@ If `.epf3/ship/` is not ignored, say so in the report and never stage it. `.giti
 skill's to edit.
 
 **Where ship files go.** The ledger and the files beside it (`<n>.diff`, `<n>.prev.diff`,
-`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`, and the folder `<n>.visual/`) are written in the main checkout's `.epf3/ship/`,
-whatever directory the step runs in. A step often runs in the ticket's worktree, and a `.epf3/ship/`
-written there is a folder no later stage reads. Prose in this skill and its branch files names a
+`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`, and the folders `<n>.visual/` and `<n>.testers/`)
+are written in the main checkout's `.epf3/ship/`, whatever directory the step runs in. A step often
+runs in the ticket's worktree, and a `.epf3/ship/` written there is a folder no later stage reads. Prose in this skill and its branch files names a
 file by its short path; a command that writes or reads one by a redirect or a `-F` path sets
 `SHIP` first, in the same Bash call, and names it `"$SHIP/<n>.<ext>"`:
 
@@ -192,7 +194,7 @@ reasons and gives the branch's current head means a run stopped at `ready, await
 ## Process
 
 A branch reference named in this skill (`working-tree.md`, `resume.md`, `moved-target.md`,
-`deploy-stop.md`, `visual.md`) that cannot be found is an install gap: stop and report it as one, the way a
+`deploy-stop.md`, `visual.md`, `testers.md`) that cannot be found is an install gap: stop and report it as one, the way a
 missing agent is reported, and do not improvise the branch.
 
 1. **Resolve and check out.** `checks.md` Setup. Branch mode: the ticket's worktree when `git
@@ -351,7 +353,8 @@ missing agent is reported, and do not improvise the branch.
    wave carrying only such failures is a static fix wave (step 8).
 
 6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`, and the
-   visual reviewer with them when the audit ran (`visual.md`):
+   visual reviewer with them when the audit ran (`visual.md`), and, once per ticket, the testers
+   (`testers.md`):
 
    ```bash
    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
@@ -447,7 +450,9 @@ missing agent is reported, and do not improvise the branch.
    - **Spec axis**, or any open `SPEC` finding: held. The finding is parked as a divergence, or
      as a ticket the user approves. A wrong call here would mark a ticket `done` with
      a criterion it does not meet, so a person decides.
-   - **Standards axis**: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files
+   - **A Standards `Bugs` finding** (it names the input that triggers it): held, as a Spec finding
+     is. A ruling never merges a known bug.
+   - **Standards axis**, any other finding: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files
      nothing, and lists it under `Review first` in the report and
      in the merge message. It counts as addressed for the merge gate: a wrong Standards call is
      one revert away.
@@ -570,6 +575,8 @@ SHIPPED #<n>  <KEY> · <title>
   Stopped    merge triggers a deploy: <pipeline and step> | ready, as asked | target kept moving   (ready only)
   Branch     <branch> (local) -> <target>. head <sha>. merge <sha> | not merged yet
   Revert     git revert -m 1 <merge sha>   (merged only)
+  Not undone  <what the revert leaves behind: migrated or written data, a published package, a changed external service>
+             (merged only, and only when the change touched data or something outside the repo; otherwise no such row)
   Commits    <k>: <sha> <subject> ...  (<k> made by ship)
   Git        branch ok; local only; synced by merging <target> at <sha> | already level; tags none
   Messages   <k> checked, pass | <sha> <what>, reworded
@@ -585,6 +592,7 @@ SHIPPED #<n>  <KEY> · <title>
   Spec       approved | <k> blocking, <k> advisory | not run
   Visual     audit <k> findings, <e> exceptions | review <k> advisory | not run: <reason>
              (<reason>: `not a visual change`, `no Preview command`, or what the audit said when a declared preview failed)
+             Testers: <k> broke, <k> confusing | not run: <reason>, then the Broke and Confusing lists (`testers.md`; only when the audit ran)
   Visual notes  <stress finding> ... | none   (`visual.md`; advisory, nothing is held for them)
   Fix waves  <k> review, <k> static (cap 2 and 5). CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> ruled, <k> parked
   Review first  <Standards finding> - <ruling> ... | none
@@ -606,6 +614,10 @@ Next: <none, merged | devops promotes development to main | review the branch, t
 
 The report ends with the one that applies. `back to run-tests` ends with no `Next:` line: `run-tests`
 starts at once (step 5).
+
+`Not undone` comes from the diff and the ledgers: a migration, a data write, a call that changes an
+outside service, a published artefact, a setting on a host. A change with none of these prints no
+`Not undone` row and no text about it.
 
 `ready, awaiting review` needs the merge gate to hold and a deploy stop, a `ready` word or a
 `moved` stop to stop the merge. Never with a parked finding. `done after merge` needs the merge

@@ -13,9 +13,9 @@ mechanical, for six cases:
    reporting, and a test author that can read the code is not blind.
    .epf3/brainstorm/ is left out on purpose: brainstorm hands its ledger to
    research, which runs in a general agent by design.
-2. A guarded agent (implementer, test-author, debugger) whose frontmatter hook
-   script is missing, or with no python to run it. The harness runs such an
-   agent unguarded and says nothing.
+2. A guarded agent (implementer, test-author, debugger, ui-tester, the clean-room
+   agents) whose guard hook script is missing, or with no python to run it. The
+   harness runs such an agent unguarded and says nothing.
 3. A guarded agent in a repo whose folder is not trusted. Claude Code skips
    frontmatter hooks for an agent defined in an untrusted folder, and says so
    only in the debug log (checked 2026-09-17: trust is per exact folder, not
@@ -59,7 +59,7 @@ OWNER = {
     "implement": "implementer",
     "implement-tests": "test-author",
     "run-tests": "test-triager, implementer or test-author",
-    "ship": "ship-reviewer, visual-reviewer, implementer or test-author",
+    "ship": "ship-reviewer, visual-reviewer, ui-tester, implementer or test-author",
     "diagnose": "debugger or ship-reviewer",
     "experiment": "experimenter",
 }
@@ -68,19 +68,20 @@ GUARD_SCRIPTS = {
     "test-author": ["implement-tests/hooks/guard-test-author.py",
                     "implement-tests/hooks/check-test-hygiene.py"],
     "debugger": ["diagnose/hooks/check-debug-tags.py"],
+    "ui-tester": ["ship/hooks/guard-tester.py"],
     "clean-room-documenter": ["clean-room/hooks/guard-quarantine.py"],
     "clean-room-reviewer": ["clean-room/hooks/guard-quarantine.py"],
 }
 BUILD_LANE = {"implementer", "test-author", "test-triager", "ship-reviewer", "visual-reviewer",
-              "debugger"}
+              "debugger", "ui-tester"}
 CLEANROOM = os.environ.get("EPF3_CLEANROOM_HOME") or os.path.join(os.path.expanduser("~"), ".cleanroom")
 # The pipeline roles: the one copy, which recover's journal loads too.
 PIPELINE = {"implementer", "test-author", "test-triager", "ship-reviewer", "visual-reviewer",
             "spec-reviewer", "debugger", "experimenter", "clean-room-documenter",
-            "clean-room-reviewer"}
+            "clean-room-reviewer", "ui-tester"}
 ORCHESTRATOR = "ticket-orchestrator"
 ORCHESTRATOR_ALLOWS = {"implementer", "test-author", "test-triager", "ship-reviewer",
-                       "visual-reviewer", "Explore"}
+                       "visual-reviewer", "ui-tester", "Explore"}
 # The model table: the only dispatch kinds that name a model. Row -> (roles, named model).
 MODEL_TABLE = {
     "implementer escalation": ({"implementer"}, "opus"),

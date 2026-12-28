@@ -3,12 +3,12 @@
 These files do nothing on their own. `setup-skills` Install links each one into a repo's
 `.claude/agents/` and every skill into `.claude/skills/`. Nothing is committed to the repo.
 
-The `implementer`, `test-author` and `debugger` files carry `hooks:` in their frontmatter that run
+The `implementer`, `test-author`, `debugger` and `ui-tester` files carry `hooks:` in their frontmatter that run
 a script from a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with
 `python3` or else `python`. Two ways those hooks silently do not fire: the skill is not linked, or
 the repo folder is not trusted (Claude Code skips frontmatter hooks for agents from an untrusted
 folder and says so only in its debug log; checked 2026-09-17).
-`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in either
+`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch these four agents in either
 case.
 
 | File | Overrides a built-in? | Activate when |
@@ -20,6 +20,7 @@ case.
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
 | `test-triager.md` | no, new agent | before the first `run-tests` run that has a failure domain |
 | `visual-reviewer.md` | no, new agent | before the first `ship` run on a visual change in a repo with a Preview command; without it the Visual review is `not run` and holds nothing |
+| `ui-tester.md` | no, new agent | before the first `ship` run that runs testers; without it the testers line is `not run` and holds nothing. Install links its hook script |
 | `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
 | `ticket-orchestrator.md` | no, new agent | before the first `/implement epic <e>` or one-shot build stage; not a pipeline role |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
@@ -34,6 +35,7 @@ pins `effort: high`, so the session's effort setting does not reach it.
 | Role | Pin | Effort pin |
 |---|---|---|
 | `implementer`, `experimenter` | Sonnet | none |
+| `ui-tester` | Sonnet | medium |
 | `ticket-orchestrator` | Sonnet | none; 1-hour cache TTL (`experimental.cacheTtl`) |
 | `test-author`, `ship-reviewer`, `visual-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
 
@@ -89,7 +91,7 @@ in the harness around it:
 | **Model cap** | `model: "inherit"`, capped at Opus for first-party. The cap function returns early unless `source === "built-in"`. Disabled by `CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`. | **No** — a custom agent is uncapped, so set `model` explicitly. |
 | **Dispatch nudge** | System-prompt line: *"For broad codebase exploration or research that'll take more than 3 queries, spawn Agent with subagent_type=Explore."* Threshold is a constant, `3`. | **Yes** — retargets to your agent. |
 | **Tool set** | No `tools` field, so it inherits all subagent tools minus the six denied. | Replicated in this file's `disallowedTools`. |
-| **Full prompt replacement** | The markdown body *is* the system prompt — the Claude Code default is not prepended. | The read-only block is cloned verbatim for that reason. |
+| **Full prompt replacement** | The markdown body *is* the system prompt — the Claude Code default is not prepended. | The body states the read-only rule itself for that reason. |
 
 ### What this override changes
 
@@ -104,9 +106,14 @@ in the harness around it:
 4. **Map-first search order**, plus an instruction to report map/code disagreements — which is
    what makes "the map is only a pointer" enforceable rather than aspirational.
 
-Everything else — the read-only block, the strengths and guidelines list, the speed note — is
-cloned verbatim from the built-in. Its prohibition list already covers heredocs, redirects, and
-`/tmp`; a hand-written version would miss those.
+The rest of the prompt is the built-in's wording (compared with Claude Code 2.1.357), except:
+
+- The read-only rule is one hand-written sentence in place of the all-capitals block. It keeps the
+  block's meaning, temporary files, redirects and heredocs included.
+- The guidelines list leaves out the `NEVER use Bash for: mkdir, touch, rm, ...` bullet, which that
+  sentence covers, and the two bullets that say which tool finds files by pattern and which
+  searches contents by regex.
+- The "Report honestly" paragraph near the end is added.
 
 ### Turning built-ins off instead
 
@@ -255,6 +262,7 @@ dispatch (`guard-dispatch.py` refuses `isolation: worktree`). Several run at onc
 
 ```yaml
 model: sonnet
+skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 ```
 
@@ -264,8 +272,8 @@ Superpowers' measurement is that turn count beats token price and that a mid-tie
 floor for implementers working from prose; `sonnet` is that floor. A dispatch names another model
 only by a row of the model table.
 
-**No `skills:` preload.** The process is `worker.md` in the skill directory, which the worker reads
-first; the orchestrator skill is not loaded. The payload carries the skill directory as an
+**`skills: [trail]`**, so the structural tools are used from the first read. The process is
+`worker.md` in the skill directory, which the worker reads first; the orchestrator skill is not loaded. The payload carries the skill directory as an
 absolute path, because the worker document, the profiles and the unslop pass are read from there.
 
 **`tools`, an allowlist.** `Bash`, `Write` and `Edit` to build, `WebFetch` for the docs-first
@@ -418,12 +426,15 @@ agents through exactly that. And the two axis contracts live in one file.
 ```yaml
 model: opus
 effort: high
+skills: [trail]
 tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 ```
 
 **`LSP` and `mcp__trail__*`.** Both read only. The Fix axis asks for everything that depended on
 what changed, and the Standards axis for the helper a new function duplicates: callers and
 references are what those two answer, where `Grep` only finds the name.
+
+**`skills: [trail]`**, so those tools are used from the first read.
 
 **`model: opus`.** Reinvention and silent decisions are judgement against the whole repo and the
 spec, the call happens twice per branch, and a missed finding merges into a branch that deploys.
@@ -474,6 +485,13 @@ from the main thread and from inside the ticket orchestrator and counts it in `P
 - **It loads `CLAUDE.md`.** Context only.
 - **A missing install holds nothing.** The Visual review is `not run` and the report names the gap,
   because its findings never gate the merge.
+
+## `ui-tester.md` - new agent, dispatched by `ship`
+
+Not an override. One or three testers use the running app beside the reviewers, then one more in the
+check role tries to disprove their findings (`skills/ship/testers.md`). `tools: [Bash, Read]`, and its
+`PreToolUse` hook `guard-tester.py` narrows both: the shell runs only the tester script's actions, and
+`Read` opens only its screenshots, so it never reads source or acts on text found in a page.
 
 ## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)
 
@@ -545,6 +563,7 @@ same agent with `SendMessage` to apply the fix. Research: `.epf3/research/diagno
 ```yaml
 model: opus
 effort: high
+skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 hooks:
   Stop: check-debug-tags.py
@@ -559,8 +578,8 @@ instrumentation, the regression test and, after the gate, the fix. `WebFetch` fo
 library that behaves unexpectedly. `LSP` and `mcp__trail__*` for the sweep: every caller of
 what broke, to the depth the cause reaches. No `Agent`.
 
-**No `skills:` preload.** Its procedure is `investigate.md` and `fixing.md`, which the payload's
-skill directory points at. Preloading `SKILL.md` would hand it the orchestrator's steps.
+**`skills: [trail]`**, for the sweep over callers. Its procedure is `investigate.md` and
+`fixing.md`, which the payload's skill directory points at. Preloading `SKILL.md` would hand it the orchestrator's steps.
 
 **`Stop` hook.** `check-debug-tags.py` finds the worktrees a diagnosis ledger records (a
 `Worktree: <role> <absolute path>` line) that git's worktree list still shows, and

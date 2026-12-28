@@ -102,7 +102,7 @@ dirty. The guard lets all of them through.
 
 **Clean**: everything else. The build lane runs in a **new session**, started after release,
 that has never run this skill. `guard-dispatch.py` refuses to dispatch `implementer`,
-`test-author`, `test-triager`, `ship-reviewer`, `visual-reviewer` or `debugger` from a registered
+`test-author`, `test-triager`, `ship-reviewer`, `visual-reviewer`, `ui-tester` or `debugger` from a registered
 session, so building in the dirty session fails mechanically rather than quietly.
 
 The main thread here is dirty by registration, but keep it to paths anyway. It moves files by

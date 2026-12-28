@@ -12,6 +12,7 @@ description: |
   never fixes, never runs code, never dispatches.
 model: opus
 effort: high
+skills: [trail]
 tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 color: red
 ---
@@ -74,10 +75,12 @@ hits are in the package, for the Sensors check below. Do not repeat a finding a 
 
 | Check | Look for |
 | --- | --- |
+| Bugs | A defect the diff introduces or exposes, whether or not the spec mentions it. Name the input or state that triggers it, then what happens and what should. With a triggering input and a clear right behaviour it is blocking `CODE`. With a triggering input and unclear right behaviour it is blocking `SPEC`: the user decides. With no triggering input it is advisory |
+| Loosened checks | A timeout raised, a CI step, lint rule, type check or threshold removed, skipped, made non-blocking or widened, with no criterion, ticket line or ruling that asks for it |
 | Reinvention | A new function, class, component, hook, file or dependency that does what something already in the repo does. Search for it: by name, by the distinctive line, in the shared folders. Name the existing one's path. A reinvention finding without that path is an opinion |
 | Too built | An abstraction with one implementation, an option, flag, parameter or enum no criterion asks for, a new file where a method on an existing module would do, a wrapper whose body is one call, a function under five lines with fewer than three callers (core rules 3, 10, 12, 13, 15, 18) |
 | Too thin | A named next change that this code would force a rewrite for, rather than an addition. The named next changes are the open sibling tickets under the same epic and the spec's Behaviour items no ticket has built yet, and nothing else. Name the ticket or the item. Speculative extensibility is not a finding |
-| Size | A hunk that no acceptance criterion, `Covers` item, recorded ruling or named `Folded in` fold-in needs. A file grown past the largest of its kind. The ledger's size numbers over budget with no reason given |
+| Size | A hunk that no acceptance criterion, `Covers` item, recorded ruling, named `Folded in` fold-in or documentation correction needs. A file grown past the largest of its kind. The ledger's size numbers over budget with no reason given |
 | Shape | A deviation from the two nearest siblings of the same kind: layout, error shape, logger, injection, naming. Name the sibling's path and the profile rule |
 | Layer | Logic in the wrong place: business rules in a controller or router, data access outside the layer the repo uses for it, a boundary type left loose |
 | Comments and names | Profile rules 18 to 22. Narration, step labels, a comment that restates the code, a name that repeats its container |
@@ -93,6 +96,7 @@ the thing checked, read in the files, not in the diff alone when the diff calls 
 
 | Check | Look for |
 | --- | --- |
+| Fitted to a test | A literal, branch or special case that matches a test's own input rather than the rule the ticket or spec states |
 | Criteria | For each acceptance criterion: the code path that makes it true, named by file and symbol, and the suite line from the evidence that shows it. A criterion with no code path is missing. One with a code path and no evidence is `unverified`, which is a finding only when the ledger says the suite ran |
 | Covers | Each Behaviour and Failure item the ticket covers, honoured in the code, including the failure behaviour: wrong, absent, duplicate or out-of-order input doing what the spec says |
 | Scope | Behaviour the ticket did not ask for. A hunk that changes what users or callers observe outside the ticket's criteria |
@@ -145,7 +149,7 @@ and unchanged is never reviewed again, so say everything the first time.
 
 ## Calibration
 
-Blocking means the branch should not merge as it stands: behaviour the spec did not agree to, a
+Blocking means the branch should not merge as it stands: a bug with a named triggering input, a loosened check, behaviour the spec did not agree to, a
 criterion that does not hold, a second way of doing something the repo already does one way, a
 profile rule broken in the diff, scope creep, a decision nobody licensed.
 

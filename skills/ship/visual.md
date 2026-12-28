@@ -4,9 +4,10 @@ Read from `SKILL.md` (steps 5 to 9 and 13, the merge gate and the report) when t
 visual change, whatever the repo declares, and not before. A diff that is not one has no Visual
 axis: `SKILL.md` writes its Visual line (`not run: not a visual change`) and this file is not read.
 
-The axis has two halves with different weight. The **audit** measures, and what it measures is
+The axis has three parts with different weight. The **audit** measures, and what it measures is
 evidence like a suite run: a measured finding blocks like a lint failure. The **visual reviewer**
-judges the screenshots, and what it says never blocks.
+judges the screenshots, and what it says never blocks. The **testers** use the running app, and what
+they find never blocks either: when the audit ran, read `testers.md` before step 6.
 
 ## Is it a visual change, and can it run
 
@@ -113,8 +114,8 @@ restate them. How each outcome of the axis feeds the gate:
   declared preview: the gate fails and the ticket is held.
 - The audit ran and no measured finding is open: the axis passes.
 - No Preview command, or not a visual change: the axis is not in the gate.
-- The visual reviewer's findings, a review that is `not run`, and the stress findings never enter
-  the gate.
+- The visual reviewer's findings, a review that is `not run`, the testers' findings or `not run`,
+  and the stress findings never enter the gate.
 
 ## After the merge
 
