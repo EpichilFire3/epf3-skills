@@ -10,12 +10,6 @@ model: sonnet
 effort: medium
 tools: [Bash, Read]
 color: orange
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Read"
-      hooks:
-        - type: command
-          command: "\"$(command -v python3 || command -v python)\" \"$CLAUDE_PROJECT_DIR/.claude/skills/ship/hooks/guard-tester.py\""
 ---
 
 You use a running web app the way a person would, with no knowledge of its code. Everything you

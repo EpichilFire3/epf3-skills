@@ -10,7 +10,7 @@ properties of the branch and not of a commit. Research: `.epf3/research/ship.md`
 | Layer | Fires on | Covers | Checks | Budget |
 | --- | --- | --- | --- | --- |
 | pre-commit | `git commit`, staged files only | everyone | not on `main` (main-only repos excepted); secrets (gitleaks); whitespace errors and conflict markers in added lines; files over 500 kB; YAML and JSON parse; agent ledgers, scratch and root notes; the stack's lint and format check once the repo has a baseline | a couple of seconds |
-| commit-msg | `git commit`, `git merge` | everyone | subject in the repo's style, 72 characters at most; a `Refs:` or `Closes:` trailer in the last paragraph, merges exempt; a `Fixes:` trailer names a commit and never an issue (`diagnose`) | instant |
+| commit-msg | `git commit`, `git merge` | everyone | subject in the repo's style, 72 characters at most; trailers split by blank lines joined into one block; a `Refs:` or `Closes:` trailer in the last paragraph, merges exempt; a `Fixes:` trailer names a commit and never an issue (`diagnose`) | instant |
 | pre-push | `git push` | everyone | not the default branch; only `main`, `development`, `hotfix/` branches and tags go to origin; every commit the push adds names a ticket; the stack's type check | tens of seconds |
 | guard | Claude Code `PreToolUse` on `Bash` | agents, subagents included | no `--no-verify` or `-n`, no `SKIP=`, `PREK_SKIP=`, `HUSKY=0`, `LEFTHOOK=0`, no `core.hooksPath`; no force push; no push to the default branch (except in a main-only repo, which has no integration branch); no push of any branch but `main`, `development` and `hotfix/`, and no deleting `main` or `development`; no squash or rebase merge | instant |
 | `ship` | `/ship` | the branch | the same config over the whole range, both stages, then `checks.md` and the review | minutes |
@@ -74,8 +74,9 @@ The hooks, once per clone (setup's Install): `prek install --hook-type pre-commi
 --hook-type commit-msg --hook-type pre-push`. Worktrees share `.git/hooks`, so one install covers
 every worktree of a clone.
 
-The guard, once per clone (setup's Install): a `PreToolUse` entry on `Bash` in
-`.claude/settings.local.json` that runs `.claude/skills/ship/hooks/guard-git.py`, so it runs from
+The guard, once per clone (setup's Install): a `PreToolUse` entry in
+`.claude/settings.local.json` that runs `.claude/skills/setup-skills/hooks/guards.py`, which runs
+`ship/hooks/guard-git.py` on `Bash`, so it runs from
 the skills checkout and no tracked file changes. Settings-file hooks fire inside subagents, so
 dispatched workers are covered. Check it:
 

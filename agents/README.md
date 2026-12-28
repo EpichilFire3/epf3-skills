@@ -3,12 +3,15 @@
 These files do nothing on their own. `setup-skills` Install links each one into a repo's
 `.claude/agents/` and every skill into `.claude/skills/`. Nothing is committed to the repo.
 
-The `implementer`, `test-author`, `debugger` and `ui-tester` files carry `hooks:` in their frontmatter that run
-a script from a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with
-`python3` or else `python`. Two ways those hooks silently do not fire: the skill is not linked, or
-the repo folder is not trusted (Claude Code skips frontmatter hooks for agents from an untrusted
-folder and says so only in its debug log; checked 2026-09-17).
-`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch these four agents in either
+The `test-author` and `debugger` files carry `hooks:` in their frontmatter that run a
+script from a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with
+`python3` or else `python`. The `PreToolUse` guards of `implementer`, `test-author` and `ui-tester`
+are not in their frontmatter: `skills/setup-skills/hooks/guards.py`, the one `PreToolUse` hook setup wires, runs
+them by the call's `agent_type`, in the same process as every other guard setup wires for that call.
+Three ways a guard silently does not fire: the skill is not linked, the repo was wired before
+`guards.py`, or the repo folder is not trusted (Claude Code skips hooks from an untrusted folder and
+says so only in its debug log; checked 2026-09-17).
+`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch these four agents in each
 case.
 
 | File | Overrides a built-in? | Activate when |
@@ -298,7 +301,7 @@ working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the 
   `/implement`, or run setup-skills. Every deny names the path and is final: the implementer
   reports blocked and never writes that path another way. `Bash` can write anywhere, and the hook
   does not see it: "only inside your worktree" stays an invariant in the prompt for shell commands.
-- **Test paths are denied by the same frontmatter hook, since 2026-09-15.** `Edit`, `Write` and
+- **Test paths are denied by the same guard, since 2026-09-15.** `Edit`, `Write` and
   `NotebookEdit` on a test path are denied by `guard-implementer-tests.py`; `Bash` writes to
   tests are not caught here but are caught by `run-tests`'s hash check, which reverts the file
   and fails the round. The script runs from the linked `.claude/skills/implement-tests/hooks/`.
@@ -321,7 +324,8 @@ and test-side `HARNESS` repairs. Research: `.epf3/research/implement-tests.md`.
 One reason, and it is the whole design: **blindness has to be a property of the dispatch.** A
 skill runs in the context that invoked it, and that context holds the codebase. A
 general-purpose agent has `Bash` and reads what it likes. Only an agent definition can carry
-a tool allowlist without `Bash` and a `hooks:` block that denies reads outside the test paths.
+a tool allowlist without `Bash`, with a guard keyed on the agent's name that denies reads outside
+the test paths.
 The measured stake is 14 versus 25: tests written with the code in view catch 14 percent of
 its faults, tests written independently catch 25 (arXiv 2607.05139).
 
@@ -332,7 +336,6 @@ model: opus
 effort: high
 tools: [Read, Grep, Glob, Write, Edit]
 hooks:
-  PreToolUse:  guard-test-author.py   on Read|Grep|Glob|Edit|Write|NotebookEdit|Bash
   Stop:        check-test-hygiene.py
 ```
 
@@ -340,11 +343,19 @@ hooks:
 bypass of path deny rules in one move. The author cannot commit; the orchestrator commits by
 path after the gate.
 
-**`PreToolUse` hook.** Denies any of the five tools on a path without a `tests`, `test`
-or `__tests__` directory component below the checkout root or a test-file basename, other than
-`.epf3/implement-tests/` in the main checkout (the author's ledger), resolves `..` and symlinks first, denies `Grep` or `Glob` with no `path`, and denies a
-`Glob` pattern that is absolute, starts at `~` or has a `..` segment. The deny reason tells the
-agent to write a `needs surface` line instead. `Bash` is in the matcher as a second lock.
+**`PreToolUse` guard,** `guard-test-author.py`, run by `guards.py`. Resolves `..` and symlinks, then
+denies any of the five tools on a path without a `tests`, `test` or `__tests__` directory component
+below the checkout root or a test-file basename. Three things pass besides: `.epf3/implement-tests/`
+in the main checkout (the author's ledger); a `Read`, `Grep` or `Glob` inside the `implement-tests`
+skill's own folder; and a `Grep` or `Glob` over a folder of a checkout, the current one when it names
+no `path`, whose glob can match only test file names (`Grep` with `glob: "*.test.ts"`, `Glob` with
+`**/test_*.py`), since test files may sit beside the source. That last check reads the literal start
+and end of the file name in the glob, after expanding braces, and refuses what it cannot read safely:
+a glob with a character class, an escape, a leading `!` or more than four brace groups. Any other
+`Grep` with no `path` is denied, and so is any `Glob` pattern with a `..` segment. Any other `Glob` is
+judged by the literal directories of its pattern joined to its `path`, so one with neither is denied.
+The deny reason tells the agent to write a `needs surface` line instead. `Bash` is in the matcher as
+a second lock.
 
 **`Stop` hook.** Scans every added or modified test file in the working tree and blocks
 completion (exit 2, reason on stderr) on a skip with no skip licence (a reason citing
@@ -490,7 +501,7 @@ from the main thread and from inside the ticket orchestrator and counts it in `P
 
 Not an override. One or three testers use the running app beside the reviewers, then one more in the
 check role tries to disprove their findings (`skills/ship/testers.md`). `tools: [Bash, Read]`, and its
-`PreToolUse` hook `guard-tester.py` narrows both: the shell runs only the tester script's actions, and
+`PreToolUse` guard `guard-tester.py`, run by `guards.py`, narrows both: the shell runs only the tester script's actions, and
 `Read` opens only its screenshots, so it never reads source or acts on text found in a page.
 
 ## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)

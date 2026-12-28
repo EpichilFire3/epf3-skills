@@ -2,6 +2,10 @@
 """SessionStart hook (startup, resume, clear, compact): the lanes, what the
 install or the repo is missing, and the ledgers in flight, injected as context.
 
+Wired twice, so each text is its own hook output under the harness's limit (LIMIT), past which it
+is replaced by a short preview: with no argument it prints the rules text (and sweeps), with --runs
+the unfinished runs and dispatches, newest first.
+
 Seven failures it exists to prevent:
 
 1. The wrong lane. Sixteen skills are user-invoked only, so the model cannot
@@ -47,12 +51,17 @@ import functools
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import time
 
 PROTECTED = {"main"}
-FINISHED = ("done", "fixed")
+# How a finished run's status begins, in the words of the skills that write one.
+FINISHED = ("done", "fixed", "handed off", "closed", "not a bug", "diagnosis only", "rolled back",
+            "refused")
+INTEGRATION_REFS = ["refs/heads/main", "refs/heads/development", "refs/remotes/origin/main",
+                    "refs/remotes/origin/development"]
 LEDGER_SKILLS = ["brainstorm", "implement", "implement-tests", "run-tests", "ship",
                  "diagnose", "experiment", "wizard", "devops", "oneshot"]
 CHAIN_SKILLS = {"implement", "implement-tests", "run-tests", "ship"}
@@ -65,6 +74,8 @@ SKILLS = ["brainstorm", "clean-room", "diagnose", "implement", "implement-tests"
 # turns both off in skillOverrides and reads these names from here.
 REPLACED_SKILLS = ("ship-local", "steward")
 RECENT_DAYS = 14
+# The harness cuts a hook's context past this to a preview.
+LIMIT = 10_000
 SETUP = "python3 <epf3-skills>/skills/setup-skills/setup.py"
 
 LANES = """\
@@ -309,19 +320,33 @@ def merged_tickets(path):
             and status_of(os.path.join(path, name)).lower().startswith("done after merge")}
 
 
+def find_shipped_tickets(root, path):
+    """Ticket numbers whose chain is over: their ship ledger in the folder `path` reads done after
+    merge, or an integration branch carries a `Closes:` trailer for them, whatever a stale ledger
+    still reads. A ticket with a local branch is not shipped by the trailer alone: ship deletes the
+    branch after the merge, once the done comment is written, so the branch is an after-merge run to
+    finish or the new branch of a reopened ticket."""
+    refs = git(root, "for-each-ref", "--format=%(refname)", *INTEGRATION_REFS).split()
+    closed = git(root, "log", *refs, "--grep=^Closes: #",
+                 "--format=%(trailers:key=Closes,valueonly)", "--") if refs else ""
+    branches = git(root, "for-each-ref", "--format=%(refname)", "refs/heads/")
+    return merged_tickets(path) | (set(re.findall(r"#(\d+)", closed))
+                                   - set(re.findall(r"/(\d+)-", branches)))
+
+
 def ledgers(root):
-    """Ledgers changed in the last RECENT_DAYS days, with their age. A merged ticket's chain
-    ledgers are left out and counted on one line instead. Outside the chain, a ledger whose status
-    is finished (done, done with concerns, fixed) is left out, an epic ledger (`epic-<e>.md`)
-    included; in the chain a done stage is where the next stage resumes, so it stays. Ship's
+    """Ledgers changed in the last RECENT_DAYS days, newest first, with their age. A shipped
+    ticket's chain ledgers are left out, and its diagnose ledger when that reads green, the status
+    diagnose hands to ship; any other status there is a new diagnosis of a reopened bug. A
+    ledger whose status is finished (FINISHED) is left out, an epic ledger (`epic-<e>.md`)
+    included, but not a stage before ship: a done one is where the next stage resumes. Ship's
     merge-message file is never listed."""
     now = time.time()
     rows = []
     here = os.path.dirname(os.path.abspath(__file__))
     paths = load_module(os.path.join(here, "paths.py"), "paths")
     main = paths.find_main_checkout(root)
-    merged = merged_tickets(os.path.join(main, paths.FOLDERS["ship"]))
-    hidden = set()
+    shipped = find_shipped_tickets(root, os.path.join(main, paths.FOLDERS["ship"]))
     for skill in LEDGER_SKILLS:
         d = paths.FOLDERS[skill]
         path = os.path.join(main, d)
@@ -336,17 +361,17 @@ def ledgers(root):
             if age > RECENT_DAYS:
                 continue
             ticket = name.split(".", 1)[0]
-            if skill in CHAIN_SKILLS and ticket in merged:
-                hidden.add(ticket)
+            if skill in CHAIN_SKILLS and ticket in shipped:
                 continue
             status = status_of(full)
-            in_chain = skill in CHAIN_SKILLS and not name.startswith("epic-")
-            if not in_chain and status.strip(" *").lower().startswith(FINISHED):
+            state = status.strip(" *").lower()
+            resumes = skill in CHAIN_SKILLS - {"ship"} and not name.startswith("epic-")
+            if not resumes and state.startswith(FINISHED):
                 continue
-            rows.append(f"  {d}/{name} ({age:.0f}d)" + (f" - {status[:60]}" if status else ""))
-    if hidden:
-        rows.append(f"  (ledgers of {len(hidden)} merged tickets not listed)")
-    return rows
+            if skill == "diagnose" and ticket in shipped and state.startswith("green at"):
+                continue
+            rows.append((age, f"  {d}/{name} ({age:.0f}d)" + (f" - {status[:60]}" if status else "")))
+    return [row for _, row in sorted(rows, key=lambda r: r[0])]
 
 
 def unfinished_dispatches(root):
@@ -389,6 +414,59 @@ def get_busy_line():
         return None
 
 
+def fit_lines(lines, note, counted=lambda line: True):
+    """The lines joined, within LIMIT: what does not fit is dropped from the end and `note`, told
+    how many of the dropped lines `counted` picks, closes the text."""
+    text = "\n".join(lines)
+    kept = len(lines)
+    while len(text) > LIMIT:
+        kept -= 1
+        text = "\n".join(lines[:kept] + [note.format(sum(map(counted, lines[kept:])))])
+    return text
+
+
+def runs_text(root, source):
+    """The unfinished dispatches and the ledgers in flight, or "" when there are none."""
+    lines = []
+    cut = unfinished_dispatches(root)
+    if cut:
+        lines.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
+                     "crash or /pause cut off. Tell the user to type /recover; never recover on "
+                     "your own.")
+        lines += cut
+    rows = ledgers(root)
+    if rows:
+        lines.append("LEDGERS IN FLIGHT. Context was compacted: re-read the ledger of the run you "
+                     "were in before your next action; do not redo what it records as done."
+                     if source == "compact" else f"LEDGERS IN FLIGHT (last {RECENT_DAYS} days):")
+        lines += rows
+    # Every run line is indented; the two headings are not, so they are not counted.
+    return fit_lines(lines, "  ({} more not listed)", lambda line: line.startswith("  "))
+
+
+def rules_text(root, session):
+    """The lanes, then what this repo and machine are short of; the leftovers go last, so they are
+    what a text over LIMIT loses."""
+    parts = [LANES]
+    swept, leftovers = sweep_repo(root, session)
+    if swept:
+        parts.append(swept)
+    branch = git(root, "branch", "--show-current")
+    if branch in PROTECTED and not main_only(root):
+        parts.append(f"BRANCH: this checkout is on {branch}, the protected branch. Nothing is "
+                     "committed here; work lands on development or a ticket branch.")
+    found = gaps(root)
+    if found:
+        parts.append("GAPS (say so before running a skill that needs what is missing):\n"
+                     + "\n".join("  - " + g for g in found))
+    busy = get_busy_line()
+    if busy:
+        parts.append(busy)
+    if leftovers:
+        parts.append(leftovers)
+    return fit_lines("\n\n".join(parts).split("\n"), "  ({} more lines left out)")
+
+
 def main():
     if os.environ.get("EPF3_HOOKS") == "off":
         return
@@ -401,40 +479,15 @@ def main():
     if not root or "github.com" not in git(root, "remote", "get-url", "origin"):
         return
 
-    parts = [LANES]
-    swept, leftovers = sweep_repo(root, event.get("session_id"))
-    if swept:
-        parts.append(swept)
-    branch = git(root, "branch", "--show-current")
-    if branch in PROTECTED and not main_only(root):
-        parts.append(f"BRANCH: this checkout is on {branch}, the protected branch. Nothing is "
-                     "committed here; work lands on development or a ticket branch.")
-    found = gaps(root)
-    if found:
-        parts.append("GAPS (say so before running a skill that needs what is missing):\n"
-                     + "\n".join("  - " + g for g in found))
-    rows = ledgers(root)
-    if rows:
-        lead = ("LEDGERS IN FLIGHT. Context was compacted: re-read the ledger of the run you were in "
-                "before your next action; do not redo what it records as done."
-                if event.get("source") == "compact" else f"LEDGERS IN FLIGHT (last {RECENT_DAYS} days):")
-        parts.append(lead + "\n" + "\n".join(rows))
-    cut = unfinished_dispatches(root)
-    if cut:
-        parts.append("UNFINISHED DISPATCHES. Subagents or workflow runs that a VS Code restart, "
-                     "crash or /pause cut off. Tell the user to type /recover; never recover on "
-                     "your own.\n" + "\n".join(cut))
-    if leftovers:
-        parts.append(leftovers)
-
-    busy = get_busy_line()
-    if busy:
-        parts.append(busy)
-
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "SessionStart",
-        "additionalContext": "\n\n".join(parts),
-    }}))
+    if sys.argv[1:] == ["--runs"]:
+        text = runs_text(root, event.get("source"))
+    else:
+        text = rules_text(root, event.get("session_id"))
+    if text:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": text,
+        }}))
 
 
 if __name__ == "__main__":

@@ -2,8 +2,9 @@
 
 The authoring contract is not here. It is the system prompt of the `test-author` subagent,
 staged at `agents/test-author.md` and linked into a repo's `.claude/agents/` by
-`setup-skills`. Its frontmatter hooks run the two scripts in this skill's `hooks/`, through
-the linked `.claude/skills/implement-tests/`. This file is only the message that dispatch
+`setup-skills`. The two scripts in this skill's `hooks/` run through the linked
+`.claude/skills/implement-tests/`: the write and read guard from `guards.py`, the hygiene check
+from the agent's frontmatter. This file is only the message that dispatch
 carries, and when to send it.
 
 ## The dispatch

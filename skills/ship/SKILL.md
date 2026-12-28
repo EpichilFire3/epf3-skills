@@ -125,7 +125,7 @@ Skip the ticket and say why when any of these holds:
 - **`ship-reviewer`** in `.claude/agents/` or `~/.claude/agents/`. Missing: say so and stop, per
   `reviewer-prompt.md`. Never a `general-purpose` reviewer, never a main-thread review.
 - **prek**, or pre-commit, on the path. Missing: install prek per `hooks.md`; it is one binary.
-- **`guard-git.py`** wired in `.claude/settings.local.json`, where `setup-skills` writes it, or in
+- **`guard-git.py`**, run by `guards.py`, wired in `.claude/settings.local.json`, where `setup-skills` writes it, or in
   `.claude/settings.json`, which Claude Code reads too. Missing from both: continue, and the report
   names it as a `setup-skills` gap. `ship` itself never bypasses a hook; the guard is for everyone
   else.
@@ -496,19 +496,19 @@ missing agent is reported, and do not improvise the branch.
 12. **Merge on the gate, or stop.** The merge gate holds (see the intro) and:
     - a deploy stop applies and the user has not said `merge`, or the user gave `ready`: do not
       merge, and read `deploy-stop.md` now.
-    - otherwise: merge, in a detached worktree at the target so no checkout is disturbed:
+    - otherwise: merge and push with `merge.py`, beside this file, in one call. It merges in a
+      detached worktree at the target, so no checkout is disturbed, and writes that worktree's
+      `Worktree: merge` line to the ledger:
 
     ```bash
-    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
-    git fetch origin
-    git worktree add --detach .worktrees/merge-<n> origin/<target>
-    echo "Worktree: merge $PWD/.worktrees/merge-<n>" >> "$SHIP/<n>.md"   # found by this path
-    git -C .worktrees/merge-<n> merge --no-ff <branch> -F "$SHIP/<n>.merge.md"
-    git -C .worktrees/merge-<n> push origin HEAD:refs/heads/<target>
+    python3 <this skill's directory>/merge.py <n> <branch> <target>
     ```
 
+    It prints the merge SHA. Exit 3: the push was refused because the target moved. Exit 1: anything
+    else, nothing pushed; resolve what git printed.
+
     Never squash, never rebase, never fast-forward: one merge commit per ticket is its revert
-    handle. A refused push means the target moved: read `moved-target.md` now. Once pushed, step 13
+    handle. On exit 3 read `moved-target.md` now. Once pushed, step 13
     in this run.
 
 13. **After the merge** (the after-merge run, started by the After the merge paragraph above). `git fetch origin`, then

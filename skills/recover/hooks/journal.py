@@ -757,13 +757,13 @@ def print_status(mine, own, others):
 
 
 def brief_lines(start):
-    """For the session brief: one line per session with unfinished work."""
+    """For the session brief: one line per session with unfinished work, newest first."""
     directory = journal_dir(start)
     if not os.path.isdir(directory):
         return []
     me = claude_process()
     out = []
-    for s in sessions(directory, me):
+    for s in sorted(sessions(directory, me), key=lambda s: str(s["last"] or ""), reverse=True):
         n = len(s["unfinished"]) + len(s["workflows"])
         n -= sum(1 for a in s["unfinished"] if a["status"] == "running")
         if n <= 0:

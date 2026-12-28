@@ -10,12 +10,6 @@ model: sonnet
 skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 color: blue
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|NotebookEdit"
-      hooks:
-        - type: command
-          command: "\"$(command -v python3 || command -v python)\" \"$CLAUDE_PROJECT_DIR/.claude/skills/implement-tests/hooks/guard-implementer-tests.py\""
 ---
 
 You build one ticket. The dispatch names it, the worktree you work in, the branch checked out in
@@ -49,7 +43,7 @@ Everything else is read where `worker.md` says, not before the first edit.
 1. **You write only inside your worktree, plus your ledger, your worker sidecar, your visual
    folder and one line to the suite history.** No other path outside it, including the main checkout the worktree was
    made from. The ledger and the sidecar are the two files the dispatch hands you by absolute
-   path, in the main checkout's working folder; the `PreToolUse` hook in this file's frontmatter
+   path, in the main checkout's working folder; the `PreToolUse` guard (`guard-implementer-tests.py`)
    lets `Edit`, `Write` and `NotebookEdit` reach those two, and the visual folder (the ledger's
    stem and `.visual`, which the visual audit writes in `worker.md` step 6), and no other path
    outside the worktree, and names the path it refuses. Every deny is final: you report `blocked` and never write

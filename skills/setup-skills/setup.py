@@ -41,6 +41,7 @@ from settings_file import load_json, strip_hooks  # noqa: E402  the shared folde
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
+GUARDS_REL = f"{HOOKS_REL}/guards.py"
 JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 # Hooks an older install may have wired whose scripts no longer ship. Still recognised as ours,
 # so a re-run or --remove strips them instead of leaving a hook that points at nothing.
@@ -857,9 +858,14 @@ def is_our_hook(h):
 def hook_settings(py):
     def cmd(rel):
         return f'"{py}" "$CLAUDE_PROJECT_DIR/{rel}"'
+    guards = load_module(SKILLS_ROOT / "skills/setup-skills/hooks/guards.py", "guards")
+    agent_guards = [guard for rows in guards.AGENT_GUARDS.values() for guard in rows]
+    watched = set().union(*(tools for tools, _ in guards.GUARDS + agent_guards))
     return {
         "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
             {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")},
+            {"type": "command", "timeout": 10,
+             "command": cmd(f"{HOOKS_REL}/session-brief.py") + " --runs"},
             {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
         # The dispatch journal: every subagent and workflow run, for /recover after a restart.
         "SubagentStart": [{"hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
@@ -882,20 +888,10 @@ def hook_settings(py):
         # Advisory only: tells the user, never the model, when the context is worth clearing.
         "Stop": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
+        # One process per tool call: guards.py holds which guard watches which tool.
         "PreToolUse": [
-            {"matcher": "Bash", "hooks": [
-                {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)},
-                # Advisory only: a busy line on an unwrapped suite or build, never a denial.
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/suite-advice.py")}]},
-            {"matcher": "Agent|Task", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-dispatch.py")}]},
-            # No new dispatch or workflow run while a usage window is nearly spent.
-            {"matcher": "Agent|Task|Workflow", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-limits.py")}]},
-            {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
-            {"matcher": "Agent|Task|SubagentHandback", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]},
+            {"matcher": "|".join(sorted(watched)), "hooks": [
+                {"type": "command", "timeout": guards.TIMEOUT, "command": cmd(GUARDS_REL)}]},
         ],
     }
 
@@ -1073,7 +1069,7 @@ def install(repo, mode, py, check_only, report):
     if git(repo, "diff", "HEAD", "--stat", "--", ".", ":(exclude).gitignore") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
-                   "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py"):
+                   "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py", "guards.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():

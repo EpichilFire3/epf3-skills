@@ -301,8 +301,10 @@ is the Fix axis saying a fix cannot be right in the current design.
 screenshots and judges them against the design doc and the visual profile. It reads only: it
 never renders, runs code or fixes.
 
-**Tester.** A `ui-tester` agent that uses the running app as one kind of person would, during
-`ship` on a visual change. Its findings are checked by a second one and gate nothing.
+**Tester.** A `ui-tester` agent that uses the running app as one kind of person would, clicking and
+typing, during `ship` on a visual change, and reports what broke and what confused it. Its findings
+are checked by a second one and gate nothing. Not the test-author, which writes tests from a ticket
+without seeing the code.
 
 **Visual profile.** The implement goal profile for visual rules (spacing, hierarchy, type, state
 matrix, surface purpose, refuse list), loaded after the frontend profile on a visual change.
@@ -318,3 +320,24 @@ code when a diff adds it.
 **Stress pass.** The visual audit's second render of each screen with long, unbreakable and
 non-Latin text, and right to left where the design doc names right-to-left users. Its findings
 are advisory.
+
+## Setups
+
+**Full setup.** A project where `/setup-skills` installed the skills with their hooks, ticket rules
+and map.
+
+**Vibe mode.** Working with the rules as advice. Its two hard stops are a leaked secret and a
+force-push over main. It comes from the vibe setup, or for one session from `/vibe` in a project
+with no epf3 setup.
+
+**Vibe setup.** A project where `/setup-skills vibe` installed a smaller set of skills and no
+enforcing hooks beyond the two hard stops. It can move up to the full setup, never the other way.
+
+## Open items
+
+**Open item.** A question, permission or step that a session needs from the user before it can go
+on. It closes when the user replies in that session or dismisses it, never when background work
+wakes the session.
+
+**Status board.** The VS Code panel that lists open items across every project. Not a visual option
+board, which holds design options side by side.

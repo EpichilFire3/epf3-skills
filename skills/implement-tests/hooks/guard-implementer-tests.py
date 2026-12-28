@@ -2,7 +2,7 @@
 """PreToolUse guard for the implementer subagent: no writes to test files, and none outside its
 worktree but its own ledger, worker sidecar and visual folder.
 
-Wired from agents/implementer.md. Makes two of the implementer's invariants mechanical for Edit,
+Run by setup-skills/hooks/guards.py for the implementer's calls only. Makes two of the implementer's invariants mechanical for Edit,
 Write and NotebookEdit: "never edit, skip or delete a test", and "write only inside your
 worktree". What it may write outside the worktree is its ledger, that ticket's worker sidecar
 (the ledger's stem and `.workers`) and that ticket's visual folder (the ledger's stem and

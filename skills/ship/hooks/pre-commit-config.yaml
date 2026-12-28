@@ -3,7 +3,7 @@
 # skills/ship/hooks.md, then run `prek install`. Plain pre-commit reads the same file.
 #
 # Mechanical checks only, on what is staged, in a couple of seconds. Nothing here
-# rewrites a file: a hook that reformats whole files mixes formatting into behaviour
+# rewrites a tracked file: a hook that reformats whole files mixes formatting into behaviour
 # commits. Judgement (size, reuse, too thin, the spec) is ship's reviewer, never a hook.
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
@@ -49,6 +49,31 @@ repos:
         language: pygrep
         entry: '\A(Merge |Revert "|(?=[^\n]{1,72}(\n|\Z))(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9._-]+\))?!?: \S)'
         args: [--multiline, --negate]
+        stages: [commit-msg]
+
+      # Trailers split by blank lines are one block to a reader but not to git, which reads only
+      # the last paragraph: joined before the trailer check below.
+      - id: join-trailers
+        name: one trailer block
+        language: system
+        entry: python3 -c
+        args:
+          - |
+            import re, sys
+            text = open(sys.argv[1], encoding="utf-8", errors="surrogateescape").read()
+            lines = text.split("\n")
+            end = next((i for i, l in enumerate(lines) if l.startswith("# -") and ">8" in l), len(lines))
+            while end and (lines[end - 1].startswith("#") or not lines[end - 1].strip()):
+                end -= 1
+            parts = re.split(r"\n\s*\n", "\n".join(lines[:end]))
+            trailer = r"(BREAKING CHANGE|[A-Za-z][A-Za-z0-9-]*): \S.*(\n([ \t].*|(BREAKING CHANGE|[A-Za-z][A-Za-z0-9-]*): \S.*))*"
+            first = len(parts)
+            while first > 1 and re.fullmatch(trailer, parts[first - 1]):
+                first -= 1
+            if len(parts) - first > 1:
+                joined = "\n\n".join(parts[:first] + ["\n".join(parts[first:])])
+                open(sys.argv[1], "w", encoding="utf-8", errors="surrogateescape").write(
+                    "\n".join([joined] + lines[end:]))
         stages: [commit-msg]
 
       - id: commit-trailer

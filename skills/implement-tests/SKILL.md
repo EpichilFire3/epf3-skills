@@ -63,8 +63,8 @@ Skip the ticket and say why when any of these holds:
 ## Install check
 
 Before the first dispatch: `test-author` must be in `.claude/agents/` or `~/.claude/agents/`,
-this skill linked at `.claude/skills/implement-tests/` (its `hooks/` holds the two scripts the
-agent's frontmatter runs), and the repo folder trusted by Claude Code (otherwise it skips the agent's frontmatter hooks). `python3` or `python` must be on the path. If any
+this skill linked at `.claude/skills/implement-tests/` (its `hooks/` holds the agent's two
+guards, the one `guards.py` runs and the one its frontmatter runs), and the repo folder trusted by Claude Code (otherwise it skips both). `python3` or `python` must be on the path. If any
 is missing, say which and stop: `setup-skills` installs the first two. Do not dispatch `general-purpose`, and do not write the tests in
 the main thread: the main thread has the codebase in context and the blindness is the whole
 product. See `test-author-prompt.md`.
