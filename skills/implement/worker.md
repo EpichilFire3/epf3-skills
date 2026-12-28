@@ -41,7 +41,7 @@ dependencies per `../ship/checks.md`, Worktree dependencies. It starts in the ma
 every shell command runs from the worktree and every file-tool path is absolute.
 
 2. **Read**, in this order, and write what was found to the ledger.
-   - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Out of scope`.
+   - **The ticket**: `What to build`, `Acceptance criteria`, `Covers`, `Demo`, `Out of scope`.
    - **The spec, narrowed.** An `origin=minidiff` ticket has none; skip this item, the body is the
      authority. Otherwise the Behaviour and Failure items named in `Covers`, the Data flow
      paths that touch them, `Technical constraints` in full, `Rejected options` in full, and
@@ -114,7 +114,13 @@ every shell command runs from the worktree and every file-tool path is absolute.
    path is a guess. Those become blocked.
 
 5. **Edit.** Follow the plan and the profile. A deviation from the plan is written to the ledger
-   as a ruling before it is made. Nothing outside the plan.
+   as a ruling before it is made. Nothing outside the plan, except the documentation correction below.
+
+   **Documentation the change makes wrong** (a README, a file under `docs/`, a usage or help text) is
+   corrected in this step, whether or not the plan named it. Correct what is now false; write no new
+   documentation. Each corrected path goes on the report's `Docs` row, and those lines are not counted
+   by the size check or the `Budget` line. A doc the ticket itself asks for is ordinary work and is
+   counted.
 
 6. **Verify.** The stack profile's commands: format, lint, type check, the regeneration command
    for any generated file, and the two test runs below. With no stack profile, the static
@@ -186,6 +192,14 @@ every shell command runs from the worktree and every file-tool path is absolute.
    audit `unverified` with that reason, and the ticket still reports `done`; ship holds it if the
    preview still fails there. Stress findings are advisory and need no fix.
 
+   **The Demo**, when the ticket has one: run it once, on the committed head, before handing over,
+   with a timeout, and put what it printed or showed in the report's `Demo` row. For a UI, start the
+   app with the `Preview command` of the repo's `## Agent workflow` block (under `epf3-slot`, stopped
+   afterwards by its process ID), and do the Demo's steps against its URL. A Demo that cannot run in
+   the worktree (no Preview command, it needs a person, a credential or a service the worktree does
+   not have, or a side effect outside the worktree) reads `not run: <reason>`, and the handover goes
+   ahead. It is never faked by a test run.
+
 7. **Unslop.** Read `unslop-code.md`, next to this file, now: this is its first read. Run it over
    `git diff <base>...HEAD` and the working tree. Fix what the diff introduced. Report what it did not.
 
@@ -239,6 +253,8 @@ IMPLEMENTED #<n>  <KEY> · <title>
   Criteria
     - [x] Given <...>, then <...>.  Evidence: <command>, <what it printed>
     - [ ] Given <...>, then <...>.  Not verified: <why>
+  Demo       <the Demo line>: <what it printed or showed> | not run: <reason> | none in the ticket
+  Docs       <documentation paths corrected> | none
   Files      touched <n>. added <n>: <path> (sibling <path>; <existing file> checked because <why>)
   Audit      <last audit report path, k measured findings open: <list> | unverified: <reason> | not run: no Preview command>   (a visual change only)
   Rulings    <n>. <one line each>
