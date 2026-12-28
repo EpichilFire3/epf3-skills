@@ -4,7 +4,8 @@
 
 A collection of small, independent tools that improve Claude Code. Each tool is its own folder under
 the tools folder with its own README, installer and uninstaller, so a user can take one tool without the
-others. Today there are six tools. wsl-notify: native Windows toasts for Claude Code sessions
+others. Today there are seven tools. status-board: a VS Code panel listing what is blocked on the user
+across every Claude Code session. wsl-notify: native Windows toasts for Claude Code sessions
 running inside WSL, where clicking a toast brings the owning VS Code window forward with that
 session open in the Claude sidebar. input-cap: a lower height cap on the Claude Code VS Code chat
 input, kept across extension updates. weekly-warning: Claude Code's weekly usage-limit warning
@@ -38,13 +39,20 @@ browser: connects Claude Code to the browser already open on Windows, through an
   `install.py` that packs and installs it with the shared `install_into_editors` (`build_vsix` and each editor
   server's CLI), and an `uninstall.py`. They wire no hook. slash-enter's `extension/patch.js` rewrites
   `webview/index.js` and keeps `index.js.slash-enter-orig`; its `uninstall.py` restores from that backup.
+- `status-board/` - `records.py`, the recording hook (SessionStart, UserPromptSubmit, PermissionRequest,
+  PostToolBatch, Stop; run in place from the main checkout) and the reader the panel and `/whats-left`
+  share; `extension/`, the panel; `install.py` and `uninstall.py`. State lives in
+  `~/.local/state/claude-status-board/`: `sessions/` (one record each), `request.json` (the window
+  asked to open a row tells the one that owns it) and `windows/` (each window's folders, so the board
+  knows which one to bring forward).
 - `browser/` - `install.py` asks Windows (one PowerShell probe) for the browser, its profile folder and
   Node, then registers `chrome-devtools-mcp` as a user-scope MCP server through the `claude` CLI;
   `uninstall.py` removes it and restores what it replaced. No hooks.
 
 In wsl-notify, `install.py` imports `detect` and installs the extension with the shared `install_into_editors`; `uninstall.py` imports `strip_ours` and
 `write_settings` from `install`. All three tools' installers (input-cap, wsl-notify, weekly-warning) also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
-same two helpers the skills installer uses. The hook and the extension import nothing from the repo.
+same two helpers the skills installer uses. status-board's installer also takes reading and rewriting
+`settings.json` and the linked-worktree refusal from there. The hook and the extension import nothing from the repo.
 
 ## Boundaries and entry points
 
@@ -126,7 +134,7 @@ same two helpers the skills installer uses. The hook and the extension import no
 ## Setup and CI
 
 No build, linter or CI. The tests live at the repo root (`tests/tool_install/`, `tests/tools_import/`,
-`tests/setup_tools/`) and run with pytest. Each tool runs from its folder; for wsl-notify,
+`tests/setup_tools/`, `tests/status_board/`) and run with pytest. Each tool runs from its folder; for wsl-notify,
 `python3 detect.py` is both the pre-install check and the doctor, and `--dry-run` on install and
 uninstall shows every change without making it. They only work on Windows with WSL 2 and
 `powershell.exe` reachable from WSL.

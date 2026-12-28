@@ -11,8 +11,8 @@ outside the repo ships an `install.py` and an `uninstall.py` that reverses it, b
 New tools also get a row in the table in `tools/README.md`.
 
 There is no build system or linter. The tests live at the repo root, under `tests/tool_install/`,
-`tests/tools_import/` and `tests/setup_tools/`, and run with pytest. Everything is stdlib-only Python 3.8+ (no `match`, no
-`X | Y` type unions) plus plain-JS VS Code extensions with no npm dependencies (`wsl-notify`, `group-right`, `slash-enter`).
+`tests/tools_import/`, `tests/setup_tools/` and `tests/status_board/`, and run with pytest. Everything is stdlib-only Python 3.8+ (no `match`, no
+`X | Y` type unions) plus plain-JS VS Code extensions with no npm dependencies (`wsl-notify`, `group-right`, `slash-enter`, `status-board`).
 
 ## wsl-notify
 
@@ -92,7 +92,7 @@ first) and the installed extension's CSS.
 - **`patch.py` is standalone on purpose**: it runs as the hook in place from the main checkout and keeps its config in `~/.local/share/claude-input-cap/`. `install.py` and `uninstall.py` import it for its paths and functions, and `uninstall.py` imports
   `strip_ours`, `write_settings` and friends from `install`.
 - **`MARKER = "claude-input-cap"`** or the `/tools/input-cap/` path must appear in the hook command; `strip_ours` finds our hook by either.
-- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all six tools: the hook tools because their hooks point into the checkout, the two extension tools so the installed extension is the merged one, browser so the installed server entry is the merged one; `--dry-run` still works.
+- **Real installs refuse a linked worktree** (`refuse_linked_worktree`), in all seven tools: the hook tools because their hooks point into the checkout, the two extension tools so the installed extension is the merged one, browser so the installed server entry is the merged one; `--dry-run` still works.
 - **Both input layers are capped together.** The input is a `contenteditable` (`messageInput_<hash>`)
   under a mirror that draws the coloured text (`mentionMirror_<hash>`). The class names are read from each
   build's CSS, and a build missing either is left alone and reported once as unsupported.
@@ -174,6 +174,33 @@ Installed the same way as `group-right`, marker `~/.local/share/claude-slash-ent
   it back over `index.js` and deletes it in every `anthropic.claude-code-*` folder of each editor
   server. The extension's `deactivate` restores nothing, so without that step an uninstall leaves the
   patch in place.
+
+## status-board
+
+A panel in VS Code's right sidebar listing what is blocked on the user across every Claude Code
+session. `records.py` is both the recording hook and the one reader (`list`, `dismiss`).
+
+### Commands (run from `status-board/`)
+
+```bash
+python3 install.py --dry-run
+python3 install.py                  # refuses a linked worktree; reload the editor windows afterwards
+python3 uninstall.py --dry-run
+python3 records.py list             # the board as JSON
+```
+
+`install.py` and `uninstall.py` without `--dry-run` change the real `~/.claude/settings.json` (backed up
+first) and the editor's WSL server. `uninstall.py` also deletes the records.
+
+### Invariants
+
+- **`records.py` is standalone on purpose**: it runs as the hook in place from the main checkout.
+- **The panel and `/whats-left` read only through `records.py list`**, found by the `reader` entry of
+  `~/.local/share/claude-status-board/config.json`.
+- **A hook failure never reaches the session**: hook mode catches everything and the command ends in
+  `|| true`.
+- **`MARKER = "/tools/status-board/"`** must appear in the hook command; `strip_ours` finds our hook by it.
+- Records are mode 0600 in a 0700 folder, and nothing is sent off the machine.
 
 ## browser
 

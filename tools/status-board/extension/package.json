@@ -1,0 +1,38 @@
+{
+  "name": "claude-status-board",
+  "displayName": "Claude Status Board",
+  "description": "Lists what is blocked on you across every Claude Code session.",
+  "publisher": "epichilfire3",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "claudeStatusBoard",
+          "title": "Status Board",
+          "icon": "$(checklist)"
+        }
+      ]
+    },
+    "views": {
+      "claudeStatusBoard": [
+        {
+          "type": "webview",
+          "id": "claudeStatusBoard.view",
+          "name": "Status Board"
+        }
+      ]
+    }
+  }
+}
