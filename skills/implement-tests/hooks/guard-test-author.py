@@ -11,7 +11,8 @@ test file or conftest, or the implement-tests working folder of the main checkou
 the author's ledger (paths.py names it); and reads (never writes) inside this skill's own
 directory, where the author's profiles and checklist live. Everything
 else, any Grep or Glob without a path inside those, and any Glob pattern
-that could match outside its path, is denied with a reason that tells the
+with a .. segment (a Glob is judged by the literal directories of its pattern, joined to its
+path), is denied with a reason that tells the
 agent what to do instead. Bash is denied outright; the
 agent has no Bash tool, this is the second lock.
 
@@ -63,6 +64,16 @@ def load_module(path, name):
     return module
 
 
+def split_glob(pattern: str) -> tuple[str, str]:
+    """(the directories before the first wildcard, the rest) of a Glob pattern."""
+    parts = pattern.split("/")
+    at = next((i for i, p in enumerate(parts[:-1]) if set(p) & set("*?[{")), len(parts) - 1)
+    head = "/".join(parts[:at])
+    if at and not head:
+        head = "/"  # an absolute pattern with its wildcard in the first component
+    return head, "/".join(parts[at:])
+
+
 def allowed(path: str, cwd: str, rules: ModuleType, ledger_dir: str) -> bool:
     full = os.path.realpath(os.path.join(cwd, path))
     if full == ledger_dir or full.startswith(ledger_dir + os.sep):
@@ -106,15 +117,19 @@ def main() -> None:
              f"else comes from the surface bundle in {ledger_folder}/.")
 
     target = next((tool_input.get(f) for f in PATH_FIELDS if tool_input.get(f)), None)
+    pattern = tool_input.get("pattern") or ""
+    if tool == "Glob":
+        # A Glob stays under its pattern's literal directories, so they are what it searches.
+        base, pattern = split_glob(os.path.expanduser(pattern))
+        if base:
+            target = os.path.join(target or cwd, base)
 
     if tool in ("Grep", "Glob") and not target:
         deny(f"{tool} needs a path inside the test directory. Pass "
              f"path: <tests dir> or read the surface bundle instead.")
 
-    pattern = tool_input.get("pattern") or ""
-    if tool == "Glob" and (os.path.isabs(os.path.expanduser(pattern))
-                           or PARENT_SEGMENT.search(pattern)):
-        deny(f"Glob pattern {pattern} reaches outside its path. Keep the pattern "
+    if tool == "Glob" and PARENT_SEGMENT.search(tool_input.get("pattern") or ""):
+        deny(f"Glob pattern {tool_input['pattern']} reaches outside its path. Keep the pattern "
              "relative to the test directory: no '..' segment, not absolute, not "
              "starting at '~'.")
 
