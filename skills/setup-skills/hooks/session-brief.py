@@ -320,31 +320,33 @@ def merged_tickets(path):
             and status_of(os.path.join(path, name)).lower().startswith("done after merge")}
 
 
-def closed_tickets(root):
-    """Ticket numbers an integration branch carries a `Closes:` trailer for and no unmerged branch
-    is named after: merged, whatever their ship ledger still reads."""
+def find_shipped_tickets(root, path):
+    """Ticket numbers whose chain is over: their ship ledger in the folder `path` reads done after
+    merge, or an integration branch carries a `Closes:` trailer for them, whatever a stale ledger
+    still reads. A ticket with a local branch is never one: ship deletes the branch after the merge,
+    once the done comment is written, so the branch is an after-merge run to finish or the new
+    branch of a reopened ticket."""
     refs = git(root, "for-each-ref", "--format=%(refname)", *INTEGRATION_REFS).split()
-    if not refs:
-        return set()
     closed = git(root, "log", *refs, "--grep=^Closes: #",
-                 "--format=%(trailers:key=Closes,valueonly)", "--")
-    unmerged = git(root, "branch", "--format=%(refname:short)",
-                   *[arg for ref in refs for arg in ("--no-merged", ref)])
-    return set(re.findall(r"#(\d+)", closed)) - set(re.findall(r"/(\d+)-", unmerged))
+                 "--format=%(trailers:key=Closes,valueonly)", "--") if refs else ""
+    branches = git(root, "for-each-ref", "--format=%(refname)", "refs/heads/")
+    return ((merged_tickets(path) | set(re.findall(r"#(\d+)", closed)))
+            - set(re.findall(r"/(\d+)-", branches)))
 
 
 def ledgers(root):
-    """Ledgers changed in the last RECENT_DAYS days, newest first, with their age. A merged
-    ticket's chain ledgers are left out. Outside the chain, a ledger whose status
-    is finished (FINISHED) is left out, an epic ledger (`epic-<e>.md`)
-    included; in the chain a done stage is where the next stage resumes, so it stays. Ship's
+    """Ledgers changed in the last RECENT_DAYS days, newest first, with their age. A shipped
+    ticket's chain ledgers are left out, and its diagnose ledger when that reads green, the status
+    diagnose hands to ship; any other status there is a new diagnosis of a reopened bug. A
+    ledger whose status is finished (FINISHED) is left out, an epic ledger (`epic-<e>.md`)
+    included, but not a stage before ship: a done one is where the next stage resumes. Ship's
     merge-message file is never listed."""
     now = time.time()
     rows = []
     here = os.path.dirname(os.path.abspath(__file__))
     paths = load_module(os.path.join(here, "paths.py"), "paths")
     main = paths.find_main_checkout(root)
-    merged = merged_tickets(os.path.join(main, paths.FOLDERS["ship"])) | closed_tickets(root)
+    shipped = find_shipped_tickets(root, os.path.join(main, paths.FOLDERS["ship"]))
     for skill in LEDGER_SKILLS:
         d = paths.FOLDERS[skill]
         path = os.path.join(main, d)
@@ -359,11 +361,14 @@ def ledgers(root):
             if age > RECENT_DAYS:
                 continue
             ticket = name.split(".", 1)[0]
-            if skill in CHAIN_SKILLS and ticket in merged:
+            if skill in CHAIN_SKILLS and ticket in shipped:
                 continue
             status = status_of(full)
-            in_chain = skill in CHAIN_SKILLS and not name.startswith("epic-")
-            if not in_chain and status.strip(" *").lower().startswith(FINISHED):
+            state = status.strip(" *").lower()
+            resumes = skill in CHAIN_SKILLS - {"ship"} and not name.startswith("epic-")
+            if not resumes and state.startswith(FINISHED):
+                continue
+            if skill == "diagnose" and ticket in shipped and state.startswith("green at"):
                 continue
             rows.append((age, f"  {d}/{name} ({age:.0f}d)" + (f" - {status[:60]}" if status else "")))
     return [row for _, row in sorted(rows, key=lambda r: r[0])]
