@@ -141,7 +141,8 @@ that a strength instead of a handicap.
     real corpus, whatever the criterion. A criterion stated about real data (a median, a share, a
     count over the corpus) is a claim only a recorded run measures; the test checks the code that
     produces it on the smallest fixture that fails when the code is wrong. Prevents: a suite that
-    spends minutes parsing documents where a three-line input proves the same behaviour.
+    spends minutes parsing documents where a three-line input proves the same behaviour. A very
+    slow test is a defect, not a cost to accept: make its input or setup smaller before finishing.
 
 ## The mutation check, before finishing
 

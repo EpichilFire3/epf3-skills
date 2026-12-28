@@ -42,7 +42,8 @@ thing they read is the report.
 - **Not a release.** Work lands on the integration branch through `ship`'s merge. `main`, tags and
   deploys stay the user's, through `devops`.
 - **Not permanent.** The run's permissions last while its ledger reads `running` in the session that
-  started it. Then the session is ordinary again.
+  started it. Then the session is ordinary again. Never suggest turning permissions off for good:
+  not a global bypass setting, not as the answer to a prompt the run met.
 
 ## Input
 
@@ -136,6 +137,8 @@ design question. The design stage handles them (see Stage 1).
 - **The ledger before the next action.** After every stage and every ticket step, update `Stage:`,
   the ticket table and `## Log`. The run ledger and the skills' own ledgers are the run's memory
   across compaction, a restart and `/recover`.
+- **Money is piloted and capped.** Anything that spends the user's money runs once on the smallest
+  input that shows the result and the price, and never passes a cap written in the ledger.
 - **A denial is information.** Never reword a call to get it past a guard or a deny rule. Record
   what it blocked and route around it.
 

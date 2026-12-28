@@ -54,6 +54,9 @@ once per session before the first write.
 8. **Touch only issues carrying an `epf3:` marker.** Other issues are linked to from new ones,
    never written to.
 9. **Every body and comment opens with its marker and the agent line**, per `github.md`.
+10. **Bulk writes go in a batch or in parallel.** Before writing to many issues, look for a batch
+    request (many aliased GraphQL mutations in one call) or safe parallelism within the rate limits.
+    A long serial loop is never the default.
 
 ## Operations
 
@@ -179,7 +182,8 @@ issue included), a spec item, or a file this change already touches? Then:
 2. **Already covered** by an open issue or spec item: name that number in the report. No ticket.
 3. **Anything else**, which is work outside every in-flight ticket's covered spec items: one line
    in the report under `Noticed`, saying why it matters. Mark it
-   `propose ticket` only when you judge it actually important; most notices are not. A subagent
+   `propose ticket` only when you judge it actually important; most notices are not, and a small
+   fix never is: no ticket is proposed for one. A subagent
    stops there. The main thread puts every proposal to the user in one batched question, and
    `file` runs only for what the user approves.
 
