@@ -1317,9 +1317,13 @@ def main():
             continue
         common = Path(git(repo, "rev-parse", "--git-common-dir"))
         common = common if common.is_absolute() else repo / common
-        # A sweep refreshes a vibe repo as it is; naming it, or running in it, moves it up.
-        vibe = args.vibe or (swept and bool((load_json(common / "epf3-install.json") or {}).get("vibe")))
-        if not vibe and "github.com" not in git(repo, "remote", "get-url", "origin"):
+        # Only a run inside a vibe repo moves it up: a sweep, or /sync-skills naming every
+        # installed repo, refreshes it as it is.
+        inside = bool(here) and Path(here).resolve() == repo
+        was_vibe = bool((load_json(common / "epf3-install.json") or {}).get("vibe"))
+        vibe = args.vibe or (was_vibe and not inside)
+        # A vibe install needs no GitHub origin, so neither does taking it out.
+        if not vibe and not (args.remove and was_vibe) and "github.com" not in git(repo, "remote", "get-url", "origin"):
             print("  skipped: origin is not a GitHub repo")
             failed = True
             continue

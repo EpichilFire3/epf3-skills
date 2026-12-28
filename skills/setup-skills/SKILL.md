@@ -326,10 +326,10 @@ No plugin, no trail wiring, no hook that enforces or nudges, and no GitHub origi
   missing or broken the commit goes through and says it was not scanned. A git hook of your own with
   one of those names is left in place and reported as a `PROBLEM`: that stop is then not installed.
 - **A project with the full setup has no vibe mode.** `vibe` changes nothing there; name `minidiff`.
-- **Moving up.** A plain `/setup-skills` in a vibe project installs the full setup and takes the two
+- **Moving up.** A plain `/setup-skills` run inside a vibe project installs the full setup and takes the two
   vibe hooks out. When its output says `moved up`, run Onboard straight after: it adds the commit
-  gate and writes the map. Earlier commits are neither rewritten nor checked. A sweep of sibling
-  repos from the `epf3-skills` checkout leaves a vibe project on vibe.
+  gate and writes the map. Earlier commits are neither rewritten nor checked. A run from outside
+  the project, a sweep or `/sync-skills` naming it, refreshes it and leaves it on vibe.
 
 Every run also writes two commands into the user's skills folder (`~/.claude/skills`, or under
 `CLAUDE_CONFIG_DIR`), so they can be typed in a project with no epf3 files: `/setup-skills`, and
