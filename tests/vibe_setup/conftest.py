@@ -201,11 +201,15 @@ class Machine:
     def head(self, repo, ref="HEAD"):
         return self.git(repo, "rev-parse", ref)
 
-    def make_repo(self, name, origin):
-        """A repo on main with one commit, and a `feature` branch beside it."""
+    def hooks_path(self, repo):
+        """The repo's own core.hooksPath, or "" when it has none."""
+        return self.git(repo, "config", "--local", "--default", "", "--get", "core.hooksPath")
+
+    def make_repo(self, name, origin, branch="main"):
+        """A repo on `branch` with one commit, and a `feature` branch beside it."""
         root = self.tmp / name
         root.mkdir()
-        self.git(root, "init", "-q", "-b", "main")
+        self.git(root, "init", "-q", "-b", branch)
         self.git(root, "remote", "add", "origin", origin)
         self.commit_without_hooks(root, "README.md", "example\n")
         self.git(root, "branch", "feature")
@@ -219,6 +223,7 @@ class Machine:
         return {
             "files": tree(repo),
             "git hooks": tree(git_dir / "hooks"),
+            "epf3 hooks": tree(git_dir / "epf3-hooks"),
             "git info": tree(git_dir / "info"),
             "git config": (git_dir / "config").read_bytes(),
             "manifests": {path.name: path.read_bytes() for path in git_dir.glob("*.json")},

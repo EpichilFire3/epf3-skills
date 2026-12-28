@@ -1,7 +1,7 @@
 """In a project with the vibe setup only a staged secret and a force-push over main are stopped.
 
 Spec upstream-adoption, Behaviour 31 and 32, Failure 55 and 65 and the data flow "Commit in vibe
-mode"; ticket UA-05, criteria 2 to 5 and the Demo. The seam is git itself, run from a shell as a
+mode"; ticket UA-05, criteria 2 to 5, the Demo and ruling (1) of the ledger's round 2. The seam is git itself, run from a shell as a
 person types it or as Claude Code's Bash tool runs it, with the real secret scanner.
 """
 
@@ -28,10 +28,37 @@ def crash_git_hook(machine):
         script = machine.tmp / "crashing.py"
         if CRASHES[how] is not None:
             script.write_text(CRASHES[how], encoding="utf-8")
-        path = repo / ".git" / "hooks" / hook
+        path = repo / ".git" / "epf3-hooks" / hook
         path.write_text(path.read_text(encoding="utf-8").replace(str(VIBE), str(script)), encoding="utf-8")
 
     return crash
+
+
+@pytest.fixture
+def remote_allows_any_deletion(machine):
+    """Let a bare repository delete its default branch too, so that only the stop can refuse it."""
+
+    def allow(origin):
+        machine.git(origin, "config", "receive.denyDeleteCurrent", "ignore")
+
+    return allow
+
+
+@pytest.fixture
+def repo_without_main(machine, remote_allows_any_deletion):
+    """Build a vibe project with no main, here or on its remote, whose default branch is `default`."""
+
+    def build(default):
+        origin = machine.tmp / "default-origin.git"
+        origin.mkdir()
+        machine.git(origin, "init", "-q", "--bare", "-b", default)
+        remote_allows_any_deletion(origin)
+        root = machine.make_repo("own-default", str(origin), branch=default)
+        machine.git(root, "push", "-q", "origin", default, "feature")
+        machine.setup(root, "--vibe")
+        return root
+
+    return build
 
 
 # Criterion 2: nothing is demanded of a commit, and it is recorded as written.
@@ -136,6 +163,70 @@ def test_a_force_push_over_main_commits_never_fetched_is_refused(machine, vibe_r
 
     after = machine.git(vibe_repo, "ls-remote", "origin", "refs/heads/main")
     assert (result.returncode != 0, refusal_names(result, "main"), after) == (True, True, before), described(result)
+
+
+# Ruling (1), round 2: the protected branch is main, or the default branch of a repo with no main, and
+# deleting it is refused too.
+
+
+@pytest.mark.parametrize("push", ["git push origin --delete main", "git push origin :main"], ids=["delete", "refspec"])
+def test_a_push_that_deletes_main_is_refused(
+    machine, vibe_repo, described, refusal_names, remote_allows_any_deletion, push
+):
+    remote_allows_any_deletion(machine.tmp / "origin.git")
+    before = machine.git(vibe_repo, "ls-remote", "origin", "refs/heads/main")
+
+    result = machine.shell(vibe_repo, push)
+
+    after = machine.git(vibe_repo, "ls-remote", "origin", "refs/heads/main")
+    assert (result.returncode != 0, refusal_names(result, "main"), after) == (True, True, before), described(result)
+
+
+@pytest.mark.parametrize("push", ["git push --force origin", "git push origin --delete"], ids=["force", "delete"])
+@pytest.mark.parametrize("default", ["master", "trunk"])
+def test_the_default_branch_of_a_repo_without_main_is_protected(
+    machine, repo_without_main, described, refusal_names, default, push
+):
+    root = repo_without_main(default)
+    before = machine.git(root, "ls-remote", "origin", f"refs/heads/{default}")
+    machine.rewrite_tip(root)
+
+    result = machine.shell(root, f"{push} {default}")
+
+    after = machine.git(root, "ls-remote", "origin", f"refs/heads/{default}")
+    assert (result.returncode != 0, refusal_names(result, default), after) == (True, True, before), described(result)
+
+
+def test_a_force_push_of_another_branch_goes_through_in_a_repo_without_main(machine, repo_without_main, described):
+    root = repo_without_main("trunk")
+    machine.git(root, "switch", "-q", "feature")
+    machine.rewrite_tip(root)
+
+    result = machine.shell(root, "git push --force origin feature")
+
+    pushed = machine.git(root, "ls-remote", "origin", "refs/heads/feature").split()[0]
+    assert (result.returncode, pushed) == (0, machine.head(root)), described(result)
+
+
+@pytest.mark.parametrize("default", ["master", "develop"])
+def test_a_force_push_over_a_default_branch_goes_through_when_main_exists(machine, vibe_repo, described, default):
+    origin = machine.tmp / "origin.git"
+    machine.git(vibe_repo, "switch", "-q", "-c", default)
+    machine.git(vibe_repo, "push", "-q", "origin", default)
+    machine.git(origin, "symbolic-ref", "HEAD", f"refs/heads/{default}")
+    machine.rewrite_tip(vibe_repo)
+
+    result = machine.shell(vibe_repo, f"git push --force origin {default}")
+
+    pushed = machine.git(origin, "rev-parse", f"refs/heads/{default}")
+    assert (result.returncode, pushed) == (0, machine.head(vibe_repo)), described(result)
+
+
+def test_a_push_that_deletes_another_branch_goes_through(machine, vibe_repo, described):
+    result = machine.shell(vibe_repo, "git push origin --delete feature")
+
+    left = machine.git(machine.tmp / "origin.git", "for-each-ref", "--format=%(refname)")
+    assert (result.returncode, left) == (0, "refs/heads/main"), described(result)
 
 
 # Criterion 4: every other push goes through.

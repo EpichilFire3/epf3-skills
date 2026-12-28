@@ -9,6 +9,7 @@ whats-left is built by another ticket: it is expected as soon as the checkout un
 (ledger, Limits for this ticket).
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -50,6 +51,13 @@ def test_vibe_setup_installs_the_agents_its_skills_dispatch_and_no_other(machine
     installed = _names(vibe_repo / ".claude" / "agents")
 
     assert installed == ["Explore.md", "experimenter.md"]
+
+
+def test_the_slot_wrapper_the_experimenter_runs_is_a_command_after_a_vibe_setup(machine, vibe_repo, described):
+    # --status takes no slot, so this never waits for another suite.
+    result = machine.shell(vibe_repo, 'PATH="$HOME/.local/bin:$PATH" epf3-slot --status', "claude")
+
+    assert re.search(r"budget|per[- ]worker|worker_mem", result.stdout, re.IGNORECASE), described(result)
 
 
 @pytest.mark.parametrize("source", ["startup", "resume", "clear", "compact"])
