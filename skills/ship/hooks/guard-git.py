@@ -10,7 +10,8 @@ flow). A ticket branch stays on the machine; ship merges it into development
 and pushes development. The one other branch that may be pushed is a
 hotfix/<n>-<slug> branch, for its PR into main (devops/release.md, Hotfix).
 Tags and deletions are not branch pushes and pass this check; deleting a
-long-lived branch does not.
+long-lived branch does not. A tag that a git tag earlier on the line creates does
+not exist yet either, and counts as a tag unless a branch has its name.
 
 Wired from .claude/settings.json (see skills/ship/hooks.md). The git hooks are
 the commit gate, and every one of them is skipped by a flag or an environment
@@ -54,6 +55,9 @@ LONG_LIVED = {"main", "master", "development"}
 PUSHABLE_PREFIX = "hotfix/"
 PUSH_OPTS_WITH_VALUE = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
 WORKTREE_ADD_WITH_VALUE = {"-b", "-B", "--reason"}
+TAG_OPTS_WITH_VALUE = {"--message", "--file", "--local-user", "--cleanup"}
+TAG_NOT_CREATING = {"--list", "--delete", "--verify", "--contains", "--no-contains", "--merged",
+                    "--no-merged", "--points-at", "--sort", "--column"}
 CONFIG_READS = {"--get", "--get-all", "--get-regexp"}
 CONFIG_WRITES = {"--add", "--replace-all", "--unset", "--unset-all", "-e", "--edit",
                  "--rename-section", "--remove-section"}
@@ -293,7 +297,26 @@ def parse_worktree_path(args: list[str]) -> str | None:
     return None
 
 
-def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str]) -> None:
+def parse_tag_name(args: list[str]) -> str | None:
+    """The <name> of a `git tag` that creates one, else None: listing, deleting and verifying
+    create nothing."""
+    skip = False
+    for tok in args:
+        if skip:
+            skip = False
+            continue
+        if tok in TAG_NOT_CREATING or re.fullmatch(r"-[A-Za-z]*[ldvn][0-9]*", tok):
+            return None
+        if tok in TAG_OPTS_WITH_VALUE or re.fullmatch(r"-[A-Za-z]*[mFu]", tok):
+            skip = True
+            continue
+        if not tok.startswith("-"):
+            return tok
+    return None
+
+
+def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str],
+               new_tags: set[tuple[str, str]]) -> None:
     # A worktree added earlier on this line does not exist yet: ask its repo about the remote
     # and the branches. Neither can say which branch the new worktree has checked out.
     repo = cwd
@@ -342,7 +365,8 @@ def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str]) -> None
         # both a local tag and a local branch counts as the branch.
         if dst.startswith("refs/tags/") or (
                 not colon and src != "HEAD"
-                and git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{src}")
+                and ((cwd, src) in new_tags
+                     or git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/tags/{src}"))
                 and not git_out(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{src}")):
             continue
         branch = dst.removeprefix("refs/heads/")
@@ -371,7 +395,8 @@ def check_gh(args: list[str]) -> None:
                      "at. Merge with --merge (manage-tickets/github.md).")
 
 
-def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, str]) -> None:
+def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, str],
+                  new_tags: set[tuple[str, str]]) -> None:
     toks = list(words)
     while toks and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[0]):
         name = toks.pop(0).split("=", 1)[0]
@@ -379,7 +404,7 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
             deny(f"{name}= switches git hooks off. Fix what the hook reported instead.")
     if toks and toks[0] == "env":
         toks.pop(0)
-        return check_segment(toks, cwd, new_worktrees)
+        return check_segment(toks, cwd, new_worktrees, new_tags)
     if not toks:
         return
     if toks[0].endswith("gh"):
@@ -409,11 +434,15 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
         target = resolve(cwd, path) if path else None
         if target:
             new_worktrees[target] = cwd
+    if sub == "tag" and cwd is not None:
+        name = parse_tag_name(rest)
+        if name:
+            new_tags.add((cwd, name))
     if sub == "push":
         if cwd is None:
             deny("This push follows a cd the guard cannot resolve (a variable, `cd -`, popd), so "
                  "it cannot tell which repo it pushes. Name the repo: git -C <path> push ...")
-        check_push(rest, cwd, new_worktrees)
+        check_push(rest, cwd, new_worktrees, new_tags)
 
 
 def main() -> None:
@@ -430,6 +459,8 @@ def main() -> None:
     subshells: list[str | None] = []
     # Worktrees that a git worktree add earlier on the line creates: path -> the repo it ran in.
     new_worktrees: dict[str, str] = {}
+    # Tags that a git tag earlier on the line creates: (the directory it ran in, name).
+    new_tags: set[tuple[str, str]] = set()
     for words in segments(command):
         if words == ["("]:
             subshells.append(cwd)
@@ -447,7 +478,7 @@ def main() -> None:
         if words[0] == "popd":
             cwd = None
             continue
-        check_segment(words, cwd, new_worktrees)
+        check_segment(words, cwd, new_worktrees, new_tags)
 
 
 if __name__ == "__main__":
