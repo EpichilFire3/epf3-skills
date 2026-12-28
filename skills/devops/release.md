@@ -71,7 +71,8 @@ Human in the report, and the merge waits until the user says it is done.
 The merge and the production deploy are prod tier: one gate block each, and the user's yes to
 each. Record the running production tag first; it is the rollback. After the merge, wait for the
 `main` build (or trigger the production job when the pipeline does not poll `main`), then run the
-health gate on production. A failed gate rolls back to the recorded tag (`lifecycle.md`). Once
+health gate on production. A failed gate rolls back to the recorded tag (`lifecycle.md`). After a
+passed gate, try the changed behaviour once (`SKILL.md`, Operate step 6); it never rolls back. Once
 production is healthy, the tag, the release and the `manage-tickets` sweep below follow.
 
 **When the health gate fails after a merge**, roll back the image first (`lifecycle.md`). That
