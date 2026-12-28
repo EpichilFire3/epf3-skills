@@ -15,7 +15,7 @@ mechanical, for six cases:
    research, which runs in a general agent by design.
 2. A guarded agent (implementer, test-author, debugger, ui-tester, the clean-room
    agents) whose guard script is missing, with no python to run it, or in a repo
-   wired before guards.py, which runs the implementer's and test-author's guards.
+   wired before guards.py, which runs the implementer's, test-author's and ui-tester's guards.
    The harness runs such an agent unguarded and says nothing.
 3. A guarded agent in a repo whose folder is not trusted. Claude Code skips the
    hooks of an untrusted folder, and says so only in the debug log (checked 2026-09-17: trust is per exact folder, not

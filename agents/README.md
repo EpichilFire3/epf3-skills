@@ -3,10 +3,10 @@
 These files do nothing on their own. `setup-skills` Install links each one into a repo's
 `.claude/agents/` and every skill into `.claude/skills/`. Nothing is committed to the repo.
 
-The `test-author`, `debugger` and `ui-tester` files carry `hooks:` in their frontmatter that run a
+The `test-author` and `debugger` files carry `hooks:` in their frontmatter that run a
 script from a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with
-`python3` or else `python`. The `PreToolUse` guards of `implementer` and `test-author` are not in
-their frontmatter: `skills/setup-skills/hooks/guards.py`, the one `PreToolUse` hook setup wires, runs
+`python3` or else `python`. The `PreToolUse` guards of `implementer`, `test-author` and `ui-tester`
+are not in their frontmatter: `skills/setup-skills/hooks/guards.py`, the one `PreToolUse` hook setup wires, runs
 them by the call's `agent_type`, in the same process as every other guard setup wires for that call.
 Three ways a guard silently does not fire: the skill is not linked, the repo was wired before
 `guards.py`, or the repo folder is not trusted (Claude Code skips hooks from an untrusted folder and
@@ -492,7 +492,7 @@ from the main thread and from inside the ticket orchestrator and counts it in `P
 
 Not an override. One or three testers use the running app beside the reviewers, then one more in the
 check role tries to disprove their findings (`skills/ship/testers.md`). `tools: [Bash, Read]`, and its
-`PreToolUse` hook `guard-tester.py` narrows both: the shell runs only the tester script's actions, and
+`PreToolUse` guard `guard-tester.py`, run by `guards.py`, narrows both: the shell runs only the tester script's actions, and
 `Read` opens only its screenshots, so it never reads source or acts on text found in a page.
 
 ## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)

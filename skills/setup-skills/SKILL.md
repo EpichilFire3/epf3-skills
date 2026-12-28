@@ -61,9 +61,9 @@ What it writes, all untracked except the `.gitignore` region:
   `ship/hooks/guard-git.py` and, advisory only, `hooks/suite-advice.py` on `Bash`,
   `hooks/guard-dispatch.py` on `Agent` (which refuses `isolation: worktree`), `hooks/guard-limits.py` on `Agent` and `Workflow`,
   `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools, the dispatch journal on
-  `Agent` and `SubagentHandback`, and, by `agent_type`, the `implementer` and `test-author` guards. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
+  `Agent` and `SubagentHandback`, and, by `agent_type`, the `implementer`, `test-author` and `ui-tester` guards. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
-  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The `Stop` hooks of `test-author` and `debugger` and the `PreToolUse` guard of `ui-tester` stay in their frontmatter and
+  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The `Stop` hooks of `test-author` and `debugger` stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
 - `skillOverrides` in that same `.claude/settings.local.json`: `ship-local` and `steward` set to
   `off`, so epf3's `/ship` replaces Claude Code's bundled `/ship` and `/steward` (the bundled one

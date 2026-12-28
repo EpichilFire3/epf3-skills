@@ -33,6 +33,7 @@ AGENT_GUARDS = {
     "implementer": [({"Edit", "Write", "NotebookEdit"},
                      "implement-tests/hooks/guard-implementer-tests.py")],
     "test-author": [(FILE_TOOLS, "implement-tests/hooks/guard-test-author.py")],
+    "ui-tester": [({"Bash", "Read"}, "ship/hooks/guard-tester.py")],
 }
 
 

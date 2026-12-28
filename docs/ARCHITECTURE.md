@@ -274,10 +274,9 @@ What triggers execution, and what crosses each boundary.
 - Agent guards. implementer's guard (blocks test writes and writes outside its worktree, its
   ledger, worker sidecar and visual folder (the ledger's stem and `.visual`) excepted; it takes the
   ledger the dispatch handed the agent from the dispatch journal, else from the agent's own
-  transcript, and denies every write of an agent with no such ledger) and test-author's guard run
-  from guards.py. Frontmatter hooks remain on three agents: test-author (Stop
-  check-test-hygiene.py), debugger (Stop check-debug-tags.py) and ui-tester (PreToolUse
-  guard-tester.py). All fire only if the skill is linked and the repo folder
+  transcript, and denies every write of an agent with no such ledger), test-author's guard and
+  ui-tester's guard-tester.py run from guards.py. Frontmatter hooks remain on two agents: test-author
+  (Stop check-test-hygiene.py) and debugger (Stop check-debug-tags.py). All fire only if the skill is linked and the repo folder
   trusted; guard-dispatch.py refuses to dispatch these agents otherwise, and in a repo wired before
   guards.py. The one-shot skill carries its own frontmatter hooks (run_guard.py on PreToolUse and
   Stop).

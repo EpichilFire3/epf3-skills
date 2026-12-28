@@ -3,7 +3,7 @@
 else, and it reads only the screenshots. A tester that could read the source would stop being a user of
 the app, and one that could run any command could act on text found in a page.
 
-Wired from agents/ui-tester.md. Reads the hook JSON on stdin; prints a deny decision or nothing.
+Run by setup-skills' guards.py for agent_type ui-tester. Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
 import importlib.util
 import json
