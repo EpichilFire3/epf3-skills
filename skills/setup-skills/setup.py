@@ -1060,7 +1060,7 @@ def strip_vibe_hooks(manifest):
             path.unlink()
 
 
-def real_account():
+def is_real_account():
     """Whether this run writes into the account's own home, not a scratch HOME that stands in for
     one, as the suite's runs from a ticket worktree do."""
     try:
@@ -1279,7 +1279,7 @@ def main():
     swept = not args.repos and not (here and Path(here).resolve() != SKILLS_ROOT)
     if args.vibe and swept:
         sys.exit("The vibe setup is chosen per project: run this in it, or pass its path.")
-    if not (args.remove or args.check) and real_account():
+    if not (args.remove or args.check) and is_real_account():
         refuse_linked_worktree(str(SKILLS_ROOT))  # the user-level and vibe hooks name this checkout
     repos = find_repos(args.repos)
     mode = "link" if can_symlink() else "copy"
