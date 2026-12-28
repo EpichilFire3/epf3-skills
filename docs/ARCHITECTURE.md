@@ -30,7 +30,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     (measure alternatives), research (prior art, with search.py), clean-room (spec-only
     rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
     (unattended run), skill-feedback.
-  - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
+  - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop,
+    whats-left.
   - UI and wording of requests: ui-change, which names the change behind a vague request and builds
     switchable versions of a screen.
   - The user's own browser: browser, the rules for working in it through the chrome-devtools server.
@@ -60,7 +61,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     who does each. ship, sweep.py, experiment and research cite it.
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
-    which entries are its, and vscode_ext.py (the .vsix packer for a tool's helper extension, the four
+    which entries are its, the settings.json read, backed-up rewrite and linked-worktree refusal
+    status-board's installer uses, and vscode_ext.py (the .vsix packer for a tool's helper extension, the four
     editors' WSL server folders, the lookup of a server's CLI and its Claude Code extension, and the
     loops that install into and uninstall from every such editor). It lives inside a skill so copy-mode installs carry it.
 - skills/vibe/ is vibe mode: vibe.py (the rules as advice, the two hard stops as git hooks, and the
@@ -102,8 +104,10 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   extension that patches the chat box so Enter completes a half-typed slash command; its uninstall restores
   the stock webview/index.js) and browser (registers a pinned chrome-devtools-mcp as a user-scope MCP
   server attached to the browser open on Windows; while it is installed setup.py keeps the
-  chrome-devtools-mcp plugin out of repos). Chrome and Edge use the same path as Brave, only Brave has
-  been run, and Firefox is not supported. The installers of wsl-notify, input-cap and weekly-warning wire hooks into the user's
+  chrome-devtools-mcp plugin out of repos) and status-board (a VS Code panel listing what is blocked
+  on the user across every session, fed by records.py, a hook that keeps one private record per session
+  under ~/.local/state/claude-status-board/; the whats-left skill reads the same records). Chrome and Edge use the same path as Brave, only Brave has
+  been run, and Firefox is not supported. The installers of wsl-notify, input-cap, weekly-warning and status-board wire hooks into the user's
   ~/.claude/settings.json that run the tool's scripts in place, from the tools folder of the main
   checkout, so a merge to main is live at the next hook event; group-right and slash-enter wire no hook. Each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
@@ -113,6 +117,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   checkout and writes its tool stamp (the tree hash of tools/<tool> at HEAD) beside the config. Its
   `sync` form is /sync-skills' tool step: it reinstalls installed tools whose stamp is out of date and
   keeps a per-machine record of tools in the epf3 state directory (guard-limits.py's get_state_dir)/known-tools to name new ones once.
+- tests/status_board/ runs the status board's recording hook and reader on hook inputs, drives the
+  panel's extension and page, and checks the whats-left skill's text.
 - tests/setup_skills/ holds pytest tests of setup.py's .gitignore region (install, re-run and
   --remove on temp repos, the tracked-change check, the Onboard items) and of its
   typed-commands.py wiring, a text check of the Onboard section's missing pytest-xdist note, and
@@ -253,7 +259,7 @@ What triggers execution, and what crosses each boundary.
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
   ship, skill-feedback, setup-tools, sync-skills, to-tickets. Model-invoked: browser, devops,
   experiment, manage-tickets, minidiff, recon, research, to-spec, trail, ui-change, unslop, wait-what,
-  wizard.
+  whats-left, wizard.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
   - SessionStart: session-brief.py twice, the rules text and (--runs) the runs text, each its own

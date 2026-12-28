@@ -65,6 +65,29 @@ def prompt_submitted(session_id, cwd, prompt, **fields):
     return _hook_input("UserPromptSubmit", session_id, cwd, prompt=prompt, **fields)
 
 
+def permission_requested(session_id, cwd, tool_name, tool_input, **fields):
+    """PermissionRequest: the user is asked to allow a tool call; an agent's carries its agent_id."""
+    return _hook_input("PermissionRequest", session_id, cwd, tool_name=tool_name, tool_input=tool_input, **fields)
+
+
+def tool_batch_returned(session_id, cwd, **fields):
+    """PostToolBatch: the tool calls of one step have all returned."""
+    return _hook_input("PostToolBatch", session_id, cwd, **fields)
+
+
+def turn_ended(session_id, cwd, last_assistant_message, background_tasks=(), session_crons=(), **fields):
+    """Stop: the main thread ended its turn with `last_assistant_message`."""
+    return _hook_input(
+        "Stop",
+        session_id,
+        cwd,
+        last_assistant_message=last_assistant_message,
+        background_tasks=list(background_tasks),
+        session_crons=list(session_crons),
+        **fields,
+    )
+
+
 def _agent_call(child, prompt, background):
     agent_id, agent_type = child
     tool_input = {"subagent_type": agent_type, "description": f"{agent_type} {agent_id}", "prompt": prompt}
