@@ -222,6 +222,8 @@ the branch.
    `ship` uses this same full command and runs the check itself (`../ship/SKILL.md`, step 5).
 
    **Timing record, after every radius run and wide run.** Whatever the run's result, and never changing it:
+   - A very slow test is a defect: the report names each one the run shows, with its time, under
+     `Noticed`. It never changes the round's outcome.
    - The 25 slowest tests of a wide run go to the ledger's `slowest` line. pytest: add `--durations=25` to the full
      command (when its runner can be read) and copy the runner's slowest-durations block. jest: add `--json
      --outputFile=<main>/.epf3/run-tests/<n>.times.json` (when its runner can be read). vitest: add
@@ -380,6 +382,7 @@ TESTS RUN #<n>  <KEY> · <title>
   Hash check ok every round | CHANGED in round <k>: <file>, reverted
   Parked     <test id>: <ruling>  ...  or none
   Filed      #<m> bug <title> ... or none
+  Noticed    <very slow test id>  <time> ... or none
   Pre-existing  <n> failures outside the ticket, #<m> filed; green stands on them alone when nothing else failed | none
   Ledger     .epf3/run-tests/<n>.md
 

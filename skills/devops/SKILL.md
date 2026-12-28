@@ -144,7 +144,8 @@ trigger a build.
    count. That snapshot is the rollback point.
 3. Gate block for prod. For shared, the rollback line goes to the ledger.
 4. Run it. Deploys take minutes, so run them in the background and read the output when they
-   finish. Never chain `sleep` calls to wait.
+   finish. Never chain `sleep` calls to wait. Stop a process by its process ID, never by name
+   (`pkill`, `killall`, `pkill -f`): find the ID in one call and stop it in the next.
 5. Health gate per `health.md`, with a bounded wait. A failure triggers the rollback and then a
    second health gate on the restored state.
 6. After a deploy that passed the gate, try the changed behaviour once, with a read that changes

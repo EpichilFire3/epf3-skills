@@ -104,6 +104,23 @@ them: the spec line is the requirement, the test is the observation. A failure y
 test's fault is a `Test change` report (Statuses) naming the spec item (Behaviour <n> or Failure
 <n>), or `no spec item` when none names it, never a code change that accommodates the test.
 
+## Number-run tries
+
+`one-shot`'s number run dispatches you once per try, with one line added to the payload,
+`Try <k>: <the one change>`. The ticket is the run's, and these override the rest of this page and
+`worker.md` for a try:
+
+- Build that one change on the branch's head, nothing else. The ticket's number, second measure and
+  stop are the run's to measure and judge: you need not meet or tick any criterion.
+- A ledger on disk from an earlier try is no resume point (`worker.md`, Resume, does not apply): a
+  later undo may have removed the commits it lists. `git log` says what is there. Add your own
+  `## Try <k>` block at its end.
+- Verify as `worker.md` step 6 says, `--base` the head you started from. Commit with `Refs:`, never
+  `Closes:`.
+- Your status answers for the try: `done` when the change is committed and the tests are green. A try
+  that cannot be made returns `blocked` or `divergence` with the reason in the ledger and your
+  return, and writes no comment on the ticket: the run undoes the try and the ticket carries on.
+
 ## Statuses
 
 Return exactly one.
