@@ -94,7 +94,7 @@ def _names(reason, resource, figure):
 def test_wsl_short_windows_drive_stops_testers_with_its_free_space(laptop, virtual_gib):
     machine = laptop(WSL_RELEASE, virtual_gib, {HOST_DRIVE: SHORT_GIB})
 
-    reason = machine.testers_reason()
+    reason = machine.reason_testers_do_not_start()
 
     assert _names(reason, DISK, TWO_GB) == (True, True), reason
 
@@ -102,13 +102,13 @@ def test_wsl_short_windows_drive_stops_testers_with_its_free_space(laptop, virtu
 def test_wsl_windows_drive_at_the_floor_lets_testers_start(laptop):
     machine = laptop(WSL_RELEASE, AMPLE_GIB, {HOST_DRIVE: AT_FLOOR_GIB})
 
-    assert machine.testers_reason() is None
+    assert machine.reason_testers_do_not_start() is None
 
 
 def test_linux_short_run_folder_drive_stops_testers_with_its_free_space(laptop):
     machine = laptop(LINUX_RELEASE, SHORT_GIB, {HOST_DRIVE: NOT_MOUNTED})
 
-    reason = machine.testers_reason()
+    reason = machine.reason_testers_do_not_start()
 
     assert _names(reason, DISK, TWO_GB) == (True, True), reason
 
@@ -116,7 +116,7 @@ def test_linux_short_run_folder_drive_stops_testers_with_its_free_space(laptop):
 def test_linux_short_drive_at_the_windows_path_lets_testers_start(laptop):
     machine = laptop(LINUX_RELEASE, AMPLE_GIB, {HOST_DRIVE: SHORT_GIB})
 
-    assert machine.testers_reason() is None
+    assert machine.reason_testers_do_not_start() is None
 
 
 @pytest.mark.parametrize(
@@ -126,7 +126,7 @@ def test_linux_short_drive_at_the_windows_path_lets_testers_start(laptop):
 def test_unreadable_windows_drive_falls_back_to_the_run_folder_drive(laptop, failure):
     machine = laptop(WSL_RELEASE, SHORT_GIB, {HOST_DRIVE: failure})
 
-    reason = machine.testers_reason()
+    reason = machine.reason_testers_do_not_start()
 
     assert _names(reason, DISK, TWO_GB) == (True, True), reason
 
@@ -134,14 +134,14 @@ def test_unreadable_windows_drive_falls_back_to_the_run_folder_drive(laptop, fai
 def test_unreadable_windows_drive_with_ample_run_folder_drive_lets_testers_start(laptop):
     machine = laptop(WSL_RELEASE, AMPLE_GIB, {HOST_DRIVE: READ_FAILS})
 
-    assert machine.testers_reason() is None
+    assert machine.reason_testers_do_not_start() is None
 
 
 def test_testers_check_reads_the_drive_preflight_names(laptop):
     machine = laptop(WSL_RELEASE, AMPLE_GIB, {HOST_DRIVE: AMPLE_GIB, OTHER_DRIVE: SHORT_GIB})
     machine.move_host_drive(OTHER_DRIVE)
 
-    reason = machine.testers_reason()
+    reason = machine.reason_testers_do_not_start()
 
     assert _names(reason, DISK, TWO_GB) == (True, True), reason
 
@@ -159,6 +159,6 @@ def test_environment_check_reads_the_drive_preflight_names(laptop):
 def test_wsl_short_host_memory_stops_testers_with_its_free_memory(laptop):
     machine = laptop(WSL_RELEASE, AMPLE_GIB, {HOST_DRIVE: AMPLE_GIB}, host_memory_gib=1)
 
-    reason = machine.testers_reason()
+    reason = machine.reason_testers_do_not_start()
 
     assert _names(reason, MEMORY, ONE_GB) == (True, True), reason

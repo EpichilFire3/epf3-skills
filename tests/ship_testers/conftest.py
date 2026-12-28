@@ -259,7 +259,7 @@ class MachineCheck:
             raise RuntimeError(f"preflight.py assigns HOST_DRIVE {count} times, the harness needs exactly one")
         self.preflight_path.write_text(text, encoding="utf-8")
 
-    def testers_reason(self):
+    def reason_testers_do_not_start(self):
         """Why testers do not start, or None when they do."""
         return _load("ship_testers_tester_copy", self.tester_path).check_machine(self.folder)
 
