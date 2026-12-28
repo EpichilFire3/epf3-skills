@@ -634,6 +634,7 @@ flowchart LR
     triager{{"test-triager<br/>opus, read-only"}}
     shiprev{{"ship-reviewer<br/>opus, read-only<br/>axes: Standards, Spec, Fix"}}
     visrev{{"visual-reviewer<br/>opus, read-only<br/>reads the audit's screenshots"}}
+    uitester{{"ui-tester<br/>sonnet, drives the running app<br/>hook: tester script only"}}
     debugger{{"debugger<br/>opus, own worktree<br/>hook: no debug tags left behind"}}
     documenter{{"clean-room-documenter<br/>opus, reads the original<br/>writes only in the quarantine"}}
     screen{{"clean-room-reviewer<br/>opus, read-only"}}
@@ -652,6 +653,7 @@ flowchart LR
   ship -.->|"TEST fix"| testauthor
   ship -.->|"Standards + Spec"| shiprev
   ship -.->|"Visual axis"| visrev
+  ship -.->|"testers, then a checker"| uitester
   diagnose -.->|"Fix axis"| shiprev
   diagnose -.->|"one per bug"| debugger
   cleanroom -.->|"spec, gaps, held-out run"| documenter
@@ -662,7 +664,7 @@ flowchart LR
   classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
   class brainstorm,implement,implementtests,runtests,ship,diagnose,cleanroom typed
   class experiment,minidiff,tospec auto
-  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,visrev,debugger,documenter,screen agent
+  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,visrev,uitester,debugger,documenter,screen agent
   style MAIN fill:none,stroke:#1f6feb,stroke-width:3px
   style SUB fill:none,stroke:#8250df,stroke-width:3px,stroke-dasharray:6 4
 ```
@@ -677,6 +679,7 @@ flowchart LR
 | `test-triager` | `run-tests`, every failure domain | one per domain, in parallel, blocking |
 | `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then a scoped re-review after each review fix wave |
 | `visual-reviewer` | `ship`, on a visual change in a repo with a Preview command | once per ship run, with the two axes, advisory: no fix wave, no re-review |
+| `ui-tester` | `ship`, on a visual change that matches a Screens row | one or three testers beside the reviewers, then one checker; once per ticket, advisory |
 | `debugger` | `diagnose` | one per bug, blocking; resumed after your gate to apply the fix |
 | `clean-room-documenter` | `clean-room` | one per slug, blocking; resumed for review findings, gaps and the held-out run |
 | `clean-room-reviewer` | `clean-room` | fresh every screening round, blocking; once more for the memorisation check |
@@ -693,6 +696,7 @@ Not steps in a lane. The lanes call on them.
 | `browser` | skill | rules for working in your own Windows browser through the `chrome-devtools` server that `/setup-tools browser` connects (Chrome, Edge, which use the same path as Brave though only Brave has been run; no Firefox): own tabs only, asks before anything that buys, posts, sends or deletes |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `wait-what` | skill | restates the last message in plain words |
+| `ui-change` | skill | names the change behind a vague request ("make it cleaner"), and builds 2 to 5 versions of a screen to switch between with number keys |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one (arguments after the name go to its installer) from the main checkout and writes its tool stamp. Never removes a tool |
@@ -701,7 +705,7 @@ Not steps in a lane. The lanes call on them.
 | `/recover` | skill, you type | after a restart, crash or `/pause`: continues cut-off ad hoc agents by ID, hands pipeline work back as the command to retype, relaunches workflow runs. `drop` abandons, `kill` ends a lingering old process. In a fresh session it names the session that owns the work |
 | `session-brief.py` | hook, `SessionStart` | prints the lanes, install gaps, the ledgers in flight, sessions with work a restart cut off, and the MODELS and MAIN THREAD rules; when the machine is busy or strained it also carries a busy line |
 | `journal.py` | hooks on subagent start and stop, `UserPromptSubmit`, `Agent`, `SubagentHandback`, `Workflow`, background `Bash` | the dispatch journal: one line per event in `.epf3/dispatch/<session>.jsonl`, gitignored, so `/recover` knows what a restart killed. Refuses new subagents while a session is paused. On each prompt it shows you one line per report an old process's agent finished that `/recover` has not handed over (`undelivered report from <agent>, type /recover`), never the report |
-| `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger` or the clean-room agents when their guard hooks would not fire, any build-lane agent from a session that ran a clean room, a pipeline agent on a model other than its pin without a `Model row:` line citing the model table, and an ad hoc agent above sonnet without `Work: reasoning` or `Work: design` |
+| `guard-dispatch.py` | hook, `PreToolUse` on `Agent` | refuses to dispatch `implementer`, `test-author`, `debugger`, `ui-tester` or the clean-room agents when their guard hooks would not fire, any build-lane agent from a session that ran a clean room, a pipeline agent on a model other than its pin without a `Model row:` line citing the model table, and an ad hoc agent above sonnet without `Work: reasoning` or `Work: design` |
 | `guard-limits.py` | hook, `PreToolUse` on `Agent` and `Workflow` | refuses new subagents and workflow runs once a usage window is down to its stop budget (5-hour: 2 + 0.5n % left, weekly: 0.5 + 0.1n % left, n = every live Claude session on this machine plus their running subagents); the conversation is never blocked. Reads the usage Claude Code caches in `~/.claude.json` (the `/usage` panel's numbers) and, only on a dispatch attempt, refreshes it in the background with `claude -p "/usage"`: a local command, no model request, no credential read. Every 2 h while the 5-hour window is at or under 70% and the weekly at or under 95%, every 20 min above that, every 2 min past 90% / 98%; a failed refresh waits as long. Lifts by itself at the reset |
 | `epf3-slot [--slots N] -- <command>` | command, setup links it to `~/.local/bin` | runs a heavy command (full suite, build, harness) through machine-wide slots, kernel-released file locks in the epf3 state directory, and records itself as a holder. Always nice 10. Calm: silent. Busy or strained: one busy line. A slot also holds a memory budget, `worker_mem_gb` in `machine.json` (default 2 GB per worker): a start takes at most the slots available memory covers at that budget per slot. With no free slot, or none the memory covers, it waits with no time limit, saying so about once a minute with the holders, and never runs without a slot. Below the critical memory floor it waits too. `--slots N` holds up to N and keeps acquiring as they free, within the same memory cap. The command starts with `EPF3_SLOTS` set to the slots it holds at that moment, at least 1 (1 for a run with no slot or a direct run). A wrapper error runs the command directly |
 | `epf3-slot --status` | command, setup links it to `~/.local/bin` | prints the machine level (calm, busy or strained, from the 1-minute load, cores and available memory; thresholds overridable in `machine.json` under the epf3 config directory), the slot count, the per-worker memory budget in force, every holder (repo, command, slots, minutes), and every live Claude session on the machine with its repo and running agent count: the same live-session view `guard-limits.py` counts from (`hooks/machine.py`) |

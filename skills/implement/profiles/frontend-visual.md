@@ -2,13 +2,14 @@
 
 Loaded after `frontend.md` and before the stack profile, on a ticket whose change alters what
 renders: pages, components, markup, styles. A ticket that changes only hooks or client state skips
-it. Thirty-four rules. `frontend.md` holds the engineering rules (state, data, accessibility,
+it. Thirty-five rules. `frontend.md` holds the engineering rules (state, data, accessibility,
 bundle); this file holds what the page looks like and how it reads. Each rule carries the mistake
 it prevents and a mark: `Audit: measured` when the visual audit reports a miss as a finding,
 `Audit: not measured` when only a person or the visual reviewer can tell. A measured rule comes
 back as a fix wave if you break it, so follow it now; a rule not measured is yours alone. The
 default token values are in `frontend-visual-defaults.md`, which you read only when the repo has no
-token set. A rule that is true of all code belongs in `core.md`.
+token set. Movement follows `motion.md`, read only when the change adds or alters it: Motion for
+React projects, anime.js for the rest. A rule that is true of all code belongs in `core.md`.
 
 ## Start from the token set
 
@@ -34,9 +35,11 @@ token set. A rule that is true of all code belongs in `core.md`.
 ## Hierarchy
 
 7. Before editing a view, write a spatial thesis in the ledger: the reading path, what groups, what
-   leads, the density. Prevents: a view assembled element by element with no order. Audit: not
+   leads, the density. Before a large redesign, show the user about three structurally different
+   options. Prevents: a view assembled element by element with no order. Audit: not
    measured.
-8. Give each view one dominant element and one primary action. Prevents: every element at the same
+8. Give each view one dominant element and one primary action. A button names its action.
+   Prevents: every element at the same
    weight, so the eye has nowhere to start. Audit: not measured.
 9. Quiet the secondary content before enlarging the primary, and reach for weight and colour before
    size. Prevents: a page that grows louder until nothing stands out. Audit: not measured.
@@ -55,6 +58,9 @@ token set. A rule that is true of all code belongs in `core.md`.
 14. Never fix the height of a text box. Prevents: text that clips or overflows at a larger font
     size or in a longer translation. Audit: measured (overflow and clipping).
 
+35. Delete text the user can act without. State each fact once and use one term per concept.
+    Prevents: screens read slowly because they explain, repeat and rename. Audit: not measured.
+
 ## State matrix
 
 15. Give every data-bound view loading, empty, error and populated states, and list each state in
@@ -63,9 +69,10 @@ token set. A rule that is true of all code belongs in `core.md`.
     not reached); that a state looks right is not.
 16. Give every interactive element hover, focus-visible, active and disabled states. Prevents: a
     control that gives no feedback, or that a keyboard user cannot see. Audit: not measured.
-17. Give an empty state a message and an action. Prevents: a blank panel that tells the person
+17. Give an empty state a message, and an action only when the user can add the data. Prevents: a blank panel that tells the person
     nothing about what to do next. Audit: not measured.
-18. Never show loading as empty, and never show an error as empty. Prevents: a person reading
+18. Never show loading as empty, and never show an error as empty. Use one skeleton, matching the
+    layout it stands in for. Prevents: a person reading
     "no results" while the request is still in flight or has failed. Audit: not measured.
 
 ## Surface purpose
@@ -80,9 +87,11 @@ token set. A rule that is true of all code belongs in `core.md`.
 21. On an operate surface, default to comfortable density and offer compact as an opt-in that
     persists. Prevents: a dense default that tires new users, or a compact choice lost on reload.
     Audit: not measured.
-22. Give a long table a sticky header and a visible active-filter indicator. Prevents: scrolling
+22. Give a long table a sticky header and a visible active-filter indicator, and keep the selected
+    tab and filters in the URL. Prevents: scrolling
     away from the column names, and a filtered list taken for the whole data. Audit: not measured.
-23. Edit a row in a side panel, not a modal. Prevents: the list vanishing behind the form that
+23. Make a whole row clickable, and edit it in a side panel, not a modal. Never open a modal from
+    a modal. Prevents: the list vanishing behind the form that
     refers to it. Audit: not measured.
 24. Right-align numbers in tabular figures. Prevents: digits that do not line up, so columns cannot
     be compared at a glance. Audit: not measured.
@@ -99,14 +108,16 @@ token set. A rule that is true of all code belongs in `core.md`.
 
 Each ban means: choose from the token set or the reference instead.
 
-27. No grid of identical cards, and no bordered card inside a bordered card. Prevents: the generic
+27. No grid of identical cards, no bordered card inside a bordered card, and no tiles for
+    low-value figures. Prevents: the generic
     dashboard where structure comes from boxes, not from the content. Audit: not measured.
 28. No single large radius and heavy shadow on every surface. Prevents: one look applied
     everywhere, which removes the elevation it was meant to show. Audit: not measured.
 29. No purple or indigo gradient, no gradient text, no side-stripe card. Prevents: the stock
     generated look. Audit: not measured (a colour off the token set is, rule 3).
 30. No monospace uppercase eyebrow label, no emoji as navigation, no invented status badge, no
-    marketing verb on a work screen. Prevents: decoration that claims a status or an action the
+    marketing verb on a work screen, no separator characters between words and no sparkle icon.
+    Badges mark exceptions only. Prevents: decoration that claims a status or an action the
     product does not have. Audit: not measured.
 
 ## Logical properties
