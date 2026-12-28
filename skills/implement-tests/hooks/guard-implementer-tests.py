@@ -14,7 +14,7 @@ worktree is the one holding it. It looks the ledger up in order, and the first s
 wins: a binding the journal already holds for the agent id; the journal's detail line for the
 agent id, which a dispatch made by the main thread has written before the agent's first write and a
 dispatch made by a subagent writes only when the child ends; the agent's own transcript
-(<transcript dir>/<session>/subagents/agent-<agent id>.jsonl), its first line (the dispatch prompt)
+(<transcript dir>/<session>/subagents/agent-<agent id>.jsonl), its dispatch prompt's entry
 searched as raw text for the ledger, whose hit is recorded in the journal as a `binding` line so
 later writes are decided from the journal. An agent with no binding has every write denied. Every
 deny names the path and says it is final.
@@ -97,10 +97,11 @@ def load_module(path, name):
 
 
 def read_transcript_ledger(event, session, journal):
-    """The ledger the dispatch prompt names, searched as raw text in the first line of the agent's
-    own transcript (one JSON entry per line, the prompt first), with the pattern the journal records
-    a returned dispatch's ledger by; None when the transcript is missing, unreadable or its first
-    line names none, so a ledger the agent later reads or quotes never binds it."""
+    """The ledger the dispatch prompt names, searched as raw text in the prompt's entry of the agent's
+    own transcript (one JSON entry per line), with the pattern the journal records a returned
+    dispatch's ledger by. The prompt is the first user entry that is not meta: the harness may write
+    attachments ahead of it. No later entry is searched, so a ledger the agent later reads or quotes
+    never binds it. None when the transcript is missing or unreadable, or the prompt names none."""
     transcript = event.get("transcript_path")
     if not transcript:
         return None
@@ -108,9 +109,14 @@ def read_transcript_ledger(event, session, journal):
     try:
         with open(os.path.join(os.path.dirname(transcript), session, "subagents", name),
                   encoding="utf-8", errors="replace") as f:
-            return journal.ledger_of(f.readline())[0]
-    except OSError:
-        return None
+            for line in f:
+                entry = json.loads(line)
+                if entry.get("type") == "user" and not entry.get("isMeta"):
+                    return journal.ledger_of(line)[0]
+    except (OSError, ValueError):
+        # A line that does not parse may be the prompt's, so nothing after it is trusted.
+        pass
+    return None
 
 
 def find_handed_ledger(event, work, paths):
