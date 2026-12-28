@@ -72,10 +72,18 @@ def check_machine(folder):
     """The laptop's real memory and disk, against preflight's own floors."""
     preflight = load("preflight", HERE.parent / "one-shot" / "preflight.py")
     reading = load("machine", HERE.parent / "setup-skills" / "hooks" / "machine.py").read_machine()
-    disk_gb = shutil.disk_usage(folder).free / 1e9
+    wsl = preflight.is_wsl()
+    # Under WSL both figures count, and the host's is the one the reason names when both are short.
+    host_gb = preflight.read_host_memory_gb() if wsl else None
+    if host_gb is not None and host_gb < preflight.MEM_FAIL_GB:
+        return f"short of memory: {host_gb:.1f} GB free on Windows"
     # An unreadable /proc is not a reason to skip.
     if reading and reading.avail_mb / 1024 < preflight.MEM_FAIL_GB:
         return f"short of memory: {reading.avail_mb / 1024:.1f} GB available"
+    drive_gb = preflight.read_host_drive_gb() if wsl else None
+    if drive_gb is not None and drive_gb < preflight.DISK_FAIL_GB:
+        return f"short of disk: {drive_gb:.1f} GB free on C: behind WSL's virtual disk"
+    disk_gb = shutil.disk_usage(folder).free / 1e9
     if disk_gb < preflight.DISK_FAIL_GB:
         return f"short of disk: {disk_gb:.1f} GB free"
     return None

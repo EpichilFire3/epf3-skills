@@ -220,6 +220,61 @@ def lines_with():
     return found
 
 
+# The machine check, in process, on a machine the test describes (ticket #224).
+
+MEMINFO = "/proc/meminfo"
+VM_FREE_KB = 64 * 2**20
+
+
+class MachineCheck:
+    """The testers' check and one-shot's, from one copy of skills/ with floors of 1.5 GB memory and 3 GB disk.
+
+    The copy reads a meminfo file with 64 GB available, so the memory of the machine the tests run on never
+    decides one."""
+
+    def __init__(self, base):
+        self.drive = base / "laptop"
+        self.folder = self.drive / "run"
+        self.folder.mkdir(parents=True)
+        self.tester_path = _copy_skills(base, 1.5, 3)
+        skills = self.tester_path.parents[1]
+        self.preflight_path = skills / "one-shot" / "preflight.py"
+        meminfo = base / "meminfo"
+        meminfo.write_text(
+            f"MemTotal: {2 * VM_FREE_KB} kB\nMemFree: {VM_FREE_KB} kB\nMemAvailable: {VM_FREE_KB} kB\n",
+            encoding="utf-8",
+        )
+        machine = skills / "setup-skills" / "hooks" / "machine.py"
+        if MEMINFO not in machine.read_text(encoding="utf-8"):
+            raise RuntimeError(f"machine.py does not name {MEMINFO}, the harness cannot set the memory")
+        for path in (machine, self.preflight_path, self.tester_path):
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace(MEMINFO, str(meminfo)), encoding="utf-8")
+
+    def move_host_drive(self, mount):
+        """Name another mount as the Windows drive, in preflight.py only."""
+        text = self.preflight_path.read_text(encoding="utf-8")
+        text, count = re.subn(r"^HOST_DRIVE = .*$", f"HOST_DRIVE = {mount!r}", text, flags=re.MULTILINE)
+        if count != 1:
+            raise RuntimeError(f"preflight.py assigns HOST_DRIVE {count} times, the harness needs exactly one")
+        self.preflight_path.write_text(text, encoding="utf-8")
+
+    def reason_testers_do_not_start(self):
+        """Why testers do not start, or None when they do."""
+        return _load("ship_testers_tester_copy", self.tester_path).check_machine(self.folder)
+
+    def environment_rows(self):
+        """The rows of one-shot's environment check, each as text."""
+        preflight = _load("ship_testers_preflight_copy", self.preflight_path)
+        preflight.check_resources(str(self.folder))
+        return [str(row) for row in preflight.rows]
+
+
+@pytest.fixture
+def machine_check(tmp_path):
+    return MachineCheck(tmp_path)
+
+
 # The guard.
 
 
