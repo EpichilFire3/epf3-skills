@@ -92,8 +92,10 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   extension that patches the chat box so Enter completes a half-typed slash command; its uninstall restores
   the stock webview/index.js) and browser (registers a pinned chrome-devtools-mcp as a user-scope MCP
   server attached to the browser open on Windows; while it is installed setup.py keeps the
-  chrome-devtools-mcp plugin out of repos). Chrome and Edge use the same path as Brave, only Brave has
-  been run, and Firefox is not supported. The installers of wsl-notify, input-cap and weekly-warning wire hooks into the user's
+  chrome-devtools-mcp plugin out of repos) and status-board (a VS Code panel listing what is blocked
+  on the user across every session, fed by records.py, a hook that keeps one private record per session
+  under ~/.local/state/claude-status-board/; the whats-left skill reads the same records). Chrome and Edge use the same path as Brave, only Brave has
+  been run, and Firefox is not supported. The installers of wsl-notify, input-cap, weekly-warning and status-board wire hooks into the user's
   ~/.claude/settings.json that run the tool's scripts in place, from the tools folder of the main
   checkout, so a merge to main is live at the next hook event; group-right and slash-enter wire no hook. Each tool keeps only its config
   (the installed marker) under ~/.local/share/claude-<tool>/.
