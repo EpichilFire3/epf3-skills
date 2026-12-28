@@ -8,7 +8,10 @@
 Wired by install.py on SessionStart, UserPromptSubmit, PermissionRequest, PostToolBatch and Stop.
 Standalone on purpose: stdlib only, no imports from the repo, nothing leaves the machine.
 """
+from __future__ import annotations
+
 import contextlib
+import dataclasses
 import datetime
 import fcntl
 import json
@@ -33,9 +36,54 @@ HEADING = re.compile(r"^(?:#+\s*)?\**\s*Open for you\s*:?\s*\**\s*:?$", re.IGNOR
 LIST_LINE = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])\s+(.*)$")
 
 
-# ---------------------------------------------------------------- the block
+@dataclasses.dataclass
+class Item:
+    kind: str  # "question" or "permission"
+    key: str
+    text: str
+    options: list[str]
+    message: str
+    asked: float
+    agent: str
+    state: str  # "open", "closed" or "dismissed"
 
-def parse_block(message: str) -> list:
+
+@dataclasses.dataclass
+class Record:
+    session: str
+    items: list[Item]
+    title: str
+    folder: str
+    transcript: str
+    ipc: str
+    background: int  # tasks still running when the last turn ended, less those reported finished since
+    crons: list[str]  # scheduled prompts, as the Stop input lists them
+
+
+@dataclasses.dataclass
+class Row:
+    session: str
+    title: str
+    project: str
+    folder: str
+    ipc: str
+
+
+@dataclasses.dataclass
+class BlockedRow(Row):
+    need: str
+    asked: float
+    items: list[dict[str, object]]  # each open item as the panel and whats-left show it
+
+
+@dataclasses.dataclass
+class Board:
+    blocked: list[BlockedRow]
+    working: list[Row]
+    skipped: int
+
+
+def parse_block(message: str) -> list[tuple[str, list[str]]]:
     """(text, options) of each item in the message's last "Open for you" block."""
     lines, fenced = [], False
     for line in message.splitlines():
@@ -67,9 +115,6 @@ def parse_block(message: str) -> list:
 def key_of(text: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
 
-
-# ---------------------------------------------------------------- storage
-
 @contextlib.contextmanager
 def locked():
     """One writer at a time: a subagent's hooks and the board write beside the main thread's."""
@@ -86,52 +131,51 @@ def record_path(session: str) -> str:
     return os.path.join(RECORDS_DIR, os.path.basename(session) + ".json")
 
 
-def load(path: str):
+def load(path: str) -> Record | None:
     """The record, None when there is none; ValueError or OSError when it cannot be read."""
     try:
         with open(path, encoding="utf-8") as f:
-            record = json.load(f)
+            raw = json.load(f)
     except FileNotFoundError:
         return None
-    if not isinstance(record, dict) or not isinstance(record.get("items"), list) or not record.get("session"):
-        raise ValueError(f"not a session record: {path}")
-    return record
+    try:
+        return Record(**{**raw, "items": [Item(**item) for item in raw["items"]]})
+    except (KeyError, TypeError) as error:  # a field missing or unknown, or not an object at all
+        raise ValueError(f"not a session record: {path}") from error
 
 
-def save(record: dict) -> None:
-    path = record_path(record["session"])
+def save(record: Record) -> None:
+    path = record_path(record.session)
     tmp = f"{path}.{os.getpid()}.tmp"
     with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(record, f)
+        json.dump(dataclasses.asdict(record), f)
     os.replace(tmp, path)
 
 
-def open_items(record: dict) -> list:
-    return [item for item in record["items"] if item["state"] == "open"]
+def open_items(record: Record) -> list[Item]:
+    return [item for item in record.items if item.state == "open"]
 
 
-def close(items: list, state: str = "closed") -> None:
+def close(items: list[Item], state: str = "closed") -> None:
     for item in items:
-        item["state"] = state
+        item.state = state
 
 
-def add_item(record: dict, kind: str, text: str, options: list, message: str, agent: str = MAIN) -> None:
+def add_item(record: Record, kind: str, text: str, options: list[str], message: str, agent: str = MAIN) -> None:
     key = key_of(text)
-    for item in record["items"]:
-        if item["kind"] == kind and item["key"] == key:
+    for item in record.items:
+        # Two agents asking the same thing are two prompts: granting one leaves the other waiting.
+        if (item.kind, item.key, item.agent) == (kind, key, agent):
             if kind == "permission":  # each prompt is a new ask
-                item.update(state="open", message=message, asked=time.time(), agent=agent)
+                item.state, item.message, item.asked = "open", message, time.time()
                 return
             # A repeat keeps the message that first asked; a dismissed item stays closed.
-            item["options"] = options or item["options"]
-            if item["state"] == "closed":
-                item["state"] = "open"
+            item.options = options or item.options
+            if item.state == "closed":
+                item.state = "open"
             return
-    record["items"].append({"kind": kind, "key": key, "text": text, "options": options, "message": message,
-                            "asked": time.time(), "agent": agent, "state": "open"})
+    record.items.append(Item(kind, key, text, options, message, time.time(), agent, "open"))
 
-
-# ---------------------------------------------------------------- hook
 
 def title_of(transcript: str) -> str:
     """Latest /rename title, else latest generated one: the label the session's tab carries."""
@@ -152,36 +196,46 @@ def title_of(transcript: str) -> str:
     return titles.get("customTitle") or titles.get("aiTitle") or ""
 
 
-def is_wake(record: dict, prompt: str) -> bool:
-    prompt = prompt.lstrip()
-    # A scheduled prompt is listed in the Stop input, clipped at 1000 characters.
-    return prompt.startswith(WAKE_PREFIXES) or any(prompt.startswith(c) for c in record.get("crons", []))
+def is_wake(record: Record, prompt: str) -> bool:
+    prompt = prompt.strip()
+    if prompt.startswith(WAKE_PREFIXES):
+        return True
+    for cron in record.crons:
+        # The Stop input clips a long scheduled prompt and says so; only then is its start enough.
+        head, clipped, _ = cron.partition("… [+")
+        if prompt.startswith(head.strip()) if clipped else prompt == head.strip():
+            return True
+    return False
 
 
-def apply(record: dict, payload: dict) -> None:
+def apply(record: Record, payload: dict[str, object]) -> None:
     event = payload.get("hook_event_name")
     agent = payload.get("agent_id") or MAIN
     if event == "UserPromptSubmit":
-        if not is_wake(record, payload.get("prompt") or ""):
+        prompt = payload.get("prompt") or ""
+        if not is_wake(record, prompt):
             close(open_items(record))
+        elif prompt.lstrip().startswith("<task-notification>"):
+            # Counted here too: an interrupted or failed turn ends with no Stop to recount.
+            record.background = max(0, record.background - prompt.count("<status>"))
     elif event == "PermissionRequest":
         tool = payload.get("tool_name") or "a tool"
         detail = json.dumps(payload.get("tool_input") or {}, indent=2, ensure_ascii=False)
         add_item(record, "permission", f"{tool} {detail}", [], f"Permission to use {tool}\n\n{detail}", agent)
     elif event == "PostToolBatch":
-        close([i for i in open_items(record) if i["kind"] == "permission" and i["agent"] == agent])
+        close([i for i in open_items(record) if i.kind == "permission" and i.agent == agent])
     elif event == "Stop":
         # The turn ran to its end, so the main thread's prompts were all answered.
-        close([i for i in open_items(record) if i["kind"] == "permission" and i["agent"] == MAIN])
+        close([i for i in open_items(record) if i.kind == "permission" and i.agent == MAIN])
         message = payload.get("last_assistant_message") or ""
         for text, options in parse_block(message):
             add_item(record, "question", text, options, message)
-        record["background"] = any(t.get("status") in (None, "running", "pending")
-                                   for t in payload.get("background_tasks") or [])
-        record["crons"] = [c["prompt"].split("… [+")[0].strip() for c in payload.get("session_crons") or []
-                           if c.get("prompt", "").strip()]
+        record.background = sum(t.get("status") in (None, "running", "pending")
+                                for t in payload.get("background_tasks") or [])
+        record.crons = [c["prompt"].strip() for c in payload.get("session_crons") or []
+                        if c.get("prompt", "").strip()]
     elif event == "SessionStart" and payload.get("source") in ("startup", "resume"):
-        record["background"] = False  # it died with the old process
+        record.background = 0  # it died with the old process
 
 
 def hook() -> None:
@@ -197,20 +251,18 @@ def hook() -> None:
         if record is None:
             if event in ("SessionStart", "PostToolBatch"):
                 return
-            record = {"session": session, "items": [], "title": ""}
-        before = json.dumps(record)
+            record = Record(session, items=[], title="", folder="", transcript="", ipc="", background=0, crons=[])
+        before = dataclasses.asdict(record)
         apply(record, payload)
-        if event == "PostToolBatch" and json.dumps(record) == before:
+        if event == "PostToolBatch" and dataclasses.asdict(record) == before:
             return
-        record["folder"] = record.get("folder") or payload.get("cwd") or ""
-        record["transcript"] = payload.get("transcript_path") or record.get("transcript") or ""
-        record["ipc"] = os.environ.get("VSCODE_IPC_HOOK_CLI") or record.get("ipc") or ""
+        record.folder = record.folder or payload.get("cwd") or ""
+        record.transcript = payload.get("transcript_path") or record.transcript
+        record.ipc = os.environ.get("VSCODE_IPC_HOOK_CLI") or record.ipc
         if event != "PostToolBatch":
-            record["title"] = title_of(record["transcript"]) or payload.get("session_title") or record["title"]
+            record.title = title_of(record.transcript) or payload.get("session_title") or record.title
         save(record)
 
-
-# ---------------------------------------------------------------- reading
 
 def is_alive(pid, start) -> bool:
     try:
@@ -265,30 +317,30 @@ def was_refused(transcript: str, since: float) -> bool:
     return False
 
 
-def close_refused(record: dict) -> None:
+def close_refused(record: Record) -> None:
     refused = []
     for item in open_items(record):
-        if item["kind"] != "permission":
+        if item.kind != "permission":
             continue
-        transcript = record["transcript"]
-        if item["agent"] != MAIN:
-            transcript = os.path.join(os.path.splitext(transcript)[0], "subagents", f"agent-{item['agent']}.jsonl")
-        if was_refused(transcript, item["asked"]):
+        transcript = record.transcript
+        if item.agent != MAIN:
+            transcript = os.path.join(os.path.splitext(transcript)[0], "subagents", f"agent-{item.agent}.jsonl")
+        if was_refused(transcript, item.asked):
             refused.append(item)
     if refused:
         close(refused)
         save(record)
 
 
-def need_of(items: list) -> str:
-    questions = sum(i["kind"] == "question" for i in items)
+def need_of(items: list[Item]) -> str:
+    questions = sum(i.kind == "question" for i in items)
     parts = [f"{questions} question{'s' if questions > 1 else ''}"] if questions else []
     if len(items) > questions:
         parts.append("permission")
     return ", ".join(parts)
 
 
-def board() -> dict:
+def board() -> Board:
     blocked, working, skipped = [], [], 0
     live = live_sessions()
     with locked():
@@ -298,30 +350,26 @@ def board() -> dict:
             path = os.path.join(RECORDS_DIR, name)
             try:
                 record = load(path)
-                if not os.path.exists(record["transcript"]):
+                if not os.path.exists(record.transcript):
                     if time.time() - os.path.getmtime(path) > GRACE_SECONDS:
                         os.remove(path)  # it goes with its transcript
                     continue
                 close_refused(record)
-                entry = live.get(record["session"])
+                entry = live.get(record.session)
                 items = open_items(record)
-                row = {
-                    "session": record["session"],
-                    "title": record["title"] or (entry or {}).get("name") or "",
-                    "project": os.path.basename(record["folder"].rstrip("/")) or record["folder"],
-                    "folder": record["folder"],
-                    "ipc": record["ipc"],
-                }
+                row = Row(record.session, record.title or (entry or {}).get("name") or "",
+                          os.path.basename(record.folder.rstrip("/")) or record.folder, record.folder, record.ipc)
                 if items:
-                    row.update(need=need_of(items), asked=max(i["asked"] for i in items),
-                               items=[{k: i[k] for k in ("kind", "text", "options", "message")} for i in items])
-                    blocked.append(row)
-                elif entry and (entry.get("status") in ("busy", "shell") or record.get("background")):
+                    shown = [{"kind": i.kind, "text": i.text, "options": i.options, "message": i.message}
+                             for i in items]
+                    blocked.append(BlockedRow(**dataclasses.asdict(row), need=need_of(items),
+                                              asked=max(i.asked for i in items), items=shown))
+                elif entry and (entry.get("status") in ("busy", "shell") or record.background):
                     working.append(row)
-            except (OSError, KeyError, TypeError, AttributeError, ValueError):
+            except (OSError, TypeError, ValueError):
                 skipped += 1
-    blocked.sort(key=lambda row: row["asked"], reverse=True)
-    return {"blocked": blocked, "working": working, "skipped": skipped}
+    blocked.sort(key=lambda row: row.asked, reverse=True)
+    return Board(blocked, working, skipped)
 
 
 def dismiss(session: str) -> None:
@@ -339,7 +387,7 @@ def main(argv: list) -> None:
         except Exception as error:  # a failing hook costs its row, never the session
             print(f"status-board: {error}", file=sys.stderr)
     elif argv == ["list"]:
-        json.dump(board(), sys.stdout)
+        json.dump(dataclasses.asdict(board()), sys.stdout)
     elif len(argv) == 2 and argv[0] == "dismiss":
         dismiss(argv[1])
     else:

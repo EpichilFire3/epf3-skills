@@ -42,15 +42,17 @@ browser: connects Claude Code to the browser already open on Windows, through an
 - `status-board/` - `records.py`, the recording hook (SessionStart, UserPromptSubmit, PermissionRequest,
   PostToolBatch, Stop; run in place from the main checkout) and the reader the panel and `/whats-left`
   share; `extension/`, the panel; `install.py` and `uninstall.py`. State lives in
-  `~/.local/state/claude-status-board/`: `sessions/` (one record each) and `request.json` (the window
-  asked to open a row tells the one that owns it).
+  `~/.local/state/claude-status-board/`: `sessions/` (one record each), `request.json` (the window
+  asked to open a row tells the one that owns it) and `windows/` (each window's folders, so the board
+  knows which one to bring forward).
 - `browser/` - `install.py` asks Windows (one PowerShell probe) for the browser, its profile folder and
   Node, then registers `chrome-devtools-mcp` as a user-scope MCP server through the `claude` CLI;
   `uninstall.py` removes it and restores what it replaced. No hooks.
 
 In wsl-notify, `install.py` imports `detect` and installs the extension with the shared `install_into_editors`; `uninstall.py` imports `strip_ours` and
 `write_settings` from `install`. All three tools' installers (input-cap, wsl-notify, weekly-warning) also import `load_json` and `strip_hooks` from `skills/setup-skills/shared`, the
-same two helpers the skills installer uses. The hook and the extension import nothing from the repo.
+same two helpers the skills installer uses. status-board's installer also takes reading and rewriting
+`settings.json` and the linked-worktree refusal from there. The hook and the extension import nothing from the repo.
 
 ## Boundaries and entry points
 

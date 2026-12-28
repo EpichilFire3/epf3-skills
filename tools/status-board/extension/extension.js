@@ -2,7 +2,8 @@
 //
 // Every row comes from `records.py list`, the reader whats-left uses too, so both list the same
 // items. Opening or answering a row goes through a shared request file, because only the window
-// that holds a session can see its tabs; every window watches the file and the owner acts.
+// that holds a session can see its tabs; every window watches the file and the owner acts. Each
+// window also lists its folders under windows/, so the board knows which one to bring forward.
 const vscode = require('vscode');
 const fs = require('fs');
 const os = require('os');
@@ -12,6 +13,8 @@ const { execFile } = require('child_process');
 const HOME = os.homedir();
 const STATE = path.join(HOME, '.local', 'state', 'claude-status-board');
 const REQUEST = path.join(STATE, 'request.json');
+const WINDOWS = path.join(STATE, 'windows');
+const MY_WINDOW = path.join(WINDOWS, `${process.pid}.json`);
 const CONFIG = path.join(HOME, '.local', 'share', 'claude-status-board', 'config.json');
 const NOTIFY_CONFIG = path.join(HOME, '.local', 'share', 'claude-wsl-notify', 'config.json');
 const NOTIFY_URI = 'epichilfire3.claude-session-focus/focus';
@@ -28,19 +31,43 @@ function records(args) {
   });
 }
 
-const holds = (folder) => (vscode.workspace.workspaceFolders || [])
-  .some((f) => folder === f.uri.fsPath || folder.startsWith(f.uri.fsPath + path.sep));
+const within = (folder, roots) => roots.some((root) => folder === root || folder.startsWith(root + path.sep));
+
+const getFolders = () => (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath);
 
 // The socket names the one window; once it is gone (a reload), the folder does.
-const owns = (request) => (request.ipc && fs.existsSync(request.ipc) ? request.ipc === MY_IPC : holds(request.folder));
+const owns = (request) => (request.ipc && fs.existsSync(request.ipc)
+  ? request.ipc === MY_IPC : within(request.folder, getFolders()));
 
-// A tab carries no session ID; its label is the session title, cut short with an ellipsis.
-function hasTab(title) {
-  return Boolean(title) && vscode.window.tabGroups.all.flatMap((g) => g.tabs).some((t) => {
-    if (!(t.input instanceof vscode.TabInputWebview) || !t.input.viewType.includes('claudeVSCodePanel')) return false;
-    const label = t.label.replace(/(…|\.\.\.)$/, '');
-    return label === t.label ? label === title : title.startsWith(label);
-  });
+// What to open to bring forward the live window holding the row's folder. Opening the session's own
+// folder would start a second window when it is a subfolder of that window's workspace.
+function findWindow(row) {
+  let names = [];
+  try { names = fs.readdirSync(WINDOWS); } catch {}
+  const holding = [];
+  for (const name of names) {
+    let entry;
+    try {
+      process.kill(Number(path.basename(name, '.json')), 0);
+      entry = JSON.parse(fs.readFileSync(path.join(WINDOWS, name), 'utf8'));
+    } catch { continue; } // a window that has gone, or an entry half written
+    if (within(row.folder, entry.folders)) holding.push(entry);
+  }
+  return (holding.find((entry) => entry.ipc === row.ipc) || holding[0])?.open;
+}
+
+const countTabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs)
+  .filter((t) => t.input instanceof vscode.TabInputWebview && t.input.viewType.includes('claudeVSCodePanel')).length;
+
+// Claude Code types a prompt only into a panel it creates, so a new tab is the one sign the reply is
+// there. Titles cannot tell: they repeat, change, and outlive their sessions. The tab list follows
+// the command by a moment.
+async function hasNewTab(before) {
+  for (let tries = 0; tries < 10; tries++) {
+    if (countTabs() > before) return true;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return false;
 }
 
 async function handle() {
@@ -50,29 +77,36 @@ async function handle() {
   if (id === lastHandled || Date.now() - request.ts > MAX_AGE_MS || !owns(request)) return;
   lastHandled = id;
   try { fs.unlinkSync(REQUEST); } catch {}
-  const open = hasTab(request.title);
-  if (request.reply) await vscode.env.clipboard.writeText(request.reply);
-  // The command types the prompt into a session it opens and never sends it.
-  await vscode.commands.executeCommand('claude-vscode.editor.open', request.session,
-    open ? undefined : request.reply || undefined);
-  if (request.reply && open) vscode.window.showInformationMessage('Reply copied. Paste it into the session.');
+  const before = countTabs();
+  // The command types the prompt into a session it opens and never sends it. Without `programmatic`
+  // it would also overwrite the user's claudeCode.preferredLocation setting.
+  await vscode.commands.executeCommand('claude-vscode.editor.open', request.session, request.reply || undefined,
+    undefined, undefined, undefined, { programmatic: 'pin-to-panel' });
+  if (request.reply && !(await hasNewTab(before))) {
+    await vscode.env.clipboard.writeText(request.reply);
+    vscode.window.showInformationMessage('Reply copied. Paste it into the session.');
+  }
 }
 
 async function openRow(row, reply) {
   fs.mkdirSync(STATE, { recursive: true, mode: 0o700 });
-  const request = { session: row.session, title: row.title, folder: row.folder, ipc: row.ipc, reply, ts: Date.now() };
+  const request = { session: row.session, folder: row.folder, ipc: row.ipc, reply, ts: Date.now() };
   fs.writeFileSync(REQUEST, JSON.stringify(request), { mode: 0o600 });
   const here = owns(request);
   await handle();
-  if (fs.existsSync(NOTIFY_CONFIG)) {
+  const other = here ? undefined : findWindow(row);
+  if (fs.existsSync(NOTIFY_CONFIG) && (here || other)) {
     // The notification tool raises the owning window. It opens the session too, without the reply,
-    // so the owner gets a moment to open it with the reply first.
-    const query = new URLSearchParams({ session: row.session, ipc: row.ipc, folder: row.folder });
+    // so the owner gets a moment to open it with the reply first. It matches a socket alone when
+    // given one, so a dead socket is left out for it to match on the folder.
+    const ipc = row.ipc && fs.existsSync(row.ipc) ? row.ipc : '';
+    const query = new URLSearchParams({ session: row.session, ipc, folder: row.folder });
     setTimeout(() => vscode.env.openExternal(vscode.Uri.parse(`${vscode.env.uriScheme}://${NOTIFY_URI}?${query}`)),
       here ? 0 : 1500);
   } else if (!here) {
-    // Opening a folder another window holds brings that window forward.
-    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(row.folder), { forceNewWindow: true });
+    // Opening what another window has open brings it forward; with no such window, this opens one.
+    await vscode.commands.executeCommand('vscode.openFolder',
+      other ? vscode.Uri.parse(other) : vscode.Uri.file(row.folder), { forceNewWindow: true });
   }
 }
 
@@ -202,7 +236,13 @@ function resolveView(view) {
 }
 
 function activate(context) {
-  fs.mkdirSync(STATE, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(WINDOWS, { recursive: true, mode: 0o700 });
+  const folders = getFolders();
+  const file = vscode.workspace.workspaceFile;
+  if (folders.length) {
+    const open = String(file?.scheme === 'file' ? file : vscode.workspace.workspaceFolders[0].uri);
+    fs.writeFileSync(MY_WINDOW, JSON.stringify({ ipc: MY_IPC, folders, open }), { mode: 0o600 });
+  }
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('claudeStatusBoard.view',
     { resolveWebviewView: resolveView }));
   const watcher = fs.watch(STATE, (_event, file) => { if (file === path.basename(REQUEST)) handle(); });
@@ -210,4 +250,8 @@ function activate(context) {
   handle(); // a request written before this window existed
 }
 
-module.exports = { activate, deactivate() {} };
+function deactivate() {
+  try { fs.unlinkSync(MY_WINDOW); } catch {}
+}
+
+module.exports = { activate, deactivate };
