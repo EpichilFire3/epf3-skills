@@ -323,15 +323,15 @@ def merged_tickets(path):
 def find_shipped_tickets(root, path):
     """Ticket numbers whose chain is over: their ship ledger in the folder `path` reads done after
     merge, or an integration branch carries a `Closes:` trailer for them, whatever a stale ledger
-    still reads. A ticket with a local branch is never one: ship deletes the branch after the merge,
-    once the done comment is written, so the branch is an after-merge run to finish or the new
-    branch of a reopened ticket."""
+    still reads. A ticket with a local branch is not shipped by the trailer alone: ship deletes the
+    branch after the merge, once the done comment is written, so the branch is an after-merge run to
+    finish or the new branch of a reopened ticket."""
     refs = git(root, "for-each-ref", "--format=%(refname)", *INTEGRATION_REFS).split()
     closed = git(root, "log", *refs, "--grep=^Closes: #",
                  "--format=%(trailers:key=Closes,valueonly)", "--") if refs else ""
     branches = git(root, "for-each-ref", "--format=%(refname)", "refs/heads/")
-    return ((merged_tickets(path) | set(re.findall(r"#(\d+)", closed)))
-            - set(re.findall(r"/(\d+)-", branches)))
+    return merged_tickets(path) | (set(re.findall(r"#(\d+)", closed))
+                                   - set(re.findall(r"/(\d+)-", branches)))
 
 
 def ledgers(root):
