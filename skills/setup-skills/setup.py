@@ -597,8 +597,35 @@ def trail_hook():
     ])
 
 
-def hooks_dir(repo, common):
+def get_local_hooks_path(repo):
+    """The repo's own core.hooksPath: None when unset, '' when set to nothing."""
+    code, out = run(["git", "-C", str(repo), "config", "--local", "--get", "core.hooksPath"], timeout=15)
+    return out if code == 0 else None
+
+
+def get_shared_hooks_path(repo):
+    """The core.hooksPath set outside the repo, global or system, or ''."""
+    listed = git(repo, "config", "--type=path", "--show-scope", "--get-all", "core.hooksPath")
+    # partition: git() strips the output, and with it the tab before a last, empty value
+    shared = [value for scope, _, value in (line.partition("\t") for line in listed.splitlines())
+              if scope not in ("local", "worktree")]
+    return shared[-1] if shared else ""
+
+
+def is_release_due(repo, record):
+    """Whether release_hooks_path puts the earlier value back: core.hooksPath is still the vibe
+    setup's, or gone. A value something else has set since stays."""
+    local = get_local_hooks_path(repo)
+    folder = vibe_module().get_project_hooks_dir(str(repo))
+    return not local or local in (str(folder), record["folder"])
+
+
+def hooks_dir(repo, common, manifest):
     custom = git(repo, "config", "core.hooksPath")
+    record = manifest.get("vibe_hooks_path")
+    if record and is_release_due(repo, record):  # --check has released nothing
+        previous = record["previous"]
+        custom = get_shared_hooks_path(repo) if previous is None else previous
     if custom:
         path = Path(custom).expanduser()
         return path if path.is_absolute() else repo / path
@@ -623,7 +650,7 @@ def trail_plan(repo, common, manifest):
         mcp = "replace" if manifest.get("trail_mcp") else "clash"
     hooks = {}
     for name in TRAIL_HOOKS:
-        hook = hooks_dir(repo, common) / name
+        hook = hooks_dir(repo, common, manifest) / name
         text = hook.read_text(encoding="utf-8", errors="replace") if hook.exists() else None
         if text is None:
             state = "add"
@@ -1052,15 +1079,14 @@ def take_hooks_path(repo, common, py, record, check_only, report):
     back: the folder, and the repo's own value from before."""
     vibe = vibe_module()
     folder = vibe.get_project_hooks_dir(str(repo))
-    local = git(repo, "config", "--local", "--get", "core.hooksPath")
-    if local and local in (str(folder), record.get("folder")):  # ours, or ours before a move
-        previous = record.get("previous")
+    local = get_local_hooks_path(repo)
+    if local and local not in (str(folder), record.get("folder")):  # not ours, now or before a move
+        previous = local
+    elif record:  # ours, or unset since: what an earlier run noted still stands
+        previous = record["previous"]
     else:
-        previous = local or None
-    shared = [line.split("\t", 1) for line in
-              git(repo, "config", "--type=path", "--show-scope", "--get-all", "core.hooksPath").splitlines()]
-    shared = [value for scope, value in shared if scope not in ("local", "worktree")]
-    chain = os.path.expanduser(previous) if previous else (shared[-1] if shared else "")
+        previous = "" if local == "" else None
+    chain = os.path.expanduser(previous) if previous else get_shared_hooks_path(repo)
     if not chain or os.path.realpath(os.path.join(repo, chain)) == os.path.realpath(folder):
         chain = str(common.resolve() / "hooks")
     was_off = bool(record) and not vibe.stops_are_on(str(repo))
@@ -1092,12 +1118,11 @@ def release_hooks_path(repo, manifest):
     if not record:
         return
     vibe = vibe_module()
-    folder = vibe.get_project_hooks_dir(str(repo))
-    if git(repo, "config", "--local", "--get", "core.hooksPath") in (str(folder), record["folder"]):
-        put = (["--replace-all", "core.hooksPath", record["previous"]] if record["previous"]
-               else ["--unset-all", "core.hooksPath"])
+    if is_release_due(repo, record):
+        put = (["--unset-all", "core.hooksPath"] if record["previous"] is None
+               else ["--replace-all", "core.hooksPath", record["previous"]])
         run(["git", "-C", str(repo), "config", "--local", *put])
-    vibe.clear_hooks(folder)
+    vibe.clear_hooks(vibe.get_project_hooks_dir(str(repo)))
 
 
 def is_real_account():
