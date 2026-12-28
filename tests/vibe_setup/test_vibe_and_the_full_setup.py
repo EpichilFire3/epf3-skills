@@ -69,7 +69,9 @@ def test_the_reply_in_a_full_project_says_it_keeps_its_setup_and_names_minidiff(
     result = ask_for_vibe[command](full_repo)
 
     reply = " ".join(result.stdout.split()).lower()
-    assert [words for words in ("full setup", "minidiff") if words not in reply] == [], described(result)
+    # "full setup", with any words of the same sentence between the two ("full epf3 setup").
+    wanted = (r"\bfull (?:[^\s.!?]+ )*?setup", r"minidiff")
+    assert [pattern for pattern in wanted if not re.search(pattern, reply)] == [], described(result)
 
 
 def test_vibe_gives_no_advice_in_a_full_project(machine, full_repo, described):
