@@ -51,7 +51,8 @@ enter
   +--> LOOP
   |      grow the tree      new decisions hanging off the last answers
   |      compute frontier   decisions whose prerequisites are already settled
-  |      dispatch facts     Explore for repo facts, research for outside facts. Do not block.
+  |      dispatch facts     Explore for repo facts, research for outside facts.
+  |      wait for lookups   quick repo lookups yes, long research no
   |      verify             does the repo agree with what was just claimed?
   |      rule the minors    decide them, do not ask them
   |      look for pushback  see Pushback below
@@ -91,7 +92,7 @@ MINOR DECISIONS I MADE
 
 QUESTIONS
 
-- Q1. <title>
+- Q<n>. <title>
   <Framing. What this decision is, and why it is load bearing. Two or three sentences.>
   - (a) <option>. <one line>
     - Pros: <...; a list when there are several>
@@ -103,7 +104,7 @@ QUESTIONS
     - Pros: <...>
     - Cons: <...>
   - Recommendation: (b). Why: <the actual reason, in your own voice>
-- Q2. <title>
+- Q<n+1>. <title>
   ...
 
 SYNERGY
@@ -120,6 +121,12 @@ NOT YET SHARP
 ```
 
 Each option's pros and cons nest under that option, never in a block after the options list.
+
+**Question numbers run across the whole ledger.** A new question takes the highest number in the
+ledger plus one, in every round, in a resumed session and in auto mode. A number is never reused: a
+reopened decision keeps its own number, and a new question never takes a dropped one. The ledger
+records the number on every decision, minor decision that was once asked, and open question, so
+write each question asked into `## Open` in the same round.
 
 Two or three options per question. More than four means the space has not been narrowed enough to
 ask about yet.
@@ -160,9 +167,10 @@ environment, go get it. Never ask the user for something you could look up.
   files. Where does X live, does a Y already exist, what does the code actually do here.
 - **Outside facts.** Dispatch `research` for prior art, library behaviour, API semantics.
 
-**Do not block on a dispatch.** A running exploration is an unsettled prerequisite, so only the
-questions downstream of it wait. Ask the rest of the frontier now and fold the finding into a
-later round.
+**Wait for quick repo lookups before sending a round's questions.** An `Explore` lookup is short,
+and its answer often changes what is asked. **Do not wait for long research** (a `research` run, a
+sweep of the outside world): it is an unsettled prerequisite, so only the questions downstream of
+it wait. Ask the rest of the frontier now and fold the finding into a later round.
 
 The **decisions** are the user's. Put each one to them and wait.
 
@@ -204,7 +212,8 @@ decisions. Decisions live in the ledger.
 **Offer an ADR only when all three hold:** the decision is hard to reverse, a future reader would
 wonder why it was made this way, and it came out of a real trade-off with genuine alternatives.
 Miss any one of the three and skip it. An ADR is written under the worktree's `docs/adr/`, the same
-way as a glossary entry.
+way as a glossary entry. When a decision with an ADR is reversed, delete the old ADR there in the
+same step that writes its replacement: two ADRs that disagree are never left side by side.
 
 ## Pushback
 
@@ -253,7 +262,7 @@ so when the conversation has drifted away from it.>
 
 ## Decisions
 
-### <decision title>   [round <n>]
+### Q<n>. <decision title>   [round <n>]
 
 Chose: <option>   (in auto mode: `Chose: <option>  [round <n>, auto]`)
 Why: <one or two lines>
@@ -268,7 +277,7 @@ Rejected:
 
 ## Open
 
-- <question>. Asked round <n>.
+- Q<n>. <question>. Asked round <n>.
 
 ## Not yet sharp
 
