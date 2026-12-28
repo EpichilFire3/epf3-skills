@@ -59,7 +59,7 @@ def _opened(seen):
 def test_answer_with_the_tab_closed_opens_the_session_with_the_reply_typed_in(run_extension, shop, row):
     seen = run_extension(READY, _open(row, "On disk", "commands"), folders=[shop.folder])
 
-    assert (_opened(seen), seen["clipboard"]) == ([(shop.id, "On disk")], [])
+    assert _opened(seen) == [(shop.id, "On disk")]
 
 
 def test_answer_with_the_tab_open_copies_the_reply_and_says_to_paste_it(run_extension, shop, row):

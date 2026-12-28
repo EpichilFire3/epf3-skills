@@ -32,9 +32,31 @@ def test_skill_is_named_whats_left(skill):
     assert re.findall(r"^name:\s*(\S+)\s*$", frontmatter, re.MULTILINE) == ["whats-left"]
 
 
-def test_skill_reads_the_boards_open_items(prose):
-    """`records.py list` is what the panel shows, so both list the same items."""
-    assert re.search(r"records\.py\S*\s+list\b", prose), "the skill does not run records.py list"
+def code_fragments(markdown):
+    """Each line of the fenced blocks and each inline code span: where a skill writes its commands."""
+    fence = re.compile(r"^[ \t]*```[^\n]*\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
+    lines = [line for block in fence.findall(markdown) for line in block.splitlines()]
+    spans = [" ".join(span.split()) for span in re.findall(r"`([^`]+)`", fence.sub("", markdown))]
+    return lines + spans
+
+
+def test_skill_reads_the_boards_open_items(skill, prose):
+    """The panel shows what `list` of its reader, records.py, prints, so both list the same items.
+
+    The skill runs that `list` either on records.py by name or on the path the board's config holds
+    under "reader".
+    """
+    by_name = re.search(r"records\.py\S*\s+list\b", prose)
+    by_config = (
+        "claude-status-board/config.json" in prose
+        and re.search(r"\breader\b", prose)
+        and any(
+            re.search(r"(?:^|\s)list(?:\s*$|\s*[|>;&)#]|\s+2>)", fragment.lower())
+            for fragment in code_fragments(skill)
+        )
+    )
+
+    assert by_name or by_config, "the skill runs `list` on neither records.py nor the board's configured reader"
 
 
 @pytest.mark.parametrize("source", ["ledger", "ticket"])
@@ -49,7 +71,7 @@ def test_skill_says_it_cannot_see_open_items_without_the_board(prose):
 
 
 def test_skill_names_sessions_by_title(prose):
-    assert re.search(r"\btitle\b[^.]*\bnot\b[^.]*\bids?\b|\bnever\b[^.]*\bids?\b[^.]*\btitle\b", prose), (
+    assert re.search(r"\btitle\b[^.]*\b(?:not|never)\b[^.]*\bids?\b|\bnever\b[^.]*\bids?\b[^.]*\btitle\b", prose), (
         "the skill does not say to name a session by its title, not its ID"
     )
 
