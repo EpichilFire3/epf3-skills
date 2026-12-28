@@ -54,9 +54,10 @@ once per session before the first write.
 8. **Touch only issues carrying an `epf3:` marker.** Other issues are linked to from new ones,
    never written to.
 9. **Every body and comment opens with its marker and the agent line**, per `github.md`.
-10. **Bulk writes go in a batch or in parallel.** Before writing to many issues, look for a batch
-    request (many aliased GraphQL mutations in one call) or safe parallelism within the rate limits.
-    A long serial loop is never the default.
+10. **Bulk work looks for a batch or parallel way first.** Before a long loop over many issues, look
+    for one: writes go in a batch request (many aliased GraphQL mutations in one call, each counted
+    against the rate limit), reads may run in parallel. Writes never run in parallel
+    (`github.md`, Writes).
 
 ## Operations
 

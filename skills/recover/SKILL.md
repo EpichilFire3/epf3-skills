@@ -93,7 +93,7 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
    <agent>, type /recover`, from the journal hook); the hook never carries the report, and
    `delivered` is what stops it.
 
-5. **Other sessions** (`others`): never act on them. For each, list its session ID, last-active
+5. **Other sessions** (`others`): never act on them. For each, list its title (Report, below), last-active
    time and each unfinished dispatch and workflow run. If its process is gone: "reopen it from
    Session history (by the time and descriptions above) or Ctrl+Shift+T, and type /recover
    there", plus the `cmd` of each pipeline dispatch, which works from any session, and for a

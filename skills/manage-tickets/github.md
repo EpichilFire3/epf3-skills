@@ -232,8 +232,10 @@ Co-Authored-By: <as usual>
 
 Rules for every write:
 
-- One `gh` command per write, run one after another, never in parallel. GitHub allows 80 content
-  writes a minute and `gh` does not retry.
+- One `gh` command per write, run one after another, never in parallel. A bulk change is the one
+  case for several writes in a command: aliased mutations in one `gh api graphql` call (`SKILL.md`,
+  Hard rule 10). GitHub allows 80 content writes a minute, each mutation counted, and `gh` does not
+  retry.
 - Bodies and comments go through `--body-file`, never `--body`, written with a quoted heredoc
   (`<<'EOF'`) so backticks and `$` survive.
 - Take a new issue's number from the URL `gh issue create` prints, and check the URL's repo is the
