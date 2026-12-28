@@ -34,8 +34,12 @@ STOP_HOOKS = ("pre-commit", "pre-merge-commit", "pre-push")
 # The hooks of a /vibe session: core.hooksPath replaces the repo's folder, so each hook the repo
 # may carry needs a file here that hands over to it.
 SESSION_HOOKS = STOP_HOOKS + ("prepare-commit-msg", "commit-msg", "post-commit", "post-merge",
-                              "post-rewrite")
+                              "post-rewrite", "pre-rebase", "post-checkout")
 GUARDED = ("commit", "merge", "push", "pull")
+# What may stand before `git` in a command that still runs it.
+KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!"}
+WRAPPERS = {"command", "env", "exec", "nice", "nohup", "setsid", "stdbuf", "sudo", "time", "timeout",
+            "xargs"}
 ADVICE = {"code": "implement/profiles/core.md", "ui": "implement/profiles/frontend-visual.md"}
 PREFACE = ("VIBE MODE. The {kind} rules below are advice, not gates: no ticket, spec, lane, commit "
            "format, trailer or branch name is asked of you, and what they say about tickets and "
@@ -90,8 +94,6 @@ def state(cwd):
     return "none"
 
 
-# ---------------------------------------------------------------- the hard stops
-
 def scanner_config():
     """The secret scanner of the full setup's commit gate, alone: its block in that template."""
     template = (SKILLS / "ship" / "hooks" / "pre-commit-config.yaml").read_text("utf-8")
@@ -132,20 +134,25 @@ def check_commit():
 
 
 def check_push(lines):
-    """REFUSED for a push that overwrites or removes main. git hands a non-fast-forward to this
-    hook only when it is forced."""
+    """REFUSED for a push that overwrites or removes main. git drops an unforced non-fast-forward
+    before this hook, except over commits this clone never fetched: forced or not, those look
+    the same here."""
     for line in lines:
         fields = line.split()
         if len(fields) != 4 or fields[2] not in PROTECTED or not fields[3].strip("0"):
             continue
-        local, remote = fields[1], fields[3]
-        forced = not local.strip("0") or subprocess.run(
-            ["git", "merge-base", "--is-ancestor", remote, local], capture_output=True,
-            timeout=60).returncode != 0
-        if forced:
-            print(f"epf3 vibe: push refused, never force-push over {fields[2].split('/')[-1]}",
-                  file=sys.stderr)
-            return REFUSED
+        local, remote, name = fields[1], fields[3], fields[2].split("/")[-1]
+        why = f"never force-push over {name}"
+        if local.strip("0"):
+            code = subprocess.run(["git", "merge-base", "--is-ancestor", remote, local],
+                                  capture_output=True, timeout=60).returncode
+            if code == 0:
+                continue
+            if code != 1:  # the remote's commit is not in this clone
+                why = (f"{name} on the remote has commits this clone never fetched, and {name} is "
+                       "never overwritten. Fetch and merge them, then push again")
+        print(f"epf3 vibe: push refused, {why}", file=sys.stderr)
+        return REFUSED
     return 0
 
 
@@ -169,8 +176,6 @@ def hook_script(name, python, chained):
     return "\n".join(lines + ["exit 0", ""])
 
 
-# ---------------------------------------------------------------- advice and the session
-
 def advice(part):
     path = SKILLS / ADVICE[part]
     kind = "UI" if part == "ui" else part
@@ -191,26 +196,25 @@ def session_text(cwd):
         advice("code"), advice("ui")])
 
 
+def unwrap(words):
+    """The words from the command that really runs: `then git ...` and `timeout 60 git ...` run
+    git."""
+    for i, word in enumerate(words):
+        if os.path.basename(word) in WRAPPERS:
+            # Their options and operands differ, so skip to the git they run.
+            return next((words[j:] for j in range(i + 1, len(words))
+                         if os.path.basename(words[j]) == "git"), [])
+        if word not in KEYWORDS and not re.fullmatch(r"[A-Za-z_]\w*=.*", word):
+            return words[i:]
+    return []
+
+
 def refusal(command, cwd):
     """Why this Bash command would slip past the hard stops, or None."""
     git = guard_git()
     hooks = os.path.normpath(session_hooks_dir())
-    subshells = []
-    for words in git.segments(command):
-        if words == ["("]:
-            subshells.append(cwd)
-            continue
-        if words == [")"]:
-            cwd = subshells.pop() if subshells else cwd
-            continue
-        toks = [w for w in words if w not in ("{", "}")]
-        while toks and (re.fullmatch(r"[A-Za-z_]\w*=.*", toks[0]) or toks[0] == "env"):
-            toks.pop(0)
-        if toks and toks[0] in ("cd", "pushd"):
-            args = [w for w in toks[1:] if not w.startswith("-")]
-            cwd = git.resolve(cwd, args[0] if args else "~")
-            continue
-        if not toks or os.path.basename(toks[0]) != "git":
+    for toks, cwd in git.walk(command, cwd, unwrap):
+        if os.path.basename(toks[0]) != "git":
             continue
         where, hooked, i = cwd, False, 1
         while i < len(toks) and toks[i].startswith("-"):

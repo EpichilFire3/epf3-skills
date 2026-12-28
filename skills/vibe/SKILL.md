@@ -7,7 +7,7 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: '"{python}" "{checkout}/skills/vibe/vibe.py" guard'
+          command: '"{python}" "{checkout}/skills/vibe/vibe.py" guard || true'
 ---
 
 <!-- epf3 (setup-skills): written by setup.py from {checkout}/skills/vibe/SKILL.md -->
