@@ -78,7 +78,13 @@ class Visitor:
         self.context = browser.new_context(viewport={"width": 1280, "height": 800}, service_workers="block")
         self.context.set_default_timeout(ACTION_TIMEOUT_MS)
         self.faults = []
-        self.context.on("request", lambda r: None if is_local(r.url, own_host) else self.faults.append(f"refused address: {r.url[:200]}"))
+        def check(r):
+            if not is_local(r.url, own_host):
+                self.faults.append(f"refused address: {r.url[:200]}")
+
+        self.context.on("request", check)
+        # A WebSocket is not a request: only its page reports it.
+        self.context.on("page", lambda p: p.on("websocket", check))
         self.context.on("requestfailed", lambda r: self.faults.append(f"request failed: {r.url[:200]}") if is_local(r.url, own_host) else None)
         self.context.on("response", lambda r: self.faults.append(f"status {r.status}: {r.url[:200]}") if r.status >= 400 else None)
         self.context.on("weberror", lambda e: self.faults.append(f"page error: {str(e.error)[:200]}"))
