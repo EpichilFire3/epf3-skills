@@ -7,6 +7,7 @@ Spec upstream-adoption, Behaviour 27 (rule 10, testers) and 46 to 49, Failure 57
   tester runs. Observed: exit codes, printed output, files in --run, and what fixtures/preview.py records
   (its process group, the EPF3_SLOTS it saw, the paths it served).
 - `python3 skills/ship/hooks/guard-tester.py`, the PreToolUse hook, with the hook input on stdin.
+- `python3 skills/setup-skills/hooks/guards.py`, which runs that guard for agent_type ui-tester (ticket #217).
 - skills/ship/*.md and agents/ui-tester.md, read as instructions.
 
 The script runs from a temporary copy of skills/, whose skills/one-shot/preflight.py has the floors
@@ -34,6 +35,7 @@ REPO = Path(__file__).resolve().parents[2]
 TESTS = REPO / "tests"
 PREVIEW = Path(__file__).resolve().parent / "fixtures" / "preview.py"
 GUARD = REPO / "skills" / "ship" / "hooks" / "guard-tester.py"
+GUARDS = REPO / "skills" / "setup-skills" / "hooks" / "guards.py"
 SHIP_DIR = REPO / "skills" / "ship"
 UI_TESTER = REPO / "agents" / "ui-tester.md"
 
@@ -221,6 +223,26 @@ def lines_with():
 # The guard.
 
 
+def _hook_decision(hook, root, tool_name, tool_input):
+    """(exit code, decision) of the PreToolUse script `hook` on one tool call of a tester."""
+    call = _event_model.tool_call(
+        SESSION_ID, root, tool_name, tool_input, agent_id="tester-1", agent_type="ui-tester"
+    )
+    done = subprocess.run(
+        [sys.executable, str(hook)],
+        input=json.dumps(call),
+        cwd=str(root),
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(root), "PYTHONDONTWRITEBYTECODE": "1"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    printed = done.stdout.strip()
+    output = json.loads(printed)["hookSpecificOutput"] if printed else {}
+    return done.returncode, output.get("permissionDecision", "allow")
+
+
 @pytest.fixture
 def guard_decision(tmp_path):
     """(exit code, decision) of the guard on one tool call of a tester; "allow" when it prints nothing."""
@@ -229,22 +251,17 @@ def guard_decision(tmp_path):
     (root / "src" / "app.py").write_text("SECRET = 1\n", encoding="utf-8")
 
     def run(tool_name, tool_input):
-        call = _event_model.tool_call(
-            SESSION_ID, root, tool_name, tool_input, agent_id="tester-1", agent_type="ui-tester"
-        )
-        done = subprocess.run(
-            [sys.executable, str(GUARD)],
-            input=json.dumps(call),
-            cwd=str(root),
-            env={**os.environ, "CLAUDE_PROJECT_DIR": str(root), "PYTHONDONTWRITEBYTECODE": "1"},
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=60,
-        )
-        printed = done.stdout.strip()
-        output = json.loads(printed)["hookSpecificOutput"] if printed else {}
-        return done.returncode, output.get("permissionDecision", "allow")
+        return _hook_decision(GUARD, root, tool_name, tool_input)
+
+    return run
+
+
+@pytest.fixture
+def guards_decision(tmp_path, guard_decision):
+    """The same for guards.py, the one PreToolUse hook, in the project guard_decision sets up."""
+
+    def run(tool_name, tool_input):
+        return _hook_decision(GUARDS, tmp_path / "project", tool_name, tool_input)
 
     return run
 
@@ -265,12 +282,6 @@ def script_command(run_folder):
         return f"python3 {SHIP_DIR / 'tester.py'} {action} --run {run_folder} --as first-timer"
 
     return line
-
-
-@pytest.fixture
-def ui_tester_frontmatter():
-    """The raw frontmatter of agents/ui-tester.md."""
-    return _definitions.frontmatter_text(UI_TESTER)
 
 
 @pytest.fixture
