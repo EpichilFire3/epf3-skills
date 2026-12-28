@@ -122,11 +122,14 @@ NOT YET SHARP
 
 Each option's pros and cons nest under that option, never in a block after the options list.
 
-**Question numbers run across the whole ledger.** A new question takes the highest number in the
-ledger plus one, in every round, in a resumed session and in auto mode. A number is never reused: a
-reopened decision keeps its own number, and a new question never takes a dropped one. The ledger
-records the number on every decision, minor decision that was once asked, and open question, so
-write each question asked into `## Open` in the same round.
+**Question numbers run across the whole ledger.** The ledger's `Last question: Q<n>` header line holds
+the highest number used so far. A new question takes the next one, in every round, in a resumed
+session and in auto mode, and the line is raised in the same round. It never goes down, so a number is
+never reused when its entry is dropped, ruled out of scope or made a minor decision; a reopened
+decision keeps its own number. A ledger with no such line gets one before the next question: the
+highest number it holds, or, where its entries carry none, number its decisions and open questions
+from Q1 and take the last. The ledger records the number on every decision, minor decision that was
+once asked, and open question, so write each question asked into `## Open` in the same round.
 
 Two or three options per question. More than four means the space has not been narrowed enough to
 ask about yet.
@@ -246,6 +249,7 @@ Worktree: <absolute path>   (added on the first glossary or ADR write)
 Status: open | greenlit | handed off
 Mode: auto | interactive   (no line means interactive; see Auto mode)
 Round: <n>
+Last question: Q<n>   (highest number used; never lowered)
 
 ## Destination
 
@@ -273,7 +277,7 @@ Rejected:
 
 ## Minor decisions
 
-- <thing>. Chose <X> because <why>. [round <n>]
+- <thing>. Chose <X> because <why>. [round <n>]   (once asked: `- Q<n>. <thing>. ...`)
 
 ## Open
 
