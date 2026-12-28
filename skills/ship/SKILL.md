@@ -131,6 +131,8 @@ Skip the ticket and say why when any of these holds:
   else.
 - **`visual-reviewer`**, only on a visual change that runs the audit. Missing: the review is `not
   run` and the report names the install gap; it holds nothing, since its findings are advisory.
+- **`ui-tester`**, only on a visual change that runs testers. Missing: the testers line is `not
+  run`, naming the gap; it holds nothing.
 - **`implementer`** and **`test-author`** only when a fix wave needs them. A missing one stops
   that route, not the run.
 
@@ -162,9 +164,9 @@ If `.epf3/ship/` is not ignored, say so in the report and never stage it. `.giti
 skill's to edit.
 
 **Where ship files go.** The ledger and the files beside it (`<n>.diff`, `<n>.prev.diff`,
-`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`, and the folder `<n>.visual/`) are written in the main checkout's `.epf3/ship/`,
-whatever directory the step runs in. A step often runs in the ticket's worktree, and a `.epf3/ship/`
-written there is a folder no later stage reads. Prose in this skill and its branch files names a
+`<n>.fix.diff`, `<n>.sensors`, `<n>.merge.md`, and the folders `<n>.visual/` and `<n>.testers/`)
+are written in the main checkout's `.epf3/ship/`, whatever directory the step runs in. A step often
+runs in the ticket's worktree, and a `.epf3/ship/` written there is a folder no later stage reads. Prose in this skill and its branch files names a
 file by its short path; a command that writes or reads one by a redirect or a `-F` path sets
 `SHIP` first, in the same Bash call, and names it `"$SHIP/<n>.<ext>"`:
 

@@ -26,7 +26,9 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import suppress
 from pathlib import Path
+from typing import List, NamedTuple
 from urllib.parse import urljoin, urlsplit
 
 sys.dont_write_bytecode = True
@@ -38,6 +40,17 @@ START_WAIT_S = 10 * 60  # the server may queue for a machine slot
 ACTION_TIMEOUT_MS = 10000
 SNAPSHOT_CHARS = 8000
 ACTIONS = ("open", "look", "click", "dblclick", "type", "press", "back", "reload", "shot", "close")
+CRASHED = "crashed: "  # opens a reply to a request the server could not carry out
+
+
+class Request(NamedTuple):
+    """One line a client sends the server."""
+
+    action: str
+    name: str = "tester"
+    args: List[str] = []
+    repeat: int = 1
+    token: str = ""
 
 
 def load(name, path):
@@ -58,14 +71,11 @@ def is_local(url, own_host):
 def check_machine(folder):
     """The laptop's real memory and disk, against preflight's own floors."""
     preflight = load("preflight", HERE.parent / "one-shot" / "preflight.py")
-    try:
-        with open("/proc/meminfo") as f:
-            free_gb = next(int(line.split()[1]) for line in f if line.startswith("MemAvailable:")) / 1048576
-    except (OSError, StopIteration):
-        free_gb = None  # no /proc: not a reason to skip
+    reading = load("machine", HERE.parent / "setup-skills" / "hooks" / "machine.py").read_machine()
     disk_gb = shutil.disk_usage(folder).free / 1e9
-    if free_gb is not None and free_gb < preflight.MEM_FAIL_GB:
-        return f"short of memory: {free_gb:.1f} GB available"
+    # An unreadable /proc is not a reason to skip.
+    if reading and reading.avail_mb / 1024 < preflight.MEM_FAIL_GB:
+        return f"short of memory: {reading.avail_mb / 1024:.1f} GB available"
     if disk_gb < preflight.DISK_FAIL_GB:
         return f"short of disk: {disk_gb:.1f} GB free"
     return None
@@ -99,7 +109,7 @@ class Server:
         self.visitors = {}
 
     def act(self, req):
-        name, action = req["as"], req["action"]
+        name, action = req.name, req.action
         if action == "close":
             visitor = self.visitors.pop(name, None)
             if visitor:
@@ -123,7 +133,7 @@ class Server:
         return "\n".join(out)
 
     def step(self, page, name, action, req):
-        args = req["args"]
+        args = req.args
         if action == "open":
             target = urljoin(self.url, args[0] if args else "")
             if urlsplit(target).scheme not in ("http", "https") or not is_local(target, self.host):
@@ -134,7 +144,7 @@ class Server:
         elif action in ("click", "dblclick"):
             getattr(page, action)(args[0])
         elif action == "type":
-            page.fill(args[0], args[1] * req["repeat"])
+            page.fill(args[0], args[1] * req.repeat)
         elif action == "press":
             page.keyboard.press(args[0])
         elif action == "back":
@@ -159,16 +169,19 @@ def listen(server, sock, token):
         with conn, conn.makefile("rw", encoding="utf-8") as stream:
             conn.settimeout(30)
             try:
-                req = json.loads(stream.readline())
-                if req.get("token") != token:
+                req = Request(**json.loads(stream.readline()))
+                if req.token != token:
                     continue
-                stop = req["action"] == "stop"
+                stop = req.action == "stop"
                 stream.write("stopped" if stop else server.act(req))
                 stream.flush()
                 if stop:
                     return
             except Exception as e:  # one bad request never ends the other testers' pages
-                print(f"tester: {type(e).__name__}: {e}", file=sys.stderr)
+                reason = f"{type(e).__name__}: {str(e).strip()[:400]}"
+                print(f"tester: {reason}", file=sys.stderr)
+                with suppress(OSError):  # a client that has gone needs no reply
+                    conn.sendall((CRASHED + reason).encode())
 
 
 def serve(args, argv):
@@ -189,11 +202,13 @@ def serve(args, argv):
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             # Everything but loopback and the preview's host goes to a proxy that is not there: this holds
-            # for redirects and websockets too, which request routing does not see.
+            # for redirects and websockets too, which request routing does not see. `<-loopback>` drops
+            # Chromium's implicit bypasses, link-local addresses among them; it must come first, so the
+            # entries after it still apply.
             host = urlsplit(url).hostname
             browser = p.chromium.launch(args=[
                 "--proxy-server=http://127.0.0.1:9",
-                f"--proxy-bypass-list=localhost;*.localhost;127.0.0.1/8;[::1];{host}",
+                f"--proxy-bypass-list=<-loopback>;localhost;*.localhost;127.0.0.1/8;[::1];{host}",
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
             ])
             with socket.socket() as sock:
@@ -234,12 +249,16 @@ def send(run, request):
     try:
         server = json.loads((run / "tester.json").read_text())
         with socket.create_connection(("127.0.0.1", server["port"]), timeout=120) as conn:
-            conn.sendall((json.dumps({**request, "token": server["token"]}) + "\n").encode())
+            conn.sendall((json.dumps(request._replace(token=server["token"])._asdict()) + "\n").encode())
             reply = b"".join(iter(lambda: conn.recv(65536), b""))
     except (OSError, ValueError) as e:
         print(f"tester: no server answers: {e}", file=sys.stderr)
         return 2
-    print(reply.decode())
+    text = reply.decode()
+    if not text or text.startswith(CRASHED):
+        print(f"tester: {text or 'the server closed without a reply'}", file=sys.stderr)
+        return 2
+    print(text)
     return 0
 
 
@@ -260,7 +279,7 @@ def main():
         sys.exit(serve(args, sys.argv[1:]))
     if args.action == "wait":
         sys.exit(wait(run))
-    sys.exit(send(run, {"action": args.action, "as": args.name, "args": args.args, "repeat": max(1, min(args.repeat, 100000))}))
+    sys.exit(send(run, Request(args.action, args.name, args.args, max(1, min(args.repeat, 100000)))))
 
 
 if __name__ == "__main__":

@@ -3,12 +3,12 @@
 These files do nothing on their own. `setup-skills` Install links each one into a repo's
 `.claude/agents/` and every skill into `.claude/skills/`. Nothing is committed to the repo.
 
-The `implementer`, `test-author` and `debugger` files carry `hooks:` in their frontmatter that run
+The `implementer`, `test-author`, `debugger` and `ui-tester` files carry `hooks:` in their frontmatter that run
 a script from a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with
 `python3` or else `python`. Two ways those hooks silently do not fire: the skill is not linked, or
 the repo folder is not trusted (Claude Code skips frontmatter hooks for agents from an untrusted
 folder and says so only in its debug log; checked 2026-09-17).
-`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in either
+`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch these four agents in either
 case.
 
 | File | Overrides a built-in? | Activate when |

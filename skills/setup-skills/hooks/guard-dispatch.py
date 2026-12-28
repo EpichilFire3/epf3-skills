@@ -13,9 +13,9 @@ mechanical, for six cases:
    reporting, and a test author that can read the code is not blind.
    .epf3/brainstorm/ is left out on purpose: brainstorm hands its ledger to
    research, which runs in a general agent by design.
-2. A guarded agent (implementer, test-author, debugger) whose frontmatter hook
-   script is missing, or with no python to run it. The harness runs such an
-   agent unguarded and says nothing.
+2. A guarded agent (implementer, test-author, debugger, ui-tester, the clean-room
+   agents) whose guard hook script is missing, or with no python to run it. The
+   harness runs such an agent unguarded and says nothing.
 3. A guarded agent in a repo whose folder is not trusted. Claude Code skips
    frontmatter hooks for an agent defined in an untrusted folder, and says so
    only in the debug log (checked 2026-09-17: trust is per exact folder, not
