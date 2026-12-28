@@ -72,4 +72,4 @@ def refuse_linked_worktree(folder):
                           capture_output=True, text=True).stdout.splitlines()
     if len(dirs) == 2 and len({os.path.realpath(os.path.join(folder, d)) for d in dirs}) == 2:
         sys.exit("Refusing to install from a linked worktree: the hooks would point at a folder that "
-                 "later disappears. Run the installer from the main checkout (or use --dry-run).")
+                 "later disappears. Run the installer from the main checkout (or use its dry run).")

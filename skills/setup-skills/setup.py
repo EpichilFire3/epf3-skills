@@ -40,7 +40,7 @@ from pathlib import Path
 
 SKILLS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "shared"))
-from settings_file import load_json, strip_hooks  # noqa: E402  the shared folder joins the path on the line above
+from settings_file import load_json, refuse_linked_worktree, strip_hooks  # noqa: E402  the shared folder joins the path on the line above
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
@@ -1060,6 +1060,16 @@ def strip_vibe_hooks(manifest):
             path.unlink()
 
 
+def real_account():
+    """Whether this run writes into the account's own home, not a scratch HOME that stands in for
+    one, as the suite's runs from a ticket worktree do."""
+    try:
+        import pwd
+    except ImportError:  # Windows
+        return True
+    return os.path.realpath(Path.home()) == os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+
+
 def install_user_commands(py, check_only):
     """/vibe, with the session's git hooks beside it, and /setup-skills in the user's skills
     folder: both are typed in projects that have no epf3 files. Written from templates, so a
@@ -1108,7 +1118,8 @@ def install_vibe(repo, mode, py, check_only, report):
             write_hook(hook, vibe.hook_script(name, py, chained=False))
     if check_only:
         return
-    carry = {k: manifest[k] for k in ("created_settings", "slot_link") if k in manifest}
+    carry = {k: manifest[k] for k in ("created_settings", "added_worktree", "slot_link")
+             if k in manifest}
     problem = write_settings(repo, report["common"], py, carry, vibe=True)
     if problem:
         report["problems"].append(problem)
@@ -1268,6 +1279,8 @@ def main():
     swept = not args.repos and not (here and Path(here).resolve() != SKILLS_ROOT)
     if args.vibe and swept:
         sys.exit("The vibe setup is chosen per project: run this in it, or pass its path.")
+    if not (args.remove or args.check) and real_account():
+        refuse_linked_worktree(str(SKILLS_ROOT))  # the user-level and vibe hooks name this checkout
     repos = find_repos(args.repos)
     mode = "link" if can_symlink() else "copy"
     py = python_command()
