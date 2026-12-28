@@ -14,6 +14,7 @@ history.
 | --- | --- |
 | `/setup-skills` | Install into the repo this session is in; from a session in `epf3-skills`, into every sibling repo with the same GitHub owner |
 | `/setup-skills <repo> ...` | Install into these repos |
+| `/setup-skills vibe [<repo>]` | Install the vibe setup into a project (Vibe mode, below) |
 | `/setup-skills check [<repo> ...]` | Report what Install would do; change nothing |
 | `/setup-skills remove [<repo> ...]` | Undo Install exactly |
 | `/setup-skills onboard` | Onboard the repo this session is in |
@@ -21,10 +22,10 @@ history.
 ## Install
 
 Run the script beside this file, with the arguments given (`check` is `--check`, `remove` is
-`--remove`), and show its output:
+`--remove`, `vibe` is `--vibe`), and show its output:
 
 ```bash
-python3 <this skill's directory>/setup.py [--check | --remove] [<repo> ...]
+python3 <this skill's directory>/setup.py [--check | --remove | --vibe] [<repo> ...]
 ```
 
 On Windows without `python3`, use `python`. Without Claude Code at all, run the same
@@ -309,6 +310,31 @@ The `YOURS` lines are what only you can do, each with its reason: accepting the 
 in a repo, installing or logging in to `gh`, putting prek on the PATH, installing a language
 server binary or Node.js. Say each one plainly and do nothing else about them. Everything else in
 the output is done or is an Onboard item.
+
+## Vibe mode
+
+A setup for a project the user wants to code in freely, chosen with `/setup-skills vibe`. It
+installs `brainstorm`, `research`, `experiment`, `wizard`, `wait-what`, `browser`, `unslop` and
+`whats-left`, with the `Explore` and `experimenter` agents, links and `.gitignore` region as above.
+No plugin, no trail wiring, no hook that enforces or nudges, and no GitHub origin is needed.
+
+- **The rules, as advice.** Two `SessionStart` hooks put `../implement/profiles/core.md` and
+  `../implement/profiles/frontend-visual.md` into each session.
+- **Two hard stops, as git hooks** (`pre-commit`, `pre-merge-commit`, `pre-push`, running
+  `../vibe/vibe.py`), so they hold in a terminal too: a commit that holds a secret, and a force-push
+  over `main` or `master`. The scanner is the commit gate's gitleaks, run through prek; when it is
+  missing or broken the commit goes through and says it was not scanned. A git hook of your own with
+  one of those names is left in place and reported as a `PROBLEM`: that stop is then not installed.
+- **A project with the full setup has no vibe mode.** `vibe` changes nothing there; name `minidiff`.
+- **Moving up.** A plain `/setup-skills` in a vibe project installs the full setup and takes the two
+  vibe hooks out. When its output says `moved up`, run Onboard straight after: it adds the commit
+  gate and writes the map. Earlier commits are neither rewritten nor checked. A sweep of sibling
+  repos from the `epf3-skills` checkout leaves a vibe project on vibe.
+
+Every run also writes two commands into the user's skills folder (`~/.claude/skills`, or under
+`CLAUDE_CONFIG_DIR`), so they can be typed in a project with no epf3 files: `/setup-skills`, and
+`/vibe`, which gives one session of a project with no epf3 setup the same advice and hard stops
+and leaves nothing in the project. `--remove` keeps both: they are the machine's, not the repo's.
 
 ## Onboard
 
