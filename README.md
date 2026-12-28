@@ -692,6 +692,7 @@ Not steps in a lane. The lanes call on them.
 | `browser` | skill | rules for working in your own Windows browser through the `chrome-devtools` server that `/setup-tools browser` connects (Chrome, Edge, which use the same path as Brave though only Brave has been run; no Firefox): own tabs only, asks before anything that buys, posts, sends or deletes |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
+| `whats-left` | skill | what waits on you and what comes next, from the status board's open items, the run ledgers and the open tickets |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one (arguments after the name go to its installer) from the main checkout and writes its tool stamp. Never removes a tool |

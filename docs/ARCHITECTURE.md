@@ -30,7 +30,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     (measure alternatives), research (prior art, with search.py), clean-room (spec-only
     rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
     (unattended run), skill-feedback.
-  - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop.
+  - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop,
+    whats-left.
   - The user's own browser: browser, the rules for working in it through the chrome-devtools server.
   - Codebase knowledge: recon (this map) and trail (LSP plus call graph).
 - skills/<skill>/profiles/ holds stack and goal profiles for implement and implement-tests
