@@ -39,21 +39,22 @@ const getFolders = () => (vscode.workspace.workspaceFolders || []).map((f) => f.
 const owns = (request) => (request.ipc && fs.existsSync(request.ipc)
   ? request.ipc === MY_IPC : within(request.folder, getFolders()));
 
-// What to open to bring forward the live window holding the row's folder. Opening the session's own
-// folder would start a second window when it is a subfolder of that window's workspace.
+// The live window holding the row's session: the one on its socket, whose folders need not contain the
+// session's folder (a terminal that changed directory), else one whose folders do.
 function findWindow(row) {
   let names = [];
   try { names = fs.readdirSync(WINDOWS); } catch {}
-  const holding = [];
+  let byFolder;
   for (const name of names) {
     let entry;
     try {
       process.kill(Number(path.basename(name, '.json')), 0);
       entry = JSON.parse(fs.readFileSync(path.join(WINDOWS, name), 'utf8'));
     } catch { continue; } // a window that has gone, or an entry half written
-    if (within(row.folder, entry.folders)) holding.push(entry);
+    if (row.ipc && entry.ipc === row.ipc) return entry;
+    if (within(row.folder, entry.folders)) byFolder ||= entry;
   }
-  return (holding.find((entry) => entry.ipc === row.ipc) || holding[0])?.open;
+  return byFolder;
 }
 
 const countTabs = () => vscode.window.tabGroups.all.flatMap((g) => g.tabs)
@@ -95,18 +96,21 @@ async function openRow(row, reply) {
   const here = owns(request);
   await handle();
   const other = here ? undefined : findWindow(row);
-  if (fs.existsSync(NOTIFY_CONFIG) && (here || other)) {
+  // The notification tool matches a socket alone when given one, so a dead socket is left out for it
+  // to match on the folder.
+  const ipc = row.ipc && fs.existsSync(row.ipc) ? row.ipc : '';
+  if (fs.existsSync(NOTIFY_CONFIG) && (here || ipc || other)) {
     // The notification tool raises the owning window. It opens the session too, without the reply,
-    // so the owner gets a moment to open it with the reply first. It matches a socket alone when
-    // given one, so a dead socket is left out for it to match on the folder.
-    const ipc = row.ipc && fs.existsSync(row.ipc) ? row.ipc : '';
+    // so the owner gets a moment to open it with the reply first.
     const query = new URLSearchParams({ session: row.session, ipc, folder: row.folder });
     setTimeout(() => vscode.env.openExternal(vscode.Uri.parse(`${vscode.env.uriScheme}://${NOTIFY_URI}?${query}`)),
       here ? 0 : 1500);
+  } else if (other && !here && !other.open) {
+    vscode.window.showInformationMessage('That window has no folder or saved workspace to open. Switch to it yourself.');
   } else if (!here) {
     // Opening what another window has open brings it forward; with no such window, this opens one.
     await vscode.commands.executeCommand('vscode.openFolder',
-      other ? vscode.Uri.parse(other) : vscode.Uri.file(row.folder), { forceNewWindow: true });
+      other ? vscode.Uri.parse(other.open) : vscode.Uri.file(row.folder), { forceNewWindow: true });
   }
 }
 
@@ -239,10 +243,10 @@ function activate(context) {
   fs.mkdirSync(WINDOWS, { recursive: true, mode: 0o700 });
   const folders = getFolders();
   const file = vscode.workspace.workspaceFile;
-  if (folders.length) {
-    const open = String(file?.scheme === 'file' ? file : vscode.workspace.workspaceFolders[0].uri);
-    fs.writeFileSync(MY_WINDOW, JSON.stringify({ ipc: MY_IPC, folders, open }), { mode: 0o600 });
-  }
+  // Opening a folder of an unsaved workspace, or nothing, would start a second window: left empty.
+  const target = file || vscode.workspace.workspaceFolders?.[0]?.uri;
+  const open = !file || file.scheme === 'file' ? String(target || '') : '';
+  fs.writeFileSync(MY_WINDOW, JSON.stringify({ ipc: MY_IPC, folders, open }), { mode: 0o600 });
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('claudeStatusBoard.view',
     { resolveWebviewView: resolveView }));
   const watcher = fs.watch(STATE, (_event, file) => { if (file === path.basename(REQUEST)) handle(); });

@@ -30,6 +30,8 @@ closes nothing. A permission item closes when the prompt is refused, or when the
 finished. Selecting a row shows the message that first asked each item. A row with
 options can be answered: the reply is typed into the session for you to send, or copied when its tab
 is already open. With wsl-notify installed, opening a row raises the owning window through it.
+Without it, a window with an unsaved workspace or no folder
+cannot be raised, and the board says so.
 
 ## What is stored
 
