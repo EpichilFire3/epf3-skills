@@ -858,6 +858,9 @@ def is_our_hook(h):
 def hook_settings(py):
     def cmd(rel):
         return f'"{py}" "$CLAUDE_PROJECT_DIR/{rel}"'
+    guards = load_module(SKILLS_ROOT / "skills/setup-skills/hooks/guards.py", "guards")
+    agent_guards = [guard for rows in guards.AGENT_GUARDS.values() for guard in rows]
+    watched = set().union(*(tools for tools, _ in guards.GUARDS + agent_guards))
     return {
         "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
             {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")},
@@ -887,11 +890,8 @@ def hook_settings(py):
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
         # One process per tool call: guards.py holds which guard watches which tool.
         "PreToolUse": [
-            {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch|Agent|Task|"
-                        "Workflow|SubagentHandback", "hooks": [
-                {"type": "command", "timeout": load_module(SKILLS_ROOT / "skills/setup-skills/hooks/guards.py",
-                                                           "guards").TIMEOUT,
-                 "command": cmd(GUARDS_REL)}]},
+            {"matcher": "|".join(sorted(watched)), "hooks": [
+                {"type": "command", "timeout": guards.TIMEOUT, "command": cmd(GUARDS_REL)}]},
         ],
     }
 
@@ -1069,7 +1069,7 @@ def install(repo, mode, py, check_only, report):
     if git(repo, "diff", "HEAD", "--stat", "--", ".", ":(exclude).gitignore") != before_tracked:
         report["problems"].append("tracked files changed during install")
     for script in ("session-brief.py", "guard-dispatch.py", "guard-limits.py", "edit-counter.py",
-                   "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py"):
+                   "context-nudge.py", "machine.py", "suite-advice.py", "typed-commands.py", "guards.py"):
         if not (repo / HOOKS_REL / script).exists():
             report["problems"].append(f"{HOOKS_REL}/{script} missing after install")
     if not (repo / QUARANTINE_GUARD_REL).exists():

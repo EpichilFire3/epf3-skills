@@ -13,7 +13,7 @@ Hook mode (hook JSON on stdin):
   PreToolUse    AskUserQuestion is denied: the user is away, so the decision goes in the ledger.
                 A short floor of credential and destructive actions is denied (FLOOR_PATHS,
                 FLOOR_COMMANDS). Every other call is run past guard-git and guard-dispatch, and
-                a subagent's call past the guards its own frontmatter wires (implementer,
+                a subagent's call past its own guards in guards.py (implementer,
                 test-author); these only print a decision; a denial from either is passed on as this hook's
                 answer, so their "no" never depends on how Claude Code ranks two hooks that
                 disagree. Otherwise the call is approved, which skips the permission prompt. Deny
@@ -49,23 +49,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.normpath(os.path.join(HERE, "..", ".."))
 JOURNAL = os.path.join(SKILLS, "recover", "hooks", "journal.py")
 PATHS = os.path.join(SKILLS, "setup-skills", "hooks", "paths.py")
+GUARDS_SCRIPT = os.path.join(SKILLS, "setup-skills", "hooks", "guards.py")
 QUARANTINE_GUARD = os.path.join(SKILLS, "clean-room", "hooks", "guard-quarantine.py")
 QUARANTINE_TOOLS = {"Read", "Grep", "Glob", "Bash", "Edit", "Write", "NotebookEdit", "WebFetch",
                     "WebSearch"}
 DISPATCH_TOOLS = {"Agent", "Task"}
-
-# The guards that only print a decision, and the tools each is wired for (setup-skills/setup.py).
-GUARDS = [
-    ({"Bash"}, os.path.join(SKILLS, "ship", "hooks", "guard-git.py")),
-    (DISPATCH_TOOLS, os.path.join(SKILLS, "setup-skills", "hooks", "guard-dispatch.py")),
-]
-# Guards of one subagent's calls, by agent_type (setup-skills/hooks/guards.py).
-AGENT_GUARDS = {
-    "implementer": [({"Edit", "Write", "NotebookEdit"},
-                     os.path.join(SKILLS, "implement-tests", "hooks", "guard-implementer-tests.py"))],
-    "test-author": [({"Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"},
-                     os.path.join(SKILLS, "implement-tests", "hooks", "guard-test-author.py"))],
-}
 
 HOME = os.path.expanduser("~")
 # Files a run never writes, whatever the task: credentials, identity, Claude Code's own settings.
@@ -106,6 +94,13 @@ def load_module(path, name):
     return module
 
 
+# Which guard watches which tool, by guards.py, the one copy. Only the guards that print a decision
+# and nothing else are run here.
+SHARED = load_module(GUARDS_SCRIPT, "guards")
+DECIDING = {"ship/hooks/guard-git.py", "setup-skills/hooks/guard-dispatch.py"}
+GUARDS = [(tools, os.path.join(SKILLS, rel)) for tools, rel in SHARED.GUARDS if rel in DECIDING]
+AGENT_GUARDS = {agent: [(tools, os.path.join(SKILLS, rel)) for tools, rel in guards]
+                for agent, guards in SHARED.AGENT_GUARDS.items()}
 WORK_PATHS = load_module(PATHS, "paths")
 RUN_FOLDER = WORK_PATHS.FOLDERS["oneshot"]  # relative to the main checkout, for messages
 
