@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Vibe mode: the code and UI rules as advice, and two hard stops, a commit that holds a secret
-and a force-push over main.
+and a force-push over main, or over the default branch of a repo that has no main.
 
     vibe.py advice code|ui     SessionStart hook of a vibe project: the rules, as context
     vibe.py session            what /vibe prints
     vibe.py guard              PreToolUse hook on Bash that /vibe turns on for its session
     vibe.py check <git hook>   run by the git hooks; exit REFUSED refuses, anything else does not
 
-A vibe project gets the hard stops as git hooks in the repo. A /vibe session leaves the project
-alone: its hooks sit in the user's skills folder, and the guard has Claude's own git commands
-name that folder as core.hooksPath, so git itself hands them the content it is about to record.
+Both get the hard stops the same way: a folder of git hooks that run the stops and then the hooks
+the project had, named as core.hooksPath. A vibe project keeps the folder in its .git and names it
+in its own config (setup.py). A /vibe session leaves the project alone: its folder sits in the
+user's skills folder, and the guard has Claude's own git commands name it, so git itself hands
+them the content it is about to record.
 
 Everything here fails open. Python 3.9 or later, standard library only.
 """
@@ -17,6 +19,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -28,13 +31,19 @@ SKILLS = Path(__file__).resolve().parents[1]
 # Not 1: a crash exits 1, and a crash must not refuse.
 REFUSED = 3
 MARK = "# epf3 (setup-skills): vibe hard stop"
-PROTECTED = ("refs/heads/main", "refs/heads/master")
-# The hooks of a vibe project.
 STOP_HOOKS = ("pre-commit", "pre-merge-commit", "pre-push")
-# The hooks of a /vibe session: core.hooksPath replaces the repo's folder, so each hook the repo
-# may carry needs a file here that hands over to it.
-SESSION_HOOKS = STOP_HOOKS + ("prepare-commit-msg", "commit-msg", "post-commit", "post-merge",
-                              "post-rewrite", "pre-rebase", "post-checkout")
+# Every hook git looks for by name in core.hooksPath, which replaces the project's own folder, so
+# each one needs a file that hands over to the project's.
+ALL_HOOKS = STOP_HOOKS + (
+    "applypatch-msg", "pre-applypatch", "post-applypatch", "prepare-commit-msg", "commit-msg",
+    "post-commit", "pre-rebase", "post-checkout", "post-merge", "post-rewrite", "pre-auto-gc",
+    "post-index-change", "reference-transaction", "sendemail-validate", "pre-receive", "update",
+    "post-receive", "post-update", "p4-changelist", "p4-prepare-changelist", "p4-post-changelist",
+    "p4-pre-submit")
+# git does this work itself when the hook is absent, so only a project that has one gets a file.
+REPLACING_HOOKS = ("push-to-checkout", "proc-receive")
+# Under the common git directory of a vibe project.
+HOOKS_DIR = "epf3-hooks"
 GUARDED = ("commit", "merge", "push", "pull")
 # What may stand before `git` in a command that still runs it.
 KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!"}
@@ -94,6 +103,30 @@ def state(cwd):
     return "none"
 
 
+def project_hooks_dir(cwd):
+    """A vibe project's hooks folder, shared by its worktrees."""
+    common = guard_git().git_out(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(common) / HOOKS_DIR
+
+
+def stops_are_on(cwd):
+    """Whether git in this project runs the hooks of its vibe setup."""
+    folder = project_hooks_dir(cwd)
+    named = guard_git().git_out(cwd, "config", "--type=path", "--get", "core.hooksPath")
+    return (bool(named) and os.path.realpath(os.path.join(cwd, named)) == os.path.realpath(folder)
+            and (folder / "pre-commit").is_file())
+
+
+def stops_off_note(cwd):
+    """What a session of a vibe project is told when git no longer runs the hard stops, or None."""
+    if state(cwd) != "vibe" or stops_are_on(cwd):
+        return None
+    named = guard_git().git_out(cwd, "config", "--get", "core.hooksPath") or "unset"
+    return (f"epf3 vibe: the two hard stops are OFF: core.hooksPath is {named}, not "
+            f"{project_hooks_dir(cwd).as_posix()}, so no commit or push is checked. A tool can "
+            "reset it (husky does on install). To turn them on, run /setup-skills vibe.")
+
+
 def scanner_config():
     """The secret scanner of the full setup's commit gate, alone: its block in that template."""
     template = (SKILLS / "ship" / "hooks" / "pre-commit-config.yaml").read_text("utf-8")
@@ -133,47 +166,97 @@ def check_commit():
     return 0
 
 
-def check_push(lines):
-    """REFUSED for a push that overwrites or removes main. git drops an unforced non-fast-forward
-    before this hook, except over commits this clone never fetched: forced or not, those look
-    the same here."""
+def is_protected(branch, remote):
+    """main, or in a repo that has no main, the default branch of the remote pushed to."""
+    if branch == "main":
+        return True
+    git = guard_git().git_out
+    if git(".", "for-each-ref", "refs/heads/main", "refs/remotes/*/main"):
+        return False
+    try:
+        listed = subprocess.run(["git", "ls-remote", "--symref", remote, "HEAD", "refs/heads/main"],
+                                capture_output=True, encoding="utf-8", errors="replace",
+                                timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        listed = ""
+    if "\trefs/heads/main" in listed:  # a main this clone never fetched
+        return False
+    head = re.search(r"^ref: refs/heads/(\S+)\tHEAD$", listed, re.M)
+    if head:
+        return branch == head.group(1)
+    known = git(".", "symbolic-ref", f"refs/remotes/{remote}/HEAD")
+    return branch == (known.removeprefix(f"refs/remotes/{remote}/") or "master")
+
+
+def check_push(lines, remote):
+    """REFUSED for a push that overwrites or removes a protected branch. git drops an unforced
+    non-fast-forward before this hook, except over commits this clone never fetched: forced or
+    not, those look the same here."""
     for line in lines:
         fields = line.split()
-        if len(fields) != 4 or fields[2] not in PROTECTED or not fields[3].strip("0"):
+        if len(fields) != 4 or not fields[2].startswith("refs/heads/") or not fields[3].strip("0"):
             continue
-        local, remote, name = fields[1], fields[3], fields[2].split("/")[-1]
-        why = f"never force-push over {name}"
+        local, ref, old = fields[1], fields[2], fields[3]
+        code = None
         if local.strip("0"):
-            code = subprocess.run(["git", "merge-base", "--is-ancestor", remote, local],
+            code = subprocess.run(["git", "merge-base", "--is-ancestor", old, local],
                                   capture_output=True, timeout=60).returncode
-            if code == 0:
-                continue
-            if code != 1:  # the remote's commit is not in this clone
-                why = (f"{name} on the remote has commits this clone never fetched, and {name} is "
-                       "never overwritten. Fetch and merge them, then push again")
+        name = ref.removeprefix("refs/heads/")
+        if code == 0 or not is_protected(name, remote):
+            continue
+        why = f"never force-push over {name}"
+        if code not in (None, 1):  # the remote's commit is not in this clone
+            why = (f"{name} on the remote has commits this clone never fetched, and {name} is "
+                   "never overwritten. Fetch and merge them, then push again")
         print(f"epf3 vibe: push refused, {why}", file=sys.stderr)
         return REFUSED
     return 0
 
 
-def hook_script(name, python, chained):
-    """One git hook file. `chained` hands over to the repo's own hook of that name, which the
-    session's core.hooksPath would otherwise hide."""
+def hook_script(name, python, own):
+    """One git hook file: the hard stop, if `name` has one, then the hook git would have run
+    without this folder. `own` is the shell word that names that file."""
     lines = ["#!/bin/sh", f"{MARK}. setup.py writes this file."]
+    feed = ""
+    if name == "pre-push":  # the stop and the project's hook both read the pushed refs
+        lines.append("input=$(cat; echo .); input=${input%.}")
+        feed = "printf '%s' \"$input\" | "
     if name in STOP_HOOKS:
-        script = f"'{python}' '{(SKILLS / 'vibe' / 'vibe.py').as_posix()}' check {name}"
+        lines.append(f"{feed}'{python}' '{(SKILLS / 'vibe' / 'vibe.py').as_posix()}' "
+                     f"check {name} \"$@\"")
         unscanned = ("" if name == "pre-push"
                      else "*) echo 'epf3 vibe: not scanned for secrets' >&2 ;; ")
-        if name == "pre-push":
-            lines += ["input=$(cat)", f"printf '%s\\n' \"$input\" | {script}"]
-        else:
-            lines.append(script)
         lines.append(f"case $? in 0) ;; {REFUSED}) exit 1 ;; {unscanned}esac")
-    if chained:
-        lines.append(f'own=$(unset GIT_CONFIG_PARAMETERS; git rev-parse --git-path hooks/{name})')
-        feed = "printf '%s\\n' \"$input\" | " if name == "pre-push" else ""
-        lines.append(f'if [ -x "$own" ]; then {feed}"$own" "$@"; exit $?; fi')
+    lines += [f"own={own}", f'if [ -x "$own" ]; then {feed}"$own" "$@"; exit $?; fi']
     return "\n".join(lines + ["exit 0", ""])
+
+
+def write_hooks(folder, python, chain=None):
+    """Fill `folder` with the hooks. `chain` is the project's hooks folder; without one, each hook
+    asks git for it when it runs, the /vibe session's case."""
+    folder.mkdir(parents=True, exist_ok=True)
+    names = ALL_HOOKS
+    if chain:
+        names += tuple(n for n in REPLACING_HOOKS
+                       if os.path.isfile(os.path.join(folder.parents[1], chain, n)))
+    for name in names:
+        own = (shlex.quote(f"{chain}/{name}") if chain else
+               f"$(unset GIT_CONFIG_PARAMETERS; git rev-parse --git-path hooks/{name})")
+        path = folder / name
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(hook_script(name, python, own))
+        os.chmod(path, 0o755)
+
+
+def clear_hooks(folder):
+    """Take the hooks this file wrote out of `folder`, and the folder once nothing is left."""
+    if not folder.is_dir():
+        return
+    for path in folder.iterdir():
+        if path.is_file() and MARK in path.read_text(encoding="utf-8", errors="replace"):
+            path.unlink()
+    if not any(folder.iterdir()):
+        folder.rmdir()
 
 
 def advice(part):
@@ -254,14 +337,22 @@ def guard():
 def main():
     command, args = sys.argv[1], sys.argv[2:]
     if command == "advice":
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "SessionStart", "additionalContext": advice(args[0])}}))
+        note = stops_off_note(os.getcwd()) if args[0] == "code" else None
+        text = advice(args[0])
+        reply = {"hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": f"{note}\nTell the user.\n\n{text}" if note else text}}
+        if note:
+            reply["systemMessage"] = note
+        print(json.dumps(reply))
     elif command == "session":
         print(session_text(os.getcwd()))
     elif command == "guard":
         guard()
     elif command == "check":
-        sys.exit(check_push(sys.stdin) if args[0] == "pre-push" else check_commit())
+        if args[0] == "pre-push":  # git gives the hook the remote's name, then its URL
+            sys.exit(check_push(sys.stdin, args[1] if len(args) > 1 else "origin"))
+        sys.exit(check_commit())
 
 
 if __name__ == "__main__":

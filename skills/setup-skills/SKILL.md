@@ -322,13 +322,20 @@ No plugin, no trail wiring, no hook that enforces or nudges, and no GitHub origi
   `../implement/profiles/frontend-visual.md` into each session.
 - **Two hard stops, as git hooks** (`pre-commit`, `pre-merge-commit`, `pre-push`, running
   `../vibe/vibe.py`), so they hold in a terminal too: a commit that holds a secret, and a force-push
-  over `main` or `master`. The scanner is the commit gate's gitleaks, run through prek; when it is
-  missing or broken the commit goes through and says it was not scanned. A git hook of your own with
-  one of those names is left in place and reported as a `PROBLEM`: that stop is then not installed.
+  over `main`, or over the default branch in a repo that has no `main`; deleting that branch is
+  refused too. The scanner is the commit gate's gitleaks, run through prek; when it is missing or
+  broken the commit goes through and says it was not scanned.
+- **Where the hooks sit.** In `.git/epf3-hooks`, named as the repo's own `core.hooksPath`. That
+  folder runs the stops and then every hook the project had, in `.git/hooks` or in the folder
+  `core.hooksPath` named before, so no project file changes. The value from before is recorded and
+  put back by `--remove` and on moving up. A tool that resets `core.hooksPath` (husky does on
+  install) turns the stops off: the next session says so, and `/setup-skills vibe` turns them on.
+- `epf3-slot` is linked as above; the `experimenter` agent runs through it.
 - **A project with the full setup has no vibe mode.** `vibe` changes nothing there; name `minidiff`.
-- **Moving up.** A plain `/setup-skills` run inside a vibe project installs the full setup and takes the two
-  vibe hooks out. When its output says `moved up`, run Onboard straight after: it adds the commit
-  gate and writes the map. Earlier commits are neither rewritten nor checked. A run from outside
+- **Moving up.** A plain `/setup-skills` run inside a vibe project installs the full setup and takes the vibe
+  hooks out. When its output says `moved up`, run Onboard straight after: it adds the commit
+  gate and writes the map. Earlier commits are neither rewritten nor checked. The full setup
+  needs a GitHub origin; without one the project stays on vibe. A run from outside
   the project, a sweep or `/sync-skills` naming it, refreshes it and leaves it on vibe.
 
 Every run also writes two commands into the user's skills folder (`~/.claude/skills`, or under

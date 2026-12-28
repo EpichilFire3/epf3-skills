@@ -310,7 +310,8 @@ reaches `to-spec`.
 
 The last part of the Record step, never a later one: the moment the record, the index line and the
 caller's ledger line are written, remove the subrepo, `rm -rf .epf3/experiment/<slug>/`
-(`../setup-skills/cleanup-policy.md`). Check first that the path is exactly that directory and
+(`../setup-skills/cleanup-policy.md`; where that file is not installed, as in the vibe setup, this
+section is the whole rule). Check first that the path is exactly that directory and
 that the record exists. The arms, the harness and the ledger go with it. That is by design: what
 mattered is in the record, and code left lying around from an experiment rots fast and confuses
 the next reader. An experiment the user has not decided keeps its subrepo: nothing deletes it on

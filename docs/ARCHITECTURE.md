@@ -65,7 +65,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     status-board's installer uses, and vscode_ext.py (the .vsix packer for a tool's helper extension, the four
     editors' WSL server folders, the lookup of a server's CLI and its Claude Code extension, and the
     loops that install into and uninstall from every such editor). It lives inside a skill so copy-mode installs carry it.
-- skills/vibe/ is vibe mode: vibe.py (the rules as advice, the two hard stops as git hooks, and the
+- skills/vibe/ is vibe mode: vibe.py (the rules as advice, the two hard stops as git hooks chained to the project's own, and the
   guard a /vibe session turns on) and the templates setup.py writes into the user's skills folder as
   /vibe and /setup-skills. It is linked into no project; `setup.py --vibe` installs the smaller set.
 - skills/sync-skills/migrate.py is the migration /sync-skills runs in the repo it runs in: it moves
@@ -317,7 +317,7 @@ What must stay true. Absences have their own lines.
 - epf3 writes ignore lines only inside Install's .gitignore region. Nothing adds to
   .git/info/exclude, Onboard writes no .gitignore line, and no skill appends its own.
 - Install writes only under .claude/ (links and settings.local.json), .git/ (install record,
-  hooks), its .gitignore region, and the user-level slot link, /vibe and /setup-skills skills, trail
+  hooks, and for the vibe setup the repo's core.hooksPath), its .gitignore region, and the user-level slot link, /vibe and /setup-skills skills, trail
   home and, in a repo that ships a UI, Playwright's shared browser cache.
 - Nothing from this repo is copied into a product repo. Links only.
 - Pipeline roles run only in their own agents, never in general-purpose or the main thread.
