@@ -1,7 +1,6 @@
 ---
 name: wizard
-description: "Walk the user through the steps of a task that the agent cannot do itself, one small chunk at a time. The agent does every step it can; a step reaches the user only with a concrete reason the agent could not do it. Before prescribing anything it gathers the versions (OS, Python, libraries, APIs, Jenkins, CI) and the branch in play from the repo's markdown and probes, then prescribes only commands that work on those versions."
-disable-model-invocation: true
+description: "Walk the user through the steps of a task that the agent cannot do itself, one small chunk at a time. The agent does every step it can; a step reaches the user only with a concrete reason the agent could not do it. Before prescribing anything it gathers the versions (OS, Python, libraries, APIs, Jenkins, CI) and the branch in play from the repo's markdown and probes, then prescribes only commands that work on those versions. Use when the user says 'walk me through this', 'help me set this up' or 'what do I click', for a step only they can do."
 ---
 
 # Wizard

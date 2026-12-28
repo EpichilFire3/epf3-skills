@@ -264,8 +264,8 @@ Superpowers' measurement is that turn count beats token price and that a mid-tie
 floor for implementers working from prose; `sonnet` is that floor. A dispatch names another model
 only by a row of the model table.
 
-**No `skills:` preload.** The process is `worker.md` in the skill directory, which the worker reads
-first; the orchestrator skill is not loaded. The payload carries the skill directory as an
+**`skills: [trail]`**, so the structural tools are used from the first read. The process is
+`worker.md` in the skill directory, which the worker reads first; the orchestrator skill is not loaded. The payload carries the skill directory as an
 absolute path, because the worker document, the profiles and the unslop pass are read from there.
 
 **`tools`, an allowlist.** `Bash`, `Write` and `Edit` to build, `WebFetch` for the docs-first
@@ -559,8 +559,8 @@ instrumentation, the regression test and, after the gate, the fix. `WebFetch` fo
 library that behaves unexpectedly. `LSP` and `mcp__trail__*` for the sweep: every caller of
 what broke, to the depth the cause reaches. No `Agent`.
 
-**No `skills:` preload.** Its procedure is `investigate.md` and `fixing.md`, which the payload's
-skill directory points at. Preloading `SKILL.md` would hand it the orchestrator's steps.
+**`skills: [trail]`**, for the sweep over callers. Its procedure is `investigate.md` and
+`fixing.md`, which the payload's skill directory points at. Preloading `SKILL.md` would hand it the orchestrator's steps.
 
 **`Stop` hook.** `check-debug-tags.py` finds the worktrees a diagnosis ledger records (a
 `Worktree: <role> <absolute path>` line) that git's worktree list still shows, and

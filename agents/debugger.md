@@ -10,6 +10,7 @@ description: |
   never dispatches.
 model: opus
 effort: high
+skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 color: orange
 hooks:

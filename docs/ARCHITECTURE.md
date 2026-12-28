@@ -239,8 +239,8 @@ What triggers execution, and what crosses each boundary.
   user typed it on a line of their own message, where typed-commands.py has it run. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
-  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: browser, devops,
-  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
+  ship, skill-feedback, setup-tools, sync-skills, to-tickets. Model-invoked: browser, devops,
+  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop, wait-what, wizard.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
   - SessionStart: session-brief.py and recover/hooks/journal.py.

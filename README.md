@@ -46,8 +46,9 @@ setup writes an entry only when it is absent, and the session brief names an abs
 
 Switched off, the bundled `/ship` still holds the name, so setup also writes
 `"disableBundledSkills": true`. That is what lets epf3's `/ship` load, and it turns off every
-skill bundled with Claude Code (`/code-review`, `/simplify`, `/security-review`, `/loop`,
-`/schedule`, `/init`, `/run` and the rest). No epf3 skill uses any of them. To get them back, set it
+skill bundled with Claude Code (`/code-review`, `/simplify`, `/loop`,
+`/schedule`, `/run` and the rest). `/init` and `/security-review` are built-in commands, not bundled
+skills, so they stay available. No epf3 skill uses any bundled skill. To get them back, set it
 to `false`: setup keeps a value it finds. `--remove` takes it out when setup added it.
 
 Each language the repo's code is in gets its language server plugin, which turns on Claude
@@ -108,7 +109,7 @@ flowchart LR
   you -->|"does this already exist somewhere?"| research(["research"])
   you -->|"port code, or rebuild code we cannot license"| cleanroom(["/clean-room"])
   you -->|"Docker, Jenkins, k8s, deploy, release"| devops(["devops"])
-  you -->|"a step only you can do"| wizard(["/wizard"])
+  you -->|"a step only you can do"| wizard(["wizard"])
   you -->|"where does X live in this repo?"| explore{{"Explore"}}
   you -->|"new machine, new repo, or a pull added a skill"| setup(["/setup-skills"])
   you -->|"pull the latest skills"| sync(["/sync-skills"])
@@ -119,8 +120,8 @@ flowchart LR
   classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
   classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
   classDef q fill:#f6f8fa,stroke:#8c959f,color:#24292f
-  class brainstorm,oneshot,diagnose,wizard,setup,sync,feedback,cleanroom,pauserecover typed
-  class minidiff,experiment,research,devops auto
+  class brainstorm,oneshot,diagnose,setup,sync,feedback,cleanroom,pauserecover typed
+  class minidiff,experiment,research,devops,wizard auto
   class explore agent
   class you q
 ```
@@ -247,8 +248,8 @@ flowchart TB
   classDef typed fill:#1f6feb,stroke:#1f6feb,color:#ffffff
   classDef auto fill:#ffffff,stroke:#1f6feb,stroke-width:2px,color:#1f6feb
   classDef other fill:#f6f8fa,stroke:#8c959f,color:#24292f
-  class brainstorm,implement,runtests,ship,diagnose,wizard typed
-  class minidiff,author,operate auto
+  class brainstorm,implement,runtests,ship,diagnose typed
+  class minidiff,author,operate,wizard auto
   class envs other
 ```
 
@@ -628,7 +629,7 @@ flowchart LR
     explore{{"Explore<br/>sonnet, read-only<br/>preloads recon, trail"}}
     experimenter{{"experimenter<br/>sonnet, writes only in a throwaway subrepo"}}
     specrev{{"spec-reviewer<br/>opus, read-only"}}
-    implementer{{"implementer<br/>sonnet, own worktree, preloads implement<br/>hook: cannot edit tests"}}
+    implementer{{"implementer<br/>sonnet, own worktree, preloads trail<br/>hook: cannot edit tests"}}
     testauthor{{"test-author<br/>opus, blind: reads only test paths<br/>hooks: path guard, test hygiene"}}
     triager{{"test-triager<br/>opus, read-only"}}
     shiprev{{"ship-reviewer<br/>opus, read-only<br/>axes: Standards, Spec, Fix"}}
@@ -688,10 +689,10 @@ Not steps in a lane. The lanes call on them.
 | --- | --- | --- |
 | `manage-tickets` | skill | every ticket write: claim, scoping a feedback issue, done, bugs, retro tickets, spec divergences. Used by `to-tickets`, `implement`, `implement-tests`, `run-tests`, `ship`, `diagnose`, `minidiff` and `devops` |
 | `recon` | skill | the codebase map. `Explore` preloads it, `to-tickets` and `implement` read it, `ship` refreshes it before review |
-| `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore` preloads it; `implementer`, `debugger` and `ship-reviewer` hold both tools |
+| `trail` | skill | structural questions: who calls X, what a change to X reaches, a file's API. Routes them to the `LSP` tool or the trail MCP server instead of a grep sweep. `Explore`, `implementer`, `debugger` and `ship-reviewer` preload it |
 | `browser` | skill | rules for working in your own Windows browser through the `chrome-devtools` server that `/setup-tools browser` connects (Chrome, Edge, which use the same path as Brave though only Brave has been run; no Firefox): own tabs only, asks before anything that buys, posts, sends or deletes |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
-| `/wait-what` | skill, you type | restates the last message in plain words |
+| `wait-what` | skill | restates the last message in plain words |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one (arguments after the name go to its installer) from the main checkout and writes its tool stamp. Never removes a tool |

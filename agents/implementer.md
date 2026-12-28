@@ -7,6 +7,7 @@ description: |
   trailers on the local ticket branch, never pushed. Writes no tests, asks no questions, never
   claims a ticket, never pushes, never touches the default branch.
 model: sonnet
+skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 color: blue
 hooks:
