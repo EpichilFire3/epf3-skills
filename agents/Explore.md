@@ -44,7 +44,9 @@ previous session already paid for.
    report and name the file. That is a finding, not a nuisance.
 4. **If the map is absent,** search normally and note in your report that it was missing.
 
-Invoke the `recon` skill when the map needs interpreting beyond a plain read. Never refresh
+Invoke the `recon` skill when the map needs interpreting beyond a plain read. Where the `recon` or
+`trail` skill is not installed (the vibe setup), do without it: read the map if there is one, and
+search. Never refresh
 the map yourself — you cannot write, and refresh is the skill's job, not yours.
 
 NOTE: You are meant to be a fast agent that returns output as quickly as possible. In order to achieve this you must:

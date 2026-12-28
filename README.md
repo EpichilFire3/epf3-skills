@@ -699,6 +699,7 @@ Not steps in a lane. The lanes call on them.
 | `whats-left` | skill | what waits on you and what comes next, from the status board's open items, the run ledgers and the open tickets |
 | `ui-change` | skill | names the change behind a vague request ("make it cleaner"), and builds 2 to 5 versions of a screen to switch between with number keys |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
+| `/vibe` | skill, you type | one session of vibe mode in a project with no epf3 setup: the code and UI rules as advice, and two hard stops (a secret in a commit, a force-push over main, or over the default branch where there is no main). `/setup-skills vibe` sets a project up that way for good, with the stops as git hooks, also for your terminal |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one (arguments after the name go to its installer) from the main checkout and writes its tool stamp. Never removes a tool |
 | `/skill-feedback` | skill, you type | files a concern about a skill, agent or hook as an issue on this repo |
@@ -724,7 +725,7 @@ Not steps in a lane. The lanes call on them.
 
 | Path | Holds |
 | --- | --- |
-| `skills/` | 27 skills, each with its references, profiles, prompts and skill-owned hook scripts |
+| `skills/` | 30 skills, each with its references, profiles, prompts and skill-owned hook scripts |
 | `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |
 
 ## Inspired by
