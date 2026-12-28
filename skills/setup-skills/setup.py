@@ -861,6 +861,8 @@ def hook_settings(py):
     return {
         "SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
             {"type": "command", "timeout": 10, "command": cmd(f"{HOOKS_REL}/session-brief.py")},
+            {"type": "command", "timeout": 10,
+             "command": cmd(f"{HOOKS_REL}/session-brief.py") + " --runs"},
             {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
         # The dispatch journal: every subagent and workflow run, for /recover after a restart.
         "SubagentStart": [{"hooks": [{"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]}],
