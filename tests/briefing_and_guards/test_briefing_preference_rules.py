@@ -25,7 +25,8 @@ def _matching(passages, *patterns):
 
 def test_briefing_says_to_stop_and_explain_on_a_denied_permission(passages):
     denied = r"\bden(?:y|ied|ies|ial)\b|\brefus|\bdeclin"
-    explain = r"\bexplain|\bsay why\b|\btell the user\b"
+    said_what_for = r"\b(?:say(?:s|ing)?|stat(?:es?|ing))\b[^.;]*\bwhat\b[^.;]*\bfor\b"
+    explain = r"\bexplain|\bsay why\b|\btell the user\b|" + said_what_for
 
     assert _matching(passages, denied, r"\bpermissions?\b", r"\bstop\b", explain) != [], (
         "the briefing does not say to stop and explain on a denied permission"

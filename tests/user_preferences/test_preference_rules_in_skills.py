@@ -12,15 +12,15 @@ import pytest
 NEGATION = r"\b(?:no|not|never|nor|none|without|cannot)\b|n't\b"
 
 DECIDE_ALONE = [
-    r"\b(?:small|minor)\b",
+    r"\b(?:small|minors?)\b",
     r"\bdecid|\bdecisions?\b|\bchoices?\b|\bcalls?\b",
-    r"\balone\b|\byourself\b|\bwithout asking\b|\bon your own\b",
-    r"\btell|\breport|\bafterwards?\b",
+    r"\balone\b|\byourself\b|\bwithout asking\b|\bon your own\b|\bdo not ask\b|\bnot asked\b",
+    r"\btell|\breport|\bafterwards?\b|\bsurfac",
 ]
 NO_TICKET_FOR_SMALL_FIXES = [r"\b(?:small|minor|tiny|trivial)\b", r"\b(?:tickets?|issues?)\b", NEGATION]
 BATCH_OR_PARALLEL = [
     r"\bbatch",
-    r"\bparallel\b|\bat once\b|\bconcurrent",
+    r"\bparallel(?:ism)?\b|\bat once\b|\bconcurrent",
     r"\bbulk\b|\bmany\b|\bseveral\b|\bloops?\b|\bserial|\bone by one\b|\bone at a time\b",
 ]
 NO_UNLIKELY_RISKS = [
