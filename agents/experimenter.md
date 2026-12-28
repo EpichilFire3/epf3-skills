@@ -262,8 +262,9 @@ In this order. Do not go looking for reasons that support the result you expecte
    numbers. If it does not, the earlier result is suspect: find out why before recommending
    anything.
 6. **Name the limit.** Profile the recommended arm, or the control when nothing is recommended
-   (a CPU, memory, I/O or query profile, whichever fits the metric), and say from it what limits
-   the result. With no profiler available, say that and name no limit.
+   (a CPU, memory, I/O or query profile, whichever fits the metric) with the runtime's own
+   profiler, and say from it what limits the result. When none can run, the verdict is
+   `inconclusive` and says why.
 7. **Conclude.** One status: `recommended`, `no difference`, `inconclusive`, `card rejected`, or
    `blocked`. `blocked` means something outside the card stopped the run, such as a missing tool or
    an environment that would not build. Say what it was.

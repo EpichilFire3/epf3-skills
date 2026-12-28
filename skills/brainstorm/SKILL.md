@@ -420,8 +420,8 @@ it unchanged.
   never decide what you could look up. "Whatever you think" cannot arise, since no question is put
   to the user.
 - **Facts before decisions.** A frontier question that needs a repo fact or an outside fact gets its
-  dispatch first, per Finding facts, and with nobody waiting the round waits for its dispatches
-  before deciding.
+  dispatch first, per Finding facts, and with nobody waiting the round waits for its dispatches,
+  research included, before deciding: not waiting for long research is for rounds that ask the user.
 - **Pushback turns inward.** Before a recommendation is taken, check it against the repo and the
   glossary, per Verifying and Glossary. When the repo disagrees with the recommendation, the repo
   wins and the decision's `Why:` says so.
