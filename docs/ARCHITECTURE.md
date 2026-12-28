@@ -133,6 +133,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   the decision ledger, held tickets and the deploy stop.
   tests/author_reuse/ checks the test-author, implement-tests, run-tests and core profile text for
   `existing` matrix rows and the smallest-input rule.
+  tests/upstream_ideas/ checks the skill, agent and doc text for the outside ideas taken into the
+  review, Demo, escalation, experiment, brainstorm, deploy and research steps.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
