@@ -93,7 +93,7 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
    <agent>, type /recover`, from the journal hook); the hook never carries the report, and
    `delivered` is what stops it.
 
-5. **Other sessions** (`others`): never act on them. For each, list its session ID, last-active
+5. **Other sessions** (`others`): never act on them. For each, list its title (Report, below), last-active
    time and each unfinished dispatch and workflow run. If its process is gone: "reopen it from
    Session history (by the time and descriptions above) or Ctrl+Shift+T, and type /recover
    there", plus the `cmd` of each pipeline dispatch, which works from any session, and for a
@@ -110,6 +110,10 @@ missing, say the install is missing `recover` and to run `/setup-skills`, and st
 
 ## Report
 
+Name a session by its title, never by its ID. The title is the last `customTitle`, else the last
+`aiTitle`, in `~/.claude/projects/<project>/<session id>.jsonl`: search for those two fields and
+read nothing else of the file. Give the ID only when neither is there.
+
 ```
 RECOVERED
 
@@ -123,9 +127,9 @@ RECOVERED
   Damaged lines      <n> skipped
 
   Other sessions
-    <session> (last active <time>, process gone): <n> unfinished. Reopen it and type /recover there.
+    <title> (last active <time>, process gone): <n> unfinished. Reopen it and type /recover there.
       Retype: <cmd>
-    <session> (process <pid> alive): still running there.
+    <title> (process <pid> alive): still running there.
 ```
 
 Drop empty rows. With nothing anywhere: "Nothing to recover." and, if the session was paused,

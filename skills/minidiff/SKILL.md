@@ -145,7 +145,7 @@ This thread makes no edit of its own in this path.
 
 6. **Make the change.** Follow the pattern that is already there. Do not refactor around it, do
    not improve neighbouring code, do not rename things on the way past. Anything the change did
-   not require goes in the report as a suggestion instead.
+   not require goes in the report as a suggestion instead: a small fix noticed here gets no ticket.
 
 7. **Verify.** Run the test or the check that covers what you touched. If there is no way to
    observe the change working, say that in the report rather than claiming it works.

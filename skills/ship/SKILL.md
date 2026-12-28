@@ -564,7 +564,9 @@ missing agent is reported, and do not improvise the branch.
 
 14. **Report.** Below. Then stop. Every run ends with the report block, whatever stopped it: a
     merge, a hold, a deploy stop, a `ready` stop, a ticket sent back to `run-tests`, a skipped
-    ticket. Never end on prose in its place.
+    ticket. Never end on prose in its place. No list of unlikely risks goes in the report
+    or after it: a real defect is fixed or named where the block has a row for it, and a
+    speculative one is left out.
 
 ## Report
 

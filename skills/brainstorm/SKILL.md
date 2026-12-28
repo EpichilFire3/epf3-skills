@@ -81,7 +81,8 @@ dependency rule above, the out-of-scope section, and the ledger. Not a counter.
 
 ## What a round looks like
 
-Five blocks, in this order. Drop any block that is empty.
+Five blocks, in this order. Drop any block that is empty. Write every question in plain words, for
+someone with none of the context: the background first, and each internal term explained or left out.
 
 ```
 SETTLED THIS ROUND
@@ -348,6 +349,9 @@ means the frontier is not actually empty, so go and grow the tree.
 | Operations | How it is configured, deployed, and observed |
 | Seams | Where the tests attach, chosen and agreed rather than left to the implementer |
 | Verification | How we will know it works |
+
+Match the amount of checking to the size of the change: the verification and the process a design
+adds grow with what the change can break, so a small change gets a small check.
 
 ## Handoff
 

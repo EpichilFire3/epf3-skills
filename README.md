@@ -727,3 +727,14 @@ Not steps in a lane. The lanes call on them.
 | --- | --- |
 | `skills/` | 30 skills, each with its references, profiles, prompts and skill-owned hook scripts |
 | `agents/` | 10 subagents the skills dispatch; `agents/README.md` explains each one's wiring |
+
+## Inspired by
+
+Ideas in these skills come from [gstack](https://github.com/garrytan/gstack),
+[mattpocock/skills](https://github.com/mattpocock/skills),
+[pstack](https://github.com/cursor/plugins/tree/main/pstack),
+[web-agent-testers](https://github.com/pierridotite/web-agent-testers),
+[mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers),
+[agent-browser](https://github.com/vercel-labs/agent-browser), and posts on X by gwevans6,
+Hartdrawss and vineerpasam. [SOURCES.md](SOURCES.md) has the commit read of each project and the
+links to the posts.

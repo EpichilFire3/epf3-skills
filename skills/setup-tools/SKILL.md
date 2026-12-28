@@ -24,6 +24,10 @@ python3 <this skill's directory>/tools.py [<tool> [args...]]
 On Windows without `python3`, use `python`. Show the output as it is. The installer's own output
 is part of it.
 
+When an installer stops on a missing package, install it without asking and run the installer
+again. Ask first only when the install is risky: it is unclear what it is, it needs `sudo`, or it
+replaces or removes something already there.
+
 ## What it does
 
 - **Finds the main checkout** from this file's real path: the primary working tree of the repo it

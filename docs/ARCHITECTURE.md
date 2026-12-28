@@ -29,7 +29,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   - Side lanes: diagnose (bugs), devops (Docker, Kubernetes, Jenkins, release), experiment
     (measure alternatives), research (prior art, with search.py), clean-room (spec-only
     rebuilds), minidiff (small changes), wizard (steps only the user can do), one-shot
-    (unattended run), skill-feedback.
+    (unattended run, a number to improve included), skill-feedback.
   - Session and machine care: pause, recover, sync-skills, setup-skills, setup-tools, wait-what, unslop,
     whats-left.
   - UI and wording of requests: ui-change, which names the change behind a vague request and builds
@@ -151,6 +151,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   `existing` matrix rows and the smallest-input rule.
   tests/upstream_ideas/ checks the skill, agent and doc text for the outside ideas taken into the
   review, Demo, escalation, experiment, brainstorm, deploy and research steps.
+  tests/user_preferences/ checks that each skill states its general preference rules, one-shot's
+  improve-one-number text, the preflight's disk row under WSL and the credits.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
@@ -245,7 +247,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 - docs/ holds CONTEXT.md, the glossary, and MISTAKES.md, the recurring bug classes diagnose
   records. This file lives here too.
 - Root: README.md (install, workflow diagrams), LICENSE (MIT, the whole repo), CLAUDE.md (agent rules for this repo), SOURCES.md
-  (the upstream repos research cites, at the commits read; the repos themselves are not committed), .pre-commit-config.yaml (this repo's own
+  (the upstream repos research cites, at the commits read; the repos themselves are not committed; and the
+  projects and posts the skills draw from), .pre-commit-config.yaml (this repo's own
   commit gate).
 
 ## Boundaries and entry points

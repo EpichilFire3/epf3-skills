@@ -156,6 +156,8 @@ output is compared with the control's: exact, or within a stated tolerance.>
 
 Per run: <default 5 minutes>. Total: <default 60 minutes wall clock>. Fix attempts per failing
 arm: <default 1>.
+Money: <cap, or none>. Anything that spends the user's money is piloted first, on the smallest run
+that shows the result and the price, and never passes the cap.
 
 ## Out of bounds
 

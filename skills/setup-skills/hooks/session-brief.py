@@ -158,6 +158,10 @@ flags) and echo only a summary.
 COMPACTING. A compaction summary keeps the run's slug, its ledger paths and the question
 pending with the user; the ledgers hold the rest.
 
+PERMISSIONS AND ANSWERS. When the user denies a permission prompt, stop and say what the call
+was for; never route around the denial. While background work your answer needs is unfinished, do
+not answer yet: send one full answer when it has ended, never a first answer and then updates.
+
 SCRATCH. Remove scratch by its literal path (rm -r -- <scratchpad>/<dir>). Never rm -rf on a
 shell variable ($S, $T): Claude Code's safety check refuses it, and only the user can approve."""
 

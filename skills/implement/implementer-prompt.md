@@ -54,7 +54,9 @@ dispatch journal records, so the `Ledger:` line stays above any other ledger pat
 An `origin=minidiff` ticket has no spec: the `Spec:` line reads `none, the ticket body is the
 authority`, and the worker builds from the four design parts in the body.
 
-For a batch, the ticket list and branch are per `batch.md`. Nothing else goes in the payload.
+For a batch, the ticket list and branch are per `batch.md`. A `one-shot` number run adds its
+`Try <k>: <the one change>` line (`agents/implementer.md`, Number-run tries). Nothing else goes in the
+payload.
 No summary of the conversation, no other ticket's history, no hint about the approach. The
 ticket and the spec carry everything the build needs. If the worker needs a fact that is in
 neither, the right outcome is a `needs context` report, not a fuller payload.

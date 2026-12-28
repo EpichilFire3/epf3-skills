@@ -116,6 +116,9 @@ every shell command runs from the worktree and every file-tool path is absolute.
 5. **Edit.** Follow the plan and the profile. A deviation from the plan is written to the ledger
    as a ruling before it is made. Nothing outside the plan, except the documentation correction below.
 
+   Before bulk work (many files, items or API calls), look for a batch mechanism or safe
+   parallelism that the machine has the memory for; a long serial loop is never the default.
+
    **Documentation the change makes wrong** (a README, a file under `docs/`, a usage or help text) is
    corrected in this step, whether or not the plan named it. Correct what is now false; write no new
    documentation. Each corrected path goes on the report's `Docs` row with the lines the correction
