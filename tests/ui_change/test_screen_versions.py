@@ -19,7 +19,24 @@ def test_number_keys_switch_between_versions(versions_units, unit_matches):
     assert unit_matches(versions_units, r"\bnumber keys?\b", r"\bswitch")
 
 
+DELETION_BEFORE_COMMIT = "|".join(
+    (
+        # before any commit
+        r"\bbefore\b(?:(?!delet|remov)[^.;])*\bcommit",
+        # delete ... (only) then ... commit
+        r"\b(?:delet|remov).*\b(?:then|only after that|after that,)(?:(?!delet|remov)[^.;])*\bcommit",
+        # once / after they are deleted ... commit
+        r"\b(?:after|once)\b(?:(?!commit)[^.;,])*(?:delet|remov|\bgone\b)[^.;]*\bcommit",
+        # commit only after / once they are deleted
+        r"\bcommit(?:(?!\bbefore\b)[^.;])*(?:\bonly (?:after|once|when)\b|\bafter (?=delet|remov))"
+        r"(?:(?!commit)[^.;,])*(?:delet|remov|\bgone\b)",
+        # nothing is committed until they are deleted
+        r"\b(?:nothing|not|never|no)\b[^.;]*\bcommit[^.;]*\buntil\b[^.;]*(?:delet|remov|\bgone\b)",
+    )
+)
+
+
 def test_other_versions_and_switcher_are_gone_before_any_commit(versions_units, unit_matches):
     assert unit_matches(
-        versions_units, r"\b(?:delet|remov)", r"\bswitcher\b", r"\bbefore\b[^.]*\bcommit"
+        versions_units, r"\b(?:delet|remov)", r"\bswitcher\b", DELETION_BEFORE_COMMIT
     )

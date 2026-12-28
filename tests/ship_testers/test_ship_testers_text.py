@@ -11,6 +11,24 @@ import pytest
 TESTER = r"\btesters?\b"
 NEGATION = r"\b(?:no|not|never|nor|none|nothing|without|cannot)\b|n't\b"
 
+# `Shot` is the finding block's screenshot field, matched by case so the `shot <label>` action does not count.
+SCREENSHOT = r"\bscreenshots?\b|(?-i:\bShot\b)"
+
+# A failed tester: an error, or no result.
+FAILED = (
+    r"\bfail|\berror|\bcrash|\b(?:dies|died)\b"
+    r"|\bno (?:result|report|answer|reply|output)\b"
+    r"|\b(?:returns?|reports?|answers?|gives?|comes? back with) (?:nothing|no)\b"
+    r"|\bnothing (?:comes )?back\b"
+    r"|\bwithout (?:a |any )?(?:result|report|answer|reply|output)\b"
+)
+
+# A timed-out tester: a time limit passed.
+TIMED_OUT = (
+    r"\btime[sd]?[- ]?out|\btime (?:limit|cap|budget)\b|\bdeadline\b|\btoo long\b|\bstill running\b"
+    r"|\b(?:\d+|one|two|three|five|ten|fifteen|twenty|thirty|sixty|an?)[- ]?(?:seconds?|secs?|min(?:ute)?s?|hours?)\b"
+)
+
 PERSONAS = [
     pytest.param([r"\bfirst[- ]timer\b"], id="first_timer"),
     pytest.param([r"\bodd\b", r"\blong\b"], id="odd_or_very_long_input"),
@@ -76,7 +94,7 @@ def test_findings_go_under_the_visual_line_as_broke_or_confusing(ship_units, uni
 
 
 def test_each_finding_has_steps_and_a_screenshot(role_units, unit_matches):
-    assert unit_matches(role_units, r"\bsteps\b", r"\bscreenshots?\b")
+    assert unit_matches(role_units, r"\bsteps\b", SCREENSHOT)
 
 
 @pytest.mark.parametrize("left_alone", LEFT_ALONE)
@@ -89,7 +107,7 @@ def test_user_picks_the_findings_that_go_to_diagnose(testers_units, unit_matches
 
 
 def test_failed_or_timed_out_tester_reads_not_run(testers_units, unit_matches):
-    assert unit_matches(testers_units, r"not run: <reason>", r"\bfail", r"\btime[sd]?[- ]?out\b")
+    assert unit_matches(testers_units, r"not run: <reason>", FAILED, TIMED_OUT)
 
 
 def test_failed_tester_does_not_hold_the_ticket(testers_units, unit_matches):
