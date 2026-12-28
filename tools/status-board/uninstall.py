@@ -11,7 +11,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from install import CLAUDE_SETTINGS, DATA_DIR, EXT_ID, HOME, STATE_DIR, load_settings, strip_ours, write_settings
+from install import CLAUDE_SETTINGS, DATA_DIR, EXT_ID, HOME, STATE_DIR, strip_ours
+from settings_file import load_settings, write_settings
 from vscode_ext import uninstall_from_editors
 
 
@@ -23,7 +24,7 @@ def main() -> None:
 
     if os.path.exists(CLAUDE_SETTINGS):
         print(f"{tag}remove the hooks from {CLAUDE_SETTINGS}")
-        write_settings(strip_ours(load_settings()), dry)
+        write_settings(CLAUDE_SETTINGS, strip_ours(load_settings(CLAUDE_SETTINGS)), dry)
 
     uninstall_from_editors(EXT_ID, HOME, dry, lambda msg: print(tag + msg))
 

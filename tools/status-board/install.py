@@ -9,17 +9,14 @@ in WSL that has Claude Code, and writes ~/.local/share/claude-status-board/confi
 that marks the tool installed. A real install from a linked worktree is refused.
 """
 import argparse
-import datetime
 import json
 import os
 import shlex
-import shutil
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "setup-skills", "shared"))
-from settings_file import load_json, strip_hooks
+from settings_file import load_settings, refuse_linked_worktree, strip_hooks, write_settings
 from vscode_ext import eligible_editors, install_into_editors
 
 HOME = os.path.expanduser("~")
@@ -37,38 +34,8 @@ def step(msg: str, dry: bool) -> None:
     print(("[dry-run] " if dry else "") + msg)
 
 
-def refuse_linked_worktree() -> None:
-    dirs = subprocess.run(["git", "-C", HERE, "rev-parse", "--git-dir", "--git-common-dir"],
-                          capture_output=True, text=True).stdout.splitlines()
-    if len(dirs) == 2 and len({os.path.realpath(os.path.join(HERE, d)) for d in dirs}) == 2:
-        sys.exit("Refusing to install from a linked worktree: the hooks would point at a folder that "
-                 "later disappears. Run the installer from the main checkout (or use --dry-run).")
-
-
-def load_settings() -> dict:
-    try:
-        return load_json(CLAUDE_SETTINGS, {}, strict=True)
-    except (OSError, ValueError) as error:
-        sys.exit(f"Cannot read {CLAUDE_SETTINGS} ({error}); fix it and rerun.")
-
-
 def strip_ours(settings: dict) -> dict:
     return strip_hooks(settings, lambda h: MARKER in h.get("command", ""))
-
-
-def write_settings(settings: dict, dry: bool) -> None:
-    if dry:
-        return
-    if os.path.exists(CLAUDE_SETTINGS):
-        backup = f"{CLAUDE_SETTINGS}.bak-{datetime.datetime.now():%Y%m%d-%H%M%S}"
-        shutil.copy2(CLAUDE_SETTINGS, backup)
-        print(f"  backup: {backup}")
-    os.makedirs(os.path.dirname(CLAUDE_SETTINGS), exist_ok=True)
-    tmp = CLAUDE_SETTINGS + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(settings, f, indent=2)
-        f.write("\n")
-    os.replace(tmp, CLAUDE_SETTINGS)
 
 
 def main() -> None:
@@ -76,8 +43,8 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     dry = ap.parse_args().dry_run
     if not dry:
-        refuse_linked_worktree()
-    settings = strip_ours(load_settings())
+        refuse_linked_worktree(HERE)
+    settings = strip_ours(load_settings(CLAUDE_SETTINGS))
 
     targets = eligible_editors(HOME)
     if targets:
@@ -94,7 +61,7 @@ def main() -> None:
         # Not async: two events of one turn must be recorded in the order they happen.
         hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": command, "timeout": 10}]})
     step(f"wire hooks in {CLAUDE_SETTINGS}: {', '.join(EVENTS)}", dry)
-    write_settings(settings, dry)
+    write_settings(CLAUDE_SETTINGS, settings, dry)
 
     step(f"write {CONFIG_PATH}", dry)
     if not dry:

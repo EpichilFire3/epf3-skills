@@ -61,7 +61,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
     who does each. ship, sweep.py, experiment and research cite it.
   - shared/ holds install-time code that the skills installer and the epf3 tool installers share:
     the JSON loader and the hook-entry removal helper, each installer passing its own test for
-    which entries are its, and vscode_ext.py (the .vsix packer for a tool's helper extension, the four
+    which entries are its, the settings.json read, backed-up rewrite and linked-worktree refusal
+    status-board's installer uses, and vscode_ext.py (the .vsix packer for a tool's helper extension, the four
     editors' WSL server folders, the lookup of a server's CLI and its Claude Code extension, and the
     loops that install into and uninstall from every such editor). It lives inside a skill so copy-mode installs carry it.
 - skills/sync-skills/migrate.py is the migration /sync-skills runs in the repo it runs in: it moves
