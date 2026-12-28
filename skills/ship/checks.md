@@ -140,7 +140,12 @@ git diff --numstat origin/$TARGET...HEAD -- . ':(exclude)<each generated path>' 
   | awk '{a+=$1; d+=$2; f++} END {print a" added, "d" deleted, "f" files"}'
 ```
 
-The budget is `implement` D7's: 500 changed lines and 10 files, generated files excluded. Over it,
+Documentation corrected because the change made it wrong is not counted. The `Docs` row of the
+implement ledger's report gives each corrected path with its corrected lines, `+<a> -<d>`: subtract
+those from the added and deleted totals, never the file's other lines. A file leaves the file count
+only when its whole diff is the correction. No row, nothing to subtract.
+
+The budget is `implement` D7's: 500 changed lines and 10 files, generated files and those corrections excluded. Over it,
 the report says so with the reason from the implement ledger, and the Standards reviewer is told.
 Over 1000 lines, or a modest line count spread across many files, the reviewer is asked whether
 this should have been two tickets. Size is never a hook: a per-commit limit only teaches an agent

@@ -98,7 +98,7 @@ user starting it: it runs (SLASH COMMANDS IN A MESSAGE, below).
   code whose licence we cannot take            -> /clean-room <source> [--clean] (you type)
   Dockerfile, compose, Jenkins, k8s, deploy,
   restart, rollback, health, promote, tag      -> devops
-  a step only a person can do                  -> /wizard <task>               (you type)
+  a step only a person can do                  -> wizard
   about to restart or update VS Code           -> /pause                       (you type)
   agents cut off by a restart, crash or /pause -> /recover [drop|kill]         (you type)
   where does X live                            -> Explore (reads the recon map)

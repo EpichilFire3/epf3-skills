@@ -40,7 +40,10 @@ that a strength instead of a handicap.
 7. A double is legal only at an external boundary the surface bundle declares (an HTTP client
    to a third party, a queue, a file store, the clock), and it is a fake or a recorded
    response, never a bare mock returning whatever the assertion needs. Unhandled requests are
-   errors. Prevents: a fake that accepts anything and verifies nothing.
+   errors. Its return values, errors and writes come from the surface bundle's contract or from a
+   recorded response, never from a guess. When neither gives one, the matrix row reads `partial`
+   and names the missing behaviour, and no test asserts on it. Prevents: a fake that accepts
+   anything and verifies nothing.
 8. The double earns no assertions. Never assert that a call happened, how many times, or with
    what, unless the spec states that side effect as behaviour (an email sent, a record
    written). Then assert the effect, not the call. Prevents: tests that fail when the mock is

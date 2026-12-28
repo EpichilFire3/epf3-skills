@@ -73,7 +73,7 @@ Sonnet. Classified by the deliverable, never by how hard the work looks.
 
 **Merge gate.** The conditions under which `ship` merges a ticket branch without being asked: both
 review axes approved or every blocking finding addressed (a Standards-axis finding given a ruling
-at the breaker counts as addressed), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, in the ship run that reported this
+at the breaker counts as addressed, which a Standards `Bugs` finding never is), no Spec-axis finding or `SPEC` divergence open, the suite green on this tree (in this run, in the ship run that reported this
 head ready with the target unchanged since, or in the `run-tests` round that recorded this tree
 green), and no CI readiness row that needs the user.
 
@@ -101,13 +101,14 @@ path of the review package for context.
 
 **Ruling.** `ship`'s written decision on a finding: `Ruling: what - why - cost if wrong`. Used to
 dismiss a finding whose evidence does not hold, and to overrule a Standards finding left open at
-the breaker.
+the breaker, a `Bugs` finding excepted.
 
 **Breaker.** The point after the last fix wave and its re-review where open findings stop
-looping. Spec-axis findings hold there; Standards findings get a ruling.
+looping. Spec-axis findings and Standards `Bugs` findings (a bug with a named triggering input) hold
+there; other Standards findings get a ruling.
 
 **Held.** A ship status: the merge stopped on something a person must resolve before it can go
-ahead: a Spec-axis finding or `SPEC` divergence at the breaker, a review axis `not run`, a static failure still open after five fix waves, or a CI
+ahead: a Spec-axis finding, a Standards `Bugs` finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure still open after five fix waves, or a CI
 readiness row that needs the user. Not the same as a deploy stop, which is `ready, awaiting review`
 and is passed by the user's `merge` alone.
 

@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, beside testers that use the running app once and block nothing, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, beside testers that use the running app once and block nothing, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and on bugs with a named triggering input and rules on other Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -450,7 +450,9 @@ missing agent is reported, and do not improvise the branch.
    - **Spec axis**, or any open `SPEC` finding: held. The finding is parked as a divergence, or
      as a ticket the user approves. A wrong call here would mark a ticket `done` with
      a criterion it does not meet, so a person decides.
-   - **Standards axis**: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files
+   - **A Standards `Bugs` finding** (it names the input that triggers it): held, as a Spec finding
+     is. A ruling never merges a known bug.
+   - **Standards axis**, any other finding: `ship` rules on it, `Ruling: <what> - <why> - <cost if wrong>`, files
      nothing, and lists it under `Review first` in the report and
      in the merge message. It counts as addressed for the merge gate: a wrong Standards call is
      one revert away.
@@ -573,6 +575,8 @@ SHIPPED #<n>  <KEY> · <title>
   Stopped    merge triggers a deploy: <pipeline and step> | ready, as asked | target kept moving   (ready only)
   Branch     <branch> (local) -> <target>. head <sha>. merge <sha> | not merged yet
   Revert     git revert -m 1 <merge sha>   (merged only)
+  Not undone  <what the revert leaves behind: migrated or written data, a published package, a changed external service>
+             (merged only, and only when the change touched data or something outside the repo; otherwise no such row)
   Commits    <k>: <sha> <subject> ...  (<k> made by ship)
   Git        branch ok; local only; synced by merging <target> at <sha> | already level; tags none
   Messages   <k> checked, pass | <sha> <what>, reworded
@@ -610,6 +614,10 @@ Next: <none, merged | devops promotes development to main | review the branch, t
 
 The report ends with the one that applies. `back to run-tests` ends with no `Next:` line: `run-tests`
 starts at once (step 5).
+
+`Not undone` comes from the diff and the ledgers: a migration, a data write, a call that changes an
+outside service, a published artefact, a setting on a host. A change with none of these prints no
+`Not undone` row and no text about it.
 
 `ready, awaiting review` needs the merge gate to hold and a deploy stop, a `ready` word or a
 `moved` stop to stop the merge. Never with a parked finding. `done after merge` needs the merge

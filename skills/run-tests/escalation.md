@@ -20,6 +20,9 @@ failed hash check, and not before. A round whose failures are all new, with ever
   domain: dispatch every worker of that domain's round (implementer or test-author) fresh on `opus`
   with `Model row: run-tests escalation` and the ledger's round history in the payload. Read the
   ledger's rounds to tell: a test id that appears in an earlier round's findings is persisted.
+- **Every escalated dispatch**, of either kind above, carries the line `Shared assumption: <what the
+  failed fixes all took for granted, in one line>. Test this first.`, written from the ledger's round
+  history as something that can be checked.
 - **A failure first seen in round 3 or 4** is not escalated by its round number. It takes the round
   1 and 2 rows: a `TEST` repair is a fresh test-author on `sonnet` with `Model row: repair
   step-down`, a `CODE` fix goes to the implementer on its pinned model, no model named. A domain
