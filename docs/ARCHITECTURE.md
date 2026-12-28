@@ -78,6 +78,7 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
 - skills/ship/visual.md is ship's Visual axis, read when a diff is a visual change: the audit after the
   suite, its output folder under the ship working folder, the static fix waves for measured findings, the
   single run of the visual reviewer (agents/visual-reviewer.md, advisory) and the Visual report line.
+- skills/ship/merge.py is ship's merge and push of a ticket whose merge gate holds, in one call.
 - skills/ship/hooks/ holds guard-git.py (PreToolUse on Bash) and pre-commit-config.yaml, the
   template of the commit gate that onboarding copies into a repo.
 - Other per-skill hook scripts: clean-room/hooks/guard-quarantine.py, diagnose/hooks/
@@ -243,7 +244,8 @@ What triggers execution, and what crosses each boundary.
   experiment, manage-tickets, minidiff, recon, research, to-spec, trail, unslop.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
-  - SessionStart: session-brief.py and recover/hooks/journal.py.
+  - SessionStart: session-brief.py twice, the rules text and (--runs) the runs text, each its own
+    hook output of at most 10,000 characters, and recover/hooks/journal.py.
   - SubagentStart, SubagentStop, PostToolUse (Agent, Task, Workflow, Bash): journal.py.
   - PostToolUse (Agent, Task, Workflow and Edit, Write, NotebookEdit) and UserPromptSubmit:
     edit-counter.py.
@@ -253,23 +255,25 @@ What triggers execution, and what crosses each boundary.
     a message, so it adds context naming each installed skill's /<name> typed at the start of a
     later line (outside a code fence), in order, as the user's own commands to run one after the other.
   - Stop: context-nudge.py.
-  - PreToolUse on Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
+  - PreToolUse: one hook, setup-skills/hooks/guards.py, which runs the tool call's guards in one
+    process, each as its own script's main(); a guard that crashes decides nothing and any deny
+    wins. On Bash: ship/hooks/guard-git.py and suite-advice.py. On Agent and Task:
     guard-dispatch.py, which refuses `isolation: worktree` before any other rule. On Agent, Task, Workflow: guard-limits.py. On file, web and Bash tools:
-    clean-room guard-quarantine.py. On Agent, Task, SubagentHandback: journal.py.
+    clean-room guard-quarantine.py. On Agent, Task, SubagentHandback: journal.py. By agent_type,
+    implementer: implement-tests/hooks/guard-implementer-tests.py; test-author: guard-test-author.py.
   Hook scripts read the event JSON on stdin and print a deny decision, context, or nothing.
 - Skill overrides. setup.py also writes skillOverrides into the same settings.local.json,
   ship-local and steward off, so epf3's /ship takes the name over Claude Code's bundled /ship and
   /steward. The names are session-brief.py's REPLACED_SKILLS, which its gap check reads too.
-- Agent frontmatter hooks. Only three agents carry them: implementer (PreToolUse, blocks test
-  writes and writes outside its worktree, its ledger, worker sidecar and visual folder (the
-  ledger's stem and `.visual`) excepted, via
-  implement-tests/hooks/guard-implementer-tests.py, which takes the ledger the dispatch handed
-  the agent from the dispatch journal, else from the agent's own transcript, and denies every write of an
-  agent with no such ledger), test-author (PreToolUse
-  guard-test-author.py and Stop check-test-hygiene.py), debugger (Stop check-debug-tags.py).
-  They fire only inside that agent, and only if the skill is linked and the repo folder trusted;
-  guard-dispatch.py refuses to dispatch these agents otherwise. The one-shot skill carries its
-  own frontmatter hooks (run_guard.py on PreToolUse and Stop).
+- Agent guards. implementer's guard (blocks test writes and writes outside its worktree, its
+  ledger, worker sidecar and visual folder (the ledger's stem and `.visual`) excepted; it takes the
+  ledger the dispatch handed the agent from the dispatch journal, else from the agent's own
+  transcript, and denies every write of an agent with no such ledger) and test-author's guard run
+  from guards.py. Frontmatter hooks remain on two agents: test-author (Stop check-test-hygiene.py)
+  and debugger (Stop check-debug-tags.py). All fire only if the skill is linked and the repo folder
+  trusted; guard-dispatch.py refuses to dispatch these agents otherwise, and in a repo wired before
+  guards.py. The one-shot skill carries its own frontmatter hooks (run_guard.py on PreToolUse and
+  Stop).
 - Git hooks. prek runs hooks from .pre-commit-config.yaml (pre-commit, commit-msg, pre-push).
   The template for product repos is skills/ship/hooks/pre-commit-config.yaml. setup.py also
   installs post-commit and post-merge hooks that rebuild the trail call graph in the background.

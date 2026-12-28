@@ -59,7 +59,7 @@ GUARDS = [
     ({"Bash"}, os.path.join(SKILLS, "ship", "hooks", "guard-git.py")),
     (DISPATCH_TOOLS, os.path.join(SKILLS, "setup-skills", "hooks", "guard-dispatch.py")),
 ]
-# Guards an agent's own frontmatter wires for its calls (agents/implementer.md, test-author.md).
+# Guards of one subagent's calls, by agent_type (setup-skills/hooks/guards.py).
 AGENT_GUARDS = {
     "implementer": [({"Edit", "Write", "NotebookEdit"},
                      os.path.join(SKILLS, "implement-tests", "hooks", "guard-implementer-tests.py"))],

@@ -127,6 +127,17 @@ def trusted(root):
     return any(projects.get(p, {}).get("hasTrustDialogAccepted") for p in {root, os.path.realpath(root)})
 
 
+def runs_agent_guards(root):
+    """False for a repo wired before guards.py: it still calls this guard, and the agents' own
+    frontmatter no longer wires theirs."""
+    try:
+        with open(os.path.join(root, ".claude", "settings.local.json"), encoding="utf-8") as f:
+            wired = f.read()
+    except OSError:
+        return True
+    return "guard-dispatch.py" not in wired or "guards.py" in wired
+
+
 def dirty_in(session):
     """The clean-mode quarantine this session is registered with, or None."""
     try:
@@ -282,6 +293,9 @@ def main():
         if not (shutil.which("python3") or shutil.which("python")):
             deny(f"{kind} would run without its guards: neither python3 nor python is on the PATH "
                  "its frontmatter hooks use.")
+        if not runs_agent_guards(root):
+            deny(f"{kind} would run without its guards: .claude/settings.local.json wires an older "
+                 f"install, with no guards.py. {FIX}")
         if not trusted(root):
             deny(f"{kind} would run without its guards: Claude Code skips an agent's frontmatter "
                  "hooks when the repo folder is not trusted. Start `claude` in the repo once and "

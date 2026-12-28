@@ -41,6 +41,7 @@ from settings_file import load_json, strip_hooks  # noqa: E402  the shared folde
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
+GUARDS_REL = f"{HOOKS_REL}/guards.py"
 JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 # Hooks an older install may have wired whose scripts no longer ship. Still recognised as ours,
 # so a re-run or --remove strips them instead of leaving a hook that points at nothing.
@@ -882,20 +883,13 @@ def hook_settings(py):
         # Advisory only: tells the user, never the model, when the context is worth clearing.
         "Stop": [{"hooks": [
             {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/context-nudge.py")}]}],
+        # One process per tool call: guards.py holds which guard watches which tool.
         "PreToolUse": [
-            {"matcher": "Bash", "hooks": [
-                {"type": "command", "timeout": 10, "command": cmd(GIT_GUARD_REL)},
-                # Advisory only: a busy line on an unwrapped suite or build, never a denial.
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/suite-advice.py")}]},
-            {"matcher": "Agent|Task", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-dispatch.py")}]},
-            # No new dispatch or workflow run while a usage window is nearly spent.
-            {"matcher": "Agent|Task|Workflow", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(f"{HOOKS_REL}/guard-limits.py")}]},
-            {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(QUARANTINE_GUARD_REL)}]},
-            {"matcher": "Agent|Task|SubagentHandback", "hooks": [
-                {"type": "command", "timeout": 5, "command": cmd(JOURNAL_REL)}]},
+            {"matcher": "Read|Grep|Glob|Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch|Agent|Task|"
+                        "Workflow|SubagentHandback", "hooks": [
+                {"type": "command", "timeout": load_module(SKILLS_ROOT / "skills/setup-skills/hooks/guards.py",
+                                                           "guards").TIMEOUT,
+                 "command": cmd(GUARDS_REL)}]},
         ],
     }
 
