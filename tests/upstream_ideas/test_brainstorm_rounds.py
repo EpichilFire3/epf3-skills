@@ -23,6 +23,8 @@ DOES_NOT_WAIT_FOR_RESEARCH = (
 # A question's number as the ticket writes it (Q25), as a placeholder (Q<n>), or named in prose.
 NUMBER = r"\bQ(\d+|<\w+>|n\b)|\bnumber(s|ed|ing)?\b"
 CONTINUES = r"\bcontinu|\bcarr(y|ies) on\b|\bacross\b|\bhighest\b|\bnever (restart|reset|reuse)"
+# A number under the ledger template's `## Open` heading, before the next heading or the closing fence.
+NUMBERED_OPEN_ENTRY = rf"##\s+Open\b(?:(?!##\s|```).)*?(?:{NUMBER})"
 
 
 def test_round_waits_for_quick_repo_lookups(file_units, sentences_of, matching):
@@ -70,7 +72,7 @@ def test_question_numbers_continue_in_auto_mode(file_units, section_units, match
     "entry",
     [
         pytest.param(r"\bdecisions?\b", id="decision"),
-        pytest.param(r"\bopen questions?\b", id="open-question"),
+        pytest.param(NUMBERED_OPEN_ENTRY, id="open-question"),
     ],
 )
 def test_ledger_records_the_number_on_each_entry(section_units, matching, entry):
