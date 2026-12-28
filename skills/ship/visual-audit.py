@@ -153,8 +153,8 @@ def slot_command():
     return [sys.executable, str(Path(__file__).resolve().parents[1] / "setup-skills" / "epf3-slot.py"), "--"]
 
 
-def relaunch(argv):
-    """Replace this process with the same audit under the slot wrapper and a uv-run Playwright, when it
+def relaunch(argv, script=__file__):
+    """Replace this process with the same script (the audit, or tester.py) under the slot wrapper and a uv-run Playwright, when it
     is not already both. EPF3_SLOTS is the wrapper's own mark, set for every command it runs."""
     has_playwright = importlib.util.find_spec("playwright") is not None
     in_slot = "EPF3_SLOTS" in os.environ
@@ -168,7 +168,7 @@ def relaunch(argv):
         if not uv:
             raise NotRun("uv is not on the PATH: the audit runs its pinned Playwright through it")
         command += [uv, "run", "--no-project", "--with", PLAYWRIGHT, "python"]
-    os.execvp(command[0], command + [str(Path(__file__).resolve()), *argv])
+    os.execvp(command[0], command + [str(Path(script).resolve()), *argv])
 
 
 def table_after(text, heading):

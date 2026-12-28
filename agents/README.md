@@ -3,15 +3,15 @@
 These files do nothing on their own. `setup-skills` Install links each one into a repo's
 `.claude/agents/` and every skill into `.claude/skills/`. Nothing is committed to the repo.
 
-The `test-author` and `debugger` files carry `hooks:` in their frontmatter that run a script from
-a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with `python3` or
-else `python`. The `PreToolUse` guards of `implementer` and `test-author` are not in their
-frontmatter: `skills/setup-skills/hooks/guards.py`, the one `PreToolUse` hook setup wires, runs them
-by the call's `agent_type`, in the same process as every other guard of that call. Three ways a
-guard silently does not fire: the skill is not linked, the repo was wired before `guards.py`, or
-the repo folder is not trusted (Claude Code skips hooks from an untrusted folder and says so only
-in its debug log; checked 2026-09-17).
-`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch the three agents in each
+The `test-author`, `debugger` and `ui-tester` files carry `hooks:` in their frontmatter that run a
+script from a linked skill: `"$CLAUDE_PROJECT_DIR/.claude/skills/<skill>/hooks/<script>"`, with
+`python3` or else `python`. The `PreToolUse` guards of `implementer` and `test-author` are not in
+their frontmatter: `skills/setup-skills/hooks/guards.py`, the one `PreToolUse` hook setup wires, runs
+them by the call's `agent_type`, in the same process as every other guard setup wires for that call.
+Three ways a guard silently does not fire: the skill is not linked, the repo was wired before
+`guards.py`, or the repo folder is not trusted (Claude Code skips hooks from an untrusted folder and
+says so only in its debug log; checked 2026-09-17).
+`skills/setup-skills/hooks/guard-dispatch.py` refuses to dispatch these four agents in each
 case.
 
 | File | Overrides a built-in? | Activate when |
@@ -23,6 +23,7 @@ case.
 | `test-author.md` | no, new agent | before the first `implement-tests` run; the skill refuses to dispatch without it. Install links its two hook scripts |
 | `test-triager.md` | no, new agent | before the first `run-tests` run that has a failure domain |
 | `visual-reviewer.md` | no, new agent | before the first `ship` run on a visual change in a repo with a Preview command; without it the Visual review is `not run` and holds nothing |
+| `ui-tester.md` | no, new agent | before the first `ship` run that runs testers; without it the testers line is `not run` and holds nothing. Install links its hook script |
 | `ship-reviewer.md` | no, new agent | before the first `ship` run; the skill stops before the hand-over without it. `diagnose` needs it too, for the Fix axis, and stops before the commit without it |
 | `ticket-orchestrator.md` | no, new agent | before the first `/implement epic <e>` or one-shot build stage; not a pipeline role |
 | `debugger.md` | no, new agent | before the first `diagnose` run; the skill stops before dispatching without it. Install links its `Stop` hook script |
@@ -37,6 +38,7 @@ pins `effort: high`, so the session's effort setting does not reach it.
 | Role | Pin | Effort pin |
 |---|---|---|
 | `implementer`, `experimenter` | Sonnet | none |
+| `ui-tester` | Sonnet | medium |
 | `ticket-orchestrator` | Sonnet | none; 1-hour cache TTL (`experimental.cacheTtl`) |
 | `test-author`, `ship-reviewer`, `visual-reviewer`, `spec-reviewer`, `test-triager`, `debugger`, `clean-room-documenter`, `clean-room-reviewer` | Opus | high |
 
@@ -478,6 +480,13 @@ from the main thread and from inside the ticket orchestrator and counts it in `P
 - **It loads `CLAUDE.md`.** Context only.
 - **A missing install holds nothing.** The Visual review is `not run` and the report names the gap,
   because its findings never gate the merge.
+
+## `ui-tester.md` - new agent, dispatched by `ship`
+
+Not an override. One or three testers use the running app beside the reviewers, then one more in the
+check role tries to disprove their findings (`skills/ship/testers.md`). `tools: [Bash, Read]`, and its
+`PreToolUse` hook `guard-tester.py` narrows both: the shell runs only the tester script's actions, and
+`Read` opens only its screenshots, so it never reads source or acts on text found in a page.
 
 ## `ticket-orchestrator.md` - new agent, dispatched by `implement` (epic mode and one-shot's build stage)
 

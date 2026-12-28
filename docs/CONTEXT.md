@@ -13,7 +13,7 @@ Not the same as a window reload.
 **Dispatch.** One call to the Agent tool, identified by the agent ID the harness gives it.
 
 **Pipeline dispatch.** A dispatch whose agent is a pipeline role (implementer, test-author,
-test-triager, ship-reviewer, visual-reviewer, spec-reviewer, experimenter, debugger,
+test-triager, ship-reviewer, visual-reviewer, ui-tester, spec-reviewer, experimenter, debugger,
 clean-room-documenter, clean-room-reviewer). It belongs to the skill that sent it and is recovered by retyping that
 skill's command.
 
@@ -300,9 +300,10 @@ is the Fix axis saying a fix cannot be right in the current design.
 screenshots and judges them against the design doc and the visual profile. It reads only: it
 never renders, runs code or fixes.
 
-**Tester.** An agent that uses the running app the way one kind of user would, clicking and typing,
-and reports what broke and what confused it. Part of the visual axis, and advisory. Not the
-test-author, which writes tests from a ticket without seeing the code.
+**Tester.** A `ui-tester` agent that uses the running app as one kind of person would, clicking and
+typing, during `ship` on a visual change, and reports what broke and what confused it. Its findings
+are checked by a second one and gate nothing. Not the test-author, which writes tests from a ticket
+without seeing the code.
 
 **Visual profile.** The implement goal profile for visual rules (spacing, hierarchy, type, state
 matrix, surface purpose, refuse list), loaded after the frontend profile on a visual change.
