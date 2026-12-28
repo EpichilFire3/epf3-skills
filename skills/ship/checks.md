@@ -136,12 +136,14 @@ prek run --hook-stage pre-push --from-ref origin/$TARGET --to-ref HEAD
 ## Size
 
 ```bash
-git diff --numstat origin/$TARGET...HEAD -- . ':(exclude)<each generated path>' ':(exclude)<each corrected doc path>' \
+git diff --numstat origin/$TARGET...HEAD -- . ':(exclude)<each generated path>' \
   | awk '{a+=$1; d+=$2; f++} END {print a" added, "d" deleted, "f" files"}'
 ```
 
-The corrected doc paths are the ones on the `Docs` row of the implement ledger's report: documentation
-corrected because the change made it wrong, never a file the ticket itself asks for. No row, none.
+Documentation corrected because the change made it wrong is not counted. The `Docs` row of the
+implement ledger's report gives each corrected path with its corrected lines, `+<a> -<d>`: subtract
+those from the added and deleted totals, never the file's other lines. A file leaves the file count
+only when its whole diff is the correction. No row, nothing to subtract.
 
 The budget is `implement` D7's: 500 changed lines and 10 files, generated files and those corrections excluded. Over it,
 the report says so with the reason from the implement ledger, and the Standards reviewer is told.

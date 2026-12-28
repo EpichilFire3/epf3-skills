@@ -118,9 +118,10 @@ every shell command runs from the worktree and every file-tool path is absolute.
 
    **Documentation the change makes wrong** (a README, a file under `docs/`, a usage or help text) is
    corrected in this step, whether or not the plan named it. Correct what is now false; write no new
-   documentation. Each corrected path goes on the report's `Docs` row, and those lines are not counted
-   by the size check or the `Budget` line. A doc the ticket itself asks for is ordinary work and is
-   counted.
+   documentation. Each corrected path goes on the report's `Docs` row with the lines the correction
+   added and deleted in it (`+<a> -<d>`, as `git diff --numstat` counts them), and those lines are not
+   counted by the size check or the `Budget` line. Count the corrected lines only: other lines in the
+   same file, and a doc the ticket itself asks for, are ordinary work and are counted.
 
 6. **Verify.** The stack profile's commands: format, lint, type check, the regeneration command
    for any generated file, and the two test runs below. With no stack profile, the static
@@ -254,7 +255,7 @@ IMPLEMENTED #<n>  <KEY> · <title>
     - [x] Given <...>, then <...>.  Evidence: <command>, <what it printed>
     - [ ] Given <...>, then <...>.  Not verified: <why>
   Demo       <the Demo line>: <what it printed or showed> | not run: <reason> | none in the ticket
-  Docs       <documentation paths corrected> | none
+  Docs       <path> +<a> -<d>, the corrected lines only ... | none
   Files      touched <n>. added <n>: <path> (sibling <path>; <existing file> checked because <why>)
   Audit      <last audit report path, k measured findings open: <list> | unverified: <reason> | not run: no Preview command>   (a visual change only)
   Rulings    <n>. <one line each>
