@@ -170,6 +170,24 @@ def check_tools():
             row("FAIL", tool, "not on the path", fix)
 
 
+def is_wsl():
+    return "microsoft" in platform.release().lower()
+
+
+def read_host_memory_gb():
+    """The Windows host's free memory, or None when it does not say."""
+    code, out = run(HOST_MEMORY)
+    return int(out) / 1048576 if code == 0 and out.isdigit() else None
+
+
+def read_host_drive_gb():
+    """The free space of the drive behind WSL's virtual disk, or None when it cannot be read."""
+    try:
+        return shutil.disk_usage(HOST_DRIVE).free / 1e9 if os.path.ismount(HOST_DRIVE) else None
+    except OSError:
+        return None
+
+
 def check_memory(wsl):
     try:
         with open("/proc/meminfo") as f:
@@ -181,9 +199,8 @@ def check_memory(wsl):
     detail = f"{gb:.1f} GB available"
     unread = False
     if wsl:
-        code, out = run(HOST_MEMORY)
-        if code == 0 and out.isdigit():
-            host = int(out) / 1048576
+        host = read_host_memory_gb()
+        if host is not None:
             detail += f" inside WSL, {host:.1f} GB free on Windows"
             gb = min(gb, host)
         else:
@@ -199,18 +216,18 @@ def check_memory(wsl):
 
 
 def check_resources(root):
-    wsl = "microsoft" in platform.release().lower()
+    wsl = is_wsl()
     check_memory(wsl)
     free = shutil.disk_usage(root).free / 1e9
     detail = f"{free:.1f} GB free where the repo lives"
     unread = False
     if wsl:
-        if os.path.ismount(HOST_DRIVE):
-            host = shutil.disk_usage(HOST_DRIVE).free / 1e9
+        host = read_host_drive_gb()
+        if host is not None:
             detail += f", {host:.1f} GB free on C: behind its virtual disk"
             free = min(free, host)
         else:
-            detail += ", C: behind its virtual disk is not mounted, so not checked"
+            detail += ", C: behind its virtual disk could not be read, so not checked"
             unread = True
     level = "FAIL" if free < DISK_FAIL_GB else "WARN" if free < DISK_WARN_GB or unread else "ok"
     fix = ""
