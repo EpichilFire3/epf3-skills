@@ -84,11 +84,13 @@ def expand_braces(pattern: str) -> list[str]:
 
 def matches_only_test_files(glob: str, rules: ModuleType) -> bool:
     """Whether every file name the glob can match is a test file's. When in doubt, no."""
-    if "\\" in glob or glob.count("{") > 4:  # an escape, or too many braces to expand
+    # An escape; a character class, which may hold a / that is no path separator; or too many braces
+    # to expand.
+    if "\\" in glob or "[" in glob or glob.count("{") > 4:
         return False
     for choice in expand_braces(glob):
         name = choice.rsplit("/", 1)[-1]
-        literal = re.split(r"[*?\[\]{}]", name)
+        literal = re.split(r"[*?{}]", name)
         # \0 stands for what the wildcards match. No fixed part of TEST_BASENAME holds it, so a
         # match rests on the literal start and end of the name alone.
         probe = name if len(literal) == 1 else literal[0] + "\0" + literal[-1]

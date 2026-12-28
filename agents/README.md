@@ -337,12 +337,19 @@ hooks:
 bypass of path deny rules in one move. The author cannot commit; the orchestrator commits by
 path after the gate.
 
-**`PreToolUse` guard,** `guard-test-author.py`, run by `guards.py`. Denies any of the five tools on a path without a `tests`, `test`
-or `__tests__` directory component below the checkout root or a test-file basename, other than
-`.epf3/implement-tests/` in the main checkout (the author's ledger), resolves `..` and symlinks first, denies `Grep` with no `path`, and denies a
-`Glob` pattern with a `..` segment. A `Glob` is judged by the literal directories of its pattern
-joined to its `path`, so one with neither is denied. The deny reason tells the
-agent to write a `needs surface` line instead. `Bash` is in the matcher as a second lock.
+**`PreToolUse` guard,** `guard-test-author.py`, run by `guards.py`. Resolves `..` and symlinks, then
+denies any of the five tools on a path without a `tests`, `test` or `__tests__` directory component
+below the checkout root or a test-file basename. Three things pass besides: `.epf3/implement-tests/`
+in the main checkout (the author's ledger); a `Read`, `Grep` or `Glob` inside the `implement-tests`
+skill's own folder; and a `Grep` or `Glob` over a folder of a checkout, the current one when it names
+no `path`, whose glob can match only test file names (`Grep` with `glob: "*.test.ts"`, `Glob` with
+`**/test_*.py`), since test files may sit beside the source. That last check reads the literal start
+and end of the file name in the glob, after expanding braces, and refuses what it cannot read safely:
+a glob with a character class, an escape, a leading `!` or more than four brace groups. Any other
+`Grep` with no `path` is denied, and so is any `Glob` pattern with a `..` segment. Any other `Glob` is
+judged by the literal directories of its pattern joined to its `path`, so one with neither is denied.
+The deny reason tells the agent to write a `needs surface` line instead. `Bash` is in the matcher as
+a second lock.
 
 **`Stop` hook.** Scans every added or modified test file in the working tree and blocks
 completion (exit 2, reason on stderr) on a skip with no skip licence (a reason citing
