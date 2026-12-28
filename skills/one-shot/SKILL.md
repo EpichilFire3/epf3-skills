@@ -1,6 +1,6 @@
 ---
 name: one-shot
-description: "Hand over a scope and come back to it built. Checks the environment while the user is here (GitHub login, SSH, clean tree, integration branch, onboarding, memory, disk, API keys), then runs the whole pipeline without them: brainstorm in auto mode, to-spec, to-tickets, and the build, where each ticket's chain runs in its own ticket orchestrator and is merged one at a time, in blocking order. Asks nothing after the prereqs: every decision a skill would put to the user takes the recommendation and is logged. Its hooks approve tool calls and keep the session going only while its run ledger reads running. Ends in a report. Use when the user types /one-shot."
+description: "Hand over a scope and come back to it built. Checks the environment while the user is here (GitHub login, SSH, clean tree, integration branch, onboarding, memory, disk, API keys), then runs the whole pipeline without them: brainstorm in auto mode, to-spec, to-tickets, and the build, where each ticket's chain runs in its own ticket orchestrator and is merged one at a time, in blocking order. Asks nothing after the prereqs: every decision a skill would put to the user takes the recommendation and is logged. Its hooks approve tool calls and keep the session going only while its run ledger reads running. Ends in a report. Also takes a goal of improving one number while a second measure does not get worse. Use when the user types /one-shot."
 disable-model-invocation: true
 hooks:
   PreToolUse:
@@ -62,6 +62,9 @@ thing they read is the report.
 Say which one matched in the first line, and the slug. Two matches of the same rank: take the one
 modified most recently and name the other. The slug is lower-case kebab case from the scope, at most
 40 characters, and the same slug names the run, brainstorm and spec ledgers.
+
+A scope that asks to make one measured number better, such as load time or bundle size, is a number
+run: **Improving one number** replaces stages 1 to 3 and the build stage's loop.
 
 `--keys` names credentials the run will need beyond what the repo's env example file declares.
 
@@ -225,6 +228,48 @@ A blocked or held ticket keeps every artefact. Nothing is reverted, and nothing 
 skill's own caps. The run pushes nothing but the integration branch; `guard-git` refuses anything
 else.
 
+## Improving one number
+
+A number run has one number to make better, a second measure that must not get worse, and a target
+or a time.
+
+**Before it starts, with the user.** Stage 0 also needs the number and the command that measures
+it, the second measure and its command, and a target or a time. With no second measure the run does
+not start. Name whatever is missing in the Stage 0 message, while the user is still there, and do
+not bind the run until it is given. Do not pick a second measure for them.
+
+**Set up.** File the run's ticket (`manage-tickets` file, standalone, `origin=minidiff`,
+`in-progress`), its criteria stating the number, the second measure and the stop. Make its branch,
+worktree and ledger as `../implement/SKILL.md` Dispatch steps 3 and 4 do. Measure both values on
+the branch's start and write them into the run ledger. Measure the same way every time, several
+times when a value varies, and compare the medians: a difference inside the spread of the starting
+values is no gain and not worse.
+
+**One try at a time.** Each try is one change, built by an `implementer` dispatched with
+`../implement/implementer-prompt.md`'s payload and one added line, `Try <k>: <the one change>`. It
+builds that change alone, and its status answers for the try, not for the target. Then measure both
+values on its head.
+
+- **Kept** when the number is better than at the last kept commit, the second measure is no worse,
+  and the tests pass (the implementer reports them green).
+- **Otherwise undone**: in the ticket's worktree, `git reset --keep <last kept sha>`. The branch is
+  local, so nothing shared is rewritten.
+
+Write the row before the next try: `| <k> | <change> | <number> | <second> | <tests> | kept <sha> or
+undone |`, under `## Tries` in the run ledger. A resume continues after the last row, judging first
+any commit that sits past the last kept sha.
+
+**Stop** at the first of: the target reached, the time the user gave (start no try past it), or five
+tries in a row with no gain.
+
+**End.** With at least one try kept, the result lands through `/ship <n>` like any ticket, with the
+stops of Stage 4's table. With none kept, nothing has changed: ship nothing, close the ticket as not
+planned with a `kind=closed` comment (`manage-tickets`, file), and remove the worktree and its
+branch with `git worktree remove` and `git branch -d`. Either way the report lists every try with
+its result.
+
+The run asks for nothing more and may do nothing more than any other run.
+
 ## Stage 5: report and end
 
 Write `## Report` into the ledger, set `Status: done` (or `stopped` when the run ended early, with
@@ -237,6 +282,7 @@ ONE-SHOT  <slug>  done | stopped
   Review first:
     - <decision>  <why it needs eyes>  [.epf3/brainstorm/<slug>.md]
   Built:    #<n> <title>  <orchestrator status>  merged <short sha>
+  Tries:    <k> <change>  <number>  <second measure>  <tests>  kept | undone   (a number run, every try)
   Blocked:  #<n> <title>  <orchestrator status>  <reason>  -> <the command that picks it up>
   Skipped:  #<n> <title>  blocked by #<m>
   Ambiguous: #<n> <row>  [.epf3/implement-tests/<n>.md]
@@ -262,7 +308,7 @@ nothing else in it is machine-read.
 # One-shot: <scope>
 
 Status: running | done | stopped
-Stage: prereqs | design | spec | tickets | build wave <k> | report
+Stage: prereqs | design | spec | tickets | build wave <k> | try <k> | report
 Started: <timestamp>
 Brainstorm: .epf3/brainstorm/<slug>.md
 Spec: .epf3/spec/<slug>.md
