@@ -311,8 +311,8 @@ What must stay true. Absences have their own lines.
 - epf3 writes ignore lines only inside Install's .gitignore region. Nothing adds to
   .git/info/exclude, Onboard writes no .gitignore line, and no skill appends its own.
 - Install writes only under .claude/ (links and settings.local.json), .git/ (install record,
-  hooks), its .gitignore region, and the user-level slot link, trail home and, in a repo that ships
-  a UI, Playwright's shared browser cache.
+  hooks), its .gitignore region, and the user-level slot link, /vibe and /setup-skills skills, trail
+  home and, in a repo that ships a UI, Playwright's shared browser cache.
 - Nothing from this repo is copied into a product repo. Links only.
 - Pipeline roles run only in their own agents, never in general-purpose or the main thread.
   guard-dispatch.py enforces it for pipeline ledgers and for model pins.

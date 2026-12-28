@@ -24,8 +24,6 @@ import tempfile
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SKILLS / "setup-skills" / "shared"))
-from settings_file import load_json  # noqa: E402  the shared folder joins the path on the line above
 
 # Not 1: a crash exits 1, and a crash must not refuse.
 REFUSED = 3
@@ -58,6 +56,14 @@ def guard_git():
     return load_module(SKILLS / "ship" / "hooks" / "guard-git.py", "guard_git")
 
 
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def user_skills_dir():
     path = SKILLS / "setup-skills" / "hooks" / "guard-dispatch.py"
     return Path(load_module(path, "guard_dispatch").get_user_dir()) / "skills"
@@ -75,7 +81,7 @@ def state(cwd):
     if not root:
         return "none"
     common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    manifest = load_json(os.path.join(common, "epf3-install.json"))
+    manifest = read_json(os.path.join(common, "epf3-install.json"))
     if manifest is not None:
         return "vibe" if manifest.get("vibe") else "full"
     claude_md = Path(root, "CLAUDE.md")
