@@ -77,8 +77,9 @@ baseline's wide run apart (step 3). `<integration>` below is the repo's integrat
 
 1. **Check.** `python3 .claude/skills/one-shot/preflight.py [--keys ...]`. One row per check,
    `ok`, `WARN` or `FAIL`, each with its fix. The memory and disk rows are the look at the laptop's
-   real memory and disk that comes before any heavy work: under WSL the disk row also counts the
-   Windows drive behind the virtual disk, whose free space inside WSL says nothing about that drive.
+   real memory and disk that comes before any heavy work: under WSL they also read the Windows host's
+   free memory and the drive behind the virtual disk, since the figures inside WSL say nothing about
+   either. A figure that could not be read is a `WARN` that says so.
 2. **Fix what you can, then check again.** Fast-forward `<integration>`, run
    setup for a missing tool. Never fix by weakening: a dirty tree is the user's work, so ask what
    to do with it rather than committing, stashing or discarding it.
@@ -246,24 +247,30 @@ not bind the run until it is given. Do not pick a second measure for them.
 worktree and ledger as `../implement/SKILL.md` Dispatch steps 3 and 4 do. Measure both values on
 the branch's start and write them into the run ledger. Measure the same way every time, several
 times when a value varies, and compare the medians: a difference inside the spread of the starting
-values is no gain and not worse.
+values is no gain and not worse. The second measure is always compared with its starting value,
+never with the last kept one, so small drifts cannot add up.
 
 **One try at a time.** Each try is one change, built by an `implementer` dispatched with
-`../implement/implementer-prompt.md`'s payload and one added line, `Try <k>: <the one change>`. It
-builds that change alone, and its status answers for the try, not for the target. Then measure both
-values on its head.
+`../implement/implementer-prompt.md`'s payload and one added line, `Try <k>: <the one change>`. What
+that line asks of the implementer is its own text (`agents/implementer.md`, Number-run tries). Then
+measure both values on its head.
 
-- **Kept** when the number is better than at the last kept commit, the second measure is no worse,
-  and the tests pass (the implementer reports them green).
-- **Otherwise undone**: in the ticket's worktree, `git reset --keep <last kept sha>`. The branch is
-  local, so nothing shared is rewritten.
+- **Kept** when the number is better than at the last kept commit, the second measure is no worse
+  than its starting value, and the tests pass (the implementer reports them green).
+- **Otherwise undone**: in the ticket's worktree, `git reset --hard <last kept sha>`, then
+  `git clean -fd`, so the try's uncommitted and new files go too; before the first kept try, that sha
+  is the branch's start. A dependency link the clean removed is made again (`../ship/checks.md`,
+  Worktree dependencies). The branch is local and the worktree is the run's own, so nothing shared or
+  of the user's is lost.
 
 Write the row before the next try: `| <k> | <change> | <number> | <second> | <tests> | kept <sha> or
-undone |`, under `## Tries` in the run ledger. A resume continues after the last row, judging first
-any commit that sits past the last kept sha.
+undone |`, under `## Tries` in the run ledger. A resume first undoes whatever sits past the last kept
+sha, committed or not, as above, logs it, and continues after the last row.
 
-**Stop** at the first of: the target reached, the time the user gave (start no try past it), or five
-tries in a row with no gain.
+**Stop** at the first of: the target reached, the time the user gave, or five tries in a row with no
+gain. The run stops at that time, not after it: start no try past it, and beside each dispatch start
+a background shell that sleeps until it. When the shell ends first, stop the implementer (`TaskStop`)
+and undo the try; a try not yet judged at that time is never kept.
 
 **End.** With at least one try kept, the result lands through `/ship <n>` like any ticket, with the
 stops of Stage 4's table. With none kept, nothing has changed: ship nothing, close the ticket as not
