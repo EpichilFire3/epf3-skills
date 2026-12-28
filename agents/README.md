@@ -89,7 +89,7 @@ in the harness around it:
 | **Model cap** | `model: "inherit"`, capped at Opus for first-party. The cap function returns early unless `source === "built-in"`. Disabled by `CLAUDE_CODE_DISABLE_EXPLORE_INHERIT_CAP`. | **No** — a custom agent is uncapped, so set `model` explicitly. |
 | **Dispatch nudge** | System-prompt line: *"For broad codebase exploration or research that'll take more than 3 queries, spawn Agent with subagent_type=Explore."* Threshold is a constant, `3`. | **Yes** — retargets to your agent. |
 | **Tool set** | No `tools` field, so it inherits all subagent tools minus the six denied. | Replicated in this file's `disallowedTools`. |
-| **Full prompt replacement** | The markdown body *is* the system prompt — the Claude Code default is not prepended. | The read-only block is cloned verbatim for that reason. |
+| **Full prompt replacement** | The markdown body *is* the system prompt — the Claude Code default is not prepended. | The body states the read-only rule itself for that reason. |
 
 ### What this override changes
 
@@ -104,9 +104,9 @@ in the harness around it:
 4. **Map-first search order**, plus an instruction to report map/code disagreements — which is
    what makes "the map is only a pointer" enforceable rather than aspirational.
 
-Everything else — the read-only block, the strengths and guidelines list, the speed note — is
-cloned verbatim from the built-in. Its prohibition list already covers heredocs, redirects, and
-`/tmp`; a hand-written version would miss those.
+The read-only rule is one hand-written sentence in place of the built-in's all-capitals block. It
+keeps the block's meaning, temporary files, redirects and heredocs included. Everything else, the
+strengths and guidelines list and the speed note, is cloned verbatim from the built-in.
 
 ### Turning built-ins off instead
 
@@ -255,6 +255,7 @@ dispatch (`guard-dispatch.py` refuses `isolation: worktree`). Several run at onc
 
 ```yaml
 model: sonnet
+skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 ```
 
@@ -418,12 +419,15 @@ agents through exactly that. And the two axis contracts live in one file.
 ```yaml
 model: opus
 effort: high
+skills: [trail]
 tools: [Read, Grep, Glob, LSP, mcp__trail__*]
 ```
 
 **`LSP` and `mcp__trail__*`.** Both read only. The Fix axis asks for everything that depended on
 what changed, and the Standards axis for the helper a new function duplicates: callers and
 references are what those two answer, where `Grep` only finds the name.
+
+**`skills: [trail]`**, so those tools are used from the first read.
 
 **`model: opus`.** Reinvention and silent decisions are judgement against the whole repo and the
 spec, the call happens twice per branch, and a missed finding merges into a branch that deploys.
@@ -545,6 +549,7 @@ same agent with `SendMessage` to apply the fix. Research: `.epf3/research/diagno
 ```yaml
 model: opus
 effort: high
+skills: [trail]
 tools: [Read, Grep, Glob, Bash, Write, Edit, WebFetch, LSP, mcp__trail__*]
 hooks:
   Stop: check-debug-tags.py
