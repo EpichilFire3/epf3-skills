@@ -104,9 +104,14 @@ in the harness around it:
 4. **Map-first search order**, plus an instruction to report map/code disagreements — which is
    what makes "the map is only a pointer" enforceable rather than aspirational.
 
-The read-only rule is one hand-written sentence in place of the built-in's all-capitals block. It
-keeps the block's meaning, temporary files, redirects and heredocs included. Everything else, the
-strengths and guidelines list and the speed note, is cloned verbatim from the built-in.
+The rest of the prompt is the built-in's wording (compared with Claude Code 2.1.357), except:
+
+- The read-only rule is one hand-written sentence in place of the all-capitals block. It keeps the
+  block's meaning, temporary files, redirects and heredocs included.
+- The guidelines list leaves out the `NEVER use Bash for: mkdir, touch, rm, ...` bullet, which that
+  sentence covers, and the two bullets that say which tool finds files by pattern and which
+  searches contents by regex.
+- The "Report honestly" paragraph near the end is added.
 
 ### Turning built-ins off instead
 
