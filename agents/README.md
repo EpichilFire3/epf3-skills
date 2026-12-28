@@ -293,7 +293,7 @@ working (the `trail` skill). No `Agent`. Context7's MCP tools are used when the 
   `/implement`, or run setup-skills. Every deny names the path and is final: the implementer
   reports blocked and never writes that path another way. `Bash` can write anywhere, and the hook
   does not see it: "only inside your worktree" stays an invariant in the prompt for shell commands.
-- **Test paths are denied by the same frontmatter hook, since 2026-09-15.** `Edit`, `Write` and
+- **Test paths are denied by the same guard, since 2026-09-15.** `Edit`, `Write` and
   `NotebookEdit` on a test path are denied by `guard-implementer-tests.py`; `Bash` writes to
   tests are not caught here but are caught by `run-tests`'s hash check, which reverts the file
   and fails the round. The script runs from the linked `.claude/skills/implement-tests/hooks/`.

@@ -70,7 +70,7 @@ Skip the ticket and say why when any of these holds:
 
 Before the first dispatch: `implementer` and `test-author` in `.claude/agents/`, the
 `implement-tests` skill linked at `.claude/skills/implement-tests/` (its `hooks/` holds the
-three scripts their frontmatter runs), the repo folder trusted by Claude Code (otherwise it skips the agent's frontmatter hooks), and `test-triager` in `.claude/agents/`. Missing pieces are named and the run stops before the first
+three scripts `guards.py` and the test-author's frontmatter run), the repo folder trusted by Claude Code (otherwise it skips those hooks), and `test-triager` in `.claude/agents/`. Missing pieces are named and the run stops before the first
 round. Never fall back to `general-purpose` for any of the three roles: the implementer's
 no-test-edit hook, the author's blindness and the triager's read-only tool list are the
 mechanisms this loop is built on.

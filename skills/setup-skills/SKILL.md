@@ -63,7 +63,7 @@ What it writes, all untracked except the `.gitignore` region:
   `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools, the dispatch journal on
   `Agent` and `SubagentHandback`, and, by `agent_type`, the `implementer` and `test-author` guards. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
-  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and
+  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The `Stop` hooks of `test-author` and `debugger` stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
 - `skillOverrides` in that same `.claude/settings.local.json`: `ship-local` and `steward` set to
   `off`, so epf3's `/ship` replaces Claude Code's bundled `/ship` and `/steward` (the bundled one
@@ -425,7 +425,7 @@ FastAPI backend) next to a copy of this repo, with a stub prek:
 - live, headless `claude -p` in an installed clone: the brief reached the session, the agents
   were dispatchable, and `git commit --no-verify` was blocked by the guard.
 
-Not yet seen: the agents' frontmatter guards firing in a trusted folder (the test folders were
+Not yet seen: the agents' guards firing in a trusted folder (the test folders were
 untrusted, which is how the trust rule was found).
 
 2026-10-02, Windows 11 (26200), Python 3.13.12, Git for Windows 2.x (Git Bash), Node 24.14,

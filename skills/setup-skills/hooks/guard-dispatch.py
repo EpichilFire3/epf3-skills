@@ -13,12 +13,12 @@ mechanical, for six cases:
    reporting, and a test author that can read the code is not blind.
    .epf3/brainstorm/ is left out on purpose: brainstorm hands its ledger to
    research, which runs in a general agent by design.
-2. A guarded agent (implementer, test-author, debugger) whose frontmatter hook
-   script is missing, or with no python to run it. The harness runs such an
-   agent unguarded and says nothing.
-3. A guarded agent in a repo whose folder is not trusted. Claude Code skips
-   frontmatter hooks for an agent defined in an untrusted folder, and says so
-   only in the debug log (checked 2026-09-17: trust is per exact folder, not
+2. A guarded agent (implementer, test-author, debugger, the clean-room roles)
+   whose guard script is missing, with no python to run it, or in a repo wired
+   before guards.py, which runs the implementer's and test-author's guards. The
+   harness runs such an agent unguarded and says nothing.
+3. A guarded agent in a repo whose folder is not trusted. Claude Code skips the
+   hooks of an untrusted folder, and says so only in the debug log (checked 2026-09-17: trust is per exact folder, not
    inherited from a parent, and a linked agent is judged by the repo folder).
 4. A model the model table does not license. A pipeline role runs on its pin
    (the model: in its frontmatter). A dispatch naming another model needs a
@@ -292,14 +292,14 @@ def main():
                  f"{skills}. {FIX}")
         if not (shutil.which("python3") or shutil.which("python")):
             deny(f"{kind} would run without its guards: neither python3 nor python is on the PATH "
-                 "its frontmatter hooks use.")
+                 "its hooks use.")
         if not runs_agent_guards(root):
             deny(f"{kind} would run without its guards: .claude/settings.local.json wires an older "
                  f"install, with no guards.py. {FIX}")
         if not trusted(root):
-            deny(f"{kind} would run without its guards: Claude Code skips an agent's frontmatter "
-                 "hooks when the repo folder is not trusted. Start `claude` in the repo once and "
-                 "accept the trust prompt, then dispatch again.")
+            deny(f"{kind} would run without its guards: Claude Code skips the repo's hooks when the "
+                 "folder is not trusted. Start `claude` in the repo once and accept the trust "
+                 "prompt, then dispatch again.")
 
     session = event.get("session_id")
     if kind in BUILD_LANE and session:
