@@ -16,7 +16,6 @@ import os
 import re
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -43,7 +42,9 @@ def write_ledger(github_repo, paths_module):
         path = Path(paths_module.get_work_dir(str(github_repo), skill)) / f"{name}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(f"# {skill} {name}\n\nStatus: {status}\n", encoding="utf-8")
-        changed = time.time() - minutes * 60
+        # Counted back from the stamp the write itself left, so the ledger stays inside the days the
+        # briefing looks back over, whenever the test runs.
+        changed = path.stat().st_mtime - minutes * 60
         os.utime(path, (changed, changed))
 
     return write
