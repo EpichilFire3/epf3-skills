@@ -45,12 +45,16 @@ a fix-wave implementer in `ship` that returns `blocked`.
   not get past): dispatch once on the row.
 
 The escalation is a fresh dispatch, never a resume, because a resumed agent cannot change model.
-It names `model: opus`, no effort, and adds two lines to the stage's payload:
+It names `model: opus`, no effort, and adds three lines to the stage's payload:
 
 ```
 Model row: implementer escalation
 Failed report: <the blocked report, or the failed wave's re-review report, verbatim, with its ledger path>
+Shared assumption: <what the failed attempts all took for granted, in one line>. Test this first.
 ```
+
+The orchestrator writes the assumption from the reports, and writes it as something that can be
+checked: a fact about the code, the data or the environment that every attempt relied on.
 
 In `implement` the rest of the payload is the one in `implementer-prompt.md`. In `ship` it is the fix-round `Findings`
 payload; the escalation hashes the test files before and checks them after, as the first fix

@@ -1,6 +1,6 @@
 ---
 name: experiment
-description: "Settle a design question by running the alternatives instead of arguing about them. Drafts an experiment card with the user, dispatches the experimenter subagent to build thin alternatives or sweep a value inside a throwaway subrepo, then brings the verdict back for the user to decide. Measures performance, support and complexity. Judges maintainability as a tiebreak. Use when two or more implementations, or a config value, parameter or default, could be chosen by measurement."
+description: "Settle a design question by running the alternatives instead of arguing about them. Drafts an experiment card with the user, dispatches the experimenter subagent to build thin alternatives or sweep a value inside a throwaway subrepo, then brings the verdict back for the user to decide. Measures performance, support and complexity. Judges maintainability as a tiebreak. Use when two or more implementations, or a config value, parameter or default, could be chosen by measurement. Use when the user says 'which is better', 'which is faster' or 'try both'."
 ---
 
 # Experiment
@@ -118,7 +118,8 @@ Parameter mode: the planned points, or "coarse then refine" with the coarse poin
 ## Held fixed
 
 <Everything that must not differ between arms. Input data and its size, concurrency, runtime
-version, build flags, hardware. Name the workload.>
+version, build flags, hardware. Name the workload. Every arm is configured as production would be:
+name the production settings.>
 
 Parameter mode also names two workloads: the tuning workload and the held-out workload used only to
 confirm the recommendation.
@@ -228,7 +229,7 @@ git -C .epf3/experiment/<slug> diff --quiet <lock tag> -- harness/    # harness 
   `git diff --quiet <commit> -- <control paths>` in the main repo and check for uncommitted edits
   there too. If the control has changed since, the result may no longer describe the code, and the
   user needs to hear that before deciding.
-- **Verdict complete.** It has a status, a noise floor, the test used, the invalid-conclusions
+- **Verdict complete.** It has a status, a noise floor, the limit taken from a profile, the test used, the invalid-conclusions
   check, and a replay result for anything it recommends.
 
 ## Gate 2: the decision
@@ -242,6 +243,7 @@ EXPERIMENT: <question>
   Survivors   <each arm not eliminated, and what it is best at>
   Eliminated  <arm>: disqualified | dominated by <arm>. <why>
   Noise       A/A floor <x>. <n> runs per arm. <test used>
+  Limit       <what limits the result, from the profile>
   Feel        <one line per survivor. Judged, and a tiebreak only>
   Audit       card intact, harness intact under <tag>, control current | <what failed>
   Caveats     <what this result does not show>

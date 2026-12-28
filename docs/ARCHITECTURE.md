@@ -139,6 +139,8 @@ Module level. Each module is a folder; see .epf3/recon/index.md for the files.
   the decision ledger, held tickets and the deploy stop.
   tests/author_reuse/ checks the test-author, implement-tests, run-tests and core profile text for
   `existing` matrix rows and the smallest-input rule.
+  tests/upstream_ideas/ checks the skill, agent and doc text for the outside ideas taken into the
+  review, Demo, escalation, experiment, brainstorm, deploy and research steps.
   tests/slot_wrapper/ runs epf3-slot against a temporary state and config directory, calm and
   strained, and checks the EPF3_SLOTS each command reads.
   tests/parallel_full_run/ checks the pytest and jest profiles, run-tests and ship text for the
@@ -245,8 +247,9 @@ What triggers execution, and what crosses each boundary.
   user typed it on a line of their own message, where typed-commands.py has it run. Without it
   the skill is model-invoked from what the user says. User-typed: brainstorm, clean-room,
   diagnose, implement, implement-tests, one-shot, pause, recover, run-tests, setup-skills,
-  ship, skill-feedback, setup-tools, sync-skills, to-tickets, wait-what, wizard. Model-invoked: browser, devops,
-  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, ui-change, unslop.
+  ship, skill-feedback, setup-tools, sync-skills, to-tickets. Model-invoked: browser, devops,
+  experiment, manage-tickets, minidiff, recon, research, to-spec, trail, ui-change, unslop, wait-what,
+  wizard.
 - Claude Code hooks wired into a repo. setup.py (hook_settings) writes them to the product repo's
   .claude/settings.local.json, pointing at `$CLAUDE_PROJECT_DIR/.claude/skills/...` scripts:
   - SessionStart: session-brief.py and recover/hooks/journal.py.

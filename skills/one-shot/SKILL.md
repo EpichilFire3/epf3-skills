@@ -207,7 +207,7 @@ is a prereq failure, never a reason to run a chain on this thread.
 |---|---|
 | ticket orchestrator `blocked` or `divergence` (implement's and implement-tests' stops) | ticket held; Result: the status word and the orchestrator's reasons, quoted verbatim; dependents skipped |
 | ticket orchestrator `stopped` (run-tests `parked` or `blocked`, ship `blocked`, a run-tests `SPEC` verdict, a guard denial) | ticket held; Result: `stopped` and the reasons verbatim; dependents skipped. One-shot does not run `run-tests` again |
-| ticket orchestrator `held` (ship's breaker stops: a Spec-axis finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held; Result: `held` and the reasons verbatim; dependents skipped |
+| ticket orchestrator `held` (ship's breaker stops: a Spec-axis finding, a Standards `Bugs` finding or a `SPEC` divergence at the breaker, a review axis `not run`, a static failure after five fix waves, or a CI readiness row that needs the user) | ticket held; Result: `held` and the reasons verbatim; dependents skipped |
 | `/ship <n>` at a deploy stop (`ready, awaiting review`) | ticket held; dependents skipped; the run carries on |
 | ticket orchestrator `waiting` (run-tests green, a blocker still open) | not a stop; Stage: `waiting`; Result: `waiting on #<b>`; resumed once every blocker is `done` |
 | `implement-tests`: `ambiguous` rows | carry on; the report's ambiguous rows are read from each ticket's `.epf3/implement-tests/<n>.md` ledger at Stage 5 |

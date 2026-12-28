@@ -147,7 +147,11 @@ trigger a build.
    finish. Never chain `sleep` calls to wait.
 5. Health gate per `health.md`, with a bounded wait. A failure triggers the rollback and then a
    second health gate on the restored state.
-6. Evidence to the ledger, then the report. A change made by hand on a host gets a ticket that
+6. After a deploy that passed the gate, try the changed behaviour once, with a read that changes
+   nothing: the request, page or command the change affects. Report what it did. When there is no
+   safe way to try it, or nothing says what changed, report `deployed, change not checked`. The try
+   is not part of the health gate: neither a wrong result nor a missing try triggers a rollback.
+7. Evidence to the ledger, then the report. A change made by hand on a host gets a ticket that
    puts it in the repo (goal 4).
 
 **Observe.** Read-only: a health snapshot, an unhealthy service, a failed build.
@@ -207,8 +211,7 @@ Some steps only a person can do: creating a Jenkins credential, adding an SSH ke
 env file on the host, a DNS change, anything in a web console. Write them as a numbered
 checklist in the report. Each step names where to go, what to do, what value comes back, and
 where the agent will use it. Never ask for a secret to be pasted into the conversation.
-When the user wants to be walked through the checklist, they run `/wizard` on it. `wizard` is
-user-invoked, so this skill names it and never calls it. Anything the agent can do itself stays
+When the user wants to be walked through the checklist, run `wizard` on it. Anything the agent can do itself stays
 with the agent, which is `wizard`'s own first rule too.
 
 ## Ledger
@@ -236,6 +239,7 @@ DEVOPS <mode>  <one line: what>
   Target    <host | context | Jenkins | repo>  <stack | namespace | job | branch>
   Before    <tag | revision | sha>, health <state>
   After     <tag | revision | sha>, health <state>
+  Change    <what was tried and what it did> | deployed, change not checked      after a deploy only
   Evidence
     - <claim>.  <command>: <what it printed>
   Rollback  <exact command>  (not needed | ran at <step>, restored <x>)

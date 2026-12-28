@@ -128,6 +128,10 @@ to the standard the control is written to. An arm that is shorter because it ski
 validation or error handling is incomplete, not simpler, and the complexity axis would reward the
 omission.
 
+Configure every arm as production would: build mode, optimisation flags, pool sizes, indexes,
+caches and logging level. A setting production does not use disqualifies the comparison, so where
+the card or the repo does not say, record the choice as a ruling.
+
 Every arm implements the same interface. One commit per arm, with the arm's name as the message.
 
 **Parameter mode.** The arms are values, and the code is the control. Inject the value from outside:
@@ -257,7 +261,11 @@ In this order. Do not go looking for reasons that support the result you expecte
    measurement beside the control. The replay has to land within the noise floor of the earlier
    numbers. If it does not, the earlier result is suspect: find out why before recommending
    anything.
-6. **Conclude.** One status: `recommended`, `no difference`, `inconclusive`, `card rejected`, or
+6. **Name the limit.** Profile the recommended arm, or the control when nothing is recommended
+   (a CPU, memory, I/O or query profile, whichever fits the metric) with the runtime's own
+   profiler, and say from it what limits the result. When none can run, the verdict is
+   `inconclusive` and says why.
+7. **Conclude.** One status: `recommended`, `no difference`, `inconclusive`, `card rejected`, or
    `blocked`. `blocked` means something outside the card stopped the run, such as a missing tool or
    an environment that would not build. Say what it was.
 
@@ -324,6 +332,10 @@ Noise floor: <A/A delta>. Runs per arm: <n>. Test: <test>.
 ## Eliminated
 
 - <arm>. Disqualified at <gate step>: <reason>. | Dominated by <arm>: <how>.
+
+## Limit
+
+<What limits the result, and the profile that shows it: the tool and the top entries.>
 
 ## Trade-off
 
