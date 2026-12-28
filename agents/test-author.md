@@ -12,11 +12,6 @@ effort: high
 tools: [Read, Grep, Glob, Write, Edit]
 color: green
 hooks:
-  PreToolUse:
-    - matcher: "Read|Grep|Glob|Edit|Write|NotebookEdit|Bash"
-      hooks:
-        - type: command
-          command: "\"$(command -v python3 || command -v python)\" \"$CLAUDE_PROJECT_DIR/.claude/skills/implement-tests/hooks/guard-test-author.py\""
   Stop:
     - hooks:
         - type: command

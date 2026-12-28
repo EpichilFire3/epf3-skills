@@ -4,11 +4,9 @@ Expected values come from ticket #219, criterion 6 ("Given a tester, when it use
 tester script runs.") and the technical constraint "A tester's shell runs only the tester script. Rules
 out: a tester that reads the source or acts on text found in a page." The command line, the actions and the
 screenshot path rule come from the ledger's "Bundle, round 1"; serve and stop are ship's by the usage text
-in the Bundle. Seams: guard-tester.py as a PreToolUse hook, and the frontmatter of agents/ui-tester.md that
-wires it.
+in the Bundle. Seams: guard-tester.py as a PreToolUse hook, and guards.py, the one PreToolUse process that
+runs it for agent_type ui-tester (ticket #217, Behaviour 3).
 """
-
-import re
 
 import pytest
 
@@ -127,12 +125,9 @@ def test_tester_read_of_an_image_outside_the_run_folder_is_denied(guard_decision
     assert guard_decision("Read", {"file_path": str(image)}) == DENIED
 
 
-def test_ui_tester_definition_wires_the_guard_to_its_shell(ui_tester_frontmatter):
-    assert re.search(
-        r"PreToolUse:.*matcher:[^\n]*\bBash\b.*command:[^\n]*ship/hooks/guard-tester\.py",
-        ui_tester_frontmatter,
-        re.DOTALL,
-    ), "agents/ui-tester.md does not run guard-tester.py before its Bash calls"
+def test_ui_tester_definition_wires_the_guard_to_its_shell(guards_decision, script_command):
+    assert guards_decision("Bash", {"command": "cat src/app.py"}) == DENIED
+    assert guards_decision("Bash", {"command": script_command("look")}) == ALLOWED
 
 
 def test_ui_tester_definition_grants_only_shell_and_read(ui_tester_tools):

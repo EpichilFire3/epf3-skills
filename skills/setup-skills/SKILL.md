@@ -56,11 +56,14 @@ What it writes, all untracked except the `.gitignore` region:
 
 - `.claude/skills/<name>` and `.claude/agents/<name>.md`, links into the checkout (or copies).
 - Hooks in `.claude/settings.local.json`: `SessionStart` runs `hooks/session-brief.py` beside
-  this file, and `PreToolUse` runs `ship/hooks/guard-git.py` and, advisory only, `hooks/suite-advice.py` on `Bash`,
+  this file twice, for the rules text and, with `--runs`, the runs text, each its own hook output,
+  and `PreToolUse` runs one process, `hooks/guards.py`, which runs the guards of the tool:
+  `ship/hooks/guard-git.py` and, advisory only, `hooks/suite-advice.py` on `Bash`,
   `hooks/guard-dispatch.py` on `Agent` (which refuses `isolation: worktree`), `hooks/guard-limits.py` on `Agent` and `Workflow`,
-  `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
+  `clean-room/hooks/guard-quarantine.py` on the file, shell and web tools, the dispatch journal on
+  `Agent` and `SubagentHandback`, and, by `agent_type`, the `implementer`, `test-author` and `ui-tester` guards. `hooks/edit-counter.py`, advisory only, runs on `UserPromptSubmit` and `PostToolUse` (`Agent`, `Task`, `Workflow`, `Edit`, `Write`, `NotebookEdit`). `hooks/typed-commands.py`, advisory only, runs on `UserPromptSubmit` and names the slash commands typed on a message's later lines. `hooks/context-nudge.py`, advisory only, runs on `Stop`. The dispatch journal, `recover/hooks/journal.py`, runs on `SessionStart`,
   `SubagentStart`, `SubagentStop`, `UserPromptSubmit`, `PreToolUse` (`Agent`, `SubagentHandback`) and `PostToolUse`
-  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The agents' own guards stay in their frontmatter and
+  (`Agent`, `Workflow`); it writes `.epf3/dispatch/` for `/pause` and `/recover`, and on `UserPromptSubmit` tells the user of an old process's undelivered report. The `Stop` hooks of `test-author` and `debugger` stay in their frontmatter and
   run their scripts from the linked skills; they need nothing here.
 - `skillOverrides` in that same `.claude/settings.local.json`: `ship-local` and `steward` set to
   `off`, so epf3's `/ship` replaces Claude Code's bundled `/ship` and `/steward` (the bundled one
@@ -422,7 +425,7 @@ FastAPI backend) next to a copy of this repo, with a stub prek:
 - live, headless `claude -p` in an installed clone: the brief reached the session, the agents
   were dispatchable, and `git commit --no-verify` was blocked by the guard.
 
-Not yet seen: the agents' frontmatter guards firing in a trusted folder (the test folders were
+Not yet seen: the agents' guards firing in a trusted folder (the test folders were
 untrusted, which is how the trust rule was found).
 
 2026-10-02, Windows 11 (26200), Python 3.13.12, Git for Windows 2.x (Git Bash), Node 24.14,

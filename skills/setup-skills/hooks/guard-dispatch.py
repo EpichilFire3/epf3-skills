@@ -14,11 +14,11 @@ mechanical, for six cases:
    .epf3/brainstorm/ is left out on purpose: brainstorm hands its ledger to
    research, which runs in a general agent by design.
 2. A guarded agent (implementer, test-author, debugger, ui-tester, the clean-room
-   agents) whose guard hook script is missing, or with no python to run it. The
-   harness runs such an agent unguarded and says nothing.
-3. A guarded agent in a repo whose folder is not trusted. Claude Code skips
-   frontmatter hooks for an agent defined in an untrusted folder, and says so
-   only in the debug log (checked 2026-09-17: trust is per exact folder, not
+   agents) whose guard script is missing, with no python to run it, or in a repo
+   wired before guards.py, which runs the implementer's, test-author's and ui-tester's guards.
+   The harness runs such an agent unguarded and says nothing.
+3. A guarded agent in a repo whose folder is not trusted. Claude Code skips the
+   hooks of an untrusted folder, and says so only in the debug log (checked 2026-09-17: trust is per exact folder, not
    inherited from a parent, and a linked agent is judged by the repo folder).
 4. A model the model table does not license. A pipeline role runs on its pin
    (the model: in its frontmatter). A dispatch naming another model needs a
@@ -126,6 +126,17 @@ def trusted(root):
     except (OSError, ValueError):
         return True  # cannot tell; the brief reports it, and a dispatch is not blocked on a guess
     return any(projects.get(p, {}).get("hasTrustDialogAccepted") for p in {root, os.path.realpath(root)})
+
+
+def runs_agent_guards(root):
+    """False for a repo wired before guards.py: it still calls this guard, and the agents' own
+    frontmatter no longer wires theirs."""
+    try:
+        with open(os.path.join(root, ".claude", "settings.local.json"), encoding="utf-8") as f:
+            wired = f.read()
+    except OSError:
+        return True
+    return "guard-dispatch.py" not in wired or "guards.py" in wired
 
 
 def dirty_in(session):
@@ -282,11 +293,14 @@ def main():
                  f"{skills}. {FIX}")
         if not (shutil.which("python3") or shutil.which("python")):
             deny(f"{kind} would run without its guards: neither python3 nor python is on the PATH "
-                 "its frontmatter hooks use.")
+                 "its hooks use.")
+        if not runs_agent_guards(root):
+            deny(f"{kind} would run without its guards: .claude/settings.local.json wires an older "
+                 f"install, with no guards.py. {FIX}")
         if not trusted(root):
-            deny(f"{kind} would run without its guards: Claude Code skips an agent's frontmatter "
-                 "hooks when the repo folder is not trusted. Start `claude` in the repo once and "
-                 "accept the trust prompt, then dispatch again.")
+            deny(f"{kind} would run without its guards: Claude Code skips the repo's hooks when the "
+                 "folder is not trusted. Start `claude` in the repo once and accept the trust "
+                 "prompt, then dispatch again.")
 
     session = event.get("session_id")
     if kind in BUILD_LANE and session:
