@@ -5,6 +5,11 @@
                                      epf3-skills checkout, into every sibling repo
                                      owned by the same GitHub owner
     python3 setup.py <repo> ...      install into these repos
+    python3 setup.py --vibe [<repo>] install the vibe setup instead: VIBE_SKILLS, their agents,
+                                     the rules as advice, epf3-slot and two hard stops in git
+                                     hooks: pre-commit, pre-merge-commit and pre-push, in a folder
+                                     under .git named as core.hooksPath, which also runs every
+                                     hook the project had (skills/vibe/vibe.py)
     python3 setup.py --check [...]   report what would happen; change nothing
     python3 setup.py --remove [...]  undo the install
 
@@ -18,7 +23,8 @@ pipeline, and whether the Windows browser is connected (the `browser` tool; an
 `ASK` line when nobody has answered yet). Nothing tracked in a repo changes
 except Install's own marked region
 of .gitignore, which hides the installed files and is left uncommitted; the
-hooks go in .claude/settings.local.json. It asks nothing; what only you can do
+hooks go in .claude/settings.local.json. Every run also writes /vibe and /setup-skills into the
+user's skills folder, so both can be typed in a project that has neither. It asks nothing; what only you can do
 is listed at the end with the reason.
 
 Python 3.9 or later, standard library only.
@@ -37,7 +43,7 @@ from pathlib import Path
 
 SKILLS_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent / "shared"))
-from settings_file import load_json, strip_hooks  # noqa: E402  the shared folder joins the path on the line above
+from settings_file import load_json, refuse_linked_worktree, strip_hooks  # noqa: E402  the shared folder joins the path on the line above
 HOOKS_REL = ".claude/skills/setup-skills/hooks"
 GIT_GUARD_REL = ".claude/skills/ship/hooks/guard-git.py"
 QUARANTINE_GUARD_REL = ".claude/skills/clean-room/hooks/guard-quarantine.py"
@@ -46,6 +52,10 @@ JOURNAL_REL = ".claude/skills/recover/hooks/journal.py"
 # Hooks an older install may have wired whose scripts no longer ship. Still recognised as ours,
 # so a re-run or --remove strips them instead of leaving a hook that points at nothing.
 RETIRED_HOOK_RELS = (".claude/skills/harness-mode/hooks/guard-harness.py",)
+VIBE_REL = "skills/vibe/vibe.py"
+VIBE_SKILLS = ("brainstorm", "research", "experiment", "wizard", "wait-what", "browser", "unslop",
+               "whats-left")
+VIBE_AGENTS = ("Explore", "experimenter")  # what those skills dispatch
 DEP_DIRS = ["node_modules", ".venv", "frontend/node_modules", "backend/node_modules", "backend/.venv"]
 # The .git/info/exclude block that earlier installs wrote; only --remove still reads it.
 EXCLUDE_START = "# >>> epf3 (setup-skills; generated, rewritten on every run)"
@@ -587,8 +597,35 @@ def trail_hook():
     ])
 
 
-def hooks_dir(repo, common):
+def get_local_hooks_path(repo):
+    """The repo's own core.hooksPath: None when unset, '' when set to nothing."""
+    code, out = run(["git", "-C", str(repo), "config", "--local", "--get", "core.hooksPath"], timeout=15)
+    return out if code == 0 else None
+
+
+def get_shared_hooks_path(repo):
+    """The core.hooksPath set outside the repo, global or system, or ''."""
+    listed = git(repo, "config", "--type=path", "--show-scope", "--get-all", "core.hooksPath")
+    # partition: git() strips the output, and with it the tab before a last, empty value
+    shared = [value for scope, _, value in (line.partition("\t") for line in listed.splitlines())
+              if scope not in ("local", "worktree")]
+    return shared[-1] if shared else ""
+
+
+def is_release_due(repo, record):
+    """Whether release_hooks_path puts the earlier value back: core.hooksPath is still the vibe
+    setup's, or gone. A value something else has set since stays."""
+    local = get_local_hooks_path(repo)
+    folder = vibe_module().get_project_hooks_dir(str(repo))
+    return not local or local in (str(folder), record["folder"])
+
+
+def hooks_dir(repo, common, manifest):
     custom = git(repo, "config", "core.hooksPath")
+    record = manifest.get("vibe_hooks_path")
+    if record and is_release_due(repo, record):  # --check has released nothing
+        previous = record["previous"]
+        custom = get_shared_hooks_path(repo) if previous is None else previous
     if custom:
         path = Path(custom).expanduser()
         return path if path.is_absolute() else repo / path
@@ -613,7 +650,7 @@ def trail_plan(repo, common, manifest):
         mcp = "replace" if manifest.get("trail_mcp") else "clash"
     hooks = {}
     for name in TRAIL_HOOKS:
-        hook = hooks_dir(repo, common) / name
+        hook = hooks_dir(repo, common, manifest) / name
         text = hook.read_text(encoding="utf-8", errors="replace") if hook.exists() else None
         if text is None:
             state = "add"
@@ -709,13 +746,14 @@ def find_repos(paths):
 
 # ---------------------------------------------------------------- install pieces
 
-def sources():
+def sources(vibe=False):
     items = {}
     for d in sorted((SKILLS_ROOT / "skills").iterdir()):
-        if (d / "SKILL.md").exists():
+        # skills/vibe is the source of the user-level /vibe (install_user_commands), in no project.
+        if (d / "SKILL.md").exists() and d.name != "vibe" and (not vibe or d.name in VIBE_SKILLS):
             items[f".claude/skills/{d.name}"] = d
     for f in sorted((SKILLS_ROOT / "agents").glob("*.md")):
-        if f.name != "README.md":
+        if f.name != "README.md" and (not vibe or f.stem in VIBE_AGENTS):
             items[f".claude/agents/{f.name}"] = f
     return items
 
@@ -852,7 +890,7 @@ def strip_region(repo):
 def is_our_hook(h):
     cmd = h.get("command", "")
     return any(rel in cmd for rel in (HOOKS_REL, GIT_GUARD_REL, QUARANTINE_GUARD_REL, JOURNAL_REL)
-               + RETIRED_HOOK_RELS)
+               + (VIBE_REL,) + RETIRED_HOOK_RELS)
 
 
 def hook_settings(py):
@@ -896,7 +934,14 @@ def hook_settings(py):
     }
 
 
-def write_settings(repo, common, py, manifest):
+def vibe_hook_settings(py):
+    """The advice, one hook per rules file so neither passes the harness's limit on a hook's text."""
+    command = f'"{py}" "{(SKILLS_ROOT / VIBE_REL).as_posix()}" advice'
+    return {"SessionStart": [{"matcher": "startup|resume|clear|compact", "hooks": [
+        {"type": "command", "timeout": 10, "command": f"{command} {part}"} for part in ("code", "ui")]}]}
+
+
+def write_settings(repo, common, py, manifest, vibe=False):
     """Wire the hooks. Records in the manifest what it created, so --remove undoes exactly that."""
     path = repo / ".claude" / "settings.local.json"
     try:
@@ -909,19 +954,20 @@ def write_settings(repo, common, py, manifest):
     before = json.dumps(settings, sort_keys=True)
     strip_hooks(settings, is_our_hook)
     hooks = settings.setdefault("hooks", {})
-    for event, groups in hook_settings(py).items():
+    for event, groups in (vibe_hook_settings(py) if vibe else hook_settings(py)).items():
         hooks.setdefault(event, []).extend(groups)
     deps = [d for d in DEP_DIRS if (repo / d).is_dir()]
     if deps and "symlinkDirectories" not in settings.get("worktree", {}):
         settings.setdefault("worktree", {})["symlinkDirectories"] = deps
         manifest["added_worktree"] = True
-    overrides = settings.setdefault("skillOverrides", {})
-    for name, state in skill_overrides().items():
-        overrides.setdefault(name, state)  # a value already there is the user's decision
-    # skillOverrides turns the bundled /ship off but leaves it holding the name; only this frees it.
-    if "disableBundledSkills" not in settings:
-        settings["disableBundledSkills"] = True
-        manifest["added_bundled_off"] = True
+    if not vibe:  # the vibe setup installs no /ship, so the bundled one stays
+        overrides = settings.setdefault("skillOverrides", {})
+        for name, state in skill_overrides().items():
+            overrides.setdefault(name, state)  # a value already there is the user's decision
+        # skillOverrides turns the bundled /ship off but leaves it holding the name; only this frees it.
+        if "disableBundledSkills" not in settings:
+            settings["disableBundledSkills"] = True
+            manifest["added_bundled_off"] = True
     if json.dumps(settings, sort_keys=True) != before:
         if path.exists():
             shutil.copy2(path, common / "epf3-settings.local.json.bak")
@@ -1003,14 +1049,12 @@ def status_lines(repo):
     return {l for l in out.splitlines() if not l.endswith(" .gitignore")}
 
 
-def install(repo, mode, py, check_only, report):
-    manifest_path = report["common"] / "epf3-install.json"
-    manifest = load_json(manifest_path, strict=True) or {}
-    manifest_paths = set(manifest.get("installed", []))
-    items = sources()
-    before_status = status_lines(repo)
-    before_tracked = git(repo, "diff", "HEAD", "--stat", "--", ".", ":(exclude).gitignore")
+def vibe_module():
+    return load_module(SKILLS_ROOT / VIBE_REL, "vibe")
 
+
+def place_items(repo, items, mode, manifest_paths, check_only):
+    """Put `items` in the repo and drop what an earlier run installed and they no longer hold."""
     installed, clashes, stale = [], [], []
     for rel, source in items.items():
         target = repo / rel
@@ -1026,7 +1070,153 @@ def install(repo, mode, py, check_only, report):
             stale.append(rel)
             if not check_only:
                 remove_path(target)
+    return installed, clashes, stale
 
+
+def take_hooks_path(repo, common, py, record, check_only, report):
+    """Point the repo's core.hooksPath at the vibe hooks folder, which chains to the hooks git ran
+    until now. `record` is what an earlier run noted; returns what --remove and the move up put
+    back: the folder, and the repo's own value from before."""
+    vibe = vibe_module()
+    folder = vibe.get_project_hooks_dir(str(repo))
+    local = get_local_hooks_path(repo)
+    if local and local not in (str(folder), record.get("folder")):  # not ours, now or before a move
+        previous = local
+    elif record:  # ours, or unset since: what an earlier run noted still stands
+        previous = record["previous"]
+    else:
+        previous = "" if local == "" else None
+    chain = os.path.expanduser(previous) if previous else get_shared_hooks_path(repo)
+    if not chain or os.path.realpath(os.path.join(repo, chain)) == os.path.realpath(folder):
+        chain = str(common.resolve() / "hooks")
+    was_off = bool(record) and not vibe.stops_are_on(str(repo))
+    kept = {"folder": str(folder), "previous": previous}
+    if check_only:
+        if was_off:
+            report["stops"] = (f"off: core.hooksPath is {local or 'unset'}, not {folder}; "
+                               "/setup-skills vibe turns them on")
+        return kept
+    vibe.clear_hooks(folder)
+    vibe.write_hooks(folder, py, chain)
+    run(["git", "-C", str(repo), "config", "--local", "--replace-all", "core.hooksPath", str(folder)])
+    if not vibe.stops_are_on(str(repo)):
+        report["problems"].append("the two hard stops are NOT installed: git does not take "
+                                  f"core.hooksPath {folder}")
+    elif was_off:
+        report["stops"] = (f"were off: core.hooksPath was {local or 'unset'}, not {folder}. On "
+                           "again. A tool that resets it (husky does on install) turns them off; "
+                           "/setup-skills vibe turns them back on")
+    else:
+        report["stops"] = f"on: git hooks in {folder}, which also run the hooks in {chain}"
+    return kept
+
+
+def release_hooks_path(repo, manifest):
+    """Undo take_hooks_path: the repo's own core.hooksPath comes back and the hooks go. A value
+    something else has set since stays."""
+    record = manifest.get("vibe_hooks_path")
+    if not record:
+        return
+    vibe = vibe_module()
+    if is_release_due(repo, record):
+        put = (["--unset-all", "core.hooksPath"] if record["previous"] is None
+               else ["--replace-all", "core.hooksPath", record["previous"]])
+        run(["git", "-C", str(repo), "config", "--local", *put])
+    vibe.clear_hooks(vibe.get_project_hooks_dir(str(repo)))
+
+
+def is_real_account():
+    """Whether this run writes into the account's own home, not a scratch HOME that stands in for
+    one, as the suite's runs from a ticket worktree do."""
+    try:
+        import pwd
+    except ImportError:  # Windows
+        return True
+    return os.path.realpath(Path.home()) == os.path.realpath(pwd.getpwuid(os.getuid()).pw_dir)
+
+
+def install_user_commands(py, check_only):
+    """/vibe, with the session's git hooks beside it, and /setup-skills in the user's skills
+    folder: both are typed in projects that have no epf3 files. Written from templates, so a
+    machine that cannot symlink gets the same. Returns the lines to report."""
+    vibe = vibe_module()
+    skills = vibe.user_skills_dir()
+    lines = []
+    for name, template in (("vibe", "SKILL.md"), ("setup-skills", "setup-skills.md")):
+        target = skills / name / "SKILL.md"
+        if target.exists() and "epf3 (setup-skills)" not in target.read_text(encoding="utf-8",
+                                                                              errors="replace"):
+            lines.append(f"  CLASH              {target} is not ours; left in place")
+            continue
+        if check_only:
+            continue
+        text = (SKILLS_ROOT / "skills/vibe" / template).read_text(encoding="utf-8")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text.replace("{checkout}", SKILLS_ROOT.as_posix()).replace("{python}", py),
+                          encoding="utf-8")
+        if name == "vibe":
+            vibe.write_hooks(skills / name / "hooks", py)
+    return lines
+
+
+def install_vibe(repo, mode, py, check_only, report):
+    manifest_path = report["common"] / "epf3-install.json"
+    manifest = load_json(manifest_path, strict=True) or {}
+    installed, clashes, stale = place_items(repo, sources(vibe=True), mode,
+                                            set(manifest.get("installed", [])), check_only)
+    report.update(linked=len(installed), clashes=clashes, stale_removed=stale)
+    apply_region(repo, check_only, report)
+    hooks_path = take_hooks_path(repo, report["common"], py, manifest.get("vibe_hooks_path", {}),
+                                 check_only, report)
+    if check_only:
+        return
+    carry = {k: manifest[k] for k in ("created_settings", "added_worktree", "slot_link")
+             if k in manifest}
+    if report.get("slot_linked"):
+        carry["slot_link"] = str(SLOT_BIN)
+    problem = write_settings(repo, report["common"], py, carry, vibe=True)
+    if problem:
+        report["problems"].append(problem)
+    manifest_path.write_text(json.dumps({
+        "vibe": True, "skills_root": str(SKILLS_ROOT), "mode": mode, "installed": installed,
+        "vibe_hooks_path": hooks_path, "commit": git(SKILLS_ROOT, "rev-parse", "HEAD"), "python": py,
+        "date": time.strftime("%Y-%m-%d"), **carry,
+    }, indent=2) + "\n", encoding="utf-8")
+
+
+def report_vibe(repo, mode, py, check_only, report):
+    """Install the vibe setup into one repo and print what happened. A repo with the full setup
+    is left as it is."""
+    if vibe_module().state(str(repo)) == "full":
+        print("  unchanged          this project keeps its full setup: no vibe mode here. "
+              "For a small change use minidiff")
+        return
+    install_vibe(repo, mode, py, check_only, report)
+    verb = "would install" if check_only else "installed"
+    print(f"  {verb:18} {report['linked']} skills and agents ({mode}), the vibe setup")
+    if report["region"]:
+        print(f"  {'.gitignore':18} epf3 region {report['region']}")
+    for rel in report["clashes"]:
+        print(f"  CLASH              {rel} is the repo's own; left in place, ours not installed")
+    if report.get("stops"):
+        print(f"  hard stops         {report['stops']}")
+    code, out = (0, "") if check_only else vibe_module().run_prek(repo, "install-hooks")
+    if code == 0:
+        print(f"  secret scanner     {'not checked' if check_only else 'ready'}")
+    else:
+        print(f"  YOURS              the secret scanner is missing, so commits go through unscanned: "
+              f"{out[-200:]}")
+
+
+def install(repo, mode, py, check_only, report):
+    manifest_path = report["common"] / "epf3-install.json"
+    manifest = load_json(manifest_path, strict=True) or {}
+    manifest_paths = set(manifest.get("installed", []))
+    report["from_vibe"] = bool(manifest.get("vibe"))
+    before_status = status_lines(repo)
+    before_tracked = git(repo, "diff", "HEAD", "--stat", "--", ".", ":(exclude).gitignore")
+
+    installed, clashes, stale = place_items(repo, sources(), mode, manifest_paths, check_only)
     report["linked"] = len(installed)
     report["clashes"] = clashes
     report["stale_removed"] = stale
@@ -1036,6 +1226,8 @@ def install(repo, mode, py, check_only, report):
                                   "plugins left untouched")
     report["override_plan"] = override_plan(repo)
     report["bundled_plan"] = bundled_plan(repo)
+    if not check_only:
+        release_hooks_path(repo, manifest)  # first: trail and prek put hooks where git looks
     report["trail_plan"] = trail_plan(repo, report["common"], manifest)
     apply_region(repo, check_only, report)
     if check_only:
@@ -1081,6 +1273,7 @@ def remove(repo, report):
     manifest = load_json(manifest_path, strict=True) or {}
     plugin_strip(repo, report, manifest)
     trail_strip(repo, report, manifest)
+    release_hooks_path(repo, manifest)
     items = sources()
     removed = 0
     for rel in set(manifest.get("installed", [])) | set(items):
@@ -1135,23 +1328,34 @@ def main():
     ap.add_argument("repos", nargs="*")
     ap.add_argument("--check", action="store_true", help="report only; change nothing")
     ap.add_argument("--remove", action="store_true", help="undo the install")
+    ap.add_argument("--vibe", action="store_true", help="install the vibe setup, not the full one")
     args = ap.parse_args()
 
+    here = git(Path.cwd(), "rev-parse", "--show-toplevel")
+    # From the checkout with no paths the run sweeps the sibling repos.
+    swept = not args.repos and not (here and Path(here).resolve() != SKILLS_ROOT)
+    if args.vibe and swept:
+        sys.exit("The vibe setup is chosen per project: run this in it, or pass its path.")
+    if not (args.remove or args.check) and is_real_account():
+        refuse_linked_worktree(str(SKILLS_ROOT))  # the user-level and vibe hooks name this checkout
     repos = find_repos(args.repos)
     mode = "link" if can_symlink() else "copy"
     py = python_command()
-    handoff, notes = ([], []) if args.remove else machine_report()
+    # The vibe setup needs prek, for the secret scanner, and nothing else of the machine.
+    minimal = args.remove or args.vibe
+    handoff, notes = ([], []) if minimal else machine_report()
     prek_state, prek_note = ("n/a", None) if args.remove else ensure_prek(args.check)
     if prek_note:
         handoff.append(prek_note)
-    trail_state, trail_note = ("n/a", None) if args.remove else ensure_trail(args.check)
+    trail_state, trail_note = ("n/a", None) if minimal else ensure_trail(args.check)
     if trail_note:
         handoff.append(trail_note)
+    # the vibe setup's experimenter runs through it too
     slot_state, slot_note = ("n/a", None) if args.remove else ensure_slot_link(args.check, recorded_slot_links(repos))
     if slot_note:
         handoff.append(slot_note)
     slot_linked = slot_state in ("present", "linked", "repaired") and not args.check
-    ships_ui = not args.remove and any(frontend_signal(r.resolve()) for r in repos)
+    ships_ui = not minimal and any(frontend_signal(r.resolve()) for r in repos)
     chromium_state, chromium_note = ensure_chromium(args.check) if ships_ui else ("n/a", None)
     if chromium_note:
         handoff.append(chromium_note)
@@ -1159,6 +1363,9 @@ def main():
     failed = False
     print(f"epf3-skills  {SKILLS_ROOT}")
     if not args.remove:
+        for line in install_user_commands(py, args.check):
+            print(line)
+    if not minimal:
         print(f"mode               {mode}" + ("  (this machine cannot symlink: re-run after every pull)"
                                                if mode == "copy" else ""))
         print(f"hooks run with     {py}")
@@ -1179,12 +1386,20 @@ def main():
             print("  skipped: not the top of a git repo")
             failed = True
             continue
-        if "github.com" not in git(repo, "remote", "get-url", "origin"):
-            print("  skipped: origin is not a GitHub repo")
-            failed = True
-            continue
         common = Path(git(repo, "rev-parse", "--git-common-dir"))
         common = common if common.is_absolute() else repo / common
+        # Only a run inside a vibe repo moves it up: a sweep, or /sync-skills naming every
+        # installed repo, refreshes it as it is.
+        inside = bool(here) and Path(here).resolve() == repo
+        was_vibe = bool((load_json(common / "epf3-install.json") or {}).get("vibe"))
+        vibe = args.vibe or (was_vibe and not inside)
+        # A vibe install needs no GitHub origin, so neither does taking it out.
+        if not vibe and not (args.remove and was_vibe) and "github.com" not in git(repo, "remote", "get-url", "origin"):
+            print("  skipped: the full setup needs a GitHub origin, and that is what this project "
+                  "is missing. It stays on the vibe setup" if was_vibe else
+                  "  skipped: origin is not a GitHub repo")
+            failed = True
+            continue
         report = {"common": common, "problems": [], "prek": None, "region": None, "edited": False,
                   "claude": shutil.which("claude"), "slot_linked": slot_linked}
 
@@ -1203,9 +1418,22 @@ def main():
                 failed = True
             continue
 
+        if vibe:
+            report_vibe(repo, mode, py, args.check, report)
+            for p in report["problems"]:
+                print(f"  PROBLEM            {p}")
+                failed = True
+            if report["edited"]:
+                handoff.append(f"commit .gitignore in {repo}: Install changed its epf3 region, "
+                               "and Install never commits")
+            continue
+
         install(repo, mode, py, args.check, report)
         verb = "would install" if args.check else "installed"
         print(f"  {verb:18} {report['linked']} skills and agents ({mode})")
+        if report["from_vibe"]:
+            print("  moved up           from the vibe setup to the full one: /setup-skills onboard "
+                  "now adds the commit gate and writes the map; earlier commits stay as they are")
         if report["region"]:
             print(f"  {'.gitignore':18} epf3 region {report['region']}")
         if report["edited"]:
@@ -1282,7 +1510,7 @@ def main():
         print("\nYOURS (this script cannot do these):")
         for h in handoff:
             print(f"  - {h}")
-    if not args.remove and not args.check:
+    if not minimal and not args.check:
         print("\nOnboard items are once per repo: /setup-skills onboard, "
               "from a Claude session in that repo.")
     sys.exit(1 if failed else 0)

@@ -442,7 +442,8 @@ it unchanged.
 - **Visual direction with nobody present.** In auto mode or a one-shot run, in a product repo with
   no token set and no reference named, the direction takes the
   restrained default in `../implement/profiles/frontend-visual-defaults.md` (a system font
-  stack, a neutral ramp, one accent). The decision carries `Review first: yes` and says the
+  stack, a neutral ramp, one accent; where that file is not installed, as in the vibe setup, those
+  three are the whole default). The decision carries `Review first: yes` and says the
   direction is provisional, so the design doc written from it records it as provisional and the
   next interactive brainstorm settles it with the user.
 - **The hard gate holds.** No code, no scaffold, no source edit, no implementation skill.

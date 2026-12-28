@@ -194,7 +194,8 @@ told you was interesting. Building it or running its test suite is allowed when 
 answers something the source does not.
 
 **Clean up.** Every clone and every scratch file is deleted before the run ends, including on the
-path where the run is abandoned (`../setup-skills/cleanup-policy.md`). Generated data of any kind,
+path where the run is abandoned (`../setup-skills/cleanup-policy.md`; where that file is not
+installed, as in the vibe setup, this paragraph is the whole rule). Generated data of any kind,
 such as downloaded files, build output and measurements, is kept under `.epf3/research/scratch/` and
 nowhere else in `.epf3/research/`, so one deletion clears it. `.epf3/research/scratch/` is empty when you
 are done. What survives is the dossier and the index line, which means anything you learned from

@@ -37,7 +37,7 @@ import os
 import re
 import subprocess
 import sys
-from typing import NoReturn
+from typing import Callable, Iterator, NoReturn
 
 SEPARATORS = ("&&", "||", "|&", ";", "|", "&", "\n")
 REDIRECT = re.compile(r"&>>?|<<<|<<-|<<|<>|<&|>&|>>|>\||<|>")
@@ -445,22 +445,13 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
         check_push(rest, cwd, new_worktrees, new_tags)
 
 
-def main() -> None:
-    try:
-        event = json.load(sys.stdin)
-    except json.JSONDecodeError:
-        return
-    if event.get("tool_name") != "Bash":
-        return
-    command = (event.get("tool_input") or {}).get("command", "")
-    cwd: str | None = event.get("cwd") or os.getcwd()
-    # Each git command is judged in the directory it runs in: a cd or pushd moves it for the
-    # rest of the line, and a ( ) subshell gives it back. An unresolvable target is None.
+def walk(command: str, cwd: str | None,
+         unwrap: Callable[[list[str]], list[str]] | None = None
+         ) -> Iterator[tuple[list[str], str | None]]:
+    """Each simple command of the line with the directory it runs in: a cd or pushd moves it for
+    the rest of the line, and a ( ) subshell gives it back. An unresolvable target is None.
+    `unwrap` strips what a caller looks past before the command's own first word."""
     subshells: list[str | None] = []
-    # Worktrees that a git worktree add earlier on the line creates: path -> the repo it ran in.
-    new_worktrees: dict[str, str] = {}
-    # Tags that a git tag earlier on the line creates: (the directory it ran in, name).
-    new_tags: set[tuple[str, str]] = set()
     for words in segments(command):
         if words == ["("]:
             subshells.append(cwd)
@@ -469,6 +460,8 @@ def main() -> None:
             cwd = subshells.pop() if subshells else cwd
             continue
         words = [w for w in words if w not in ("{", "}")]
+        if unwrap:
+            words = unwrap(words)
         if not words:
             continue
         if words[0] in ("cd", "pushd"):
@@ -478,6 +471,22 @@ def main() -> None:
         if words[0] == "popd":
             cwd = None
             continue
+        yield words, cwd
+
+
+def main() -> None:
+    try:
+        event = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        return
+    if event.get("tool_name") != "Bash":
+        return
+    command = (event.get("tool_input") or {}).get("command", "")
+    # Worktrees that a git worktree add earlier on the line creates: path -> the repo it ran in.
+    new_worktrees: dict[str, str] = {}
+    # Tags that a git tag earlier on the line creates: (the directory it ran in, name).
+    new_tags: set[tuple[str, str]] = set()
+    for words, cwd in walk(command, event.get("cwd") or os.getcwd()):
         check_segment(words, cwd, new_worktrees, new_tags)
 
 
