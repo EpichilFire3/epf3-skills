@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
+description: "Land a ticket on its target branch. Checks the git state (right branch, local only and never pushed, synced with the target by merge, only this ticket's commits, message format and trailers, tags), runs the repo's hooks and the verification over the whole range (the suite sized to the change: reused from the green `run-tests` or `diagnose` recorded on the same tree, else the radius run and the wide run when due, and the full run only in a main-only repo, where every merge is into main), refreshes the recon map, dispatches two read-only reviewers (Standards and Spec), and a third, the visual reviewer, after the visual audit on a visual change in a repo with a Preview command, beside testers that use the running app once and block nothing, with up to two review fix waves, static fix waves for lint, type and measured visual failures (five fix waves in all) and a fresh scoped re-review after each review wave, then a breaker that holds on Spec findings and rules on Standards ones, shapes uncommitted work into revertible commits, runs what CI will run, and, when the merge gate holds, merges the branch into the target (development, or main in a main-only repo) with a --no-ff merge commit, pushes the target and runs the after-merge steps: the build, the done ticket, the branch cleanup. Ticket branches are never pushed and there is no PR. It stops at ready, awaiting review instead on a deploy stop (the push of main runs a deploy) or on `/ship <n> ready`; `/ship <n> merge` passes a deploy stop. Always ends with its report. Never forces, never rewrites a commit on origin."
 disable-model-invocation: true
 ---
 
@@ -192,7 +192,7 @@ reasons and gives the branch's current head means a run stopped at `ready, await
 ## Process
 
 A branch reference named in this skill (`working-tree.md`, `resume.md`, `moved-target.md`,
-`deploy-stop.md`, `visual.md`) that cannot be found is an install gap: stop and report it as one, the way a
+`deploy-stop.md`, `visual.md`, `testers.md`) that cannot be found is an install gap: stop and report it as one, the way a
 missing agent is reported, and do not improvise the branch.
 
 1. **Resolve and check out.** `checks.md` Setup. Branch mode: the ticket's worktree when `git
@@ -351,7 +351,8 @@ missing agent is reported, and do not improvise the branch.
    wave carrying only such failures is a static fix wave (step 8).
 
 6. **Review.** Write the package, then dispatch both axes at once per `reviewer-prompt.md`, and the
-   visual reviewer with them when the audit ran (`visual.md`):
+   visual reviewer with them when the audit ran (`visual.md`), and, once per ticket, the testers
+   (`testers.md`):
 
    ```bash
    SHIP="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.epf3/ship"
@@ -585,6 +586,7 @@ SHIPPED #<n>  <KEY> · <title>
   Spec       approved | <k> blocking, <k> advisory | not run
   Visual     audit <k> findings, <e> exceptions | review <k> advisory | not run: <reason>
              (<reason>: `not a visual change`, `no Preview command`, or what the audit said when a declared preview failed)
+             Testers: <k> broke, <k> confusing | not run: <reason>, then the Broke and Confusing lists (`testers.md`; only when the audit ran)
   Visual notes  <stress finding> ... | none   (`visual.md`; advisory, nothing is held for them)
   Fix waves  <k> review, <k> static (cap 2 and 5). CODE <k>  TEST <k>  SPEC <k>  SHAPE <k>  dismissed <k>  ->  re-review: <k> addressed, <k> ruled, <k> parked
   Review first  <Standards finding> - <ruling> ... | none

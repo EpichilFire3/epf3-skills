@@ -633,6 +633,7 @@ flowchart LR
     triager{{"test-triager<br/>opus, read-only"}}
     shiprev{{"ship-reviewer<br/>opus, read-only<br/>axes: Standards, Spec, Fix"}}
     visrev{{"visual-reviewer<br/>opus, read-only<br/>reads the audit's screenshots"}}
+    uitester{{"ui-tester<br/>sonnet, drives the running app<br/>hook: tester script only"}}
     debugger{{"debugger<br/>opus, own worktree<br/>hook: no debug tags left behind"}}
     documenter{{"clean-room-documenter<br/>opus, reads the original<br/>writes only in the quarantine"}}
     screen{{"clean-room-reviewer<br/>opus, read-only"}}
@@ -651,6 +652,7 @@ flowchart LR
   ship -.->|"TEST fix"| testauthor
   ship -.->|"Standards + Spec"| shiprev
   ship -.->|"Visual axis"| visrev
+  ship -.->|"testers, then a checker"| uitester
   diagnose -.->|"Fix axis"| shiprev
   diagnose -.->|"one per bug"| debugger
   cleanroom -.->|"spec, gaps, held-out run"| documenter
@@ -661,7 +663,7 @@ flowchart LR
   classDef agent fill:#8250df,stroke:#8250df,color:#ffffff
   class brainstorm,implement,implementtests,runtests,ship,diagnose,cleanroom typed
   class experiment,minidiff,tospec auto
-  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,visrev,debugger,documenter,screen agent
+  class explore,specrev,experimenter,implementer,testauthor,triager,shiprev,visrev,uitester,debugger,documenter,screen agent
   style MAIN fill:none,stroke:#1f6feb,stroke-width:3px
   style SUB fill:none,stroke:#8250df,stroke-width:3px,stroke-dasharray:6 4
 ```
@@ -676,6 +678,7 @@ flowchart LR
 | `test-triager` | `run-tests`, every failure domain | one per domain, in parallel, blocking |
 | `ship-reviewer` | `ship` (Standards and Spec axes); `diagnose` (Fix axis) | two at once for `ship`, then a scoped re-review after each review fix wave |
 | `visual-reviewer` | `ship`, on a visual change in a repo with a Preview command | once per ship run, with the two axes, advisory: no fix wave, no re-review |
+| `ui-tester` | `ship`, on a visual change that matches a Screens row | one or three testers beside the reviewers, then one checker; once per ticket, advisory |
 | `debugger` | `diagnose` | one per bug, blocking; resumed after your gate to apply the fix |
 | `clean-room-documenter` | `clean-room` | one per slug, blocking; resumed for review findings, gaps and the held-out run |
 | `clean-room-reviewer` | `clean-room` | fresh every screening round, blocking; once more for the memorisation check |
@@ -692,6 +695,7 @@ Not steps in a lane. The lanes call on them.
 | `browser` | skill | rules for working in your own Windows browser through the `chrome-devtools` server that `/setup-tools browser` connects (Chrome, Edge, which use the same path as Brave though only Brave has been run; no Firefox): own tabs only, asks before anything that buys, posts, sends or deletes |
 | `unslop` | skill | cuts AI tells from Claude's replies to you, never from files |
 | `/wait-what` | skill, you type | restates the last message in plain words |
+| `ui-change` | skill | names the change behind a vague request ("make it cleaner"), and builds 2 to 5 versions of a screen to switch between with number keys |
 | `/setup-skills` | skill, you type | installs on a machine, onboards a repo once. Turns off Claude Code's bundled skills in each repo (`skillOverrides` and `disableBundledSkills` in `.claude/settings.local.json`) so epf3's `/ship` runs |
 | `/sync-skills` | skill, you type | pulls this checkout, re-runs setup when the pull needs it, moves this repo's working folders under `.epf3/` (the migration), reinstalls installed tools whose folder changed, names onboard drift |
 | `/setup-tools` | skill, you type | lists the epf3 tools, or installs or reinstalls one (arguments after the name go to its installer) from the main checkout and writes its tool stamp. Never removes a tool |

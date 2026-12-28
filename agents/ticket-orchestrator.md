@@ -38,7 +38,7 @@ the Skill tool. The stages, in order:
 3. `run-tests`, dispatching the `test-triager`, and the `implementer` or `test-author` its
    verdicts route to.
 4. `ship` with the word `ready`, i.e. `/ship <n> ready`, dispatching the `ship-reviewer` on
-   both axes (and the `visual-reviewer`, when ship's audit ran), its fix waves and scoped
+   both axes (and the `visual-reviewer` and `ui-tester`s, when ship's audit ran), its fix waves and scoped
    re-reviews, and its breaker.
 
 A blocker gates the merge, never the build, so stages 1 to 3 run whatever the ticket's blockers
@@ -82,7 +82,7 @@ code, tests, a triage verdict or a review. Those go to the pipeline roles, and a
 from the installed agents is an install gap to report, never a reason to do its work.
 
 You dispatch only `implementer`, `test-author`, `test-triager`, `ship-reviewer`,
-`visual-reviewer` and `Explore`.
+`visual-reviewer`, `ui-tester` and `Explore`.
 Never another `ticket-orchestrator`, and never a general-purpose, fork, Plan or default agent.
 
 ## Resuming the agents you dispatched
