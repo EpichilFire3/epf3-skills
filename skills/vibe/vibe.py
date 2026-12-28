@@ -103,7 +103,7 @@ def state(cwd):
     return "none"
 
 
-def project_hooks_dir(cwd):
+def get_project_hooks_dir(cwd):
     """A vibe project's hooks folder, shared by its worktrees."""
     common = guard_git().git_out(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir")
     return Path(common) / HOOKS_DIR
@@ -111,19 +111,19 @@ def project_hooks_dir(cwd):
 
 def stops_are_on(cwd):
     """Whether git in this project runs the hooks of its vibe setup."""
-    folder = project_hooks_dir(cwd)
+    folder = get_project_hooks_dir(cwd)
     named = guard_git().git_out(cwd, "config", "--type=path", "--get", "core.hooksPath")
     return (bool(named) and os.path.realpath(os.path.join(cwd, named)) == os.path.realpath(folder)
             and (folder / "pre-commit").is_file())
 
 
-def stops_off_note(cwd):
+def get_stops_off_note(cwd):
     """What a session of a vibe project is told when git no longer runs the hard stops, or None."""
     if state(cwd) != "vibe" or stops_are_on(cwd):
         return None
     named = guard_git().git_out(cwd, "config", "--get", "core.hooksPath") or "unset"
     return (f"epf3 vibe: the two hard stops are OFF: core.hooksPath is {named}, not "
-            f"{project_hooks_dir(cwd).as_posix()}, so no commit or push is checked. A tool can "
+            f"{get_project_hooks_dir(cwd).as_posix()}, so no commit or push is checked. A tool can "
             "reset it (husky does on install). To turn them on, run /setup-skills vibe.")
 
 
@@ -337,7 +337,7 @@ def guard():
 def main():
     command, args = sys.argv[1], sys.argv[2:]
     if command == "advice":
-        note = stops_off_note(os.getcwd()) if args[0] == "code" else None
+        note = get_stops_off_note(os.getcwd()) if args[0] == "code" else None
         text = advice(args[0])
         reply = {"hookSpecificOutput": {
             "hookEventName": "SessionStart",

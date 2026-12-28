@@ -1051,7 +1051,7 @@ def take_hooks_path(repo, common, py, record, check_only, report):
     until now. `record` is what an earlier run noted; returns what --remove and the move up put
     back: the folder, and the repo's own value from before."""
     vibe = vibe_module()
-    folder = vibe.project_hooks_dir(str(repo))
+    folder = vibe.get_project_hooks_dir(str(repo))
     local = git(repo, "config", "--local", "--get", "core.hooksPath")
     if local and local in (str(folder), record.get("folder")):  # ours, or ours before a move
         previous = record.get("previous")
@@ -1092,7 +1092,7 @@ def release_hooks_path(repo, manifest):
     if not record:
         return
     vibe = vibe_module()
-    folder = vibe.project_hooks_dir(str(repo))
+    folder = vibe.get_project_hooks_dir(str(repo))
     if git(repo, "config", "--local", "--get", "core.hooksPath") in (str(folder), record["folder"]):
         put = (["--replace-all", "core.hooksPath", record["previous"]] if record["previous"]
                else ["--unset-all", "core.hooksPath"])
