@@ -7,7 +7,7 @@ the tools folder with its own README, installer and uninstaller, so a user can t
 others. Today there are seven tools. status-board: a VS Code panel listing what is blocked on the user
 across every Claude Code session. wsl-notify: native Windows toasts for Claude Code sessions
 running inside WSL, where clicking a toast brings the owning VS Code window forward with that
-session open in the Claude sidebar. input-cap: a lower height cap on the Claude Code VS Code chat
+session open. input-cap: a lower height cap on the Claude Code VS Code chat
 input, kept across extension updates. weekly-warning: Claude Code's weekly usage-limit warning
 shown only from 95% instead of 70%, kept across Claude Code updates. group-right: a helper VS Code
 extension that keeps the Claude Code editor group the rightmost one. slash-enter: a helper VS Code
@@ -83,8 +83,8 @@ same two helpers the skills installer uses. status-board's installer also takes 
   URI scheme, read by the hook), `stamps/` (hook debounce), `asking/` (which agent's permission prompt is pending, per
   session), `focus.log`.
 - **Extension -> Claude Code extension.** The internal command `claude-vscode.editor.open` with
-  `{programmatic: 'honor-preferred-location'}`, with `claudeCode.preferredLocation` set to
-  `sidebar` around the call and restored after.
+  `{programmatic: 'honor-preferred-location'}`, which opens the session where
+  `claudeCode.preferredLocation` says and does not write that setting.
 - **Extension -> Windows.** Raises its own window with Win32 calls through PowerShell, matching
   the window title on the workspace name and the editor's app name.
 - **browser -> outside the repo.** The user-scope `chrome-devtools` entry in Claude Code's config

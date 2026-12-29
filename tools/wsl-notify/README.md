@@ -4,12 +4,12 @@ Part of the [epf3 tools](../README.md).
 
 Native Windows toasts for [Claude Code](https://claude.com/claude-code) running in WSL, with click-to-session
 for the VS Code extension: click the toast and the right editor window comes forward with that exact chat
-open in the Claude sidebar, even when you run many sessions in parallel.
+open, even when you run many sessions in parallel.
 
 ```
  Windows toast (Claude Code)                     VS Code, jsonrag [WSL: Ubuntu]
  +--------------------------------------+        +-----------------------------+
- | Your choice is needed in Claude      |  click | ...        | Claude sidebar |
+ | Your choice is needed in Claude      |  click | ...        | Claude Code    |
  | session "Refactor the parser"        | -----> |            | > Refactor the |
  +--------------------------------------+        |            |   parser       |
                                                   +-----------------------------+
@@ -23,7 +23,8 @@ open in the Claude sidebar, even when you run many sessions in parallel.
 - Toasts show as **Claude Code** with the Claude Desktop icon, not "Windows PowerShell". Clicking never
   launches Claude Desktop.
 - **Click to session** (VS Code extension sessions): raises the editor window that owns the session and
-  switches its Claude sidebar to that chat. Works with several windows open.
+  opens that chat where `claudeCode.preferredLocation` says: the Claude sidebar for `sidebar`, an
+  editor tab for `panel`. Works with several windows open.
 - **One toast per session**: a newer toast replaces the older one, and the toast is removed from Action
   Center as soon as you reply, answer the question, or answer the permission prompt. A permission prompt
   you deny without telling Claude what to do instead ends the turn and fires no hook, so that toast
@@ -77,7 +78,7 @@ Claude Code (in WSL) --hook--> notify.py --powershell.exe--> WinRT toast (AUMID 
                                                                    |
    every window's helper watches that file; the one whose VSCODE_IPC_HOOK_CLI matches:
      1. raises its own window (Win32 SetForegroundWindow via powershell.exe)
-     2. runs Claude Code's `claude-vscode.editor.open <session>` routed to the sidebar
+     2. runs Claude Code's `claude-vscode.editor.open <session>`
 ```
 
 Pieces:
@@ -119,11 +120,11 @@ restarted Claude Code process cannot hold toasts back for good.
 ## Known fragility
 
 - **Undocumented Claude Code internals.** Click-to-session calls the extension's internal command
-  `claude-vscode.editor.open` with `{programmatic: 'honor-preferred-location'}`, and briefly sets
-  `claudeCode.preferredLocation` to `sidebar` around that call (your value is restored; you may see your
-  user settings file change). The public `vscode://anthropic.claude-code/open?session=` link opens a new
-  editor tab instead of switching the sidebar, which is why this exists. `detect.py` checks the
-  extension bundle for the strings this depends on and warns when an update removes them.
+  `claude-vscode.editor.open` with `{programmatic: 'honor-preferred-location'}`, which opens the session
+  where `claudeCode.preferredLocation` says and leaves that setting alone. The public
+  `vscode://anthropic.claude-code/open?session=` link always opens a new editor tab, which is why this
+  exists. `detect.py` checks the extension bundle for the strings this depends on and warns when an
+  update removes them.
 - **Window raise matches by title** (`<workspace> [WSL: <distro>] ... <app name>`).
 - **Windows caches toast icons per AUMID.** If you change the icon, change `AUMID` in the code too.
 
