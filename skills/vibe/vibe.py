@@ -279,7 +279,7 @@ def refusal(command, cwd):
     """Why this Bash command would slip past the hard stops, or None."""
     git = guard_git()
     hooks = os.path.normpath(session_hooks_dir())
-    for toks, cwd in git.walk(command, cwd):
+    for toks, cwd, _ in git.walk(command, cwd):
         if os.path.basename(toks[0]) != "git":
             continue
         where, hooked, i = cwd, False, 1
