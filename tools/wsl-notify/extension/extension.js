@@ -3,7 +3,7 @@
 // A toast click opens <scheme>://epichilfire3.claude-session-focus/focus?session=<id>&ipc=<socket>&folder=<cwd>.
 // The editor hands that URI to whichever window it likes, so the receiving window only broadcasts it
 // through a shared file. The window that owns the session (same VSCODE_IPC_HOOK_CLI socket, else same
-// folder) raises itself and opens the session where claudeCode.preferredLocation says.
+// folder) raises itself and opens the session (openSession says where).
 //
 // On activation each window also records {scheme, appName} under windows/<socket>.json so the hook
 // knows which URI scheme (vscode, vscode-insiders, cursor, ...) to put on the toast.
@@ -91,8 +91,9 @@ public class CsfWin {
 }
 
 async function openSession(session) {
-  // The session opens where claudeCode.preferredLocation says: the Claude sidebar for "sidebar",
-  // an editor tab otherwise. `programmatic` keeps the command from rewriting that setting.
+  // A session already open in a tab or the sidebar is shown there, whatever the setting. Any other
+  // opens in the sidebar when claudeCode.preferredLocation is "sidebar", else in an editor tab.
+  // `programmatic` keeps the command from rewriting that setting.
   try {
     await vscode.commands.executeCommand('claude-vscode.editor.open', session, undefined, undefined, undefined, undefined,
       { programmatic: 'honor-preferred-location' });

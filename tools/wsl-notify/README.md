@@ -23,8 +23,9 @@ open, even when you run many sessions in parallel.
 - Toasts show as **Claude Code** with the Claude Desktop icon, not "Windows PowerShell". Clicking never
   launches Claude Desktop.
 - **Click to session** (VS Code extension sessions): raises the editor window that owns the session and
-  opens that chat where `claudeCode.preferredLocation` says: the Claude sidebar for `sidebar`, an
-  editor tab for `panel`. Works with several windows open.
+  opens that chat. One already open in a tab or the sidebar is shown there; any other opens where
+  `claudeCode.preferredLocation` says: the Claude sidebar for `sidebar`, an editor tab for `panel`.
+  Works with several windows open.
 - **One toast per session**: a newer toast replaces the older one, and the toast is removed from Action
   Center as soon as you reply, answer the question, or answer the permission prompt. A permission prompt
   you deny without telling Claude what to do instead ends the turn and fires no hook, so that toast
@@ -120,11 +121,12 @@ restarted Claude Code process cannot hold toasts back for good.
 ## Known fragility
 
 - **Undocumented Claude Code internals.** Click-to-session calls the extension's internal command
-  `claude-vscode.editor.open` with `{programmatic: 'honor-preferred-location'}`, which opens the session
-  where `claudeCode.preferredLocation` says and leaves that setting alone. The public
-  `vscode://anthropic.claude-code/open?session=` link always opens a new editor tab, which is why this
-  exists. `detect.py` checks the extension bundle for the strings this depends on and warns when an
-  update removes them.
+  `claude-vscode.editor.open` with `{programmatic: 'honor-preferred-location'}`, which shows a session
+  that is already open where it is, opens any other where `claudeCode.preferredLocation` says, and
+  leaves that setting alone. The public `vscode://anthropic.claude-code/open?session=` link ignores the
+  setting and opens a session that is not already open in an editor tab, which is why this exists.
+  `detect.py` checks the extension bundle for the strings this depends on and warns when an update
+  removes them.
 - **Window raise matches by title** (`<workspace> [WSL: <distro>] ... <app name>`).
 - **Windows caches toast icons per AUMID.** If you change the icon, change `AUMID` in the code too.
 

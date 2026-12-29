@@ -8,7 +8,7 @@ can use one tool without the others.
 
 | Tool | What it does |
 |---|---|
-| [wsl-notify](wsl-notify/) | Native Windows toasts for Claude Code running in WSL. Clicking a toast opens that exact session in VS Code, in the Claude sidebar or an editor tab as `claudeCode.preferredLocation` says. |
+| [wsl-notify](wsl-notify/) | Native Windows toasts for Claude Code running in WSL. Clicking a toast opens that exact session in VS Code: where it is already open, else in the Claude sidebar or an editor tab as `claudeCode.preferredLocation` says. |
 | [input-cap](input-cap/) | Caps the height of the Claude Code VS Code chat input so long drafts scroll instead of covering the chat. Survives extension updates. |
 | [weekly-warning](weekly-warning/) | Shows Claude Code's weekly usage-limit warning only from 95% instead of 70%. Survives Claude Code updates. |
 | [group-right](group-right/) | Keeps the Claude Code editor group as the rightmost editor group in VS Code. A small helper extension; no hooks. |

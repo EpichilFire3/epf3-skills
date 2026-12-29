@@ -83,8 +83,8 @@ same two helpers the skills installer uses. status-board's installer also takes 
   URI scheme, read by the hook), `stamps/` (hook debounce), `asking/` (which agent's permission prompt is pending, per
   session), `focus.log`.
 - **Extension -> Claude Code extension.** The internal command `claude-vscode.editor.open` with
-  `{programmatic: 'honor-preferred-location'}`, which opens the session where
-  `claudeCode.preferredLocation` says and does not write that setting.
+  `{programmatic: 'honor-preferred-location'}`, which shows a session already open where it is,
+  opens any other where `claudeCode.preferredLocation` says, and does not write that setting.
 - **Extension -> Windows.** Raises its own window with Win32 calls through PowerShell, matching
   the window title on the workspace name and the editor's app name.
 - **browser -> outside the repo.** The user-scope `chrome-devtools` entry in Claude Code's config
