@@ -28,6 +28,9 @@ no repo. At any path that does not exist, a just-added worktree included, the gu
 cannot tell which branch is checked out, so a push that names no branch (a bare push,
 or a push of HEAD) is denied there.
 
+The command judged is the one that really runs: shell keywords, the wrapper programs
+in WRAPPERS with their options, and the string of bash -c or sh -c are read through.
+
 Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
 from __future__ import annotations
@@ -37,7 +40,7 @@ import os
 import re
 import subprocess
 import sys
-from typing import Callable, Iterator, NoReturn
+from typing import Iterator, NoReturn
 
 SEPARATORS = ("&&", "||", "|&", ";", "|", "&", "\n")
 REDIRECT = re.compile(r"&>>?|<<<|<<-|<<|<>|<&|>&|>>|>\||<|>")
@@ -61,6 +64,29 @@ TAG_NOT_CREATING = {"--list", "--delete", "--verify", "--contains", "--no-contai
 CONFIG_READS = {"--get", "--get-all", "--get-regexp"}
 CONFIG_WRITES = {"--add", "--replace-all", "--unset", "--unset-all", "-e", "--edit",
                  "--rename-section", "--remove-section"}
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=.*", re.S)
+KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!"}
+SHELLS = {"bash", "sh"}
+# Programs that run the command after their options, each with the options whose value may be the
+# next word.
+WRAPPERS = {
+    "command": set(), "nohup": set(), "setsid": set(),
+    "exec": {"-a"},
+    "nice": {"-n", "--adjustment"},
+    "time": {"-f", "--format", "-o", "--output"},
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
+    "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"},
+    "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt", "-C",
+             "--close-from", "-D", "--chdir", "-R", "--chroot", "-T", "--command-timeout", "-r",
+             "--role", "-t", "--type", "-U", "--other-user"},
+    "xargs": {"-a", "--arg-file", "-d", "--delimiter", "-E", "-I", "-L", "-n", "--max-args", "-P",
+              "--max-procs", "-s", "--max-chars", "--process-slot-var"},
+}
+# Options with which a wrapper only reports, so nothing runs.
+REPORT_ONLY = {"command": {"-v", "-V"}, "sudo": {"-l", "--list", "-v", "--validate"}}
+# The wrappers the shell runs itself, so a cd behind one still moves it.
+SHELL_WRAPPERS = {"command", "exec", "time"}
 
 
 def deny(reason: str) -> NoReturn:
@@ -398,13 +424,10 @@ def check_gh(args: list[str]) -> None:
 def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, str],
                   new_tags: set[tuple[str, str]]) -> None:
     toks = list(words)
-    while toks and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[0]):
+    while toks and ASSIGNMENT.fullmatch(toks[0]):
         name = toks.pop(0).split("=", 1)[0]
         if name in BYPASS_ENV:
             deny(f"{name}= switches git hooks off. Fix what the hook reported instead.")
-    if toks and toks[0] == "env":
-        toks.pop(0)
-        return check_segment(toks, cwd, new_worktrees, new_tags)
     if not toks:
         return
     if toks[0].endswith("gh"):
@@ -445,12 +468,87 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
         check_push(rest, cwd, new_worktrees, new_tags)
 
 
-def walk(command: str, cwd: str | None,
-         unwrap: Callable[[list[str]], list[str]] | None = None
-         ) -> Iterator[tuple[list[str], str | None]]:
-    """Each simple command of the line with the directory it runs in: a cd or pushd moves it for
-    the rest of the line, and a ( ) subshell gives it back. An unresolvable target is None.
-    `unwrap` strips what a caller looks past before the command's own first word."""
+def split_options(toks: list[str], takes_value: set[str]
+                  ) -> tuple[list[tuple[str, str]], list[str]]:
+    """A wrapper's leading options as (name, value), and the words after them."""
+    options, i = [], 0
+    while i < len(toks) and toks[i].startswith("-"):
+        tok = toks[i]
+        i += 1
+        if tok == "--":
+            break
+        if tok.startswith("--"):
+            name, attached, value = tok.partition("=")
+            if not attached and name in takes_value and i < len(toks):
+                value = toks[i]
+                i += 1
+            options.append((name, value))
+            continue
+        for j in range(1, len(tok)):
+            name, value = "-" + tok[j], ""
+            if name in takes_value:
+                value = tok[j + 1:]
+                if not value and i < len(toks):
+                    value = toks[i]
+                    i += 1
+                options.append((name, value))
+                break
+            options.append((name, value))
+    return options, toks[i:]
+
+
+def unwrap(words: list[str], cwd: str | None
+           ) -> tuple[list[str], list[str], str | None, bool]:
+    """Past the keywords, assignments and wrappers of a simple command: the assignments, the
+    command that really runs, the directory it runs in, and whether it runs in another process."""
+    env: list[str] = []
+    external = False
+    while words:
+        if ASSIGNMENT.fullmatch(words[0]):
+            env.append(words[0])
+            words = words[1:]
+            continue
+        if words[0] in KEYWORDS:
+            words = words[1:]
+            continue
+        name = os.path.basename(words[0])
+        if name not in WRAPPERS:
+            break
+        options, words = split_options(words[1:], WRAPPERS[name])
+        external = external or name not in SHELL_WRAPPERS
+        for option, value in options:
+            if option in REPORT_ONLY.get(name, ()):
+                return env, [], cwd, external
+            if (name, option) in {("env", "-C"), ("env", "--chdir"),
+                                  ("sudo", "-D"), ("sudo", "--chdir")}:
+                cwd = resolve(cwd, value)
+            if name == "env" and option in ("-S", "--split-string"):
+                words = [w for seg in segments(value) for w in seg] + words
+        if name == "timeout":
+            words = words[1:]  # the duration
+    return env, words, cwd, external
+
+
+def shell_string(args: list[str]) -> str | None:
+    """The command string of `bash -c` or `sh -c`, from the words after the shell's name."""
+    runs, i = False, 0
+    while i < len(args) and args[i].startswith(("-", "+")):
+        tok = args[i]
+        i += 1
+        if tok == "--":
+            break
+        if tok.startswith("--"):
+            i += tok in ("--rcfile", "--init-file")
+            continue
+        runs = runs or (tok.startswith("-") and "c" in tok)
+        i += tok.count("o") + tok.count("O")  # each takes the next word
+    return args[i] if runs and i < len(args) else None
+
+
+def walk(command: str, cwd: str | None) -> Iterator[tuple[list[str], str | None]]:
+    """Each command the line really runs, with the directory it runs in: a cd or pushd moves it for
+    the rest of the line, and a ( ) subshell or a nested shell gives it back. An unresolvable target
+    is None. A command's assignments come first, as words of their own."""
     subshells: list[str | None] = []
     for words in segments(command):
         if words == ["("]:
@@ -459,19 +557,21 @@ def walk(command: str, cwd: str | None,
         if words == [")"]:
             cwd = subshells.pop() if subshells else cwd
             continue
-        words = [w for w in words if w not in ("{", "}")]
-        if unwrap:
-            words = unwrap(words)
+        env, words, where, external = unwrap([w for w in words if w not in ("{", "}")], cwd)
+        if env:
+            yield env, cwd
         if not words:
             continue
-        if words[0] in ("cd", "pushd"):
-            args = [w for w in words[1:] if w not in ("-L", "-P", "-e", "-@", "--")]
-            cwd = resolve(cwd, args[0] if args else "~")
+        if words[0] in ("cd", "pushd", "popd"):
+            if not external:
+                args = [w for w in words[1:] if w not in ("-L", "-P", "-e", "-@", "--")]
+                cwd = None if words[0] == "popd" else resolve(cwd, args[0] if args else "~")
             continue
-        if words[0] == "popd":
-            cwd = None
-            continue
-        yield words, cwd
+        script = shell_string(words[1:]) if os.path.basename(words[0]) in SHELLS else None
+        if script is None:
+            yield words, where
+        else:
+            yield from walk(script, where)
 
 
 def main() -> None:

@@ -45,10 +45,6 @@ REPLACING_HOOKS = ("push-to-checkout", "proc-receive")
 # Under the common git directory of a vibe project.
 HOOKS_DIR = "epf3-hooks"
 GUARDED = ("commit", "merge", "push", "pull")
-# What may stand before `git` in a command that still runs it.
-KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!"}
-WRAPPERS = {"command", "env", "exec", "nice", "nohup", "setsid", "stdbuf", "sudo", "time", "timeout",
-            "xargs"}
 ADVICE = {"code": "implement/profiles/core.md", "ui": "implement/profiles/frontend-visual.md"}
 PREFACE = ("VIBE MODE. The {kind} rules below are advice, not gates: no ticket, spec, lane, commit "
            "format, trailer or branch name is asked of you, and what they say about tickets and "
@@ -279,24 +275,11 @@ def session_text(cwd):
         advice("code"), advice("ui")])
 
 
-def unwrap(words):
-    """The words from the command that really runs: `then git ...` and `timeout 60 git ...` run
-    git."""
-    for i, word in enumerate(words):
-        if os.path.basename(word) in WRAPPERS:
-            # Their options and operands differ, so skip to the git they run.
-            return next((words[j:] for j in range(i + 1, len(words))
-                         if os.path.basename(words[j]) == "git"), [])
-        if word not in KEYWORDS and not re.fullmatch(r"[A-Za-z_]\w*=.*", word):
-            return words[i:]
-    return []
-
-
 def refusal(command, cwd):
     """Why this Bash command would slip past the hard stops, or None."""
     git = guard_git()
     hooks = os.path.normpath(session_hooks_dir())
-    for toks, cwd in git.walk(command, cwd, unwrap):
+    for toks, cwd in git.walk(command, cwd):
         if os.path.basename(toks[0]) != "git":
             continue
         where, hooked, i = cwd, False, 1
