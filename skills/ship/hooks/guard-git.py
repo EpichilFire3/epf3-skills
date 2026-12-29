@@ -289,6 +289,16 @@ def resolve(cwd: str | None, path: str) -> str | None:
     return os.path.normpath(os.path.join(cwd, path)) if cwd else None
 
 
+def move(cwd: str | None, path: str, feed: Feed) -> tuple[str | None, Feed]:
+    """Where a cd, git -C or env -C to `path` lands. A directory xargs names is unread until an
+    absolute path follows it."""
+    if feed.writes(path):
+        return cwd, feed._replace(elsewhere=True)
+    if os.path.isabs(os.path.expanduser(path)):
+        feed = feed._replace(elsewhere=False)
+    return resolve(cwd, path), feed
+
+
 def main_only(cwd: str) -> bool:
     origin = git_out(cwd, "remote", "get-url", "origin").removesuffix(".git")
     return re.split(r"[/:]", origin)[-1] in MAIN_ONLY_REPOS
@@ -459,10 +469,7 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
         if opt == "-c" and value.lower().startswith("core.hookspath"):
             deny("git -c core.hooksPath=... points git away from the installed hooks.")
         if opt == "-C" and value:
-            if feed.writes(value):
-                feed = feed._replace(elsewhere=True)
-            else:
-                cwd = resolve(cwd, value)
+            cwd, feed = move(cwd, value, feed)
         i += 2 if value else 1
     if i >= len(toks):
         return
@@ -497,8 +504,9 @@ def split_options(toks: list[str], takes_value: set[str], attached_only: set[str
     while i < len(toks) and toks[i].startswith("-"):
         tok = toks[i]
         i += 1
-        if tok == "--":
+        if tok in ("--", "-"):  # a lone - is env's -i and ends its options
             break
+        before = len(options)
         if tok.startswith("--"):
             name, attached, value = tok.partition("=")
             if not attached and name in takes_value and i < len(toks):
@@ -516,7 +524,7 @@ def split_options(toks: list[str], takes_value: set[str], attached_only: set[str
                     options.append((name, value))
                     break
                 options.append((name, value))
-        if options and options[-1][0] in splits:
+        if len(options) > before and options[-1][0] in splits:
             toks, i = [w for seg in segments(options[-1][1]) for w in seg] + toks[i:], 0
     return options, toks[i:]
 
@@ -548,10 +556,7 @@ def unwrap(words: list[str], cwd: str | None, feed: Feed
                 return env, [], cwd, external, feed
             if (name, option) in {("env", "-C"), ("env", "--chdir"),
                                   ("sudo", "-D"), ("sudo", "--chdir")}:
-                if feed.writes(value):
-                    feed = feed._replace(elsewhere=True)
-                else:
-                    cwd = resolve(cwd, value)
+                cwd, feed = move(cwd, value, feed)
         if name == "timeout":
             words = words[1:]  # the duration
         if name == "xargs":
@@ -600,10 +605,10 @@ def walk(command: str, cwd: str | None, feed: Feed = Feed()
         if words[0] in ("cd", "pushd", "popd"):
             if not external:
                 args = [w for w in words[1:] if w not in ("-L", "-P", "-e", "-@", "--")]
-                if args and fed.writes(args[0]):
-                    feed = feed._replace(elsewhere=True)
+                if words[0] == "popd":
+                    cwd = None
                 else:
-                    cwd = None if words[0] == "popd" else resolve(cwd, args[0] if args else "~")
+                    cwd, feed = move(cwd, args[0] if args else "~", fed)
             continue
         script = shell_string(words[1:]) if os.path.basename(words[0]) in SHELLS else None
         if script is None:
