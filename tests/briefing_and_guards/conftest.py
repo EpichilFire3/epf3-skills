@@ -54,6 +54,7 @@ implementer_tree = harness.implementer_tree
 hand_ledger_to_implementer = harness.hand_ledger_to_implementer
 dispatched_tree = harness.dispatched_tree
 verdict = harness.verdict
+refusal_reason = harness.refusal_reason
 
 
 @pytest.fixture

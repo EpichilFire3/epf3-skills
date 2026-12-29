@@ -28,6 +28,11 @@ no repo. At any path that does not exist, a just-added worktree included, the gu
 cannot tell which branch is checked out, so a push that names no branch (a bare push,
 or a push of HEAD) is denied there.
 
+The command judged is the one that really runs: shell keywords, the wrapper programs
+in WRAPPERS with their options, and the string of bash -c or sh -c are read through.
+What xargs takes from its input is unread: a ref or a directory that comes from there
+is left alone, and the visible words are still judged.
+
 Reads the hook JSON on stdin; prints a deny decision or nothing.
 """
 from __future__ import annotations
@@ -37,7 +42,7 @@ import os
 import re
 import subprocess
 import sys
-from typing import Callable, Iterator, NoReturn
+from typing import Iterator, NamedTuple, NoReturn
 
 SEPARATORS = ("&&", "||", "|&", ";", "|", "&", "\n")
 REDIRECT = re.compile(r"&>>?|<<<|<<-|<<|<>|<&|>&|>>|>\||<|>")
@@ -61,6 +66,41 @@ TAG_NOT_CREATING = {"--list", "--delete", "--verify", "--contains", "--no-contai
 CONFIG_READS = {"--get", "--get-all", "--get-regexp"}
 CONFIG_WRITES = {"--add", "--replace-all", "--unset", "--unset-all", "-e", "--edit",
                  "--rename-section", "--remove-section"}
+ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=.*", re.S)
+KEYWORDS = {"if", "then", "elif", "else", "while", "until", "do", "!"}
+SHELLS = {"bash", "sh"}
+# Programs that run the command after their options, each with the options whose value may be the
+# next word.
+WRAPPERS = {
+    "command": set(), "nohup": set(), "setsid": set(),
+    "exec": {"-a"},
+    "nice": {"-n", "--adjustment"},
+    "time": {"-f", "--format", "-o", "--output"},
+    "timeout": {"-s", "--signal", "-k", "--kill-after"},
+    "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
+    "env": {"-u", "--unset", "-C", "--chdir", "-S", "--split-string", "-a", "--argv0"},
+    "sudo": {"-u", "--user", "-g", "--group", "-h", "--host", "-p", "--prompt", "-C",
+             "--close-from", "-D", "--chdir", "-R", "--chroot", "-T", "--command-timeout", "-r",
+             "--role", "-t", "--type", "-U", "--other-user"},
+    "xargs": {"-a", "--arg-file", "-d", "--delimiter", "-E", "-I", "-L", "-n", "--max-args", "-P",
+              "--max-procs", "-s", "--max-chars", "--process-slot-var"},
+}
+# xargs options whose value is only ever in the same word: -i{}, -l1, -eEOF.
+XARGS_ATTACHED = {"-i", "-l", "-e"}
+# Options with which a wrapper only reports, so nothing runs.
+REPORT_ONLY = {"command": {"-v", "-V"}, "sudo": {"-l", "--list", "-v", "--validate"}}
+# The wrappers the shell runs itself, so a cd behind one still moves it.
+SHELL_WRAPPERS = {"command", "exec", "time"}
+
+
+class Feed(NamedTuple):
+    """What the guard cannot read of a command that xargs feeds from its input."""
+    marks: tuple[str, ...] = ()  # a word holding one of these is written from the input
+    appends: bool = False        # more words follow the visible ones
+    elsewhere: bool = False      # it runs in a directory named by the input
+
+    def writes(self, word: str) -> bool:
+        return any(mark in word for mark in self.marks)
 
 
 def deny(reason: str) -> NoReturn:
@@ -249,6 +289,16 @@ def resolve(cwd: str | None, path: str) -> str | None:
     return os.path.normpath(os.path.join(cwd, path)) if cwd else None
 
 
+def move(cwd: str | None, path: str, feed: Feed) -> tuple[str | None, Feed]:
+    """Where a cd, git -C or env -C to `path` lands. A directory xargs names is unread until an
+    absolute path follows it."""
+    if feed.writes(path):
+        return cwd, feed._replace(elsewhere=True)
+    if os.path.isabs(os.path.expanduser(path)):
+        feed = feed._replace(elsewhere=False)
+    return resolve(cwd, path), feed
+
+
 def main_only(cwd: str) -> bool:
     origin = git_out(cwd, "remote", "get-url", "origin").removesuffix(".git")
     return re.split(r"[/:]", origin)[-1] in MAIN_ONLY_REPOS
@@ -316,7 +366,7 @@ def parse_tag_name(args: list[str]) -> str | None:
 
 
 def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str],
-               new_tags: set[tuple[str, str]]) -> None:
+               new_tags: set[tuple[str, str]], feed: Feed) -> None:
     # A worktree added earlier on this line does not exist yet: ask its repo about the remote
     # and the branches. Neither can say which branch the new worktree has checked out.
     repo = cwd
@@ -349,10 +399,14 @@ def check_push(args: list[str], cwd: str, new_worktrees: dict[str, str],
     refspecs = positional[1:]
     if any(r.startswith("+") for r in refspecs):
         deny("A '+' refspec is a force push. Never force.")
+    if not refspecs and (feed.appends or feed.elsewhere):
+        return
     for spec in refspecs or ["HEAD"]:
         src, colon, dst = spec.partition(":")
         if not colon:
             dst = src
+        if feed.writes(dst) or (dst == "HEAD" and feed.elsewhere):
+            continue
         if dst == "HEAD":
             if current is None:
                 deny(f"{cwd} does not exist yet, so the guard cannot tell which branch this "
@@ -396,15 +450,12 @@ def check_gh(args: list[str]) -> None:
 
 
 def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, str],
-                  new_tags: set[tuple[str, str]]) -> None:
+                  new_tags: set[tuple[str, str]], feed: Feed) -> None:
     toks = list(words)
-    while toks and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", toks[0]):
+    while toks and ASSIGNMENT.fullmatch(toks[0]):
         name = toks.pop(0).split("=", 1)[0]
         if name in BYPASS_ENV:
             deny(f"{name}= switches git hooks off. Fix what the hook reported instead.")
-    if toks and toks[0] == "env":
-        toks.pop(0)
-        return check_segment(toks, cwd, new_worktrees, new_tags)
     if not toks:
         return
     if toks[0].endswith("gh"):
@@ -418,7 +469,7 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
         if opt == "-c" and value.lower().startswith("core.hookspath"):
             deny("git -c core.hooksPath=... points git away from the installed hooks.")
         if opt == "-C" and value:
-            cwd = resolve(cwd, value)
+            cwd, feed = move(cwd, value, feed)
         i += 2 if value else 1
     if i >= len(toks):
         return
@@ -442,36 +493,131 @@ def check_segment(words: list[str], cwd: str | None, new_worktrees: dict[str, st
         if cwd is None:
             deny("This push follows a cd the guard cannot resolve (a variable, `cd -`, popd), so "
                  "it cannot tell which repo it pushes. Name the repo: git -C <path> push ...")
-        check_push(rest, cwd, new_worktrees, new_tags)
+        check_push(rest, cwd, new_worktrees, new_tags, feed)
 
 
-def walk(command: str, cwd: str | None,
-         unwrap: Callable[[list[str]], list[str]] | None = None
-         ) -> Iterator[tuple[list[str], str | None]]:
-    """Each simple command of the line with the directory it runs in: a cd or pushd moves it for
-    the rest of the line, and a ( ) subshell gives it back. An unresolvable target is None.
-    `unwrap` strips what a caller looks past before the command's own first word."""
-    subshells: list[str | None] = []
+def split_options(toks: list[str], takes_value: set[str], attached_only: set[str],
+                  splits: set[str]) -> tuple[list[tuple[str, str]], list[str]]:
+    """A wrapper's leading options as (name, value), and the words after them. The value of an
+    option in `splits` (env -S) is itself split into words that are read in its place."""
+    options, i = [], 0
+    while i < len(toks) and toks[i].startswith("-"):
+        tok = toks[i]
+        i += 1
+        if tok in ("--", "-"):  # a lone - is env's -i and ends its options
+            break
+        before = len(options)
+        if tok.startswith("--"):
+            name, attached, value = tok.partition("=")
+            if not attached and name in takes_value and i < len(toks):
+                value = toks[i]
+                i += 1
+            options.append((name, value))
+        else:
+            for j in range(1, len(tok)):
+                name, value = "-" + tok[j], ""
+                if name in takes_value or name in attached_only:
+                    value = tok[j + 1:]
+                    if not value and name in takes_value and i < len(toks):
+                        value = toks[i]
+                        i += 1
+                    options.append((name, value))
+                    break
+                options.append((name, value))
+        if len(options) > before and options[-1][0] in splits:
+            toks, i = [w for seg in segments(options[-1][1]) for w in seg] + toks[i:], 0
+    return options, toks[i:]
+
+
+def unwrap(words: list[str], cwd: str | None, feed: Feed
+           ) -> tuple[list[str], list[str], str | None, bool, Feed]:
+    """Past the keywords, assignments and wrappers of a simple command: the assignments, the
+    command that really runs, the directory it runs in, whether it runs in another process and
+    what of it is unread."""
+    env: list[str] = []
+    external = False
+    while words:
+        if ASSIGNMENT.fullmatch(words[0]):
+            env.append(words[0])
+            words = words[1:]
+            continue
+        if words[0] in KEYWORDS:
+            words = words[1:]
+            continue
+        name = os.path.basename(words[0])
+        if name not in WRAPPERS:
+            break
+        options, words = split_options(
+            words[1:], WRAPPERS[name], XARGS_ATTACHED if name == "xargs" else set(),
+            {"-S", "--split-string"} if name == "env" else set())
+        external = external or name not in SHELL_WRAPPERS
+        for option, value in options:
+            if option in REPORT_ONLY.get(name, ()):
+                return env, [], cwd, external, feed
+            if (name, option) in {("env", "-C"), ("env", "--chdir"),
+                                  ("sudo", "-D"), ("sudo", "--chdir")}:
+                cwd, feed = move(cwd, value, feed)
+        if name == "timeout":
+            words = words[1:]  # the duration
+        if name == "xargs":
+            replaced = [value or "{}" for option, value in options
+                        if option in ("-I", "-i", "--replace")]
+            feed = (feed._replace(marks=feed.marks + (replaced[-1],)) if replaced
+                    else feed._replace(appends=True))
+    return env, words, cwd, external, feed
+
+
+def shell_string(args: list[str]) -> str | None:
+    """The command string of `bash -c` or `sh -c`, from the words after the shell's name."""
+    runs, i = False, 0
+    while i < len(args) and args[i].startswith(("-", "+")):
+        tok = args[i]
+        i += 1
+        if tok == "--":
+            break
+        if tok.startswith("--"):
+            i += tok in ("--rcfile", "--init-file")
+            continue
+        runs = runs or (tok.startswith("-") and "c" in tok)
+        i += tok.count("o") + tok.count("O")  # each takes the next word
+    return args[i] if runs and i < len(args) else None
+
+
+def walk(command: str, cwd: str | None, feed: Feed = Feed()
+         ) -> Iterator[tuple[list[str], str | None, Feed]]:
+    """Each command the line really runs, with the directory it runs in: a cd or pushd moves it for
+    the rest of the line, and a ( ) subshell or a nested shell gives it back. An unresolvable target
+    is None. A command's assignments come first, as words of their own."""
+    subshells: list[tuple[str | None, Feed]] = []
     for words in segments(command):
         if words == ["("]:
-            subshells.append(cwd)
+            subshells.append((cwd, feed))
             continue
         if words == [")"]:
-            cwd = subshells.pop() if subshells else cwd
+            cwd, feed = subshells.pop() if subshells else (cwd, feed)
             continue
-        words = [w for w in words if w not in ("{", "}")]
-        if unwrap:
-            words = unwrap(words)
+        env, words, where, external, fed = unwrap(
+            [w for w in words if w not in ("{", "}")], cwd, feed)
+        if env:
+            yield env, cwd, fed
         if not words:
             continue
-        if words[0] in ("cd", "pushd"):
-            args = [w for w in words[1:] if w not in ("-L", "-P", "-e", "-@", "--")]
-            cwd = resolve(cwd, args[0] if args else "~")
+        if words[0] in ("cd", "pushd", "popd"):
+            if not external:
+                args = [w for w in words[1:] if w not in ("-L", "-P", "-e", "-@", "--")]
+                if words[0] == "popd":
+                    cwd = None
+                else:
+                    cwd, feed = move(cwd, args[0] if args else "~", fed)
             continue
-        if words[0] == "popd":
-            cwd = None
+        script = shell_string(words[1:]) if os.path.basename(words[0]) in SHELLS else None
+        if script is None:
+            yield words, where, fed
             continue
-        yield words, cwd
+        if fed.marks or fed.appends:
+            # What xargs feeds a shell reaches its script as $1, $@ and the like.
+            fed = fed._replace(marks=fed.marks + ("$",), appends=False)
+        yield from walk(script, where, fed)
 
 
 def main() -> None:
@@ -486,8 +632,8 @@ def main() -> None:
     new_worktrees: dict[str, str] = {}
     # Tags that a git tag earlier on the line creates: (the directory it ran in, name).
     new_tags: set[tuple[str, str]] = set()
-    for words, cwd in walk(command, event.get("cwd") or os.getcwd()):
-        check_segment(words, cwd, new_worktrees, new_tags)
+    for words, cwd, feed in walk(command, event.get("cwd") or os.getcwd()):
+        check_segment(words, cwd, new_worktrees, new_tags, feed)
 
 
 if __name__ == "__main__":
