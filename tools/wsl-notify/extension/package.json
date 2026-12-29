@@ -1,7 +1,7 @@
 {
   "name": "claude-session-focus",
   "displayName": "Claude Session Focus (claude-wsl-notify)",
-  "description": "Raises the right window and opens a Claude Code session in the sidebar when its Windows toast is clicked.",
+  "description": "Raises the right window and opens a Claude Code session when its Windows toast is clicked.",
   "publisher": "epichilfire3",
   "version": "0.1.0",
   "license": "MIT",

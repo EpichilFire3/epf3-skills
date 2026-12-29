@@ -17,7 +17,8 @@ There is no build system or linter. The tests live at the repo root, under `test
 ## wsl-notify
 
 Windows toasts for Claude Code running in WSL. Clicking a toast raises the VS Code window that owns the
-session and switches its Claude sidebar to that chat.
+session and opens that chat: where it is already open, else where `claudeCode.preferredLocation` says
+(the Claude sidebar or an editor tab).
 
 ### Commands (run from `wsl-notify/`)
 

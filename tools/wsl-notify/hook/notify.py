@@ -14,7 +14,8 @@ Events (wired by install.py):
 Toasts are shown under our own AppUserModelId ("Claude Code") so clicking never launches
 Claude Desktop. For sessions in a VS Code-family editor, clicking opens
   <scheme>://epichilfire3.claude-session-focus/focus?session=..&ipc=..&folder=..
-and the helper extension raises that window and shows the session in the Claude sidebar.
+and the helper extension raises that window and opens the session: where it is already open, else where
+claudeCode.preferredLocation says.
 
 Standalone on purpose: stdlib only, no imports from the repo.
 """
